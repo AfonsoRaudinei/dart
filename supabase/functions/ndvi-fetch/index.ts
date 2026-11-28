@@ -730,47 +730,6 @@ type SentinelFetchOptions = {
   evalscript?: string;
 };
 
-function linkedSourceDrawingId(areaId: string): string {
-  const withoutMirror = areaId.startsWith("vinc_") ? areaId.slice(5) : areaId;
-  const marker = "__parte_";
-  const part = withoutMirror.lastIndexOf(marker);
-  if (part > 0 && /^\d+$/.test(withoutMirror.slice(part + marker.length))) {
-    return withoutMirror.slice(0, part);
-  }
-  return withoutMirror;
-}
-
-async function linkedConsultantHasActiveOuro(
-  admin: ReturnType<typeof createClient>,
-  producerId: string,
-  areaId: string,
-): Promise<boolean> {
-  const sourceId = linkedSourceDrawingId(areaId);
-  if (!sourceId) return false;
-  const { data: drawings, error } = await admin
-    .from("drawings")
-    .select("user_id, properties")
-    .eq("id", sourceId)
-    .limit(1);
-  if (error || !drawings?.length) return false;
-  const row = drawings[0] as { user_id?: string; properties?: Record<string, unknown> };
-  const ownerId = String(row.user_id ?? "");
-  const props = row.properties ?? {};
-  const clientId = String(props.cliente_id ?? props.clienteId ?? "");
-  if (!ownerId || !clientId) return false;
-  const { data: links } = await admin
-    .from("producer_client_links")
-    .select("id")
-    .eq("producer_user_id", producerId)
-    .eq("consultor_user_id", ownerId)
-    .eq("client_id", clientId)
-    .eq("status", "active")
-    .eq("share_fields", true)
-    .limit(1);
-  if (!links?.length) return false;
-  return userHasActiveOuroPlan(admin, ownerId);
-}
-
 async function userHasActiveOuroPlan(
   admin: ReturnType<typeof createClient>,
   userId: string,
@@ -1012,13 +971,6 @@ serve(async (req) => {
       const { data: { user } } = await supabaseAdmin.auth.getUser(jwt);
       if (user) {
         isOuroRefined = await userHasActiveOuroPlan(supabaseAdmin, user.id);
-        if (!isOuroRefined && areaId) {
-          isOuroRefined = await linkedConsultantHasActiveOuro(
-            supabaseAdmin,
-            user.id,
-            areaId,
-          );
-        }
       }
     }
 

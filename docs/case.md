@@ -133,7 +133,7 @@ Fonte: `supabase/functions/loja-verificar-compra/apply_store_referral.ts`.
 
 ## NDVI
 
-NDVI refinado só no Ouro pago, ativo e dentro do prazo. Admin não ganha NDVI refinado automático.
+NDVI refinado só no Ouro pago da conta logada, ativo e dentro do prazo. Admin não ganha NDVI refinado automático. Talhão do vínculo não herda o Ouro do consultor: o produtor sem Ouro recebe o NDVI padrão nesse desenho.
 
 Fonte: `ndviRefinedEnabledForUserPlan`.
 
@@ -155,7 +155,7 @@ Parcial em relação à regra acima (atualizado 28/11/2026).
 - O convite oferece Fazendas, Talhões e mapa, Ocorrências e Relatórios; Fazendas/Talhões/Relatórios ligados por padrão. **Ocorrências** só pode ser marcada com plano Bronze+ ativo (checkbox desligado e desabilitado sem plano; `createInvite` valida no app; RLS + RPC no Supabase).
 - Produtor lê ocorrências compartilhadas quando consultor **e** produtor passam `consultor_pode_compartilhar_ocorrencias` (Bronze+/admin ativo) — app checa plano do produtor antes do RPC; Supabase repete no RPC e na policy `occurrences_select_authorized`.
 - `ProducerLinkOccurrencePolicy.usuarioPodeAcessarOcorrenciasNoVinculo` / `assertProdutorPodeVerOcorrenciasCompartilhadas` no app; consultor usa o mesmo gate ao compartilhar.
-- NDVI refinado já segue Ouro pago.
+- NDVI refinado já segue o Ouro pago da conta logada. O plano do consultor não libera o refinado no talhão compartilhado.
 - **Talhões sincronizados na nuvem (ADR-066):** grátis/expirado = **0** (só local); Bronze **150**; Prata **500**; Ouro e admin = ilimitado. O app corta push de **ids novos** por ordem `created_at`, com isenção para case **publicado** (`marketing_cases.drawing_id`) e talhões em cliente com vínculo ativo `share_fields`. Upsert de id já na nuvem não consome vaga. Servidor: trigger `drawings_enforce_sync_quota` em `public.drawings` (migration `20261128130000`, deploy SoloForte Dart `pyoejhhkjlrjijiviryq`, 28/11/2026). No teto: SnackBar no mapa + CTA **Ver planos** → `/planos/meu-plano`.
 - **Plano desconhecido:** `PlanoTipo.fromString` lança `ArgumentError` para um valor fora de bronze/prata/ouro, e `UserPlan.fromJson` herda isso. É intencional: não vira “sem plano pago”. O `planoAtivoProvider` serve o plano em cache (TTL 24h) e, sem cache válido, lança `PlanoCacheUnavailableException` com log de “falha de parse”.
 - **Meu Plano** (`/planos/meu-plano`) e **Planos** (`/planos`) mostram preço só quando a loja devolve o produto (`LojaProduto.preco`). Sem produto na vitrine, o menu de vantagens usa só o prazo do catálogo (`store_plan_catalog.dart`) e o texto «preço na loja ao comprar» — sem BRL fictício no app. Valores de referência para cadastro na App Store / Play Console: **R$ 90 / R$ 300 / R$ 960** (`docs/store/PRODUTOS_IAP_LOJAS.md`, alinhado à tabela Preço acima).
