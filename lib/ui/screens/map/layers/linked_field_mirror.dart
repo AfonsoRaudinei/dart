@@ -72,3 +72,48 @@ List<DrawingFeature> linkedMirrorFeaturesFromClients(
   }
   return features;
 }
+
+class LinkedFieldMapSelection {
+  const LinkedFieldMapSelection({
+    required this.feature,
+    required this.sourceId,
+    required this.farmId,
+  });
+
+  final DrawingFeature feature;
+  final String sourceId;
+  final String farmId;
+}
+
+/// Talhão do vínculo que a lista pediu para abrir no mapa.
+LinkedFieldMapSelection? linkedFieldSelectionFromClients({
+  required List<ProducerLinkedClient> clients,
+  required String fieldId,
+}) {
+  final wanted = fieldId.trim();
+  if (wanted.isEmpty) return null;
+  final sourceId = wanted.startsWith('vinc_') ? wanted.substring(5) : wanted;
+  for (final client in clients) {
+    if (!client.link.share.fields) continue;
+    for (final farm in client.farms) {
+      for (final field in farm.fields) {
+        if (field.id != sourceId) continue;
+        final feature = linkedMirrorFeature(
+          sourceId: field.id,
+          name: field.name,
+          areaHa: field.areaHa,
+          geometryJson: field.geometryJson,
+          farmId: farm.id,
+          clientId: client.link.clientId,
+        );
+        if (feature == null) return null;
+        return LinkedFieldMapSelection(
+          feature: feature,
+          sourceId: field.id,
+          farmId: farm.id,
+        );
+      }
+    }
+  }
+  return null;
+}

@@ -51,6 +51,7 @@ import 'map/handlers/map_location_handler.dart';
 import 'map/controllers/map_viewport_controller.dart';
 import 'map/controllers/map_sheet_controller.dart';
 import 'map/handlers/drawing_focus_sheet_policy.dart';
+import 'map/handlers/linked_field_map_focus.dart';
 import 'map/handlers/map_first_query_handler.dart';
 import 'map/handlers/visit_check_in_map_focus.dart';
 
@@ -254,6 +255,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         openMapMark: _openMapMarkAtCurrentGps,
         focusDrawing: _focusDrawingFromQuery,
         focusCoordinate: _focusCoordinateFromQuery,
+        focusLinkedField: _focusLinkedFieldFromQuery,
       );
     });
   }
@@ -351,6 +353,43 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     } else {
       _setSheetState(null, 'query_param_focus_drawing_compact');
     }
+  }
+
+  Future<void> _focusLinkedFieldFromQuery(
+    String fieldId, {
+    int attempt = 0,
+  }) async {
+    if (!ref.read(mapReadyStateProvider)) {
+      if (attempt >= 20) {
+        AppLogger.warning(
+          'Mapa não ficou pronto para o talhão do vínculo: $fieldId',
+          tag: 'PrivateMap',
+        );
+        _releaseExplicitCameraIntentAndApplyGps();
+        return;
+      }
+      Future<void>.delayed(const Duration(milliseconds: 50), () {
+        if (!mounted) return;
+        _focusLinkedFieldFromQuery(fieldId, attempt: attempt + 1);
+      });
+      return;
+    }
+
+    final selected = await selectLinkedFieldOnMap(
+      ref: ref,
+      mapController: _mapController,
+      fieldId: fieldId,
+    );
+    if (!mounted) return;
+    if (!selected) {
+      AppLogger.warning(
+        'Talhão do vínculo não encontrado na rota: $fieldId',
+        tag: 'PrivateMap',
+      );
+      _releaseExplicitCameraIntentAndApplyGps();
+      return;
+    }
+    _setSheetState(null, 'query_param_vinculo');
   }
 
   void _focusCoordinateFromQuery(LatLng point, {int attempt = 0}) {
@@ -507,7 +546,9 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     if (fix == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
+          content: Text(
+            'Não achamos sua posição. Confira se o GPS está ligado.',
+          ),
         ),
       );
       return;
