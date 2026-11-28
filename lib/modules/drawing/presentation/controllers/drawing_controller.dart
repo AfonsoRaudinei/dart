@@ -212,6 +212,8 @@ class DrawingController extends ChangeNotifier {
 
     final loaded = await _repository.getAllFeatures();
     if (_isDisposed) return;
+    final mirrors = await _repository.getActiveLinkedMirrors();
+    if (_isDisposed) return;
 
     final collapsed = _collapseActiveVersions(loaded);
     for (final stale in collapsed.stale) {
@@ -219,7 +221,19 @@ class DrawingController extends ChangeNotifier {
     }
     if (_isDisposed) return;
 
-    _features = collapsed.kept;
+    final ownedIds = {for (final feature in collapsed.kept) feature.id};
+    final mirrorIds = {for (final feature in mirrors) feature.id};
+    _features = [
+      ...collapsed.kept,
+      for (final feature in mirrors)
+        if (!ownedIds.contains(feature.id)) feature,
+      for (final feature in _features)
+        if (feature.isLinkedMirror &&
+            feature.properties.ativo &&
+            !ownedIds.contains(feature.id) &&
+            !mirrorIds.contains(feature.id))
+          feature,
+    ];
     _retargetSelectionAfterCollapse(loaded);
     notifyListeners();
   }

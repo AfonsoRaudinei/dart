@@ -329,6 +329,23 @@ class DrawingLocalStore {
     return maps.map((e) => _fromRow(e)).toList();
   }
 
+  /// Cópias do vínculo já gravadas neste aparelho. Entram no mapa do produtor
+  /// para a barra de desenho. Ficam fora de [getAll] e de [getPendingSync].
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async {
+    final userId = _resolveScopedUserId();
+    final db = await _dbHelper.database;
+    final maps = await db.query(
+      'drawings',
+      where:
+          '${DrawingOwnershipPolicy.buildOwnedOrOrphanWhereClause(userId)} '
+          'AND deleted_at IS NULL AND ativo = 1 '
+          "AND subtipo = '${DrawingOwnershipPolicy.linkedMirrorSubtipo}'",
+      whereArgs: DrawingOwnershipPolicy.buildOwnedOrOrphanWhereArgs(userId),
+      orderBy: 'updated_at DESC',
+    );
+    return maps.map((e) => _fromRow(e)).toList();
+  }
+
   /// Ids próprios já sincronizados (cota ADR-066) — sem espelhos `vinc_`.
   Future<Set<String>> listSyncedActiveDrawingIds() async {
     final userId = _resolveScopedUserId();

@@ -29,11 +29,11 @@ final linkedConsultantMapClientsProvider =
           .loadLinkedConsultantData();
     });
 
-/// Contorno somente leitura dos talhões do consultor vinculado.
+/// Contorno dos talhões do consultor vinculado.
 ///
-/// A fonte é o dashboard do produtor, que relê `fields` no Supabase ao abrir
-/// o mapa e quando a tela Minha propriedade puxa para atualizar. O polígono
-/// não tem hit de edição: a conta do consultor continua dona da geometria.
+/// No produtor a cópia `vinc_` entra no desenho e a barra usa essa cópia.
+/// Este polígono só aparece enquanto a cópia ainda não está no controlador.
+/// A linha do consultor na nuvem não é alterada.
 class LinkedConsultantFieldLayer extends ConsumerWidget {
   const LinkedConsultantFieldLayer({super.key});
 

@@ -42,6 +42,10 @@ class DrawingRepository {
     return await _localStore.getAll();
   }
 
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() {
+    return _localStore.getActiveLinkedMirrors();
+  }
+
   /// Trigger remote synchronization via SyncService
   Future<DrawingSyncResult> sync() async {
     return await _syncService.synchronize();

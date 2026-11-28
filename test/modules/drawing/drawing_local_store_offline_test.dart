@@ -177,6 +177,28 @@ void main() {
     expect(tomb.single['user_id'], 'user-me');
     expect(tomb.single['sync_status'], SyncStatus.deleted_local.toJson());
   });
+
+  test('cópia do vínculo fica no mapa e fora do sync', () async {
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final store = DrawingLocalStore(
+      identityStore: DrawingLocalIdentityStore(preferences: prefs),
+    );
+    LocalSessionIdentity.remember('user-drawing-1');
+    final source = _feature('vinc_source-1', syncStatus: SyncStatus.synced);
+    final mirror = DrawingFeature(
+      id: source.id,
+      geometry: source.geometry,
+      properties: source.properties.copyWith(subtipo: 'vinculo_leitura'),
+    );
+
+    await store.insert(mirror);
+
+    expect(await store.getAll(), isEmpty);
+    expect(await store.getPendingSync(), isEmpty);
+    final loaded = await store.getActiveLinkedMirrors();
+    expect(loaded.map((item) => item.id), ['vinc_source-1']);
+    expect(loaded.single.isLinkedMirror, isTrue);
+  });
 }
 
 DrawingFeature _feature(
