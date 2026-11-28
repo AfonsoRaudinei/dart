@@ -88,6 +88,8 @@ void main() {
     expect(edgeFunction, contains('processCloudMax: 30'));
     expect(edgeFunction, contains('user_plans'));
     expect(edgeFunction, contains('userHasActiveOuroPlan'));
+    expect(edgeFunction, contains('linkedConsultantHasActiveOuro'));
+    expect(edgeFunction, contains('share_fields'));
     expect(edgeFunction, contains('createClient'));
     expect(edgeFunction, contains('auth.getUser'));
     expect(
