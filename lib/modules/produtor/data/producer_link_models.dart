@@ -277,11 +277,16 @@ class ProducerLinkedReport {
   final String farmName;
   final DateTime createdAt;
 
+  /// Ids gravados em `relatorios_v2.occurrence_ids`. Vazio = relatório sem
+  /// ocorrência no snapshot; a tela usa as ocorrências do vínculo.
+  final List<String> occurrenceIds;
+
   const ProducerLinkedReport({
     required this.id,
     required this.title,
     required this.farmName,
     required this.createdAt,
+    this.occurrenceIds = const [],
   });
 }
 

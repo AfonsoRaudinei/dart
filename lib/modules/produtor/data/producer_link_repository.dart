@@ -15,6 +15,7 @@ import '../../planos/domain/entities/user_plan.dart';
 import 'linked_consultant_geometry.dart';
 import 'producer_link_models.dart';
 import 'producer_linked_drawings.dart';
+import 'producer_linked_report.dart';
 
 final producerLinkRepositoryProvider = Provider<ProducerLinkRepository>((ref) {
   return ProducerLinkRepository(Supabase.instance.client);
@@ -745,7 +746,9 @@ class ProducerLinkRepository implements ProducerLinkReader {
     try {
       final rows = await _client
           .from(linkedReportsTable)
-          .select('id, client_id, titulo, created_at, deleted_at')
+          .select(
+            'id, client_id, titulo, created_at, deleted_at, occurrence_ids',
+          )
           .eq('client_id', clientId)
           .isFilter('deleted_at', null)
           .order('created_at', ascending: false);
@@ -852,16 +855,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
     return sha256.convert(bytes).toString();
   }
 
-  static ProducerLinkedReport reportFromRemote(Map<String, dynamic> report) {
-    final title = (report['titulo'] as String?)?.trim();
-    final createdAt = DateTime.parse(report['created_at'] as String).toLocal();
-    return ProducerLinkedReport(
-      id: report['id'] as String,
-      title: title?.isNotEmpty == true ? title! : 'Relatório técnico',
-      farmName: 'Criado em ${_formatDate(createdAt)}',
-      createdAt: createdAt,
-    );
-  }
+  static ProducerLinkedReport reportFromRemote(Map<String, dynamic> report) =>
+      linkedReportFromRemote(report);
 
   static const _occurrenceCategoryLabel = <String, String>{
     'doenca': 'Doença',
@@ -892,9 +887,4 @@ class ProducerLinkRepository implements ProducerLinkReader {
     return double.tryParse(value?.toString() ?? '') ?? 0;
   }
 
-  static String _formatDate(DateTime value) {
-    final day = value.day.toString().padLeft(2, '0');
-    final month = value.month.toString().padLeft(2, '0');
-    return '$day/$month/${value.year}';
-  }
 }
