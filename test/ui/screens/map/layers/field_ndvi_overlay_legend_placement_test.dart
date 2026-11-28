@@ -92,7 +92,7 @@ void main() {
     const viewportHeight = 800.0;
     const legendHeight = 108.0;
     const rightReserve = 64.0;
-    final imageRect = Rect.fromLTWH(150, 350, 100, 100);
+    const imageRect = Rect.fromLTWH(150, 350, 100, 100);
 
     final placement = placeNdviColorLegend(
       rotationRad: 0,
@@ -118,7 +118,7 @@ void main() {
     () {
       const viewportWidth = 400.0;
       const viewportHeight = 800.0;
-      final imageRect = Rect.fromLTWH(0, 300, 40, 80);
+      const imageRect = Rect.fromLTWH(0, 300, 40, 80);
 
       final placement = placeNdviColorLegend(
         rotationRad: 0,
