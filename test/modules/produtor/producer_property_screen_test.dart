@@ -38,11 +38,32 @@ void main() {
     expect(find.text('Cadastrar fazenda'), findsOneWidget);
     expect(find.byTooltip('Editar fazenda'), findsNothing);
   });
+
+  testWidgets('ver no mapa abre o talhão do vínculo sem modo desenho', (
+    tester,
+  ) async {
+    Uri? opened;
+    await _pumpScreen(
+      tester,
+      dashboard: _linkedDashboard(),
+      onMap: (uri) => opened = uri,
+    );
+
+    await tester.tap(find.text('Ver no mapa'));
+    await tester.pumpAndSettle();
+
+    expect(opened?.queryParameters['modo'], 'vinculo');
+    expect(opened?.queryParameters['drawingId'], 'field-1');
+    expect(opened?.queryParameters['fazendaId'], 'farm-tv');
+    expect(opened?.queryParameters['clienteId'], 'client-jonathan');
+    expect(opened.toString(), isNot(contains('modo=desenho')));
+  });
 }
 
 Future<void> _pumpScreen(
   WidgetTester tester, {
   ProducerPropertyDashboard? dashboard,
+  void Function(Uri uri)? onMap,
 }) async {
   final router = GoRouter(
     initialLocation: AppRoutes.producerProperty,
@@ -53,7 +74,10 @@ Future<void> _pumpScreen(
       ),
       GoRoute(
         path: AppRoutes.map,
-        builder: (_, __) => const Scaffold(body: Text('Mapa')),
+        builder: (_, state) {
+          onMap?.call(state.uri);
+          return const Scaffold(body: Text('Mapa'));
+        },
       ),
     ],
   );
