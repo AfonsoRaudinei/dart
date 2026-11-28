@@ -27,6 +27,7 @@ class MapFirstQueryHandler {
     })
     focusDrawing,
     required void Function(LatLng point) focusCoordinate,
+    void Function(String fieldId)? focusLinkedField,
   }) {
     final modo = uri.queryParameters['modo'];
     final clienteId = uri.queryParameters['clienteId'];
@@ -125,6 +126,23 @@ class MapFirstQueryHandler {
     if (modo == 'ocorrencia') {
       AppLogger.debug('MAP-FIRST: recebido modo=ocorrencia', tag: 'PrivateMap');
       openMapMark();
+      return;
+    }
+
+    if (modo == 'vinculo') {
+      final fieldId = drawingId?.trim() ?? '';
+      if (fieldId.isEmpty) {
+        AppLogger.warning(
+          'MAP-FIRST: modo=vinculo sem drawingId',
+          tag: 'PrivateMap',
+        );
+        return;
+      }
+      AppLogger.debug(
+        'MAP-FIRST: recebido modo=vinculo drawingId=$fieldId',
+        tag: 'PrivateMap',
+      );
+      focusLinkedField?.call(fieldId);
       return;
     }
 
