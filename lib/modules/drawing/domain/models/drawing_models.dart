@@ -402,6 +402,9 @@ class DrawingFeature {
 
   bool get isPivot => properties.subtipo == 'pivo';
 
+  /// Cópia local do desenho do consultor. Não sobe no sync.
+  bool get isLinkedMirror => properties.subtipo == 'vinculo_leitura';
+
   /// Creates a new version of this feature with updated fields.
   /// Sets the current feature as 'inactive' implicitly by returning a new one
   /// that points to this one as 'previous'.

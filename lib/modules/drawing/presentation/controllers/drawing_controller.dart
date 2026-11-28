@@ -1187,6 +1187,30 @@ class DrawingController extends ChangeNotifier {
     if (index == -1 || _isDisposed) return;
 
     final oldFeature = _features[index];
+    if (oldFeature.isLinkedMirror) {
+      final geometry = newGeometry ?? oldFeature.geometry;
+      final updated = DrawingFeature(
+        id: oldFeature.id,
+        geometry: geometry,
+        properties: oldFeature.properties.copyWith(
+          nome: nome,
+          status: status,
+          areaHa: newGeometry == null
+              ? oldFeature.properties.areaHa
+              : DrawingUtils.calculateGeometryArea(geometry),
+          updatedAt: DateTime.now(),
+          syncStatus: SyncStatus.synced,
+        ),
+      );
+      _features[index] = updated;
+      if (_selectedFeature?.id == id) {
+        _selectedFeature = updated;
+      }
+      _isDirty = true;
+      if (!_isDisposed) notifyListeners();
+      await _repository.saveFeature(updated);
+      return;
+    }
     final (:updated, :deactivated) = _crudService.buildUpdate(
       oldFeature,
       nome: nome,
@@ -1304,7 +1328,9 @@ class DrawingController extends ChangeNotifier {
         clienteId: clienteId,
         fazendaId: fazendaId,
         updatedAt: DateTime.now(),
-        syncStatus: SyncStatus.local_only,
+        syncStatus: old.isLinkedMirror
+            ? SyncStatus.synced
+            : SyncStatus.local_only,
       ),
     );
 
@@ -1313,6 +1339,56 @@ class DrawingController extends ChangeNotifier {
     _repository.saveFeature(updated);
     _isDirty = true;
     notifyListeners();
+  }
+
+  final Map<String, Future<void>> _adoptingLinkedMirrors = {};
+
+  /// Copia local do talhão compartilhado. Edição e exclusão ficam nesta linha.
+  ///
+  /// Se a cópia já existe no aparelho, ela entra como está — o contorno
+  /// remoto não substitui uma edição local.
+  Future<void> adoptLinkedMirrors(List<DrawingFeature> incoming) {
+    if (_isDisposed || incoming.isEmpty) return Future<void>.value();
+    final pending = <Future<void>>[];
+    for (final feature in incoming) {
+      if (!feature.isLinkedMirror) continue;
+      if (_features.any((item) => item.id == feature.id)) continue;
+      pending.add(
+        _adoptingLinkedMirrors.putIfAbsent(
+          feature.id,
+          () => _adoptLinkedMirror(feature),
+        ),
+      );
+    }
+    return Future.wait(pending);
+  }
+
+  Future<void> _adoptLinkedMirror(DrawingFeature feature) async {
+    try {
+      final stored = await _repository.getFeatureById(feature.id);
+      if (_isDisposed) return;
+      if (_features.any((item) => item.id == feature.id)) return;
+      final adopted = stored ?? feature;
+      _features.add(adopted);
+      _isDirty = true;
+      notifyListeners();
+      if (stored == null) {
+        await _repository.saveFeature(feature);
+      }
+    } finally {
+      _adoptingLinkedMirrors.remove(feature.id);
+    }
+  }
+
+  /// O contorno do consultor some da camada de vínculo quando a cópia existe,
+  /// inclusive depois da exclusão local.
+  bool linkedMirrorCovers(String sourceId) {
+    final raw = sourceId.trim();
+    if (raw.isEmpty) return false;
+    final mirrorId = raw.startsWith('vinc_') ? raw : 'vinc_$raw';
+    return _features.any(
+      (feature) => feature.id == mirrorId || feature.id == raw,
+    );
   }
 
   void selectFeature(
