@@ -1,4 +1,5 @@
 import 'package:soloforte_app/core/contracts/i_drawing_sync_quota.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/models/drawing_models.dart';
 import 'data_sources/drawing_local_store.dart';
@@ -11,11 +12,28 @@ class DrawingSyncQuotaGate {
     required IDrawingSyncQuota quota,
     required DrawingLocalStore localStore,
     required DrawingRemoteStore remoteStore,
-    DrawingSyncQuotaExemptions? exemptions,
+    required DrawingSyncQuotaExemptions exemptions,
   }) : _quota = quota,
        _localStore = localStore,
        _remoteStore = remoteStore,
-       _exemptions = exemptions ?? DrawingSyncQuotaExemptions();
+       _exemptions = exemptions;
+
+  static Future<DrawingSyncQuotaGate> open({
+    required IDrawingSyncQuota quota,
+    required DrawingLocalStore localStore,
+    required DrawingRemoteStore remoteStore,
+    SupabaseClient? supabase,
+  }) async {
+    final exemptions = await DrawingSyncQuotaExemptions.loadForCurrentUser(
+      supabase: supabase,
+    );
+    return DrawingSyncQuotaGate(
+      quota: quota,
+      localStore: localStore,
+      remoteStore: remoteStore,
+      exemptions: exemptions,
+    );
+  }
 
   final IDrawingSyncQuota _quota;
   final DrawingLocalStore _localStore;

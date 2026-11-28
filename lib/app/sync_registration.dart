@@ -21,13 +21,13 @@ import 'producer_linked_drawing_sync_service.dart';
 
 void registerSyncModules(
   SyncOrchestrator orchestrator, {
-  IDrawingSyncQuota? drawingSyncQuota,
+  IDrawingSyncQuota Function()? resolveDrawingSyncQuota,
 }) {
   final supabase = Supabase.instance.client;
   orchestrator.registerModule(AgronomicSyncModule(supabase));
   orchestrator.registerModule(CarteiraSyncModule(supabase));
   orchestrator.registerModule(
-    DrawingSyncModule(drawingSyncQuota: drawingSyncQuota),
+    DrawingSyncModule(resolveDrawingSyncQuota: resolveDrawingSyncQuota),
   );
   orchestrator.registerModule(ProducerLinkedDrawingSyncModule(supabase));
   orchestrator.registerModule(OccurrenceSyncModule(supabase));
@@ -62,9 +62,9 @@ class CarteiraSyncModule implements SyncModule {
 }
 
 class DrawingSyncModule implements SyncModule {
-  DrawingSyncModule({this.drawingSyncQuota});
+  DrawingSyncModule({this.resolveDrawingSyncQuota});
 
-  final IDrawingSyncQuota? drawingSyncQuota;
+  final IDrawingSyncQuota Function()? resolveDrawingSyncQuota;
 
   @override
   String get name => 'Desenhos e Mapas';
@@ -72,7 +72,7 @@ class DrawingSyncModule implements SyncModule {
   int get syncTier => 1;
   @override
   Future<void> sync() => DrawingSyncService(
-    drawingSyncQuota: drawingSyncQuota,
+    drawingSyncQuota: resolveDrawingSyncQuota?.call(),
   ).synchronize();
 }
 

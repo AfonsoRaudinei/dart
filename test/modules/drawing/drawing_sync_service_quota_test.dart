@@ -15,12 +15,7 @@ class _BronzeQuota implements IDrawingSyncQuota {
   int? get cloudTalhaoLimit => 1;
 }
 
-class _NoExempt extends DrawingSyncQuotaExemptions {
-  @override
-  Future<bool> isExempt({required String drawingId, String? clienteId}) async {
-    return false;
-  }
-}
+class _NoExempt extends DrawingSyncQuotaExemptions {}
 
 DrawingFeature _pending(String id, DateTime createdAt) {
   return DrawingFeature(
@@ -77,7 +72,7 @@ void main() {
       quota: _BronzeQuota(),
       localStore: local,
       remoteStore: remote,
-      exemptions: _NoExempt(),
+      exemptions: const DrawingSyncQuotaExemptions(),
     );
     final service = DrawingSyncService(
       localStore: local,
