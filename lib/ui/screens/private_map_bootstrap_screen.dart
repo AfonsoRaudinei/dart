@@ -26,6 +26,10 @@ class PrivateMapRestoreException implements Exception {
 
 const _kRestoreTimeout = Duration(seconds: 30);
 
+/// Uma vez por abertura do app. Conta que já tem clientes não passa pelo
+/// sync bloqueante do bootstrap, e a ocorrência ficava só no aparelho.
+bool _pendingCloudPushScheduled = false;
+
 @visibleForTesting
 Future<PrivateMapBootstrapResult> restorePrivateMapLocalData({
   required String userId,
@@ -155,7 +159,15 @@ class PrivateMapBootstrapScreen extends ConsumerWidget {
           onAction: () => ref.invalidate(privateMapBootstrapProvider),
         );
       },
-      data: (_) => mapOverride ?? const PrivateMapScreen(),
+      data: (result) {
+        if (result.clientsCount > 0 && !_pendingCloudPushScheduled) {
+          _pendingCloudPushScheduled = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            unawaited(orchestrator.triggerSync(SyncPriority.normal));
+          });
+        }
+        return mapOverride ?? const PrivateMapScreen();
+      },
     );
   }
 }

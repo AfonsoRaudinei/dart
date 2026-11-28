@@ -70,8 +70,8 @@ class OccurrenceSyncService {
       'occurrences',
       where:
           "user_id = ? AND cached_by_user_id IS NULL "
-          "AND sync_status IN ('local', 'local_only', 'updated', "
-          "'pending_sync', 'deleted', 'deleted_local')",
+          "AND sync_status IN ('local', 'local_only', 'updated', 'pending', "
+          "'pending_sync', 'sync_error', 'deleted', 'deleted_local')",
       whereArgs: [userId],
     );
 
@@ -87,10 +87,10 @@ class OccurrenceSyncService {
         syncStatus: occurrence.syncStatus,
         audioPath: occurrence.audioPath,
       );
-      if (!allowUpsert) continue;
       try {
         final payload = OccurrenceRemoteMapper.toRemote(occurrence, userId);
         await _upsertOccurrence(payload, occurrence.id);
+        if (!allowUpsert) continue;
         try {
           await db.update(
             'occurrences',
@@ -362,8 +362,10 @@ Map<String, dynamic> occurrenceUpsertWithoutVisitSession(
   return {...payload, 'visit_session_id': null};
 }
 
-/// `true` quando o upsert da linha pode seguir.
-/// Upload que lança devolve `false`: a pendência local permanece.
+/// `true` quando o áudio já está na nuvem e a linha local pode ir para `synced`.
+///
+/// Upload que lança devolve `false`. A linha da ocorrência sobe mesmo assim;
+/// o status local continua pendente para o áudio tentar de novo.
 Future<bool> shouldUpsertOccurrenceAfterAudio({
   required OccurrenceAudioRemote audio,
   required String userId,
