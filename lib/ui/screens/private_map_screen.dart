@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/infra/preferences_service.dart';
+import '../../core/router/app_routes.dart';
 import '../../core/state/map_ui_providers.dart';
 import '../../core/state/map_state.dart';
 import '../../core/config/map_config.dart';
@@ -16,6 +17,8 @@ import '../../core/services/offline_tile_cache_service.dart';
 import '../../modules/auth/services/auth_service.dart';
 import '../../core/utils/app_logger.dart';
 import '../../modules/drawing/presentation/providers/drawing_provider.dart';
+import '../../modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
+import '../../modules/drawing/presentation/widgets/drawing_sync_quota_snackbar.dart';
 import '../../modules/drawing/domain/drawing_state.dart';
 import '../../modules/drawing/domain/drawing_feature_actions_mode.dart';
 import '../../modules/drawing/domain/models/drawing_models.dart';
@@ -933,6 +936,15 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     _scheduleMapFirstQueryHandling(GoRouterState.of(context).uri);
     _listenLongPressHintLifecycle();
     _listenVisitCheckInMapFocusRequests();
+    ref.listen<int>(drawingSyncQuotaOmittedProvider, (previous, next) {
+      if (next <= 0 || !context.mounted) return;
+      showDrawingSyncQuotaLimitSnackBar(
+        context,
+        omittedCount: next,
+        onVerPlanos: () => context.go(AppRoutes.meuPlano),
+      );
+      ref.read(drawingSyncQuotaOmittedProvider.notifier).state = 0;
+    });
 
     // ADR-032 F3: Build orchestrado por MapBuildOrchestrator.
     // Todo o conteúdo do Stack (canvas, layers, overlays, controls, sheet)

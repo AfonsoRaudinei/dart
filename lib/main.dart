@@ -48,6 +48,7 @@ import 'core/contracts/i_ndvi_field_refresh_provider.dart';
 import 'core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'core/contracts/i_ndvi_refined_entitlement_provider.dart';
 import 'core/contracts/i_drawing_sync_quota_provider.dart';
+import 'modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
 import 'app/adapters/agenda_ai_recommendation_context_adapter.dart';
 import 'modules/consultoria/clients/data/clients_repository.dart';
 import 'modules/consultoria/clients/infra/client_lookup_adapter.dart';
@@ -409,6 +410,9 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
     registerSyncModules(
       ref.read(syncOrchestratorProvider),
       resolveDrawingSyncQuota: () => ref.read(drawingSyncQuotaProvider),
+      onDrawingSyncQuotaOmitted: (count) {
+        ref.read(drawingSyncQuotaOmittedProvider.notifier).state = count;
+      },
     );
 
     final notifications = NotificationService();
