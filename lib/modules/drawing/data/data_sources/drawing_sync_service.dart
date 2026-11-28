@@ -1,5 +1,6 @@
 import 'package:soloforte_app/core/contracts/i_drawing_sync_quota.dart';
 import 'package:soloforte_app/core/services/sync_retry_runner.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 import 'drawing_local_store.dart';
@@ -27,6 +28,8 @@ class DrawingSyncService {
   final TesteExecucaoLocalStore _testeLocalStore;
   final TesteExecucaoRemoteStore _testeRemoteStore;
   final DrawingSyncQuotaGate? _quotaGate;
+  final IDrawingSyncQuota? _drawingSyncQuota;
+  final SupabaseClient _supabaseForQuota;
 
   DrawingSyncService({
     DrawingLocalStore? localStore,
@@ -39,14 +42,9 @@ class DrawingSyncService {
        _remoteStore = remoteStore ?? DrawingRemoteStore(),
        _testeLocalStore = testeLocalStore ?? TesteExecucaoLocalStore(),
        _testeRemoteStore = testeRemoteStore ?? TesteExecucaoRemoteStore(),
-       _quotaGate = quotaGate ??
-           (drawingSyncQuota == null
-               ? null
-               : DrawingSyncQuotaGate(
-                   quota: drawingSyncQuota,
-                   localStore: localStore ?? DrawingLocalStore(),
-                   remoteStore: remoteStore ?? DrawingRemoteStore(),
-                 ));
+       _quotaGate = quotaGate,
+       _drawingSyncQuota = drawingSyncQuota,
+       _supabaseForQuota = Supabase.instance.client;
 
   static bool isQuotaExceededError(Object error) {
     final normalized = error.toString().toLowerCase();
@@ -61,6 +59,16 @@ class DrawingSyncService {
     int errorCount = 0;
     var quotaOmitted = 0;
 
+    final gate = _quotaGate ??
+        (_drawingSyncQuota == null
+            ? null
+            : await DrawingSyncQuotaGate.open(
+                quota: _drawingSyncQuota!,
+                localStore: _localStore,
+                remoteStore: _remoteStore,
+                supabase: _supabaseForQuota,
+              ));
+
     // 1. PUSH: Send pending sync features
     var pending = await _localStore.getPendingSync();
     pending = [...pending]
@@ -72,13 +80,12 @@ class DrawingSyncService {
     Set<String> remoteActiveIds = {};
     var occupiedCount = 0;
     var quotaPrecalcFailed = false;
-    final gate = _quotaGate;
     if (gate != null && gate.cloudLimit != null) {
       try {
         remoteActiveByClient = await gate.loadRemoteActiveByClient();
         remoteActiveIds = remoteActiveByClient.keys.toSet();
         occupiedCount = await gate.occupancyCount(remoteActiveByClient);
-      } catch (error, stackTrace) {
+      } catch (error) {
         errorCount++;
         quotaPrecalcFailed = true;
         AppLogger.warning(

@@ -408,7 +408,7 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
     // Sync só após JWT (SessionAuthenticated). Sem triggerSync no first-frame.
     registerSyncModules(
       ref.read(syncOrchestratorProvider),
-      drawingSyncQuota: ref.read(drawingSyncQuotaProvider),
+      resolveDrawingSyncQuota: () => ref.read(drawingSyncQuotaProvider),
     );
 
     final notifications = NotificationService();

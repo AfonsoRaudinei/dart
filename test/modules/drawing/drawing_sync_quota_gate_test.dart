@@ -16,10 +16,10 @@ class _FakeQuota implements IDrawingSyncQuota {
 }
 
 class _AlwaysExempt extends DrawingSyncQuotaExemptions {
-  @override
-  Future<bool> isExempt({required String drawingId, String? clienteId}) async {
-    return drawingId == 'exempt-1';
-  }
+  _AlwaysExempt()
+    : super(
+        publishedDrawingIds: const {'exempt-1'},
+      );
 }
 
 class _StubLocal extends DrawingLocalStore {
