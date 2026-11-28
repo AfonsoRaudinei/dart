@@ -9,6 +9,7 @@ import 'package:soloforte_app/core/infra/preferences_service.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/core/services/connectivity_service.dart';
+import 'package:soloforte_app/core/services/sync_orchestrator.dart';
 import 'package:soloforte_app/core/services/sync_service.dart';
 import 'package:soloforte_app/core/state/side_menu_state.dart';
 import 'package:soloforte_app/modules/planos/domain/entities/user_plan.dart';
@@ -34,7 +35,8 @@ void main() {
       expect(find.text('Configurações'), findsOneWidget);
       expect(find.text('Minha propriedade'), findsOneWidget);
       expect(find.text('Meu Plano'), findsOneWidget);
-      expect(find.text('Sincronizar agora'), findsOneWidget);
+      expect(find.text('Sincronizar agora'), findsNothing);
+      expect(find.byKey(const Key('side_menu_sync_button')), findsOneWidget);
       expect(find.text('Agenda'), findsNothing);
       expect(find.text('Clientes'), findsNothing);
       expect(find.text('Receber código'), findsNothing);
@@ -229,6 +231,93 @@ void main() {
       );
     }
 
+    testWidgets('sincronizando mostra o progresso e esconde o ícone', (
+      tester,
+    ) async {
+      final sync = _CountingSyncService();
+      await _pumpSideMenu(
+        tester,
+        profile: _profile(role: 'produtor'),
+        isSyncing: true,
+        syncService: sync,
+        settle: false,
+      );
+
+      final button = find.byKey(const Key('side_menu_sync_button'));
+      expect(button, findsOneWidget);
+      expect(
+        find.descendant(
+          of: button,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: button, matching: find.byIcon(Icons.sync_rounded)),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('side_menu_sync_error_dot')), findsNothing);
+      expect(sync.syncCalls, 0);
+    });
+
+    testWidgets('erro da última sync mostra o ponto no ícone', (tester) async {
+      await _pumpSideMenu(
+        tester,
+        profile: _profile(role: 'produtor'),
+        syncError: 'falhou',
+      );
+
+      expect(find.byIcon(Icons.sync_rounded), findsOneWidget);
+      expect(find.byKey(const Key('side_menu_sync_error_dot')), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets(
+      'abrir o menu não sincroniza e o toque online dispara uma vez',
+      (tester) async {
+        final sync = _CountingSyncService();
+        await _pumpSideMenu(
+          tester,
+          profile: _profile(role: 'produtor'),
+          syncService: sync,
+          online: true,
+        );
+
+        expect(sync.syncCalls, 0);
+        expect(find.byIcon(Icons.sync_rounded), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('side_menu_sync_button')));
+        await tester.pump();
+
+        expect(sync.syncCalls, 1);
+        expect(find.text('Sincronização iniciada'), findsOneWidget);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('toque offline não sincroniza e avisa a falta de conexão', (
+      tester,
+    ) async {
+      final sync = _CountingSyncService();
+      await _pumpSideMenu(
+        tester,
+        profile: _profile(role: 'produtor'),
+        syncService: sync,
+        online: false,
+      );
+
+      expect(sync.syncCalls, 0);
+      await tester.tap(find.byKey(const Key('side_menu_sync_button')));
+      await tester.pump();
+
+      expect(sync.syncCalls, 0);
+      expect(
+        find.text('Sem conexão — sincroniza quando voltar online'),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+    });
+
     test('decode do acesso rápido ignora id desconhecido', () {
       expect(decodeSideMenuQuickAccess(null), SideMenuQuickAction.values);
       expect(decodeSideMenuQuickAccess(const []), isEmpty);
@@ -260,6 +349,11 @@ Future<GoRouter> _pumpSideMenu(
   UserProfile? profile,
   UserRole role = UserRole.produtor,
   Future<UserPlan> Function(Ref ref)? planoOverride,
+  bool isSyncing = false,
+  String? syncError,
+  bool online = true,
+  _CountingSyncService? syncService,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -269,6 +363,7 @@ Future<GoRouter> _pumpSideMenu(
   SharedPreferences.setMockInitialValues({});
   final preferences = await SharedPreferences.getInstance();
   final settingsRepository = SettingsRepository(preferences);
+  final countingSync = syncService ?? _CountingSyncService();
   final router = GoRouter(
     initialLocation: initialLocation,
     routes: [
@@ -300,13 +395,27 @@ Future<GoRouter> _pumpSideMenu(
         planoAtivoProvider.overrideWith(
           planoOverride ?? (ref) async => UserPlan.free(userId: 'test-user'),
         ),
-        manualSyncProvider.overrideWith((ref) async {}),
-        connectivityStateProvider.overrideWith((ref) => Stream.value(true)),
+        manualSyncProvider.overrideWith((ref) async {
+          await ref.read(syncServiceProvider).sync();
+        }),
+        syncServiceProvider.overrideWith((ref) => countingSync),
+        syncOrchestratorProvider.overrideWith(
+          (ref) => _FakeSyncOrchestrator(
+            ref,
+            syncing: isSyncing,
+            syncError: syncError,
+          ),
+        ),
+        connectivityStateProvider.overrideWith((ref) => Stream.value(online)),
       ],
       child: MaterialApp.router(routerConfig: router),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 
   return router;
 }
@@ -332,6 +441,34 @@ class _MenuHost extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Scaffold(body: Stack(children: [SideMenuOverlay()]));
   }
+}
+
+/// Orquestrador sem observers: o real arma Timer de 15 min e escuta rede.
+class _FakeSyncOrchestrator extends SyncOrchestrator {
+  _FakeSyncOrchestrator(super.ref, {required this.syncing, this.syncError})
+    : super(enableObservers: false);
+
+  final bool syncing;
+  final String? syncError;
+
+  @override
+  bool get isSyncing => syncing;
+
+  @override
+  String? get lastError => syncError;
+}
+
+/// Não chama o construtor de [SyncService] (ele escuta a conectividade).
+class _CountingSyncService implements SyncService {
+  int syncCalls = 0;
+
+  @override
+  Future<void> sync() async {
+    syncCalls++;
+  }
+
+  @override
+  void dispose() {}
 }
 
 /// Agenda vazia, sem repositório/sessão reais.
