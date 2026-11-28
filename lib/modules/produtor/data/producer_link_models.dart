@@ -294,6 +294,9 @@ class ProducerLinkedDrawing {
   final String? groupName;
   final String? geometryJson;
 
+  /// Quando o desenho chegou. Empate de anel fica com o mais recente.
+  final DateTime? createdAt;
+
   const ProducerLinkedDrawing({
     required this.id,
     required this.name,
@@ -301,6 +304,7 @@ class ProducerLinkedDrawing {
     this.farmId,
     this.groupName,
     this.geometryJson,
+    this.createdAt,
   });
 }
 

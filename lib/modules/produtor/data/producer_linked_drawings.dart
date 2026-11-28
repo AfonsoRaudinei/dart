@@ -29,6 +29,13 @@ class ProducerLinkedDrawingLoader {
         drawings = await _loadRemote(client.link.clientId);
       }
       if (drawings.isEmpty) return client;
+      final hidden = await _hiddenMirrorSourceIds();
+      if (hidden.isNotEmpty) {
+        drawings = [
+          for (final drawing in drawings)
+            if (!hidden.contains(linkedMirrorSourceId(drawing.id))) drawing,
+        ];
+      }
       return ProducerLinkedClient(
         link: client.link,
         name: client.name,
@@ -38,7 +45,9 @@ class ProducerLinkedDrawingLoader {
         state: client.state,
         farms: attachDrawingsToLinkedFarms(
           farms: client.farms,
-          drawings: drawingsKeepingEachPart(drawings),
+          drawings: dedupeLinkedDrawingsByRing(
+            drawingsKeepingEachPart(drawings),
+          ),
         ),
         reports: client.reports,
         occurrences: client.occurrences,
@@ -60,7 +69,7 @@ class ProducerLinkedDrawingLoader {
         : '(cliente_id = ? OR fazenda_id IN (${List.filled(farmIds.length, '?').join(', ')}))';
     final rows = await db.query(
       'drawings',
-      columns: ['id', 'nome', 'area_ha', 'fazenda_id', 'geojson'],
+      columns: ['id', 'nome', 'area_ha', 'fazenda_id', 'geojson', 'created_at'],
       where: 'deleted_at IS NULL AND ativo = 1 AND tipo != ? AND $farmClause',
       whereArgs: ['teste', clientId, ...farmIds],
     );
@@ -70,7 +79,7 @@ class ProducerLinkedDrawingLoader {
   Future<List<ProducerLinkedDrawing>> _loadRemote(String clientId) async {
     final rows = await _client
         .from('drawings')
-        .select('id, geometry, properties, deleted_at')
+        .select('id, geometry, properties, deleted_at, created_at')
         .eq('properties->>cliente_id', clientId);
     return drawingsFromRemoteRows(rows);
   }
@@ -100,12 +109,17 @@ class ProducerLinkedDrawingLoader {
               'type': 'Polygon',
               'coordinates': parts[i],
             }),
+            createdAt: drawing.createdAt,
           ),
         );
       }
     }
     return kept;
   }
+
+  @visibleForTesting
+  static List<List<dynamic>> polygonPartsForTest(String? geometryJson) =>
+      _polygonParts(geometryJson);
 
   static List<List<dynamic>> _polygonParts(String? geometryJson) {
     final raw = geometryJson?.trim() ?? '';
@@ -160,6 +174,78 @@ class ProducerLinkedDrawingLoader {
     return GeodesicUtils.calculateAreaHectares(points);
   }
 
+  /// Um anel, um talhão. O mais recente com nome próprio fica.
+  /// Parte de "Talhão Novo" sai quando o polígono já existe.
+  @visibleForTesting
+  static List<ProducerLinkedDrawing> dedupeLinkedDrawingsByRing(
+    List<ProducerLinkedDrawing> drawings,
+  ) {
+    final withoutRing = <ProducerLinkedDrawing>[];
+    final bestByRing = <String, ProducerLinkedDrawing>{};
+    for (final drawing in drawings) {
+      final key = linkedDrawingRingKey(drawing.geometryJson);
+      if (key == null) {
+        withoutRing.add(drawing);
+        continue;
+      }
+      final current = bestByRing[key];
+      if (current == null || preferLinkedDrawing(drawing, current)) {
+        bestByRing[key] = drawing;
+      }
+    }
+    return [...withoutRing, ...bestByRing.values];
+  }
+
+  /// `true` quando [candidate] deve substituir [current] no mesmo anel.
+  @visibleForTesting
+  static bool preferLinkedDrawing(
+    ProducerLinkedDrawing candidate,
+    ProducerLinkedDrawing current,
+  ) {
+    final candidateProper = isProperLinkedFieldName(candidate.name);
+    final currentProper = isProperLinkedFieldName(current.name);
+    if (candidateProper != currentProper) return candidateProper;
+    final candidateAt =
+        candidate.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final currentAt =
+        current.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final byTime = candidateAt.compareTo(currentAt);
+    if (byTime != 0) return byTime > 0;
+    final candidatePart = candidate.id.contains('__parte_');
+    final currentPart = current.id.contains('__parte_');
+    if (candidatePart != currentPart) return !candidatePart;
+    return false;
+  }
+
+  @visibleForTesting
+  static bool isProperLinkedFieldName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+    if (RegExp(r'^[\s\-–—/\\._]+$').hasMatch(trimmed)) return false;
+    const generic = <String>{
+      'talhão novo',
+      'talhao novo',
+      'talhão',
+      'talhao',
+      'novo',
+      'nova',
+    };
+    return !generic.contains(trimmed.toLowerCase());
+  }
+
+  Future<Set<String>> _hiddenMirrorSourceIds() async {
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query(
+      'drawings',
+      columns: ['id'],
+      where: "subtipo = 'vinculo_leitura' AND (deleted_at IS NOT NULL OR ativo = 0)",
+    );
+    return {
+      for (final row in rows)
+        linkedMirrorSourceId((row['id'] as String?)?.trim() ?? ''),
+    }..remove('');
+  }
+
   /// A cópia `vinc_` só entra quando o desenho do consultor não está no aparelho.
   @visibleForTesting
   static List<ProducerLinkedDrawing> preferOwnerDrawings(
@@ -186,6 +272,7 @@ class ProducerLinkedDrawingLoader {
           farmId: drawing.farmId,
           groupName: drawing.groupName,
           geometryJson: drawing.geometryJson,
+          createdAt: drawing.createdAt,
         ),
       );
     }
@@ -207,6 +294,7 @@ class ProducerLinkedDrawingLoader {
             areaHa: _asDouble(row['area_ha']),
             farmId: (row['fazenda_id'] as String?)?.trim(),
             geometryJson: linkedFieldGeometryJson(row['geojson']),
+            createdAt: _asDate(row['created_at']),
           );
         })
         .whereType<ProducerLinkedDrawing>()
@@ -237,6 +325,7 @@ class ProducerLinkedDrawingLoader {
           farmId: (props['fazenda_id'] as String?)?.trim(),
           groupName: (props['grupo'] as String?)?.trim(),
           geometryJson: linkedFieldGeometryJson(row['geometry']),
+          createdAt: _asDate(row['created_at']),
         ),
       );
     }
@@ -260,4 +349,65 @@ class ProducerLinkedDrawingLoader {
     if (value is num) return value.toDouble();
     return double.tryParse(value?.toString() ?? '') ?? 0;
   }
+
+  static DateTime? _asDate(Object? value) {
+    if (value is DateTime) return value;
+    final raw = value?.toString().trim() ?? '';
+    if (raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+}
+
+/// Id do desenho do consultor por trás da cópia `vinc_`.
+String linkedMirrorSourceId(String id) {
+  const prefix = 'vinc_';
+  final trimmed = id.trim();
+  if (trimmed.startsWith(prefix)) return trimmed.substring(prefix.length);
+  return trimmed;
+}
+
+/// Anel externo normalizado. O mesmo polígono, nos dois sentidos, tem a mesma chave.
+@visibleForTesting
+String? linkedDrawingRingKey(String? geometryJson) {
+  final parts = ProducerLinkedDrawingLoader.polygonPartsForTest(geometryJson);
+  if (parts.isEmpty) return null;
+  final keys = <String>[
+    for (final part in parts)
+      if (_ringKey(part) case final key?) key,
+  ]..sort();
+  if (keys.isEmpty) return null;
+  return keys.join('|');
+}
+
+String? _ringKey(List<dynamic> part) {
+  if (part.isEmpty || part.first is! List) return null;
+  final points = <(int, int)>[];
+  for (final coord in part.first as List) {
+    if (coord is! List || coord.length < 2) continue;
+    final lng = coord[0];
+    final lat = coord[1];
+    if (lng is! num || lat is! num) continue;
+    points.add(((lng * 1e5).round(), (lat * 1e5).round()));
+  }
+  while (points.length >= 2 && points.first == points.last) {
+    points.removeLast();
+  }
+  if (points.length < 3) return null;
+  final forward = _encodeRing(points);
+  final backward = _encodeRing(points.reversed.toList());
+  return forward.compareTo(backward) <= 0 ? forward : backward;
+}
+
+String _encodeRing(List<(int, int)> ring) {
+  var start = 0;
+  for (var i = 1; i < ring.length; i++) {
+    final point = ring[i];
+    final current = ring[start];
+    if (point.$1 < current.$1 ||
+        (point.$1 == current.$1 && point.$2 < current.$2)) {
+      start = i;
+    }
+  }
+  final rotated = [...ring.sublist(start), ...ring.sublist(0, start)];
+  return rotated.map((point) => '${point.$1},${point.$2}').join(';');
 }

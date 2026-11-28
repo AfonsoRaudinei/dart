@@ -340,4 +340,67 @@ void main() {
     expect(drawings.single.groupName, 'Terra Viva');
     expect(drawings.single.geometryJson, contains('Polygon'));
   });
+
+  test('mesmo anel fica um talhão, o mais recente com nome próprio', () {
+    const ring =
+        '{"type":"Polygon","coordinates":[[[-48.0,-10.0],[-47.9,-10.0],[-47.9,-9.9],[-48.0,-10.0]]]}';
+    final kept = ProducerLinkedDrawingLoader.dedupeLinkedDrawingsByRing([
+      ProducerLinkedDrawing(
+        id: 'old-th',
+        name: 'Th 2',
+        areaHa: 205.243,
+        geometryJson: ring,
+        createdAt: DateTime.utc(2026, 9, 20),
+      ),
+      ProducerLinkedDrawing(
+        id: 'copy-nov',
+        name: 'Talhão 6',
+        areaHa: 205.243,
+        geometryJson: ring,
+        createdAt: DateTime.utc(2026, 11, 26),
+      ),
+      const ProducerLinkedDrawing(
+        id: 'placeholder',
+        name: '—/—-/-',
+        areaHa: 205.243,
+        geometryJson: ring,
+      ),
+    ]);
+
+    expect(kept, hasLength(1));
+    expect(kept.single.id, 'copy-nov');
+    expect(kept.single.name, 'Talhão 6');
+  });
+
+  test('parte do Talhão Novo não entra se o polígono já existe', () {
+    const ring =
+        '{"type":"Polygon","coordinates":[[[-48.0,-10.0],[-47.9,-10.0],[-47.9,-9.9],[-48.0,-10.0]]]}';
+    final parts = ProducerLinkedDrawingLoader.drawingsKeepingEachPart([
+      ProducerLinkedDrawing(
+        id: 'multi',
+        name: 'Talhão Novo',
+        areaHa: 400,
+        geometryJson:
+            '{"type":"MultiPolygon","coordinates":[[[[-48.0,-10.0],[-47.9,-10.0],[-47.9,-9.9],[-48.0,-10.0]]],[[[-47.5,-10.0],[-47.4,-10.0],[-47.4,-9.9],[-47.5,-10.0]]]]}',
+        createdAt: DateTime.utc(2026, 9, 20),
+      ),
+    ]);
+    final kept = ProducerLinkedDrawingLoader.dedupeLinkedDrawingsByRing([
+      ProducerLinkedDrawing(
+        id: 'named',
+        name: 'Th 5',
+        areaHa: 55,
+        geometryJson: ring,
+        createdAt: DateTime.utc(2026, 11, 26),
+      ),
+      ...parts,
+    ]);
+
+    expect(kept.map((drawing) => drawing.id), contains('named'));
+    expect(
+      kept.map((drawing) => drawing.id),
+      isNot(contains('multi__parte_1')),
+    );
+    expect(kept.map((drawing) => drawing.id), contains('multi__parte_2'));
+  });
 }
