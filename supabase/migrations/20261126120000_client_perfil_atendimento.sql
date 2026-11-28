@@ -1,4 +1,5 @@
--- Diagnóstico de perfil de atendimento (consultoria / clients)
+-- Diagnóstico de perfil de atendimento (consultoria / clients).
+-- Produção teve patch manual 20261126084043 (mesmo SQL); revertido no histórico — canônico é esta versão.
 alter table public.clients
   add column if not exists perfil_dominante text,
   add column if not exists perfil_secundario text,
