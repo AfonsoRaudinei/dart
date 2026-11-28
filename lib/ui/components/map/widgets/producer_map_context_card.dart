@@ -10,8 +10,11 @@ import 'package:soloforte_app/core/geo/geo_json_polygon_geometry.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/field_providers.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_property_repository.dart';
+import 'package:soloforte_app/modules/drawing/domain/drawing_feature_actions_mode.dart';
+import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/ui/screens/map/handlers/visit_check_in_map_focus.dart';
 import 'package:soloforte_app/ui/screens/map/layers/linked_consultant_field_layer.dart';
+import 'package:soloforte_app/ui/screens/map/layers/linked_field_mirror.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 
 final producerMapSelectedFarmIdProvider = StateProvider<String?>((ref) => null);
@@ -219,6 +222,24 @@ class ProducerMapContextCard extends ConsumerWidget {
     ref.read(selectedTalhaoIdProvider.notifier).state = field.id;
     ref.read(linkedConsultantFocusFieldIdProvider.notifier).state =
         farm.sharedByConsultant ? field.id : null;
+    if (farm.sharedByConsultant) {
+      final feature = linkedMirrorFeature(
+        sourceId: field.id,
+        name: field.name,
+        areaHa: field.areaHa,
+        geometryJson: field.geometryJson,
+        farmId: farm.id,
+        clientId: farm.sourceClientId ?? property.clientId,
+      );
+      if (feature != null) {
+        final drawing = ref.read(drawingControllerProvider);
+        await drawing.adoptLinkedMirrors([feature]);
+        drawing.selectFeature(
+          feature,
+          actionsMode: DrawingFeatureActionsMode.compact,
+        );
+      }
+    }
 
     final points = await _focusPoints(
       ref,
