@@ -715,10 +715,17 @@ class _ClientCard extends StatelessWidget {
             ),
           const SizedBox(height: 16),
           const _SectionTitle('Relatórios'),
-          if (client.reports.isEmpty)
+          if (client.reports.isEmpty && client.occurrences.isEmpty)
             const _MutedText('Nenhum relatório liberado.')
-          else
+          else ...[
             ...client.reports.map((report) => _ReportTile(report: report)),
+            if (client.occurrences.isNotEmpty) ...[
+              const _MutedText('Ocorrências incluídas no relatório'),
+              ...client.occurrences.map(
+                (occurrence) => _OccurrenceTile(occurrence: occurrence),
+              ),
+            ],
+          ],
         ],
       ),
     );
