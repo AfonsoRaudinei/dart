@@ -18,15 +18,12 @@ as $$
       select 1
         from auth.users u
        where u.id = p_user_id
-         and lower(
-           coalesce(
-             u.raw_user_meta_data->>'role',
-             u.raw_app_meta_data->>'role',
-             ''
-           )
-         ) = 'admin'
+         and lower(coalesce(u.raw_app_meta_data->>'role', '')) = 'admin'
     );
 $$;
+
+comment on function public.drawing_sync_quota_user_is_admin(uuid) is
+  'Admin: perfis.role ou app_metadata.role (não user_metadata — endurecimento servidor ADR-066).';
 
 create or replace function public.drawing_sync_quota_limit(p_user_id uuid)
 returns int
@@ -167,6 +164,8 @@ begin
   if tg_op = 'UPDATE' and OLD.deleted_at is null and NEW.deleted_at is null then
     return NEW;
   end if;
+
+  perform pg_advisory_xact_lock(hashtext(NEW.user_id::text));
 
   v_limit := public.drawing_sync_quota_limit(NEW.user_id);
   if v_limit is null then

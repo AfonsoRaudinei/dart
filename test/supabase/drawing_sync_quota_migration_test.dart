@@ -16,6 +16,8 @@ void main() {
     expect(migration, contains('share_fields'));
     expect(migration, contains('drawing_sync_quota_user_is_admin'));
     expect(migration, contains("lower(coalesce(p.role, '')) = 'admin'"));
+    expect(migration, contains("raw_app_meta_data->>'role'"));
+    expect(migration, isNot(contains("raw_user_meta_data->>'role'")));
   });
 
   test('limites bronze/prata/ouro e mensagem de erro reconhecida no cliente', () {
@@ -35,6 +37,11 @@ void main() {
   test('upsert PostgREST: INSERT com id já ativo não revalida teto', () {
     expect(migration, contains("tg_op = 'INSERT'"));
     expect(migration, contains('d.deleted_at is null'));
+  });
+
+  test('trigger serializa cota por usuário', () {
+    expect(migration, contains('pg_advisory_xact_lock'));
+    expect(migration, contains('hashtext(NEW.user_id::text)'));
   });
 
   test('funções auxiliares sem grant público', () {
