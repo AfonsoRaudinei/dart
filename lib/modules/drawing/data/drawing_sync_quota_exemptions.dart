@@ -22,7 +22,7 @@ class DrawingSyncQuotaExemptions {
   }) async {
     final userId = LocalSessionIdentity.resolveUserId();
     if (userId.isEmpty) {
-      return DrawingSyncQuotaExemptions();
+      return const DrawingSyncQuotaExemptions();
     }
     final published = await _loadPublishedDrawingIds(userId);
     final sharedClients = await _loadProducerSharedClientIds(
