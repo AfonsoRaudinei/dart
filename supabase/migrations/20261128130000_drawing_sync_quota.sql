@@ -153,6 +153,17 @@ begin
     return NEW;
   end if;
 
+  -- PostgREST upsert: BEFORE INSERT dispara antes do ON CONFLICT DO UPDATE.
+  if tg_op = 'INSERT' and exists (
+    select 1
+      from public.drawings d
+     where d.id = NEW.id
+       and d.user_id = NEW.user_id
+       and d.deleted_at is null
+  ) then
+    return NEW;
+  end if;
+
   if tg_op = 'UPDATE' and OLD.deleted_at is null and NEW.deleted_at is null then
     return NEW;
   end if;
@@ -168,18 +179,6 @@ begin
   end if;
 
   v_occupied := public.drawing_quota_occupancy(NEW.user_id);
-
-  if tg_op = 'UPDATE'
-     and OLD.deleted_at is not null
-     and NEW.deleted_at is null
-     and public.drawing_row_counts_for_quota(OLD.id, null, OLD.properties)
-     and not public.drawing_is_exempt(
-           OLD.id,
-           OLD.user_id,
-           OLD.properties->>'cliente_id'
-         ) then
-    v_occupied := greatest(v_occupied - 1, 0);
-  end if;
 
   if v_occupied >= v_limit then
     raise exception 'drawing_sync_quota: quota_exceeded (limit %, occupied %)',
@@ -199,8 +198,11 @@ create trigger drawings_enforce_sync_quota
   for each row
   execute function public.drawings_enforce_sync_quota();
 
-grant execute on function public.drawing_sync_quota_limit(uuid) to authenticated;
-grant execute on function public.drawing_quota_occupancy(uuid) to authenticated;
-grant execute on function public.drawing_is_exempt(text, uuid, text) to authenticated;
+revoke execute on function public.drawing_sync_quota_user_is_admin(uuid) from public, anon, authenticated;
+revoke execute on function public.drawing_sync_quota_limit(uuid) from public, anon, authenticated;
+revoke execute on function public.drawing_row_counts_for_quota(text, timestamptz, jsonb) from public, anon, authenticated;
+revoke execute on function public.drawing_is_exempt(text, uuid, text) from public, anon, authenticated;
+revoke execute on function public.drawing_quota_occupancy(uuid) from public, anon, authenticated;
+revoke execute on function public.drawings_enforce_sync_quota() from public, anon, authenticated;
 
 notify pgrst, 'reload schema';

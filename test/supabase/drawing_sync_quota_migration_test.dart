@@ -31,4 +31,14 @@ void main() {
     expect(migration, contains("tg_op = 'UPDATE'"));
     expect(migration, contains('OLD.deleted_at is null and NEW.deleted_at is null'));
   });
+
+  test('upsert PostgREST: INSERT com id já ativo não revalida teto', () {
+    expect(migration, contains("tg_op = 'INSERT'"));
+    expect(migration, contains('d.deleted_at is null'));
+  });
+
+  test('funções auxiliares sem grant público', () {
+    expect(migration, contains('revoke execute on function public.drawing_sync_quota_limit'));
+    expect(migration, isNot(contains('grant execute on function public.drawing_sync_quota_limit')));
+  });
 }
