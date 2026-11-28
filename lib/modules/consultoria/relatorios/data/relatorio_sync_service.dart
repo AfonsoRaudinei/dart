@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
 import 'package:soloforte_app/core/network/network_policy.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 
+import '../infra/report_writer_adapter.dart';
 import '../models/relatorio_clima_manual.dart';
 import '../models/relatorio_status.dart';
 import '../models/relatorio_tecnico.dart';
@@ -21,6 +23,7 @@ class RelatorioSyncService {
     required IRelatorioRepository repository,
     SupabaseClient? supabase,
     String? Function()? currentUserId,
+    this.occurrencesForClient,
   }) : _repository = repository,
        _supabase = supabase,
        _currentUserId = currentUserId;
@@ -28,6 +31,10 @@ class RelatorioSyncService {
   final IRelatorioRepository _repository;
   final SupabaseClient? _supabase;
   final String? Function()? _currentUserId;
+
+  /// Ocorrências locais do cliente. Preenche o relatório que foi gravado vazio.
+  final Future<List<OccurrenceSummary>> Function(String clientId)?
+  occurrencesForClient;
 
   static const remoteTable = 'relatorios_v2';
   static const _tag = 'RelatorioSync';
@@ -54,6 +61,7 @@ class RelatorioSyncService {
     }
 
     try {
+      await _absorbEmptyReports();
       await _push(client, userId);
     } catch (error, stackTrace) {
       AppLogger.error(
@@ -82,6 +90,26 @@ class RelatorioSyncService {
       return (resolveUserId() ?? '').trim();
     }
     return _supabase?.auth.currentUser?.id.trim() ?? '';
+  }
+
+  Future<void> _absorbEmptyReports() async {
+    final load = occurrencesForClient;
+    if (load == null) return;
+    final reports = await _repository.getAll();
+    final now = DateTime.now().toUtc();
+    for (final report in reports) {
+      if (report.ocorrencias.isNotEmpty) continue;
+      final clientId = report.clientId.trim();
+      if (clientId.isEmpty) continue;
+      final occurrences = await load(clientId);
+      final filled = fillEmptyReport(
+        report: report,
+        occurrences: occurrences,
+        now: now,
+      );
+      if (filled == null) continue;
+      await _repository.update(filled);
+    }
   }
 
   Future<void> _push(SupabaseClient client, String userId) async {

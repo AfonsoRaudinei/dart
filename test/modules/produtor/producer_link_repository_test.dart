@@ -10,6 +10,7 @@ import 'package:soloforte_app/modules/planos/domain/enums/plano_tipo.dart';
 import 'package:soloforte_app/modules/planos/domain/plano_occurrence_share.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_repository.dart';
+import 'package:soloforte_app/modules/produtor/data/producer_linked_report.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -300,6 +301,59 @@ void main() {
       });
 
       expect(report.title, 'Relatório técnico');
+    });
+
+    test('ids vazios no relatório usam as ocorrências do vínculo', () {
+      final report = ProducerLinkRepository.reportFromRemote({
+        'id': 'report-3',
+        'titulo': 'Visita',
+        'created_at': '2026-06-12T10:00:00.000Z',
+        'occurrence_ids': '[]',
+      });
+      final occurrences = [
+        ProducerLinkedOccurrence(
+          id: 'occ-1',
+          title: 'Ferrugem',
+          createdAt: DateTime.utc(2026, 6, 12),
+        ),
+      ];
+
+      expect(report.occurrenceIds, isEmpty);
+      expect(
+        occurrencesForLinkedReport(report, occurrences),
+        occurrences,
+      );
+      expect(
+        linkedOccurrenceReportRows(occurrences).single,
+        containsPair('description', 'Ferrugem'),
+      );
+    });
+
+    test('ids do relatório filtram a ocorrência do vínculo', () {
+      final report = ProducerLinkRepository.reportFromRemote({
+        'id': 'report-4',
+        'titulo': 'Visita',
+        'created_at': '2026-06-12T10:00:00.000Z',
+        'occurrence_ids': '["occ-2"]',
+      });
+      final first = ProducerLinkedOccurrence(
+        id: 'occ-1',
+        title: 'Fora',
+        createdAt: DateTime.utc(2026, 6, 12),
+      );
+      final second = ProducerLinkedOccurrence(
+        id: 'occ-2',
+        title: 'Dentro',
+        createdAt: DateTime.utc(2026, 6, 12),
+      );
+
+      expect(
+        occurrencesForLinkedReport(report, [
+          first,
+          second,
+        ]).single.title,
+        'Dentro',
+      );
     });
   });
 

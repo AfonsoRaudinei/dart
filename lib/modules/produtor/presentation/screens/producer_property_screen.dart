@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/layout_constants.dart';
+import '../../../../core/html_templates/html_report_viewer.dart';
+import '../../../../core/html_templates/ocorrencia_html_renderer.dart';
 import '../../../../core/services/sync_orchestrator.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import '../../../../core/router/app_routes.dart';
@@ -13,10 +15,12 @@ import '../../../../core/utils/user_facing_error.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../data/producer_link_models.dart';
 import '../../data/producer_link_repository.dart';
+import '../../data/producer_linked_report.dart';
 import '../../data/producer_property_repository.dart';
 
 part 'producer_property_forms.dart';
 part 'producer_property_linked_farm.dart';
+part 'producer_property_reports.dart';
 
 String _tokenAcceptErrorMessage(Object error) {
   if (error is FormatException) {
@@ -715,17 +719,11 @@ class _ClientCard extends StatelessWidget {
             ),
           const SizedBox(height: 16),
           const _SectionTitle('Relatórios'),
-          if (client.reports.isEmpty && client.occurrences.isEmpty)
+          if (client.reports.isEmpty &&
+              !(client.link.share.reports && client.occurrences.isNotEmpty))
             const _MutedText('Nenhum relatório liberado.')
-          else ...[
-            ...client.reports.map((report) => _ReportTile(report: report)),
-            if (client.occurrences.isNotEmpty) ...[
-              const _MutedText('Ocorrências incluídas no relatório'),
-              ...client.occurrences.map(
-                (occurrence) => _OccurrenceTile(occurrence: occurrence),
-              ),
-            ],
-          ],
+          else
+            ..._linkedReportTiles(client),
         ],
       ),
     );
@@ -803,23 +801,6 @@ class _OccurrenceTile extends StatelessWidget {
               );
             }
           : null,
-    );
-  }
-}
-
-class _ReportTile extends StatelessWidget {
-  const _ReportTile({required this.report});
-
-  final ProducerLinkedReport report;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.description_outlined),
-      title: Text(report.title),
-      subtitle: Text(report.farmName),
-      dense: true,
     );
   }
 }

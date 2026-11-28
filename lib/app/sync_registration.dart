@@ -3,7 +3,9 @@ import '../core/contracts/i_drawing_sync_quota.dart';
 import '../core/services/sync_orchestrator.dart';
 import '../modules/consultoria/services/agronomic_sync_service.dart';
 import '../modules/drawing/data/data_sources/drawing_sync_service.dart';
+import '../modules/consultoria/occurrences/data/occurrence_repository.dart';
 import '../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
+import '../modules/consultoria/occurrences/infra/occurrence_read_adapter.dart';
 import '../modules/visitas/data/repositories/visit_sync_service.dart';
 import '../modules/agenda/data/services/agenda_sync_service.dart';
 import '../modules/agenda/data/services/producer_visit_confirmation_sync.dart';
@@ -66,10 +68,7 @@ class CarteiraSyncModule implements SyncModule {
 }
 
 class DrawingSyncModule implements SyncModule {
-  DrawingSyncModule({
-    this.resolveDrawingSyncQuota,
-    this.onQuotaOmitted,
-  });
+  DrawingSyncModule({this.resolveDrawingSyncQuota, this.onQuotaOmitted});
 
   final IDrawingSyncQuota Function()? resolveDrawingSyncQuota;
   final void Function(int quotaOmitted)? onQuotaOmitted;
@@ -135,7 +134,9 @@ class ProducerVisitConfirmationSyncModule implements SyncModule {
 
   @override
   Future<void> sync() {
-    final access = OccurrenceAccessReaderAdapter(ProducerLinkRepository(supabase));
+    final access = OccurrenceAccessReaderAdapter(
+      ProducerLinkRepository(supabase),
+    );
     return ProducerVisitConfirmationSync(
       supabase,
       ProducerVisitConfirmationStore(),
@@ -186,6 +187,9 @@ class RelatorioSyncModule implements SyncModule {
   Future<void> sync() => RelatorioSyncService(
     repository: RelatorioRepositoryImpl(),
     supabase: supabase,
+    occurrencesForClient: (clientId) => OccurrenceReadAdapter(
+      OccurrenceRepository(),
+    ).getByClientId(clientId),
   ).syncNow();
 }
 
