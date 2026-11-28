@@ -240,7 +240,7 @@ void main() {
     expect(store.uploads['user/occ.m4a'], bytes);
   });
 
-  test('upload que lança não libera o upsert', () async {
+  test('upload que lança deixa o áudio pendente e não marca synced', () async {
     final file = File('${docs.path}/audio_gate_falha.m4a');
     await file.writeAsBytes(const [8]);
     store.uploadError = StateError('timeout');
