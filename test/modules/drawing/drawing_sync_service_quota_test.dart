@@ -15,8 +15,6 @@ class _BronzeQuota implements IDrawingSyncQuota {
   int? get cloudTalhaoLimit => 1;
 }
 
-class _NoExempt extends DrawingSyncQuotaExemptions {}
-
 DrawingFeature _pending(String id, DateTime createdAt) {
   return DrawingFeature(
     id: id,
