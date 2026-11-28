@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/contracts/i_drawing_sync_quota_provider.dart';
 import '../../../../core/infra/preferences_service.dart';
 import '../../data/data_sources/drawing_sync_service.dart';
+import 'drawing_sync_quota_feedback_provider.dart';
 import '../../data/repositories/drawing_repository.dart';
 import '../../data/data_sources/drawing_local_store.dart';
 import '../controllers/drawing_controller.dart';
@@ -80,6 +81,9 @@ final drawingControllerProvider = ChangeNotifierProvider<DrawingController>((
     booleanOpsService: booleanOpsService,
     importService: importService,
     gpsTrackingService: gpsTrackingService,
+    onSyncQuotaOmitted: (count) {
+      ref.read(drawingSyncQuotaOmittedProvider.notifier).state = count;
+    },
   );
 });
 

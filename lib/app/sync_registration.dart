@@ -22,12 +22,16 @@ import 'producer_linked_drawing_sync_service.dart';
 void registerSyncModules(
   SyncOrchestrator orchestrator, {
   IDrawingSyncQuota Function()? resolveDrawingSyncQuota,
+  void Function(int quotaOmitted)? onDrawingSyncQuotaOmitted,
 }) {
   final supabase = Supabase.instance.client;
   orchestrator.registerModule(AgronomicSyncModule(supabase));
   orchestrator.registerModule(CarteiraSyncModule(supabase));
   orchestrator.registerModule(
-    DrawingSyncModule(resolveDrawingSyncQuota: resolveDrawingSyncQuota),
+    DrawingSyncModule(
+      resolveDrawingSyncQuota: resolveDrawingSyncQuota,
+      onQuotaOmitted: onDrawingSyncQuotaOmitted,
+    ),
   );
   orchestrator.registerModule(ProducerLinkedDrawingSyncModule(supabase));
   orchestrator.registerModule(OccurrenceSyncModule(supabase));
@@ -62,18 +66,28 @@ class CarteiraSyncModule implements SyncModule {
 }
 
 class DrawingSyncModule implements SyncModule {
-  DrawingSyncModule({this.resolveDrawingSyncQuota});
+  DrawingSyncModule({
+    this.resolveDrawingSyncQuota,
+    this.onQuotaOmitted,
+  });
 
   final IDrawingSyncQuota Function()? resolveDrawingSyncQuota;
+  final void Function(int quotaOmitted)? onQuotaOmitted;
 
   @override
   String get name => 'Desenhos e Mapas';
   @override
   int get syncTier => 1;
   @override
-  Future<void> sync() => DrawingSyncService(
-    resolveDrawingSyncQuota: resolveDrawingSyncQuota,
-  ).synchronize();
+  Future<void> sync() async {
+    final result = await DrawingSyncService(
+      resolveDrawingSyncQuota: resolveDrawingSyncQuota,
+    ).synchronize();
+    final omitted = result.quotaOmitted;
+    if (omitted > 0) {
+      onQuotaOmitted?.call(omitted);
+    }
+  }
 }
 
 class ProducerLinkedDrawingSyncModule implements SyncModule {

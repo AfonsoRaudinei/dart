@@ -56,6 +56,7 @@ class DrawingController extends ChangeNotifier {
   final DrawingStateMachine _stateMachine = DrawingStateMachine();
   late final Future<void> Function(String clienteId, double totalAreaHa)
   _onClientAreaUpdate;
+  final void Function(int quotaOmitted)? _onSyncQuotaOmitted;
 
   // Services puros — injectáveis para testes
   final DrawingFeatureCrudService _crudService;
@@ -76,7 +77,9 @@ class DrawingController extends ChangeNotifier {
     GpsTrackingService? gpsTrackingService,
     Future<void> Function(String clienteId, double totalAreaHa)?
     onClientAreaUpdate,
+    void Function(int quotaOmitted)? onSyncQuotaOmitted,
   }) : _repository = repository ?? DrawingRepository(),
+       _onSyncQuotaOmitted = onSyncQuotaOmitted,
        _crudService = crudService ?? const DrawingFeatureCrudService(),
        _vertexService = vertexService ?? const DrawingVertexEditService(),
        _booleanOpsService =
@@ -242,6 +245,10 @@ class DrawingController extends ChangeNotifier {
 
       if (result.conflicts.isNotEmpty) {
         _errorMessage = "Conflito detectado — ação necessária";
+      }
+
+      if (result.quotaOmitted > 0) {
+        _onSyncQuotaOmitted?.call(result.quotaOmitted);
       }
 
       await loadFeatures();
