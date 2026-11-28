@@ -29,6 +29,7 @@ class DrawingSyncService {
   final TesteExecucaoRemoteStore _testeRemoteStore;
   final DrawingSyncQuotaGate? _quotaGate;
   final IDrawingSyncQuota? _drawingSyncQuota;
+  final IDrawingSyncQuota Function()? _resolveDrawingSyncQuota;
   final SupabaseClient _supabaseForQuota;
 
   DrawingSyncService({
@@ -37,6 +38,7 @@ class DrawingSyncService {
     TesteExecucaoLocalStore? testeLocalStore,
     TesteExecucaoRemoteStore? testeRemoteStore,
     IDrawingSyncQuota? drawingSyncQuota,
+    IDrawingSyncQuota Function()? resolveDrawingSyncQuota,
     DrawingSyncQuotaGate? quotaGate,
   }) : _localStore = localStore ?? DrawingLocalStore(),
        _remoteStore = remoteStore ?? DrawingRemoteStore(),
@@ -44,6 +46,7 @@ class DrawingSyncService {
        _testeRemoteStore = testeRemoteStore ?? TesteExecucaoRemoteStore(),
        _quotaGate = quotaGate,
        _drawingSyncQuota = drawingSyncQuota,
+       _resolveDrawingSyncQuota = resolveDrawingSyncQuota,
        _supabaseForQuota = Supabase.instance.client;
 
   static bool isQuotaExceededError(Object error) {
@@ -59,11 +62,13 @@ class DrawingSyncService {
     int errorCount = 0;
     var quotaOmitted = 0;
 
+    final quotaForGate =
+        _drawingSyncQuota ?? _resolveDrawingSyncQuota?.call();
     final gate = _quotaGate ??
-        (_drawingSyncQuota == null
+        (quotaForGate == null
             ? null
             : await DrawingSyncQuotaGate.open(
-                quota: _drawingSyncQuota!,
+                quota: quotaForGate,
                 localStore: _localStore,
                 remoteStore: _remoteStore,
                 supabase: _supabaseForQuota,

@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io' show File;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'package:soloforte_app/core/widgets/photo/soloforte_photo_picker_sheet.dart';
 import 'package:soloforte_app/modules/drawing/data/data_sources/drawing_local_store.dart';
 import 'package:soloforte_app/modules/drawing/data/data_sources/drawing_sync_service.dart';
+import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/modules/drawing/data/services/teste_execucao_photo_service.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/teste_execucao.dart';
@@ -33,7 +35,7 @@ Future<void> showTesteExecucaoSheet({
   );
 }
 
-class TesteExecucaoSheet extends StatefulWidget {
+class TesteExecucaoSheet extends ConsumerStatefulWidget {
   const TesteExecucaoSheet({
     super.key,
     required this.drawingId,
@@ -52,10 +54,10 @@ class TesteExecucaoSheet extends StatefulWidget {
   final DrawingSyncService? syncService;
 
   @override
-  State<TesteExecucaoSheet> createState() => _TesteExecucaoSheetState();
+  ConsumerState<TesteExecucaoSheet> createState() => _TesteExecucaoSheetState();
 }
 
-class _TesteExecucaoSheetState extends State<TesteExecucaoSheet> {
+class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _talhaoCtrl;
   late final TextEditingController _implementacaoCtrl;
@@ -127,8 +129,9 @@ class _TesteExecucaoSheetState extends State<TesteExecucaoSheet> {
       );
       await store.insert(row);
 
-      final sync = widget.syncService ?? DrawingSyncService();
-      unawaited(sync.synchronize());
+      final DrawingSyncService syncService =
+          widget.syncService ?? ref.read(drawingSyncServiceProvider);
+      unawaited(syncService.synchronize());
 
       if (!mounted) return;
       HapticFeedback.mediumImpact();
