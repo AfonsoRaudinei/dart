@@ -36,6 +36,19 @@ void main() {
     expect(stamped.limiteTalhoesSincronizados, 150);
   });
 
+  test('stampJwt ignora role só em userMetadata', () {
+    final user = User(
+      id: 'u1',
+      appMetadata: const {},
+      userMetadata: const {'role': 'admin'},
+      aud: 'authenticated',
+      createdAt: DateTime.now().toIso8601String(),
+    );
+    final stamped = UserPlanAdminResolver.stampJwt(bronze(), user);
+    expect(stamped.isAdmin, isFalse);
+    expect(stamped.limiteTalhoesSincronizados, 150);
+  });
+
   test('isAdminRole ignora caixa', () {
     expect(UserPlanAdminResolver.isAdminRole('ADMIN'), isTrue);
     expect(UserPlanAdminResolver.isAdminRole('consultor'), isFalse);

@@ -12,12 +12,11 @@ class UserPlanAdminResolver {
   static bool isAdminRole(String? role) =>
       role != null && role.trim().toLowerCase() == 'admin';
 
-  /// JWT (`appMetadata` / `userMetadata`) — síncrono.
+  /// JWT (`appMetadata` apenas — paridade servidor ADR-066 fase 4) + `perfis`.
   @visibleForTesting
   static UserPlan stampJwt(UserPlan plan, User? user) {
     final sessionRole =
-        (user?.appMetadata['role'] as String?)?.trim().toLowerCase() ??
-        (user?.userMetadata?['role'] as String?)?.trim().toLowerCase();
+        (user?.appMetadata['role'] as String?)?.trim().toLowerCase();
     if (isAdminRole(sessionRole)) {
       return plan.copyWith(isAdmin: true);
     }
