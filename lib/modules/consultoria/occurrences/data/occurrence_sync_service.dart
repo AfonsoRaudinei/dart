@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -89,12 +90,7 @@ class OccurrenceSyncService {
       if (!allowUpsert) continue;
       try {
         final payload = OccurrenceRemoteMapper.toRemote(occurrence, userId);
-        await SyncRetryRunner.execute(
-          operation: () => _supabase.from('occurrences').upsert(payload),
-          tag: 'OccurrenceSync',
-          stage: 'occurrence_push_remote',
-          entityId: occurrence.id,
-        );
+        await _upsertOccurrence(payload, occurrence.id);
         try {
           await db.update(
             'occurrences',
@@ -122,6 +118,30 @@ class OccurrenceSyncService {
           error: error,
         );
       }
+    }
+  }
+
+  /// Sessão ainda só no aparelho não pode impedir a ocorrência de subir.
+  Future<void> _upsertOccurrence(
+    Map<String, dynamic> payload,
+    String occurrenceId,
+  ) async {
+    try {
+      await SyncRetryRunner.execute(
+        operation: () => _supabase.from('occurrences').upsert(payload),
+        tag: 'OccurrenceSync',
+        stage: 'occurrence_push_remote',
+        entityId: occurrenceId,
+      );
+    } catch (error) {
+      if (!occurrenceUpsertShouldDropVisitSession(error)) rethrow;
+      final retry = occurrenceUpsertWithoutVisitSession(payload);
+      await SyncRetryRunner.execute(
+        operation: () => _supabase.from('occurrences').upsert(retry),
+        tag: 'OccurrenceSync',
+        stage: 'occurrence_push_remote_without_session',
+        entityId: occurrenceId,
+      );
     }
   }
 
@@ -325,6 +345,21 @@ class OccurrenceSyncService {
       );
     }
   }
+}
+
+/// FK da sessão de visita ainda não sincronizada.
+@visibleForTesting
+bool occurrenceUpsertShouldDropVisitSession(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains('visit_session');
+}
+
+/// Repete o upsert sem a sessão que ainda não existe na nuvem.
+@visibleForTesting
+Map<String, dynamic> occurrenceUpsertWithoutVisitSession(
+  Map<String, dynamic> payload,
+) {
+  return {...payload, 'visit_session_id': null};
 }
 
 /// `true` quando o upsert da linha pode seguir.
