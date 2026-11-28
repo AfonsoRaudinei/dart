@@ -118,4 +118,7 @@ abstract interface class IOccurrenceRead {
     String sessionId,
     Set<String> authorizedClientIds,
   );
+
+  /// Ocorrências do cliente, quando a sessão da visita não foi gravada nelas.
+  Future<List<OccurrenceSummary>> getByClientId(String clientId);
 }

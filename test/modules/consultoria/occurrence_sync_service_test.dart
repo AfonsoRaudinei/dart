@@ -634,4 +634,23 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
+
+  test('upsert sem a sessão quando a FK da visita ainda não existe', () {
+    expect(
+      occurrenceUpsertShouldDropVisitSession(
+        Exception('occurrences_visit_session_id_fkey'),
+      ),
+      isTrue,
+    );
+    expect(
+      occurrenceUpsertShouldDropVisitSession(Exception('network down')),
+      isFalse,
+    );
+    final payload = occurrenceUpsertWithoutVisitSession({
+      'id': 'occ-1',
+      'visit_session_id': 'sess-local',
+    });
+    expect(payload['visit_session_id'], isNull);
+    expect(payload['id'], 'occ-1');
+  });
 }
