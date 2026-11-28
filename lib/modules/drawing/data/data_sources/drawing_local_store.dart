@@ -329,6 +329,22 @@ class DrawingLocalStore {
     return maps.map((e) => _fromRow(e)).toList();
   }
 
+  /// Ids próprios já sincronizados (cota ADR-066) — sem espelhos `vinc_`.
+  Future<Set<String>> listSyncedActiveDrawingIds() async {
+    final userId = _resolveScopedUserId();
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      'drawings',
+      columns: ['id'],
+      where:
+          '${DrawingOwnershipPolicy.buildOwnedOrOrphanWhereClause(userId)} '
+          "AND sync_status = 'synced' AND deleted_at IS NULL AND ativo = 1 "
+          "AND (subtipo IS NULL OR subtipo != '${DrawingOwnershipPolicy.linkedMirrorSubtipo}')",
+      whereArgs: DrawingOwnershipPolicy.buildOwnedOrOrphanWhereArgs(userId),
+    );
+    return {for (final row in rows) row['id']! as String};
+  }
+
   Future<List<DrawingFeature>> getPendingSync() async {
     final userId = _resolveScopedUserId();
     final db = await _dbHelper.database;

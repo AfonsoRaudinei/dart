@@ -406,7 +406,10 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
     // Registrar módulos cedo: SessionController.build() pode pedir hydrate
     // antes do primeiro frame. Sem isto o primeiro triggerSync roda vazio.
     // Sync só após JWT (SessionAuthenticated). Sem triggerSync no first-frame.
-    registerSyncModules(ref.read(syncOrchestratorProvider));
+    registerSyncModules(
+      ref.read(syncOrchestratorProvider),
+      drawingSyncQuota: ref.read(drawingSyncQuotaProvider),
+    );
 
     final notifications = NotificationService();
     notifications.onNotificationResponse = (payload) {

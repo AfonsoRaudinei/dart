@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/contracts/i_drawing_sync_quota.dart';
 import '../core/services/sync_orchestrator.dart';
 import '../modules/consultoria/services/agronomic_sync_service.dart';
 import '../modules/drawing/data/data_sources/drawing_sync_service.dart';
@@ -18,11 +19,16 @@ import '../modules/marketing/data/services/marketing_sync_service.dart';
 import '../modules/carteira/data/carteira_sync_service.dart';
 import 'producer_linked_drawing_sync_service.dart';
 
-void registerSyncModules(SyncOrchestrator orchestrator) {
+void registerSyncModules(
+  SyncOrchestrator orchestrator, {
+  IDrawingSyncQuota? drawingSyncQuota,
+}) {
   final supabase = Supabase.instance.client;
   orchestrator.registerModule(AgronomicSyncModule(supabase));
   orchestrator.registerModule(CarteiraSyncModule(supabase));
-  orchestrator.registerModule(DrawingSyncModule());
+  orchestrator.registerModule(
+    DrawingSyncModule(drawingSyncQuota: drawingSyncQuota),
+  );
   orchestrator.registerModule(ProducerLinkedDrawingSyncModule(supabase));
   orchestrator.registerModule(OccurrenceSyncModule(supabase));
   orchestrator.registerModule(VisitSyncModule(supabase));
@@ -56,12 +62,18 @@ class CarteiraSyncModule implements SyncModule {
 }
 
 class DrawingSyncModule implements SyncModule {
+  DrawingSyncModule({this.drawingSyncQuota});
+
+  final IDrawingSyncQuota? drawingSyncQuota;
+
   @override
   String get name => 'Desenhos e Mapas';
   @override
   int get syncTier => 1;
   @override
-  Future<void> sync() => DrawingSyncService().synchronize();
+  Future<void> sync() => DrawingSyncService(
+    drawingSyncQuota: drawingSyncQuota,
+  ).synchronize();
 }
 
 class ProducerLinkedDrawingSyncModule implements SyncModule {
