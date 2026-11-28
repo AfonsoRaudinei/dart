@@ -83,7 +83,7 @@ class _SideMenuContent extends StatelessWidget {
         const SizedBox(height: 18),
         const _SectionTitle('Conta'),
         const SizedBox(height: 6),
-        const _MenuPanel(children: [_MenuPlanoBadgeItem(), _ManualSyncItem()]),
+        const _MenuPanel(children: [_MenuPlanoBadgeItem()]),
         if (isConsultor) ...[
           const SizedBox(height: 18),
           const SideMenuQuickAccessBlock(),
