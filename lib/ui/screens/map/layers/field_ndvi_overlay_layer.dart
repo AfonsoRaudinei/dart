@@ -166,96 +166,167 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
 
     // Mesmo espaço dos polígonos: offsets não rotacionados + MobileLayerTransformer.
     // Sem o transformer a imagem fica na tela enquanto o mapa gira.
-    // A legenda é irmã do clip: gira com o mapa e não entra no polígono.
-    return MobileLayerTransformer(
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          ClipPath(
-            key: const Key('map-ndvi-overlay'),
-            clipper: _FieldNdviClipper(polygon),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned(
-                  left: imageLeft,
-                  top: imageTop,
-                  width: imageWidth,
-                  height: imageHeight,
-                  child: imageWidget,
-                ),
-              ],
+    final raster = MobileLayerTransformer(
+      child: ClipPath(
+        key: const Key('map-ndvi-overlay'),
+        clipper: _FieldNdviClipper(polygon),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: imageLeft,
+              top: imageTop,
+              width: imageWidth,
+              height: imageHeight,
+              child: imageWidget,
             ),
-          ),
-          if (showColorLegend) _ndviColorLegendBeside(camera, imageRect),
-        ],
+          ],
+        ),
       ),
     );
-  }
+    if (!showColorLegend) return raster;
 
-  Widget _ndviColorLegendBeside(MapCamera camera, Rect imageRect) {
-    final onLayerLeft = _ndviLegendOnLayerLeft(camera, imageRect);
-    final top =
-        imageRect.top + (imageRect.height - MapNdviColorLegend.stripHeight) / 2;
-    if (onLayerLeft) {
-      // Borda direita (o texto) encosta no vão. O miolo cresce para fora.
-      return Positioned(
-        top: top,
-        right: camera.size.x - (imageRect.left - _legendGap),
-        child: const MapNdviColorLegend(labelsToTheRight: true),
-      );
-    }
-    return Positioned(
-      top: top,
-      left: imageRect.right + _legendGap,
-      child: const MapNdviColorLegend(labelsToTheRight: false),
+    // Irmã do transformer, no Stack da viewport: sem Transform.rotate, a faixa
+    // fica em pé e o vão é medido na tela, fora da AABB do raster.
+    final placement = placeNdviColorLegend(
+      rotationRad: camera.rotationRad,
+      viewportWidth: camera.nonRotatedSize.x,
+      viewportHeight: camera.nonRotatedSize.y,
+      rotatedWidth: camera.size.x,
+      rotatedHeight: camera.size.y,
+      imageRect: imageRect,
+      legendHeight: MapNdviColorLegend.stripHeight,
+      gap: _legendGap,
+      rightReserve: kMapActionColumnRightInset + kMapActionColumnButtonSize,
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        raster,
+        Positioned(
+          top: placement.top,
+          left: placement.left,
+          right: placement.right,
+          child: MapNdviColorLegend(
+            labelsToTheRight: placement.labelsToTheRight,
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Lado da bbox com mais folga até a borda da tela. Empate fica à esquerda,
-/// longe da coluna direita do mapa.
-bool _ndviLegendOnLayerLeft(MapCamera camera, Rect imageRect) {
-  final midY = imageRect.center.dy;
-  final leftScreenX = _layerToScreen(camera, Offset(imageRect.left, midY)).dx;
-  final rightScreenX = _layerToScreen(camera, Offset(imageRect.right, midY)).dx;
-  var minScreenX = double.infinity;
-  var maxScreenX = double.negativeInfinity;
+/// Onde a faixa de cores senta na viewport, já em coordenadas de tela.
+@visibleForTesting
+class NdviLegendScreenPlacement {
+  const NdviLegendScreenPlacement({
+    required this.labelsToTheRight,
+    required this.top,
+    this.left,
+    this.right,
+  });
+
+  /// Texto à direita dos blocos. Na tela, isso é a legenda à esquerda do raster.
+  final bool labelsToTheRight;
+  final double top;
+  final double? left;
+  final double? right;
+}
+
+/// Projeta um ponto do filho do [MobileLayerTransformer] para a viewport.
+///
+/// A caixa rotacionada (`rotatedWidth`/`rotatedHeight` = `camera.size`) é um
+/// [OverflowBox] centrado na viewport e gira no próprio centro, no mesmo
+/// sentido de [Transform.rotate] (horário, Y para baixo). Rotação 0 é
+/// identidade quando a caixa coincide com a viewport.
+@visibleForTesting
+Offset projectNdviLayerPoint({
+  required Offset layerPoint,
+  required double rotationRad,
+  required double viewportWidth,
+  required double viewportHeight,
+  required double rotatedWidth,
+  required double rotatedHeight,
+}) {
+  final origin = Offset(
+    (viewportWidth - rotatedWidth) / 2,
+    (viewportHeight - rotatedHeight) / 2,
+  );
+  final center = Offset(rotatedWidth / 2, rotatedHeight / 2);
+  final delta = layerPoint - center;
+  final cos = math.cos(rotationRad);
+  final sin = math.sin(rotationRad);
+  final rotated = Offset(
+    delta.dx * cos - delta.dy * sin,
+    delta.dx * sin + delta.dy * cos,
+  );
+  return origin + center + rotated;
+}
+
+/// Lado da AABB de tela com mais folga. Empate fica à esquerda, longe da
+/// coluna direita. A borda que encosta no raster fica a [gap] da AABB; o miolo
+/// cresce para fora. [top] centraliza e só é limitado na vertical.
+@visibleForTesting
+NdviLegendScreenPlacement placeNdviColorLegend({
+  required double rotationRad,
+  required double viewportWidth,
+  required double viewportHeight,
+  required double rotatedWidth,
+  required double rotatedHeight,
+  required Rect imageRect,
+  required double legendHeight,
+  double gap = 8,
+  double rightReserve = 0,
+}) {
+  Offset project(Offset layerPoint) {
+    return projectNdviLayerPoint(
+      layerPoint: layerPoint,
+      rotationRad: rotationRad,
+      viewportWidth: viewportWidth,
+      viewportHeight: viewportHeight,
+      rotatedWidth: rotatedWidth,
+      rotatedHeight: rotatedHeight,
+    );
+  }
+
+  var minX = double.infinity;
+  var maxX = double.negativeInfinity;
+  var minY = double.infinity;
+  var maxY = double.negativeInfinity;
   for (final corner in <Offset>[
     imageRect.topLeft,
     imageRect.topRight,
     imageRect.bottomLeft,
     imageRect.bottomRight,
   ]) {
-    final screenX = _layerToScreen(camera, corner).dx;
-    minScreenX = math.min(minScreenX, screenX);
-    maxScreenX = math.max(maxScreenX, screenX);
+    final screen = project(corner);
+    minX = math.min(minX, screen.dx);
+    maxX = math.max(maxX, screen.dx);
+    minY = math.min(minY, screen.dy);
+    maxY = math.max(maxY, screen.dy);
   }
-  final rightReserve = kMapActionColumnRightInset + kMapActionColumnButtonSize;
-  final spaceLeft = minScreenX;
-  final spaceRight = camera.nonRotatedSize.x - rightReserve - maxScreenX;
-  final preferScreenLeft = spaceLeft >= spaceRight;
-  final layerLeftIsScreenLeft = leftScreenX <= rightScreenX;
-  return preferScreenLeft == layerLeftIsScreenLeft;
-}
 
-/// Mesma rotação do [MobileLayerTransformer]: o filho gira no centro da caixa.
-Offset _layerToScreen(MapCamera camera, Offset layerPoint) {
-  final boxWidth = camera.size.x;
-  final boxHeight = camera.size.y;
-  final origin = Offset(
-    (camera.nonRotatedSize.x - boxWidth) / 2,
-    (camera.nonRotatedSize.y - boxHeight) / 2,
+  final spaceLeft = minX;
+  final spaceRight = viewportWidth - rightReserve - maxX;
+  final onScreenLeft = spaceLeft >= spaceRight;
+  final maxTop = math.max(0.0, viewportHeight - legendHeight);
+  final top = ((minY + maxY) / 2 - legendHeight / 2)
+      .clamp(0.0, maxTop)
+      .toDouble();
+
+  if (onScreenLeft) {
+    return NdviLegendScreenPlacement(
+      labelsToTheRight: true,
+      top: top,
+      right: viewportWidth - (minX - gap),
+    );
+  }
+  return NdviLegendScreenPlacement(
+    labelsToTheRight: false,
+    top: top,
+    left: maxX + gap,
   );
-  final center = Offset(boxWidth / 2, boxHeight / 2);
-  final delta = layerPoint - center;
-  final cos = math.cos(camera.rotationRad);
-  final sin = math.sin(camera.rotationRad);
-  final rotated = Offset(
-    delta.dx * cos - delta.dy * sin,
-    delta.dx * sin + delta.dy * cos,
-  );
-  return origin + center + rotated;
 }
 
 class _FieldNdviClipper extends CustomClipper<Path> {
