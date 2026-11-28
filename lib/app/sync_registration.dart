@@ -34,8 +34,8 @@ void registerSyncModules(
     ),
   );
   orchestrator.registerModule(ProducerLinkedDrawingSyncModule(supabase));
-  orchestrator.registerModule(OccurrenceSyncModule(supabase));
   orchestrator.registerModule(VisitSyncModule(supabase));
+  orchestrator.registerModule(OccurrenceSyncModule(supabase));
   orchestrator.registerModule(AgendaSyncModule(supabase));
   orchestrator.registerModule(ProducerVisitConfirmationSyncModule(supabase));
   orchestrator.registerModule(RelatorioSyncModule(supabase));
