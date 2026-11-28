@@ -1,0 +1,34 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final migration = File(
+    'supabase/migrations/20261128130000_drawing_sync_quota.sql',
+  ).readAsStringSync();
+
+  test('migration define limite, isenção, ocupação e trigger ADR-066', () {
+    expect(migration, contains('drawing_sync_quota_limit'));
+    expect(migration, contains('drawing_is_exempt'));
+    expect(migration, contains('drawing_quota_occupancy'));
+    expect(migration, contains('drawings_enforce_sync_quota'));
+    expect(migration, contains("status = 'published'"));
+    expect(migration, contains('share_fields'));
+    expect(migration, contains('drawing_sync_quota_user_is_admin'));
+    expect(migration, contains("lower(coalesce(p.role, '')) = 'admin'"));
+  });
+
+  test('limites bronze/prata/ouro e mensagem de erro reconhecida no cliente', () {
+    expect(migration, contains('then 500'));
+    expect(migration, contains('else 150'));
+    expect(migration, contains("'ouro' then null"));
+    expect(migration, contains('drawing_sync_quota: quota_exceeded'));
+    expect(migration, contains('vinculo_leitura'));
+    expect(migration, contains("not like 'vinc\\_%'"));
+  });
+
+  test('upsert geométrico: UPDATE ativo não revalida teto', () {
+    expect(migration, contains("tg_op = 'UPDATE'"));
+    expect(migration, contains('OLD.deleted_at is null and NEW.deleted_at is null'));
+  });
+}
