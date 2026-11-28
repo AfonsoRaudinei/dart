@@ -72,7 +72,7 @@ class DrawingSyncModule implements SyncModule {
   int get syncTier => 1;
   @override
   Future<void> sync() => DrawingSyncService(
-    drawingSyncQuota: resolveDrawingSyncQuota?.call(),
+    resolveDrawingSyncQuota: resolveDrawingSyncQuota,
   ).synchronize();
 }
 
