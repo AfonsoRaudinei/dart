@@ -80,17 +80,17 @@ class OccurrenceSyncService {
       final remoteId = occurrence.remoteId?.trim() ?? '';
       final occurrenceId = remoteId.isNotEmpty ? remoteId : occurrence.id;
       final owner = occurrence.ownerUserId?.trim() ?? '';
-      final allowUpsert = await shouldUpsertOccurrenceAfterAudio(
-        audio: _audioRemoteClient,
-        userId: owner.isNotEmpty ? owner : userId,
-        occurrenceId: occurrenceId,
-        syncStatus: occurrence.syncStatus,
-        audioPath: occurrence.audioPath,
-      );
       try {
         final payload = OccurrenceRemoteMapper.toRemote(occurrence, userId);
         await _upsertOccurrence(payload, occurrence.id);
-        if (!allowUpsert) continue;
+        final audioReady = await shouldUpsertOccurrenceAfterAudio(
+          audio: _audioRemoteClient,
+          userId: owner.isNotEmpty ? owner : userId,
+          occurrenceId: occurrenceId,
+          syncStatus: occurrence.syncStatus,
+          audioPath: occurrence.audioPath,
+        );
+        if (!audioReady) continue;
         try {
           await db.update(
             'occurrences',
@@ -364,8 +364,8 @@ Map<String, dynamic> occurrenceUpsertWithoutVisitSession(
 
 /// `true` quando o áudio já está na nuvem e a linha local pode ir para `synced`.
 ///
-/// Upload que lança devolve `false`. A linha da ocorrência sobe mesmo assim;
-/// o status local continua pendente para o áudio tentar de novo.
+/// Upload que lança devolve `false`. Quem chama já gravou a ocorrência na
+/// nuvem; `false` só deixa o status local pendente para o áudio tentar de novo.
 Future<bool> shouldUpsertOccurrenceAfterAudio({
   required OccurrenceAudioRemote audio,
   required String userId,
@@ -389,7 +389,7 @@ Future<bool> shouldUpsertOccurrenceAfterAudio({
     return true;
   } catch (error) {
     AppLogger.warning(
-      'Falha ao enviar áudio da ocorrência $occurrenceId; upsert adiado',
+      'Falha ao enviar áudio da ocorrência $occurrenceId; áudio fica pendente',
       tag: 'OccurrenceSync',
       error: error,
     );
