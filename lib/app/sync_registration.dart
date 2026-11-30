@@ -11,6 +11,8 @@ import '../modules/agenda/data/services/agenda_sync_service.dart';
 import '../modules/agenda/data/services/producer_visit_confirmation_sync.dart';
 import '../modules/agenda/data/producer_visit_confirmation_store.dart';
 import '../modules/agenda/data/repositories/agenda_repository.dart';
+import '../modules/produtor/data/farm_soy_manejo_params_store.dart';
+import '../modules/produtor/data/farm_soy_manejo_params_sync.dart';
 import '../modules/produtor/data/producer_link_repository.dart';
 import '../modules/produtor/infra/occurrence_access_reader_adapter.dart';
 import '../modules/consultoria/relatorios/data/relatorio_combinado_sync_service.dart';
@@ -43,6 +45,7 @@ void registerSyncModules(
   orchestrator.registerModule(RelatorioSyncModule(supabase));
   orchestrator.registerModule(RelatorioCombinadoSyncModule(supabase));
   orchestrator.registerModule(MarketingSyncModule(supabase));
+  orchestrator.registerModule(FarmSoyManejoParamsSyncModule(supabase));
 }
 
 class AgronomicSyncModule implements SyncModule {
@@ -216,5 +219,23 @@ class MarketingSyncModule implements SyncModule {
   Future<void> sync() => MarketingSyncService(
     MarketingCaseRepositoryImpl(supabase),
     currentUserId: () => supabase.auth.currentUser?.id,
+  ).syncNow();
+}
+
+class FarmSoyManejoParamsSyncModule implements SyncModule {
+  FarmSoyManejoParamsSyncModule(this.supabase);
+
+  final SupabaseClient supabase;
+
+  @override
+  String get name => 'Manejo soja (fazenda)';
+
+  @override
+  int get syncTier => 1;
+
+  @override
+  Future<void> sync() => FarmSoyManejoParamsSync(
+    supabase,
+    FarmSoyManejoParamsStore(),
   ).syncNow();
 }
