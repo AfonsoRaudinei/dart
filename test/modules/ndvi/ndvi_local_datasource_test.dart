@@ -78,4 +78,68 @@ void main() {
     LocalSessionIdentity.remember('user-a');
     expect(await datasource.getLatest('field-a'), isNotNull);
   });
+
+  NdviImage imagemComArquivo(String caminho) => NdviImage(
+    id: 'ndvi-arquivo',
+    fieldId: 'field-arquivo',
+    imageDate: DateTime.utc(2026, 11, 19),
+    ndviMin: 0.1,
+    ndviMax: 0.8,
+    ndviMean: 0.5,
+    localPath: caminho,
+    source: 'sentinel',
+    fetchedAt: DateTime.utc(2026, 11, 30),
+    syncStatus: 0,
+  );
+
+  // A pasta do app muda numa atualização do iOS; o arquivo vai junto.
+  const pastaAntiga =
+      '/var/mobile/Containers/Data/Application/ANTIGA/Documents/ndvi';
+
+  test('caminho da pasta antiga aponta para o arquivo na pasta atual', () async {
+    final atual = File('${tempDir.path}/ndvi/ndvi_color_a.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1]);
+    addTearDown(() => atual.deleteSync());
+    final datasource = NdviLocalDatasource();
+    LocalSessionIdentity.remember('user-a');
+    await datasource.save(imagemComArquivo('$pastaAntiga/ndvi_color_a.png'));
+
+    expect((await datasource.getAll('field-arquivo')).single.localPath,
+        atual.path);
+    expect((await datasource.getLatest('field-arquivo'))?.localPath,
+        atual.path);
+    expect(
+      (await datasource.getByFieldIdAndDate(
+        'field-arquivo',
+        '2026-11-19',
+      ))?.localPath,
+      atual.path,
+    );
+  });
+
+  test('arquivo que sumiu vira sem imagem, para ser buscado de novo', () async {
+    final datasource = NdviLocalDatasource();
+    LocalSessionIdentity.remember('user-a');
+    await datasource.save(imagemComArquivo('$pastaAntiga/sumiu.png'));
+
+    final lida = (await datasource.getAll('field-arquivo')).single;
+
+    expect(lida.localPath, isNull);
+    expect(lida.source, 'sentinel');
+    expect(lida.ndviMean, 0.5);
+  });
+
+  test('caminho que existe fica como está', () async {
+    final arquivo = File('${tempDir.path}/outra/imagem.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1]);
+    addTearDown(() => arquivo.deleteSync());
+    final datasource = NdviLocalDatasource();
+    LocalSessionIdentity.remember('user-a');
+    await datasource.save(imagemComArquivo(arquivo.path));
+
+    expect((await datasource.getAll('field-arquivo')).single.localPath,
+        arquivo.path);
+  });
 }

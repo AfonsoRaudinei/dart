@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/modules/ndvi/data/datasources/ndvi_image_path_resolver.dart';
 import 'package:soloforte_app/modules/ndvi/data/models/ndvi_image_model.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 
@@ -10,6 +11,16 @@ class NdviLocalDatasource {
   Future<Database> get _db async => DatabaseHelper.instance.database;
 
   String get _userId => LocalSessionIdentity.resolveUserId();
+
+  /// Linha do cache com o caminho da imagem valendo neste momento.
+  Future<NdviImageModel> _fromRow(Map<String, Object?> row) async {
+    final stored = row['local_path'] as String?;
+    if (stored == null || stored.isEmpty) return NdviImageModel.fromMap(row);
+    return NdviImageModel.fromMap({
+      ...row,
+      'local_path': await resolveNdviImagePath(stored),
+    });
+  }
 
   Future<NdviImageModel?> getLatest(String fieldId) async {
     final userId = _userId;
@@ -24,7 +35,7 @@ class NdviLocalDatasource {
       limit: 1,
     );
     if (rows.isEmpty) return null;
-    return NdviImageModel.fromMap(rows.first);
+    return _fromRow(rows.first);
   }
 
   Future<NdviImageModel?> getByFieldIdAndDate(
@@ -50,7 +61,7 @@ class NdviLocalDatasource {
     NdviImageModel? exact;
     NdviImageModel? bestLegacy;
     for (final row in rows) {
-      final model = NdviImageModel.fromMap(row);
+      final model = await _fromRow(row);
       if (model.imageDate == dateKey) {
         exact ??= model;
         if (model.source != 'unavailable' &&
@@ -66,7 +77,7 @@ class NdviLocalDatasource {
         bestLegacy = model;
       }
     }
-    return exact ?? bestLegacy ?? NdviImageModel.fromMap(rows.first);
+    return exact ?? bestLegacy ?? await _fromRow(rows.first);
   }
 
   Future<List<NdviImageModel>> getAll(String fieldId) async {
@@ -80,7 +91,7 @@ class NdviLocalDatasource {
       whereArgs: [fieldId, userId],
       orderBy: 'image_date DESC',
     );
-    return rows.map((r) => NdviImageModel.fromMap(r)).toList();
+    return [for (final row in rows) await _fromRow(row)];
   }
 
   Future<void> save(NdviImage image) async {
