@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:soloforte_app/core/infra/preferences_service.dart';
@@ -10,6 +11,7 @@ import 'package:soloforte_app/modules/consultoria/occurrences/presentation/occur
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/widgets/occurrence_detail_sheet.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_repository.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_linked_report.dart';
+import 'package:soloforte_app/ui/components/map/occurrence_pins.dart';
 import 'package:soloforte_app/ui/components/map/widgets/isolated_marker_layers.dart';
 
 void main() {
@@ -56,6 +58,82 @@ void main() {
 
     expect(rows.single['category'], 'agua');
     expect(rows.single['type'], 'Alta');
+  });
+
+  test('relatório do vínculo leva os campos e a descrição inteira', () {
+    final texto = 'Lagarta na bordadura. ' * 8;
+    final lidas = ProducerLinkRepository.occurrenceRowsFromRemote([
+      {
+        ...remoteRow,
+        'description': texto,
+        'estadio_fenologico': 'V4',
+        'recomendacao_acao': 'Monitorar',
+        'metricas_json': {
+          'insetos': {'nivel': 2},
+        },
+        'amostra_solo': true,
+      },
+    ]);
+    final linha = linkedOccurrenceReportRows(lidas).single;
+
+    expect(linha['description'], texto.trim());
+    expect(linha['estadio_fenologico'], 'V4');
+    expect(linha['recomendacao_acao'], 'Monitorar');
+    expect(linha['metricas_json'], '{"insetos":{"nivel":2}}');
+    expect(linha['amostra_solo'], 1);
+
+    final pino = linkedOccurrenceForMap(
+      lidas.single,
+      clientId: 'cliente-consultor',
+      viewerId: 'produtor',
+    );
+    expect(pino.estadioFenologico, 'V4');
+    expect(pino.recomendacaoAcao, 'Monitorar');
+    expect(pino.metricasJson, '{"insetos":{"nivel":2}}');
+    expect(pino.amostraSolo, isTrue);
+  });
+
+  test('a consulta do vínculo não pede foto nem áudio', () {
+    final colunas = ProducerLinkRepository.linkedOccurrenceColumns;
+
+    expect(colunas, contains('recomendacao_acao'));
+    expect(colunas, isNot(contains('photo_path')));
+    expect(colunas, isNot(contains('fotos_categorias_json')));
+    expect(colunas, isNot(contains('audio_path')));
+  });
+
+  testWidgets('nome abaixo do pino cabe no marcador', (tester) async {
+    final marcador = OccurrencePinGenerator.buildMarkers(
+      markerData: [
+        OccurrenceMarkerData(
+          id: 'occ-area',
+          occurrence: linkedPin(),
+          position: const LatLng(-10, -48),
+          category: 'area_visitada',
+          urgency: 'Info',
+          status: '',
+          pinLegend: 'Produtor com nome comprido',
+        ),
+      ],
+      onPinTap: (_) {},
+    ).single;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Center(
+            child: SizedBox(
+              width: marcador.width,
+              height: marcador.height,
+              child: marcador.child,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('detalhe do vínculo mostra Água, o cliente e não deixa alterar', (

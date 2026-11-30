@@ -214,6 +214,10 @@ class ProducerLinkedOccurrence {
   final String? urgency;
   final String? description;
 
+  /// Linha do servidor, só com as colunas do relatório. Os nomes são os das
+  /// colunas de `occurrences`.
+  final Map<String, dynamic> record;
+
   const ProducerLinkedOccurrence({
     required this.id,
     required this.title,
@@ -223,6 +227,7 @@ class ProducerLinkedOccurrence {
     this.category,
     this.urgency,
     this.description,
+    this.record = const {},
   });
 
   bool get hasLocation {

@@ -12,6 +12,7 @@ import '../../../../core/state/map_ndvi_overlay.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/state/map_ui_providers.dart';
 import '../../../../core/domain/publicacao.dart';
+import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
 import '../../../../modules/dashboard/providers/location_providers.dart';
 import '../../../../modules/marketing/domain/marketing_case_visibility.dart';
@@ -81,8 +82,7 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     final markers = ref.watch(occurrenceMarkersProvider(onOccurrenceTap));
     final linked = _linkedOccurrenceMarkers(
       clients:
-          ref.watch(linkedConsultantMapClientsProvider).valueOrNull ??
-          const [],
+          ref.watch(linkedConsultantMapClientsProvider).valueOrNull ?? const [],
       alreadyShown: {
         for (final marker in markers)
           if (marker.key is ValueKey<String>)
@@ -122,18 +122,25 @@ Occurrence linkedOccurrenceForMap(
   required String clientId,
   required String viewerId,
 }) {
-  return Occurrence(
-    id: source.id,
-    clientId: clientId,
-    type: source.urgency ?? 'Info',
-    category: source.category,
-    description: source.description ?? source.title,
-    lat: source.latitude,
-    long: source.longitude,
-    createdAt: source.createdAt,
-    syncStatus: 'synced',
+  final row = OccurrenceRemoteMapper.fromRemote(
+    {
+      ...source.record,
+      'id': source.id,
+      'user_id': '',
+      'client_id': clientId,
+      'type': source.urgency ?? 'Info',
+      'category': source.category,
+      'description': source.description ?? source.title,
+      'latitude': source.latitude,
+      'longitude': source.longitude,
+      'created_at': source.createdAt.toIso8601String(),
+      'updated_at':
+          source.record['updated_at'] ?? source.createdAt.toIso8601String(),
+    },
+    localId: source.id,
     cachedByUserId: viewerId.isEmpty ? 'vinculo' : viewerId,
   );
+  return Occurrence.fromMap(row);
 }
 
 List<Marker> _linkedOccurrenceMarkers({

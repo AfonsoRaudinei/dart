@@ -65,13 +65,31 @@ List<Map<String, dynamic>> linkedOccurrenceReportRows(
   return [
     for (final occurrence in occurrences)
       {
+        ..._reportFields(occurrence.record),
         'id': occurrence.id,
         'type': occurrence.urgency ?? 'Info',
         'category': occurrence.category ?? 'outro',
-        'description': occurrence.title,
+        // O título é cortado para listas; o relatório leva o texto inteiro.
+        'description': (occurrence.description ?? '').isNotEmpty
+            ? occurrence.description
+            : occurrence.title,
         'created_at': occurrence.createdAt.toUtc().toIso8601String(),
         if (occurrence.latitude != null) 'latitude': occurrence.latitude,
         if (occurrence.longitude != null) 'longitude': occurrence.longitude,
       },
   ];
+}
+
+/// O HTML lê os campos no formato do banco local: JSON em texto e 0 ou 1.
+Map<String, dynamic> _reportFields(Map<String, dynamic> record) {
+  return {
+    for (final entry in record.entries)
+      if (entry.value != null)
+        entry.key: switch (entry.value) {
+          final bool value => value ? 1 : 0,
+          final Map<dynamic, dynamic> value => jsonEncode(value),
+          final List<dynamic> value => jsonEncode(value),
+          final value => value,
+        },
+  };
 }
