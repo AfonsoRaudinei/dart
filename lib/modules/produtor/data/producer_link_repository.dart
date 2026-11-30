@@ -483,9 +483,18 @@ class ProducerLinkRepository implements ProducerLinkReader {
   }
 
   /// Colunas canônicas no PostgREST (`lat`/`long` legados quebram o select).
+  /// Fotos e áudio ficam fora: o arquivo ainda não chega a este aparelho.
   static const linkedOccurrenceColumns =
-      'id, category, type, description, created_at, latitude, longitude, '
-      'deleted_at, client_id, field_id';
+      'id, category, type, description, created_at, updated_at, latitude, '
+      'longitude, deleted_at, client_id, field_id, status, andamento, '
+      'responsavel_nome, tipo_ocorrencia, cultura, safra, cultivar, '
+      'data_plantio, data_emergencia, data_fim_plantio, data_validacao, '
+      'ciclo_dias, sementes_por_metro, estande_plantas, avaliacao_plantio, '
+      'objetivo_plantio, avaliacao_emergencia, estadio_fenologico, '
+      'recomendacoes, recomendacao_acao, recomendacao_dose, '
+      'recomendacao_quando, metricas_json, nutrientes_json, categorias_json, '
+      'notas_categorias_json, amostra_solo, amostra_codigo, amostra_coletor, '
+      'amostra_tramite, amostra_laudo_texto, amostra_analises_json';
 
   Future<List<ProducerLinkedOccurrence>> _loadOccurrences(
     String clientId,
@@ -576,6 +585,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
       category: (row['category'] as String?)?.trim(),
       urgency: (row['type'] as String?)?.trim(),
       description: (row['description'] as String?)?.trim(),
+      record: Map<String, dynamic>.unmodifiable(row),
     );
   }
 
