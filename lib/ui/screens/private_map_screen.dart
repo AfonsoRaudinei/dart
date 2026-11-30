@@ -245,7 +245,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     final explicit =
         (drawingId != null && drawingId.isNotEmpty) ||
         uri.queryParameters['modo'] == 'foco';
-    ref.read(explicitMapCameraIntentProvider.notifier).state = explicit;
+    ref.read(explicitMapCameraIntentProvider).armed = explicit;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       MapFirstQueryHandler.handle(
@@ -261,7 +261,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
   }
 
   void _releaseExplicitCameraIntentAndApplyGps() {
-    ref.read(explicitMapCameraIntentProvider.notifier).state = false;
+    ref.read(explicitMapCameraIntentProvider).armed = false;
     _applyInitialViewport();
   }
 
