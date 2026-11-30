@@ -1,8 +1,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/contracts/i_drawing_sync_quota.dart';
+import '../core/infra/preferences_service.dart';
 import '../core/services/sync_orchestrator.dart';
 import '../modules/consultoria/services/agronomic_sync_service.dart';
 import '../modules/drawing/data/data_sources/drawing_sync_service.dart';
+import '../modules/consultoria/occurrences/data/occurrence_photo_upload.dart';
 import '../modules/consultoria/occurrences/data/occurrence_repository.dart';
 import '../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../modules/consultoria/occurrences/infra/occurrence_read_adapter.dart';
@@ -30,6 +32,7 @@ void registerSyncModules(
   SyncOrchestrator orchestrator, {
   IDrawingSyncQuota Function()? resolveDrawingSyncQuota,
   void Function(int quotaOmitted)? onDrawingSyncQuotaOmitted,
+  PreferencesService? preferences,
 }) {
   final supabase = Supabase.instance.client;
   orchestrator.registerModule(AgronomicSyncModule(supabase));
@@ -42,7 +45,14 @@ void registerSyncModules(
   );
   orchestrator.registerModule(ProducerLinkedDrawingSyncModule(supabase));
   orchestrator.registerModule(VisitSyncModule(supabase));
-  orchestrator.registerModule(OccurrenceSyncModule(supabase));
+  orchestrator.registerModule(
+    OccurrenceSyncModule(
+      supabase,
+      photoUploadLedger: preferences == null
+          ? null
+          : PreferencesOccurrencePhotoUploadLedger(preferences),
+    ),
+  );
   orchestrator.registerModule(AgendaSyncModule(supabase));
   orchestrator.registerModule(ProducerVisitConfirmationSyncModule(supabase));
   orchestrator.registerModule(RelatorioSyncModule(supabase));
@@ -117,7 +127,8 @@ class ProducerLinkedDrawingSyncModule implements SyncModule {
 
 class OccurrenceSyncModule implements SyncModule {
   final SupabaseClient supabase;
-  OccurrenceSyncModule(this.supabase);
+  OccurrenceSyncModule(this.supabase, {this.photoUploadLedger});
+  final OccurrencePhotoUploadLedger? photoUploadLedger;
   @override
   String get name => 'Ocorrências';
   @override
@@ -126,6 +137,7 @@ class OccurrenceSyncModule implements SyncModule {
   Future<void> sync() => OccurrenceSyncService(
     supabase,
     OccurrenceAccessReaderAdapter(ProducerLinkRepository(supabase)),
+    photoUploadLedger: photoUploadLedger,
   ).syncOccurrences();
 }
 

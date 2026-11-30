@@ -213,8 +213,7 @@ Future<void> main() async {
                 );
               }),
               drawingSyncQuotaProvider.overrideWith((ref) {
-                final plan =
-                    ref.watch(userPlanWithAdminProvider).valueOrNull;
+                final plan = ref.watch(userPlanWithAdminProvider).valueOrNull;
                 if (plan == null) {
                   return DrawingSyncQuotaAdapter.pending();
                 }
@@ -423,6 +422,7 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
     // Sync só após JWT (SessionAuthenticated). Sem triggerSync no first-frame.
     registerSyncModules(
       ref.read(syncOrchestratorProvider),
+      preferences: ref.read(preferencesServiceProvider),
       resolveDrawingSyncQuota: () => ref.read(drawingSyncQuotaProvider),
       onDrawingSyncQuotaOmitted: (count) {
         ref.read(drawingSyncQuotaOmittedProvider.notifier).state = count;

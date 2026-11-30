@@ -50,7 +50,7 @@ class _ReportTile extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     try {
       final html = await OcorrenciaHtmlRenderer.renderLista(
-        ocorrencias: linkedOccurrenceReportRows(occurrences),
+        ocorrencias: await linkedOccurrenceReportRowsWithPhotos(occurrences),
         clienteNome: clientName,
         dataVisita: report.createdAt,
       );

@@ -483,7 +483,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
   }
 
   /// Colunas canônicas no PostgREST (`lat`/`long` legados quebram o select).
-  /// Fotos e áudio ficam fora: o arquivo ainda não chega a este aparelho.
+  /// `user_id` é o dono: a chave dos arquivos no Storage começa por ele.
   static const linkedOccurrenceColumns =
       'id, category, type, description, created_at, updated_at, latitude, '
       'longitude, deleted_at, client_id, field_id, status, andamento, '
@@ -494,7 +494,9 @@ class ProducerLinkRepository implements ProducerLinkReader {
       'recomendacoes, recomendacao_acao, recomendacao_dose, '
       'recomendacao_quando, metricas_json, nutrientes_json, categorias_json, '
       'notas_categorias_json, amostra_solo, amostra_codigo, amostra_coletor, '
-      'amostra_tramite, amostra_laudo_texto, amostra_analises_json';
+      'amostra_tramite, amostra_laudo_texto, amostra_analises_json, '
+      'user_id, photo_path, fotos_categorias_json, audio_path, '
+      'audio_duration_sec';
 
   Future<List<ProducerLinkedOccurrence>> _loadOccurrences(
     String clientId,

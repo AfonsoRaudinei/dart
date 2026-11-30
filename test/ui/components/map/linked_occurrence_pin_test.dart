@@ -93,13 +93,35 @@ void main() {
     expect(pino.amostraSolo, isTrue);
   });
 
-  test('a consulta do vínculo não pede foto nem áudio', () {
+  test('a consulta do vínculo pede o dono e os arquivos', () {
     final colunas = ProducerLinkRepository.linkedOccurrenceColumns;
+    for (final coluna in [
+      'user_id',
+      'photo_path',
+      'fotos_categorias_json',
+      'audio_path',
+    ]) {
+      expect(colunas, contains(coluna));
+    }
 
-    expect(colunas, contains('recomendacao_acao'));
-    expect(colunas, isNot(contains('photo_path')));
-    expect(colunas, isNot(contains('fotos_categorias_json')));
-    expect(colunas, isNot(contains('audio_path')));
+    final pino = linkedOccurrenceForMap(
+      ProducerLinkRepository.occurrenceRowsFromRemote([
+        {
+          ...remoteRow,
+          'user_id': 'dono',
+          'photo_path': 'media/a.jpg',
+          'audio_path': 'media/audio_a.m4a',
+        },
+      ]).single,
+      clientId: 'cliente-consultor',
+      viewerId: 'produtor',
+    );
+
+    // Sem o dono, a chave do arquivo no Storage não existe.
+    expect(pino.ownerUserId, 'dono');
+    expect(pino.photoPath, 'media/a.jpg');
+    expect(pino.audioPath, 'media/audio_a.m4a');
+    expect(pino.cachedByUserId, 'produtor');
   });
 
   testWidgets('nome abaixo do pino cabe no marcador', (tester) async {

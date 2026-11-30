@@ -10,6 +10,7 @@ import '../../../../core/html_templates/ocorrencia_html_renderer.dart';
 import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/contracts/i_field_lookup.dart';
 import '../../occurrences/domain/occurrence.dart';
+import '../../occurrences/data/occurrence_photo_download.dart';
 import '../../occurrences/domain/occurrence_amostra_solo.dart';
 import '../../occurrences/domain/occurrence_historico_talhao.dart';
 import '../../occurrences/domain/occurrence_soy_age.dart' as soy_age;
@@ -122,6 +123,10 @@ Future<String> buildOccurrenceReportHtml(
   Occurrence occurrence, {
   bool asFragment = false,
 }) async {
+  // Ocorrência de outra conta: os arquivos podem ainda não estar aqui.
+  if (occurrence.cachedByUserId != null) {
+    await downloadPhotosOfOccurrence(occurrence);
+  }
   final data = occurrence.toMap();
   final cover = coverPhotoPath(occurrence);
   data['foto_base64'] =

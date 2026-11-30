@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:soloforte_app/core/contracts/i_occurrence_access_reader.dart';
 import 'package:soloforte_app/core/domain/occurrence_recomendacao_ordem.dart';
+import 'package:soloforte_app/core/media/occurrence_photo_remote.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/database/database_schema_utils.dart';
 import 'package:soloforte_app/core/services/sync_retry_runner.dart';
@@ -16,13 +17,25 @@ import 'package:soloforte_app/core/utils/app_logger.dart';
 import '../../relatorio_visita/data/occurrence_audio_remote.dart';
 import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
+import 'occurrence_photo_upload.dart';
 
 class OccurrenceSyncService {
   OccurrenceSyncService(
     this._supabase,
     this._accessReader, {
     OccurrenceAudioRemote? audioRemote,
-  }) : _injectedAudioRemote = audioRemote;
+    this.photoUploadLedger,
+    OccurrencePhotoRemote? photoRemote,
+  }) : _injectedAudioRemote = audioRemote,
+       _injectedPhotoRemote = photoRemote;
+
+  /// Sem registro não há envio de fotos, para não reenviar tudo a cada rodada.
+  final OccurrencePhotoUploadLedger? photoUploadLedger;
+  final OccurrencePhotoRemote? _injectedPhotoRemote;
+
+  OccurrencePhotoRemote get _photoRemoteClient =>
+      _injectedPhotoRemote ??
+      OccurrencePhotoRemote(SupabaseOccurrencePhotoObjectStore(_supabase));
 
   final SupabaseClient _supabase;
   final IOccurrenceAccessReader _accessReader;
@@ -43,6 +56,17 @@ class OccurrenceSyncService {
     } catch (error, stackTrace) {
       AppLogger.error(
         'OccurrenceSync push stage aborted',
+        tag: 'OccurrenceSync',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    try {
+      await _syncOccurrencePhotosPush();
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'OccurrenceSync photo push stage aborted',
         tag: 'OccurrenceSync',
         error: error,
         stackTrace: stackTrace,
@@ -119,6 +143,37 @@ class OccurrenceSyncService {
         );
       }
     }
+  }
+
+  /// Fotos das ocorrências próprias, inclusive as já sincronizadas antes de
+  /// existir o envio.
+  Future<void> _syncOccurrencePhotosPush() async {
+    final ledger = photoUploadLedger;
+    if (ledger == null) return;
+    final userId = LocalSessionIdentity.resolveUserId();
+    if (userId.isEmpty) return;
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query(
+      'occurrences',
+      columns: [
+        'id',
+        'remote_id',
+        'photo_path',
+        'fotos_categorias_json',
+        'cached_by_user_id',
+        'deleted_at',
+      ],
+      where:
+          'user_id = ? AND cached_by_user_id IS NULL AND deleted_at IS NULL '
+          'AND (photo_path IS NOT NULL OR fotos_categorias_json IS NOT NULL)',
+      whereArgs: [userId],
+    );
+    await uploadPendingOccurrencePhotos(
+      rows: rows,
+      userId: userId,
+      remote: _photoRemoteClient,
+      ledger: ledger,
+    );
   }
 
   /// Sessão ainda só no aparelho não pode impedir a ocorrência de subir.
@@ -224,10 +279,34 @@ class OccurrenceSyncService {
         audioPath: audio.audioPath,
       );
     }
+    await _pullPhotos(rowsById.values);
     AppLogger.debug(
       'Occurrence pull applied ${rowsById.length} row(s)',
       tag: 'OccurrenceSync',
     );
+  }
+
+  /// Baixa as fotos que faltam. Para na primeira ocorrência em que o limite
+  /// de falhas é atingido sem nada chegar.
+  Future<void> _pullPhotos(Iterable<Map<String, dynamic>> rows) async {
+    var emptyHanded = 0;
+    for (final row in rows) {
+      if (emptyHanded >= OccurrencePhotoRemote.maxConsecutiveFailures) return;
+      if (row['deleted_at'] != null) continue;
+      final paths = occurrenceStoredPhotoPaths(
+        row['photo_path'],
+        row['fotos_categorias_json'],
+      );
+      if (paths.isEmpty) continue;
+      var failed = false;
+      final downloaded = await _photoRemoteClient.downloadMissing(
+        ownerUserId: row['user_id'] as String? ?? '',
+        occurrenceId: row['id'] as String,
+        storedPaths: paths,
+        onFailure: () => failed = true,
+      );
+      emptyHanded = failed && downloaded == 0 ? emptyHanded + 1 : 0;
+    }
   }
 
   Future<({String userId, String occurrenceId, String audioPath})?>

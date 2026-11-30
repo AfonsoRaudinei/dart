@@ -17,6 +17,7 @@ import '../../../../../../ui/theme/premium/design_tokens.dart';
 import 'package:soloforte_app/core/domain/occurrence_recomendacao_ordem.dart';
 import 'package:soloforte_app/core/domain/soy_nodulos.dart';
 
+import '../../data/occurrence_photo_download.dart';
 import '../../domain/occurrence.dart';
 import '../../domain/occurrence_soy_age.dart';
 import '../controllers/occurrence_controller.dart';
@@ -647,6 +648,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               OccurrenceDetailPhotoSection(
+                downloadMissing: downloadPhotosOfOccurrence,
                 occurrence: live,
                 cardBg: cardBg,
                 cardRadius: cardRadius,

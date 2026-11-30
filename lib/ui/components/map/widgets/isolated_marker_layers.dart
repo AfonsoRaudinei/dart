@@ -126,7 +126,7 @@ Occurrence linkedOccurrenceForMap(
     {
       ...source.record,
       'id': source.id,
-      'user_id': '',
+      'user_id': source.record['user_id'] ?? '',
       'client_id': clientId,
       'type': source.urgency ?? 'Info',
       'category': source.category,
