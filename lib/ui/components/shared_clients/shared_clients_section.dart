@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../modules/consultoria/clients/presentation/providers/clients_providers.dart';
+import '../../../modules/consultoria/clients/presentation/widgets/client_list_card.dart';
 import '../../../modules/produtor/data/producer_link_models.dart';
 import '../../screens/map/layers/linked_consultant_field_layer.dart';
 import '../../theme/premium/design_tokens.dart';
-import '../premium/premium_card.dart';
 import 'shared_client_detail_sheet.dart';
 
 /// Clientes que outro consultor compartilhou, filtrados pela busca da lista.
@@ -39,12 +39,13 @@ class SharedClientsSection extends ConsumerWidget {
     final clients = ref.watch(visibleSharedClientsProvider);
     if (clients.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Column(
         children: [
-          for (final client in clients)
+          for (final (index, client) in clients.indexed)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              // O último não soma espaço: a lista própria já começa afastada.
+              padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
               child: SharedClientCard(
                 key: ValueKey('shared-${client.link.clientId}'),
                 client: client,
@@ -63,57 +64,15 @@ class SharedClientCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final location = sharedClientLocation(client);
-    final phone = client.phone?.trim() ?? '';
-    final initial = client.name.trim().isEmpty
-        ? '?'
-        : client.name.trim().substring(0, 1).toUpperCase();
-
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => showSoloForteSheet<void>(
-          context: context,
-          maxHeightFraction: 0.92,
-          builder: (_) =>
-              SharedClientDetailSheet(client: client, hostContext: context),
-        ),
-        child: PremiumCard(
-          child: Row(
-            children: [
-              PremiumIconSquare(text: initial, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      client.name,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: context.premiumTextPrimary,
-                      ),
-                    ),
-                    for (final line in [location, phone])
-                      if (line.isNotEmpty)
-                        Text(
-                          line,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: context.premiumTextSecondary,
-                          ),
-                        ),
-                    const SizedBox(height: 6),
-                    SharedClientBadge(sharedBy: client.sharedBy),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: context.premiumTextTertiary),
-            ],
-          ),
-        ),
+    return ClientListCard(
+      name: client.name,
+      details: [sharedClientLocation(client), client.phone ?? ''],
+      badge: SharedClientBadge(sharedBy: client.sharedBy),
+      onTap: () => showSoloForteSheet<void>(
+        context: context,
+        maxHeightFraction: 0.92,
+        builder: (_) =>
+            SharedClientDetailSheet(client: client, hostContext: context),
       ),
     );
   }

@@ -1,12 +1,83 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/layout_constants.dart';
 import '../../core/contracts/i_producer_invite_writer.dart';
+import '../../core/ui/sheets/solo_forte_sheet_visuals.dart';
+import '../../core/ui/sheets/soloforte_sheet.dart';
 import '../../core/utils/user_facing_error.dart';
 import '../../modules/produtor/data/producer_link_models.dart';
 import '../../modules/produtor/data/producer_link_repository.dart';
 import '../screens/map/layers/linked_consultant_field_layer.dart';
+
+/// Linha curta na lista Clientes. O campo do código só aparece quando a
+/// pessoa tem um código para colar.
+class ConsultantReceiveCodeRow extends StatelessWidget {
+  const ConsultantReceiveCodeRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.themeAccent;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusSm),
+          onTap: () => showSoloForteSheet<void>(
+            context: context,
+            builder: (sheetContext) => Padding(
+              padding: EdgeInsets.only(
+                // Acima do botão flutuante e do teclado.
+                bottom: math.max(
+                  kFabSafeArea +
+                      MediaQuery.viewPaddingOf(sheetContext).bottom +
+                      8,
+                  MediaQuery.viewInsetsOf(sheetContext).bottom + 16,
+                ),
+              ),
+              child: const SingleChildScrollView(
+                child: ConsultantReceiveCodeCard(),
+              ),
+            ),
+          ),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusSm),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.vpn_key_outlined, size: 18, color: accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Recebi um código de outro consultor',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: context.premiumTextPrimary,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: context.premiumTextTertiary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class ConsultantReceiveCodeCard extends ConsumerStatefulWidget {
   const ConsultantReceiveCodeCard({super.key});
@@ -68,14 +139,22 @@ class _ConsultantReceiveCodeCardState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Código de outro consultor',
+            'Receber cliente',
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: context.premiumTextSecondary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: SoloForteSheetVisuals.of(context).titleColor,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          Text(
+            'Cole o código que outro consultor enviou.',
+            style: TextStyle(
+              fontSize: 14,
+              color: SoloForteSheetVisuals.of(context).subtitleColor,
+            ),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _tokenController,
             minLines: 1,
