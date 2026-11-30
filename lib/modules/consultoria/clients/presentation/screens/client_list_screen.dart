@@ -17,6 +17,7 @@ import 'dart:ui' as ui;
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
 import 'package:soloforte_app/ui/components/consultant_share_accept_dialog.dart';
+import 'package:soloforte_app/ui/components/shared_clients/shared_clients_section.dart';
 
 class ClientListScreen extends ConsumerWidget {
   const ClientListScreen({super.key});
@@ -250,12 +251,18 @@ class ClientListScreen extends ConsumerWidget {
 
             const SliverToBoxAdapter(child: ConsultantReceiveCodeCard()),
 
+            const SliverToBoxAdapter(child: SharedClientsSection()),
+
             // List
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               sliver: clientsAsync.when(
                 data: (clients) {
                   if (clients.isEmpty) {
+                    // Só compartilhados: a lista não está vazia.
+                    if (ref.watch(visibleSharedClientsProvider).isNotEmpty) {
+                      return const SliverToBoxAdapter(child: SizedBox.shrink());
+                    }
                     return SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(

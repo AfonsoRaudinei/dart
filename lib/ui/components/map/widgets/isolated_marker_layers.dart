@@ -116,7 +116,6 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
 
 /// Ocorrência do vínculo para o pin. `cachedByUserId` sempre preenchido: o
 /// detalhe e o relatório tratam o registro de outra conta como somente leitura.
-@visibleForTesting
 Occurrence linkedOccurrenceForMap(
   ProducerLinkedOccurrence source, {
   required String clientId,

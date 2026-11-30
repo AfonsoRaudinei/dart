@@ -1,16 +1,7 @@
 part of 'producer_property_screen.dart';
 
 List<Widget> _linkedReportTiles(ProducerLinkedClient client) {
-  final reports = client.reports.isNotEmpty
-      ? client.reports
-      : [
-          ProducerLinkedReport(
-            id: 'vinculo-ocorrencias-${client.link.clientId}',
-            title: 'Relatório das ocorrências',
-            farmName: client.name,
-            createdAt: client.occurrences.first.createdAt,
-          ),
-        ];
+  final reports = linkedReportsToShow(client);
   return [
     for (final report in reports)
       _ReportTile(

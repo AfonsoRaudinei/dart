@@ -189,6 +189,12 @@ class ProducerLinkedClient {
   final List<ProducerLinkedReport> reports;
   final List<ProducerLinkedOccurrence> occurrences;
 
+  /// CPF ou CNPJ. Só chega para outro consultor (ADR-071).
+  final String? document;
+
+  /// Nome de quem compartilhou. Só chega para outro consultor.
+  final String? sharedBy;
+
   const ProducerLinkedClient({
     required this.link,
     required this.name,
@@ -199,6 +205,8 @@ class ProducerLinkedClient {
     required this.farms,
     required this.reports,
     this.occurrences = const [],
+    this.document,
+    this.sharedBy,
   });
 }
 

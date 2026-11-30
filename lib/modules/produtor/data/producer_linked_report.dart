@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../core/media/occurrence_photo_remote.dart';
+import '../../../core/router/app_routes.dart';
 import 'producer_link_models.dart';
 
 ProducerLinkedReport linkedReportFromRemote(Map<String, dynamic> report) {
@@ -135,4 +136,40 @@ Future<List<Map<String, dynamic>>> linkedOccurrenceReportRowsWithPhotos(
     if (image != null) rows[i]['foto_base64'] = image;
   }
   return rows;
+}
+
+/// Relatórios que a ficha mostra. Sem relatório salvo, mas com ocorrências
+/// liberadas em relatórios, oferece a lista delas.
+List<ProducerLinkedReport> linkedReportsToShow(ProducerLinkedClient client) {
+  if (client.reports.isNotEmpty) return client.reports;
+  if (!client.link.share.reports || client.occurrences.isEmpty) {
+    return const [];
+  }
+  return [
+    ProducerLinkedReport(
+      id: 'vinculo-ocorrencias-${client.link.clientId}',
+      title: 'Relatório das ocorrências',
+      farmName: client.name,
+      createdAt: client.occurrences.first.createdAt,
+    ),
+  ];
+}
+
+/// Endereço do mapa que abre a cópia do talhão compartilhado.
+String linkedFieldMapLocation({
+  required String fieldId,
+  required String farmId,
+  required String clientId,
+  bool ndvi = false,
+}) {
+  return Uri(
+    path: AppRoutes.map,
+    queryParameters: {
+      'modo': 'vinculo',
+      'drawingId': fieldId,
+      'fazendaId': farmId,
+      if (clientId.isNotEmpty) 'clienteId': clientId,
+      if (ndvi) 'ndvi': '1',
+    },
+  ).toString();
 }
