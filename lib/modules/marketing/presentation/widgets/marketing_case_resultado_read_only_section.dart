@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
@@ -169,7 +170,7 @@ class MarketingCaseResultadoReadOnlySection extends StatelessWidget {
               if (calc.roiSacasTalhao != null && calc.roiReaisTalhao != null)
                 _SheetRoiLine(
                   label:
-                      'No talhão (${marketingCase.tamanhoHa!.toStringAsFixed(1)} ha)',
+                      'No talhão (${formatHectares(marketingCase.tamanhoHa!)})',
                   value:
                       '${_formatNumber(calc.roiSacasTalhao!)} sc · ${_formatMoney(calc.roiReaisTalhao!)}',
                   labelColor: lineLabelColor,

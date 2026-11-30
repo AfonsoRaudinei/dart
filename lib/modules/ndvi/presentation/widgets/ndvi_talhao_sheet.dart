@@ -12,6 +12,7 @@ import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_date_nav_
 import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_display_mode_provider.dart';
 import 'package:soloforte_app/modules/ndvi/presentation/ndvi_refresh.dart';
 
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 class NdviTalhaoSheet extends ConsumerWidget {
   final String fieldId;
   final String fieldName;
@@ -91,7 +92,7 @@ class NdviTalhaoSheet extends ConsumerWidget {
                                   if (areaHa != null) ...[
                                     const SizedBox(width: 8),
                                     Text(
-                                      '•  ${areaHa!.toStringAsFixed(1)} ha',
+                                      '•  ${formatHectares(areaHa!)}',
                                       style: TextStyle(
                                         fontSize: 16,
                                         color: subtitleColor,

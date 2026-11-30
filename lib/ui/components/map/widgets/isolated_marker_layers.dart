@@ -114,11 +114,34 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
   }
 }
 
+/// Ocorrência do vínculo para o pin. `cachedByUserId` sempre preenchido: o
+/// detalhe e o relatório tratam o registro de outra conta como somente leitura.
+@visibleForTesting
+Occurrence linkedOccurrenceForMap(
+  ProducerLinkedOccurrence source, {
+  required String clientId,
+  required String viewerId,
+}) {
+  return Occurrence(
+    id: source.id,
+    clientId: clientId,
+    type: source.urgency ?? 'Info',
+    category: source.category,
+    description: source.description ?? source.title,
+    lat: source.latitude,
+    long: source.longitude,
+    createdAt: source.createdAt,
+    syncStatus: 'synced',
+    cachedByUserId: viewerId.isEmpty ? 'vinculo' : viewerId,
+  );
+}
+
 List<Marker> _linkedOccurrenceMarkers({
   required List<ProducerLinkedClient> clients,
   required Set<String> alreadyShown,
   required void Function(Occurrence) onTap,
 }) {
+  final viewerId = LocalSessionIdentity.resolveUserId();
   final seen = <String>{};
   final occurrences = <Occurrence>[];
   for (final client in clients) {
@@ -127,15 +150,10 @@ List<Marker> _linkedOccurrenceMarkers({
       if (!occurrence.hasLocation || !seen.add(occurrence.id)) continue;
       if (alreadyShown.contains('occ_${occurrence.id}')) continue;
       occurrences.add(
-        Occurrence(
-          id: occurrence.id,
+        linkedOccurrenceForMap(
+          occurrence,
           clientId: client.link.clientId,
-          type: 'Info',
-          description: occurrence.title,
-          lat: occurrence.latitude,
-          long: occurrence.longitude,
-          createdAt: occurrence.createdAt,
-          syncStatus: 'synced',
+          viewerId: viewerId,
         ),
       );
     }

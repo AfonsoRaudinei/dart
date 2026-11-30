@@ -13,7 +13,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
 
     if (area <= 0 && perimeter <= 0) return const SizedBox.shrink();
 
-    final f = NumberFormat("##0.##", "pt_BR");
+    final f = NumberFormat("#,##0.00", "pt_BR");
     final isIos = v.isIos;
     final panelBg = v.cardBackground;
     final panelBorder = v.cardBorder;
