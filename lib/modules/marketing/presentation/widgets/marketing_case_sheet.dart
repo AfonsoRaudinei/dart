@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -133,12 +134,7 @@ class MarketingCaseSheet extends ConsumerWidget {
     return partes.join(' · ');
   }
 
-  String _formatHa(double ha) {
-    var text = ha.toStringAsFixed(2);
-    text = text.replaceFirst(RegExp(r'0+$'), '');
-    text = text.replaceFirst(RegExp(r'\.$'), '');
-    return text;
-  }
+  String _formatHa(double ha) => formatDecimalBr(ha);
 
   String get _tipoLabel {
     switch (marketingCase.tipo) {
@@ -418,7 +414,7 @@ class MarketingCaseSheet extends ConsumerWidget {
                         _buildInfoSection(
                           context,
                           'Talhão',
-                          '${marketingCase.nomeTalhao!}${marketingCase.tamanhoHa != null ? ' — ${marketingCase.tamanhoHa!.toStringAsFixed(1)} ha' : ''}',
+                          '${marketingCase.nomeTalhao!}${marketingCase.tamanhoHa != null ? ' — ${formatHectares(marketingCase.tamanhoHa!)}' : ''}',
                           titleColor: titleColor,
                           hintColor: hintColor,
                         ),

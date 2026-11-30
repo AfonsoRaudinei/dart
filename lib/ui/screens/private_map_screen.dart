@@ -949,9 +949,22 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
 
   // Feedback visual de armed modes: ArmedModeBanner (glass).
 
-  void _handleOccurrencePinTap(occ.Occurrence occurrence) {
+  Future<void> _handleOccurrencePinTap(occ.Occurrence pin) async {
     if (!mounted) return;
     if (ref.read(drawingControllerProvider).suppressesMapContextTaps) return;
+    // Pin do vínculo é resumido: o registro salvo no aparelho tem foto,
+    // talhão e andamento.
+    var occurrence = pin;
+    if (pin.cachedByUserId != null) {
+      try {
+        final stored = await loadLiveOccurrence(
+          ref.read(occurrenceRepositoryProvider),
+          pin,
+        );
+        if (!isOccurrenceDeleted(stored)) occurrence = stored;
+      } catch (_) {}
+      if (!mounted) return;
+    }
     OccurrenceDetailSheet.show(
       context,
       occurrence,

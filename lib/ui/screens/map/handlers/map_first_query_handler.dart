@@ -41,7 +41,7 @@ class MapFirstQueryHandler {
     ref
         .read(mapNdviOverlayFieldIdProvider.notifier)
         .state = showNdvi && drawingId != null && drawingId.isNotEmpty
-        ? drawingId
+        ? _ndviOverlayId(modo, drawingId)
         : null;
     ref.read(mapNdviMonochromeEnabledProvider.notifier).state = false;
 
@@ -168,5 +168,11 @@ class MapFirstQueryHandler {
         focusCoordinate(LatLng(lat, lng));
       });
     }
+  }
+
+  /// No vínculo, quem está no mapa é a cópia `vinc_` do produtor.
+  static String _ndviOverlayId(String? modo, String drawingId) {
+    if (modo != 'vinculo' || drawingId.startsWith('vinc_')) return drawingId;
+    return 'vinc_$drawingId';
   }
 }

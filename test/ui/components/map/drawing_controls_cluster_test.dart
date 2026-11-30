@@ -60,7 +60,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.byKey(const Key('drawing_bottom_toolbar')), findsOneWidget);
-    expect(find.text('750.718 ha'), findsOneWidget);
+    expect(find.text('750,72 ha'), findsOneWidget);
     expect(find.text('Cancelar'), findsOneWidget);
     expect(find.text('Confirmar'), findsOneWidget);
     expect(find.byKey(const Key('editing_controls_backplate')), findsNothing);
@@ -95,7 +95,7 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('1.033 ha'), findsOneWidget);
+      expect(find.text('1,03 ha'), findsOneWidget);
       expect(find.text('Cancelar'), findsOneWidget);
       expect(find.byKey(const Key('measurement_area_card')), findsOneWidget);
 
@@ -126,7 +126,7 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('446.292 ha'), findsOneWidget);
+      expect(find.text('446,29 ha'), findsOneWidget);
       expect(find.byKey(const Key('measurement_area_card')), findsOneWidget);
 
       final toolbarBox = tester.getRect(
@@ -254,7 +254,7 @@ void main() {
       gpsAccuracyM: 4.2,
     );
 
-    expect(find.text('17.407 ha'), findsOneWidget);
+    expect(find.text('17,41 ha'), findsOneWidget);
     expect(find.text('Medição'), findsNothing);
     expect(find.textContaining('Perímetro:'), findsNothing);
     expect(find.textContaining('Azimute:'), findsNothing);

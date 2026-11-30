@@ -174,7 +174,7 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
       widget.controller.liveGeometry,
     );
     final isMultiPartSave = detectedParts > 1;
-    final f = NumberFormat("##0.##", "pt_BR");
+    final f = NumberFormat("#,##0.00", "pt_BR");
     final isIos = v.isIos;
     final sectionLabelStyle = TextStyle(
       color: isIos ? v.titleColor : v.sectionLabel,

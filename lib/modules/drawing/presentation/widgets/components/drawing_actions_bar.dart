@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter/services.dart';
@@ -115,7 +116,7 @@ class DrawingActionsBar extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${selectedFeature.properties.areaHa.toStringAsFixed(2)} ha',
+                      formatHectares(selectedFeature.properties.areaHa),
                       style: TextStyle(
                         fontSize: 14,
                         color: muted,
