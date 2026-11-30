@@ -21,6 +21,7 @@ import '../modules/consultoria/relatorios/repositories/relatorio_repository_impl
 import '../modules/marketing/data/repositories/marketing_case_repository_impl.dart';
 import '../modules/marketing/data/services/marketing_sync_service.dart';
 import '../modules/carteira/data/carteira_sync_service.dart';
+import '../modules/estoque/data/estoque_sync_service.dart';
 import 'producer_linked_drawing_sync_service.dart';
 
 void registerSyncModules(
@@ -46,6 +47,7 @@ void registerSyncModules(
   orchestrator.registerModule(RelatorioCombinadoSyncModule(supabase));
   orchestrator.registerModule(MarketingSyncModule(supabase));
   orchestrator.registerModule(FarmSoyManejoParamsSyncModule(supabase));
+  orchestrator.registerModule(EstoqueSyncModule(supabase));
 }
 
 class AgronomicSyncModule implements SyncModule {
@@ -190,9 +192,8 @@ class RelatorioSyncModule implements SyncModule {
   Future<void> sync() => RelatorioSyncService(
     repository: RelatorioRepositoryImpl(),
     supabase: supabase,
-    occurrencesForClient: (clientId) => OccurrenceReadAdapter(
-      OccurrenceRepository(),
-    ).getByClientId(clientId),
+    occurrencesForClient: (clientId) =>
+        OccurrenceReadAdapter(OccurrenceRepository()).getByClientId(clientId),
   ).syncNow();
 }
 
@@ -234,8 +235,21 @@ class FarmSoyManejoParamsSyncModule implements SyncModule {
   int get syncTier => 1;
 
   @override
-  Future<void> sync() => FarmSoyManejoParamsSync(
-    supabase,
-    FarmSoyManejoParamsStore(),
-  ).syncNow();
+  Future<void> sync() =>
+      FarmSoyManejoParamsSync(supabase, FarmSoyManejoParamsStore()).syncNow();
+}
+
+class EstoqueSyncModule implements SyncModule {
+  EstoqueSyncModule(this.supabase);
+
+  final SupabaseClient supabase;
+
+  @override
+  String get name => 'Estoque';
+
+  @override
+  int get syncTier => 1;
+
+  @override
+  Future<void> sync() => EstoqueSyncService(supabase: supabase).syncNow();
 }

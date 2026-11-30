@@ -14,6 +14,13 @@ void main() {
       expect(AppAccess.canAccessPath('produtor', AppRoutes.carteira), false);
     });
 
+    test('produtor acessa estoque e consultor não', () {
+      expect(AppAccess.canAccessPath('produtor', AppRoutes.estoque), true);
+      expect(AppAccess.canAccessPath('consultor', AppRoutes.estoque), false);
+      expect(AppAccess.canSeeMenuItem('consultor', AppRoutes.estoque), false);
+      expect(AppRoutes.getLevel(AppRoutes.estoque), RouteLevel.l1);
+    });
+
     test('produtor acessa áreas permitidas', () {
       expect(AppAccess.canAccessPath('produtor', AppRoutes.feedback), true);
       expect(

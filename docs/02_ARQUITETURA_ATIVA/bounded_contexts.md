@@ -369,6 +369,26 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 **Dívidas Técnicas Conhecidas**:
 - Nenhuma específica registrada nesta auditoria
 
+## estoque
+
+**Responsabilidade**: Insumos do produtor, com entrada, saída e saldo. ADR-067.
+
+**Camada de Apresentação**:
+- `estoque_screen.dart`, sheets de item e de movimento
+
+**Camada de Domínio**:
+- `EstoqueItem`, `EstoqueMovimento`, `EstoqueSaldo`
+
+**Dependências Permitidas**:
+- ✅ `core/` (database, sessão, sync, sheet)
+- ❌ Import direto de outros `modules/`
+
+**Contratos Expostos**:
+- Nenhum
+
+**Dívidas Técnicas Conhecidas**:
+- Nenhuma
+
 ---
 
 ## Matriz de Dependências Entre Contextos
@@ -383,6 +403,7 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 | consultoria | `IClientLookup`, `IFarmLookup`, `IFieldLookup`, `IVisitSessionLookup` | `IReportWriter` |
 | dashboard | `IVisitSessionLookup`, `IClientLookup` | - |
 | drawing | `IFarmLookup` | - |
+| estoque | - | - |
 | feedback | - | - |
 | map | múltiplos contratos e composição | - |
 | marketing | `IClientLookup`, `IFarmLookup` | *`IPlanLimitsLookup` (pendente)* |
