@@ -17,12 +17,12 @@
 | Arquitetura | Map-First + Clean Architecture + Bounded Contexts |
 | Estado | Riverpod `@riverpod` / `AsyncNotifier` (ADR-008) |
 | Navegação | `context.go()` / `context.push()` — **nunca** `pop()` |
-| Persistência | SQLite offline-first — schema **v55** (`database_helper.dart`) |
+| Persistência | SQLite offline-first — schema **v59** (`database_helper.dart`) |
 | Mapa | `flutter_map` — nunca `google_maps_flutter` |
 | CI gate | `./tool/arch_check.sh` → Exit 0 |
 | Coverage mínimo CI | 36.46% |
 
-**Bounded contexts ativos:** `core` · `ui` · `map` · `drawing` · `agenda` · `agenda_ai` · `operacao` · `consultoria` · `visitas` · `settings` · `auth` · `planos` · `produtor` · `carteira` · `ndvi` · `marketing` · `feedback` · `dashboard` · `public`
+**Bounded contexts ativos:** `core` · `ui` · `map` · `drawing` · `agenda` · `agenda_ai` · `operacao` · `consultoria` · `visitas` · `settings` · `auth` · `planos` · `produtor` · `carteira` · `ndvi` · `marketing` · `feedback` · `dashboard` · `public` · `estoque`
 
 -----
 
@@ -165,6 +165,8 @@ Comunicação cross-module **APENAS** via `lib/core/contracts/`:
 | `IProducerCropCalendar` | 062 | produtor (lê `drawings`, escreve via `IDrawingFieldWriter`) | produtor |
 | `IDrawingSyncQuota` | 066 | planos (`cloudTalhaoLimit` + carimbo admin) | drawing (sync push) |
 
+Estoque (ADR-067) não depende de outro módulo e não expõe contrato. O saldo fica em `lib/modules/estoque/`.
+
 **Dependências proibidas (diretas):**
 
 ```
@@ -172,6 +174,8 @@ drawing/     ❌ → consultoria/
 agenda/      ❌ → consultoria/
 consultoria/ ❌ → drawing/ ou agenda/ ou marketing/
 visitas/     ❌ → consultoria/ ou drawing/ (só via contratos)
+estoque/     ❌ → qualquer modules/
+qualquer modules/ ❌ → estoque/
 ```
 
 Se precisar cruzar fronteira → contrato em `core/contracts/` + ADR novo.
@@ -194,7 +198,7 @@ Se precisar cruzar fronteira → contrato em `core/contracts/` + ADR novo.
 lib/
 ├── core/
 │   ├── contracts/         ← contratos inter-módulos
-│   ├── database/          ← database_helper.dart (schema v54)
+│   ├── database/          ← database_helper.dart (schema v59)
 │   ├── domain/            ← FieldMapEntity (canônico — Etapa 3)
 │   ├── router/            ← app_router.dart (única exceção core→modules)
 │   └── state/
@@ -206,6 +210,7 @@ lib/
 │   ├── map/               ← domínio/adapters leves (NÃO é o host UI do mapa)
 │   ├── visitas/           ← sessões de visita (ADR-023)
 │   ├── produtor/          ← propriedade do produtor (ADR-039/040)
+│   ├── estoque/           ← insumos do produtor (ADR-067)
 │   └── settings/
 └── ui/                    ← host Map-First (chrome, layers, overlays)
     ├── components/
@@ -288,7 +293,7 @@ lib/
 
 -----
 
-## ADRs ATIVOS (008–062)
+## ADRs ATIVOS (008–067)
 
 | ADR | Decisão |
 |---|---|
@@ -342,6 +347,7 @@ lib/
 | 064 | Campo de teste é a área do case Resultado/Avaliação (`marketing_cases.drawing_id`) |
 | 065 | Resultado: múltiplas fotos (1–5) com capa legada + carrossel |
 | 066 | Cota de talhões sincronizados (Desenho) + isenções case/produtor + enforcement servidor |
+| 067 | Estoque do produtor: item, entrada, saída e saldo (SQLite v59 + sync tier 1) |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 

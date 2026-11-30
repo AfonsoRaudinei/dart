@@ -15,6 +15,10 @@ class AppAccess {
       return true;
     }
 
+    if (path == AppRoutes.estoque) {
+      return userRole.isProdutor || userRole.isUnknown;
+    }
+
     if (userRole.isConsultor) {
       return true;
     }
@@ -44,6 +48,7 @@ class AppAccess {
     AppRoutes.feedback,
     AppRoutes.producerProperty,
     AppRoutes.producerCalendar,
+    AppRoutes.estoque,
     AppRoutes.reports,
     AppRoutes.settings,
     AppRoutes.settingsEditProfile,
