@@ -41,7 +41,7 @@ void main() {
     await adicionarArea(tester, tamanho: '75', tipo: 'Própria');
     await adicionarArea(tester, tamanho: '25', tipo: 'Arrendada');
 
-    expect(find.text('Área cultivada total: 100 ha'), findsOneWidget);
+    expect(find.text('Área cultivada total: 100,00 ha'), findsOneWidget);
     expect(find.text('Própria: 75.0%'), findsOneWidget);
     expect(find.text('Arrendada: 25.0%'), findsOneWidget);
   });
@@ -254,7 +254,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Área cultivada total: 150 ha'), findsOneWidget);
+    expect(find.text('Área cultivada total: 150,00 ha'), findsOneWidget);
     expect(find.text('Própria: 100.0%'), findsOneWidget);
     expect(find.text('Arrendada: 0.0%'), findsOneWidget);
     expect(find.text('Adicionar Área'), findsWidgets);
@@ -288,7 +288,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Área total registrada: 150 ha'), findsOneWidget);
+    expect(find.text('Área total registrada: 150,00 ha'), findsOneWidget);
     expect(
       find.textContaining('Detalhe própria/arrendada ainda não foi preenchido'),
       findsOneWidget,

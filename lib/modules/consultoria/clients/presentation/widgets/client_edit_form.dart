@@ -1,4 +1,5 @@
 // ignore_for_file: use_build_context_synchronously
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
@@ -323,9 +324,7 @@ class _ClientEditFormState extends State<ClientEditForm> {
     );
   }
 
-  String _formatArea(double value) => value == value.truncateToDouble()
-      ? value.toStringAsFixed(0)
-      : value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
+  String _formatArea(double value) => formatDecimalBr(value);
 
   String _formatPercentual(double area, double total) =>
       '${total == 0 ? '0' : (area / total * 100).toStringAsFixed(1)}%';

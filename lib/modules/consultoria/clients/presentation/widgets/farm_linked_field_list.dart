@@ -15,10 +15,11 @@ import 'package:soloforte_app/modules/consultoria/clients/presentation/providers
 import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/field_providers.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/widgets/talhao_actions_sheet.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/talhao_card_ndvi_provider.dart';
-import 'package:soloforte_app/modules/consultoria/clients/presentation/widgets/talhao_map_preview.dart';
+import 'package:soloforte_app/core/ui/talhao_map_preview.dart';
+import 'package:soloforte_app/core/ui/soy_manejo/soy_manejo_card_button.dart';
 
 String formatLinkedFieldAreaHa(double areaHa) {
-  return areaHa.toStringAsFixed(areaHa >= 100 ? 1 : 2);
+  return formatDecimalBr(areaHa);
 }
 
 String farmLinkedFieldSubtitle(
@@ -165,6 +166,23 @@ class FarmLinkedFieldList extends ConsumerWidget {
         onPressed: () => context.go(_mapViewUri(field.id, showNdvi)),
       ),
     ];
+
+    if (field.isDrawing &&
+        talhaoHasSoyManejo(
+          cultura: field.crop,
+          dataPlantioIso: field.dataPlantio,
+        )) {
+      actions.add(
+        SoyManejoCardButton(
+          drawingId: field.id,
+          fieldName: field.name,
+          cultura: field.crop,
+          safra: field.harvest,
+          dataPlantioIso: field.dataPlantio,
+          cicloDias: field.cicloDias,
+        ),
+      );
+    }
 
     if (canOfferFieldGeometryExport(
       geojson: field.geojson,
