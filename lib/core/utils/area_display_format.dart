@@ -1,15 +1,28 @@
+import 'package:intl/intl.dart';
+
 import '../domain/cultura_tipo.dart';
 import '../state/map_state.dart';
+
+/// Número no formato brasileiro com duas casas: `1.234,50`.
+String formatDecimalBr(double value) =>
+    NumberFormat('#,##0.00', 'pt_BR').format(value);
+
+/// Área em hectares para a tela: `211,35 ha`.
+String formatHectares(double areaHa) => '${formatDecimalBr(areaHa)} ha';
+
+/// Área sem casas, com separador de milhar: `10.000`.
+String _formatWholeBr(double value) =>
+    NumberFormat('#,##0', 'pt_BR').format(value);
 
 /// Formata área em hectares para exibição conforme [unit].
 String formatAreaFromHectares(double areaHa, AreaDisplayUnit unit) {
   switch (unit) {
     case AreaDisplayUnit.hectare:
-      return '${areaHa.toStringAsFixed(3)} ha';
+      return formatHectares(areaHa);
     case AreaDisplayUnit.squareMeter:
-      return '${(areaHa * 10000).toStringAsFixed(0)} m²';
+      return '${_formatWholeBr(areaHa * 10000)} m²';
     case AreaDisplayUnit.alqueire:
-      return '${(areaHa / 4.84).toStringAsFixed(3)} alq GO/MG';
+      return '${formatDecimalBr(areaHa / 4.84)} alq GO/MG';
   }
 }
 
@@ -17,11 +30,11 @@ String formatAreaFromHectares(double areaHa, AreaDisplayUnit unit) {
 String _formatAreaShortForMapLabel(double areaHa, AreaDisplayUnit unit) {
   switch (unit) {
     case AreaDisplayUnit.hectare:
-      return '${areaHa.toStringAsFixed(3)} ha';
+      return formatHectares(areaHa);
     case AreaDisplayUnit.squareMeter:
-      return '${(areaHa * 10000).toStringAsFixed(0)} m²';
+      return '${_formatWholeBr(areaHa * 10000)} m²';
     case AreaDisplayUnit.alqueire:
-      return '${(areaHa / 4.84).toStringAsFixed(3)} alq';
+      return '${formatDecimalBr(areaHa / 4.84)} alq';
   }
 }
 

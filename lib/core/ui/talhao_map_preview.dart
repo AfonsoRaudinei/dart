@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -10,10 +11,10 @@ import 'package:soloforte_app/core/domain/map_models.dart';
 
 /// Mesma regra de casas do card vinculado ([formatLinkedFieldAreaHa]).
 String formatTalhaoMapPreviewAreaHa(double areaHa) {
-  return areaHa.toStringAsFixed(areaHa >= 100 ? 1 : 2);
+  return formatDecimalBr(areaHa);
 }
 
-/// Rótulo do chip no mapa: `Nome - 12.50 ha`.
+/// Rótulo do chip no mapa: `Nome - 12,50 ha`.
 String buildTalhaoMapPreviewTitleChipLabel(String nome, double areaHa) {
   final name = nome.trim();
   final area = '${formatTalhaoMapPreviewAreaHa(areaHa)} ha';
@@ -143,7 +144,7 @@ class TalhaoMapPreviewWidget extends StatelessWidget {
                   if (actions.isEmpty) ...[
                     const SizedBox(width: 12),
                     Text(
-                      '${areaHa.toStringAsFixed(2)} ha',
+                      formatHectares(areaHa),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
