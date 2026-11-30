@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
+import '../../data/estoque_repository.dart';
 import '../../domain/estoque_catalogo.dart';
 import '../../domain/estoque_datas.dart';
 import '../../domain/estoque_direcao.dart';
@@ -14,17 +15,19 @@ Future<void> showEstoqueItemSheet(
   BuildContext context,
   WidgetRef ref, {
   EstoqueItem? item,
+  String? tipoInicial,
 }) {
   return showSoloForteSheet<void>(
     context: context,
-    builder: (_) => EstoqueItemSheet(item: item),
+    builder: (_) => EstoqueItemSheet(item: item, tipoInicial: tipoInicial),
   );
 }
 
 class EstoqueItemSheet extends ConsumerStatefulWidget {
-  const EstoqueItemSheet({super.key, this.item});
+  const EstoqueItemSheet({super.key, this.item, this.tipoInicial});
 
   final EstoqueItem? item;
+  final String? tipoInicial;
 
   @override
   ConsumerState<EstoqueItemSheet> createState() => _EstoqueItemSheetState();
@@ -46,8 +49,10 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     super.initState();
     final item = widget.item;
     _nome = TextEditingController(text: item?.nome ?? '');
-    _tipo = TextEditingController(text: item?.tipo ?? '');
-    _unidade = TextEditingController(text: item?.unidade ?? 'L');
+    _tipo = TextEditingController(
+      text: item?.tipo ?? widget.tipoInicial?.trim() ?? '',
+    );
+    _unidade = TextEditingController(text: item?.unidade ?? '');
     _indicacao = TextEditingController(text: item?.indicacao ?? '');
     _dose = TextEditingController(text: item?.dose ?? '');
     _valor = TextEditingController(
@@ -122,6 +127,17 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
   @override
   Widget build(BuildContext context) {
     final visual = SoloForteSheetVisuals.of(context);
+    final itens =
+        ref.watch(estoqueListaProvider).asData?.value ??
+        const <EstoqueItemComSaldo>[];
+    final tipos = EstoqueCatalogo.unir(
+      itens.map((linha) => linha.item.tipo),
+      EstoqueCatalogo.sementesTipos,
+    );
+    final unidades = EstoqueCatalogo.unir(
+      itens.map((linha) => linha.item.unidade),
+      EstoqueCatalogo.sementesUnidades,
+    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
@@ -138,21 +154,33 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
         const SizedBox(height: 12),
         _sugestoes(
           visual,
-          opcoes: EstoqueCatalogo.tipos,
+          opcoes: tipos,
           atual: _tipo.text,
+          ajuda: 'Se a categoria não existir, ela é criada ao salvar.',
           onSelected: (valor) => setState(() => _tipo.text = valor),
         ),
         const SizedBox(height: 8),
-        _campo(visual, controller: _tipo, label: 'Tipo de produto'),
+        _campo(
+          visual,
+          controller: _tipo,
+          label: 'Categoria',
+          onChanged: (_) => setState(() {}),
+        ),
         const SizedBox(height: 12),
         _sugestoes(
           visual,
-          opcoes: EstoqueCatalogo.unidades,
+          opcoes: unidades,
           atual: _unidade.text,
+          ajuda: 'Se a unidade não existir, ela é criada ao salvar.',
           onSelected: (valor) => setState(() => _unidade.text = valor),
         ),
         const SizedBox(height: 8),
-        _campo(visual, controller: _unidade, label: 'Unidade'),
+        _campo(
+          visual,
+          controller: _unidade,
+          label: 'Unidade',
+          onChanged: (_) => setState(() {}),
+        ),
         const SizedBox(height: 12),
         _campo(
           visual,
@@ -217,18 +245,37 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     SoloForteSheetVisuals visual, {
     required List<String> opcoes,
     required String atual,
+    required String ajuda,
     required ValueChanged<String> onSelected,
   }) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    final digitado = atual.trim();
+    final criar =
+        digitado.isNotEmpty && !EstoqueCatalogo.contem(opcoes, digitado);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final opcao in opcoes)
-          ChoiceChip(
-            label: Text(opcao),
-            selected: atual.trim().toLowerCase() == opcao.toLowerCase(),
-            onSelected: (_) => onSelected(opcao),
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final opcao in opcoes)
+              ChoiceChip(
+                label: Text(opcao),
+                selected: digitado.toLowerCase() == opcao.toLowerCase(),
+                onSelected: (_) => onSelected(opcao),
+              ),
+            if (criar)
+              ActionChip(
+                label: Text('Criar $digitado'),
+                onPressed: () => onSelected(digitado),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          ajuda,
+          style: TextStyle(color: visual.subtitleColor, fontSize: 12),
+        ),
       ],
     );
   }
@@ -239,11 +286,13 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     required String label,
     int maxLines = 1,
     TextInputType? keyboard,
+    ValueChanged<String>? onChanged,
   }) {
     return TextField(
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboard,
+      onChanged: onChanged,
       inputFormatters: keyboard == null
           ? null
           : [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
