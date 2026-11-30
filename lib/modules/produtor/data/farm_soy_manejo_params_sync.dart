@@ -17,7 +17,6 @@ class FarmSoyManejoParamsSync {
   static const _tag = 'FarmSoyManejoParamsSync';
 
   Future<void> syncNow() async {
-    if (!NetworkPolicy.allowRemoteSync) return;
     final userId = LocalSessionIdentity.resolveUserId();
     if (userId.isEmpty || _supabase.auth.currentSession == null) return;
 
