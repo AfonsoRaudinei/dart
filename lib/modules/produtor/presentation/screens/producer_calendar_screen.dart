@@ -5,6 +5,10 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/contracts/i_producer_visit_calendar.dart';
 import '../../../../core/contracts/i_producer_visit_calendar_provider.dart';
+import '../../../../ui/theme/premium/design_tokens.dart';
+import '../../../../ui/components/premium/premium_card.dart';
+import '../widgets/producer_page_title.dart';
+import '../../../../ui/components/premium/premium_segmented_bar.dart';
 import 'producer_calendar_estadios.dart';
 import 'producer_calendar_plantios.dart';
 
@@ -30,36 +34,28 @@ class _ProducerCalendarScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Calendário')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SegmentedButton<ProducerCalendarSegment>(
-              key: const Key('producer-calendar-segment'),
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: ProducerCalendarSegment.visitas,
-                  label: Text('Visitas'),
-                ),
-                ButtonSegment(
-                  value: ProducerCalendarSegment.plantios,
-                  label: Text('Plantios'),
-                ),
-                ButtonSegment(
-                  value: ProducerCalendarSegment.estadios,
-                  label: Text('Estádios'),
-                ),
-              ],
-              selected: {_segment},
-              onSelectionChanged: (next) {
-                setState(() => _segment = next.first);
-              },
+      backgroundColor: context.premiumBackground,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const ProducerPageTitle('Calendário'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: PremiumSegmentedBar<ProducerCalendarSegment>(
+                key: const Key('producer-calendar-segment'),
+                segments: const [
+                  (value: ProducerCalendarSegment.visitas, label: 'Visitas'),
+                  (value: ProducerCalendarSegment.plantios, label: 'Plantios'),
+                  (value: ProducerCalendarSegment.estadios, label: 'Estádios'),
+                ],
+                selected: _segment,
+                onChanged: (next) => setState(() => _segment = next),
+              ),
             ),
-          ),
-          Expanded(child: _segmentBody()),
-        ],
+            Expanded(child: _segmentBody()),
+          ],
+        ),
       ),
     );
   }
@@ -89,17 +85,24 @@ class _ProducerVisitsBody extends ConsumerWidget {
       error: (_, _) => const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text('Não foi possível carregar as visitas confirmadas.'),
+          child: Text(
+            'Não deu para carregar as visitas. '
+            'Saia desta tela e abra de novo.',
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
       data: (entries) {
         if (entries.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Nenhuma visita confirmada pelo consultor.',
-                textAlign: TextAlign.center,
+          return const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, kFabSafeArea),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: PremiumEmptyCard(
+                icon: Icons.event_available_outlined,
+                message:
+                    'Ainda não há visita confirmada. '
+                    'Quando seu consultor confirmar, ela aparece aqui.',
               ),
             ),
           );
@@ -110,9 +113,9 @@ class _ProducerVisitsBody extends ConsumerWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final entry = entries[index];
-            return Card(
+            return PremiumCard(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

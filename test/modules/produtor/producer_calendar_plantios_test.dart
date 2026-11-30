@@ -67,7 +67,10 @@ void main() {
     expect(find.text('Talhão B'), findsOneWidget);
     expect(find.text('Adicionar'), findsNWidgets(2));
     expect(find.text(todayLabel), findsWidgets);
-    expect(find.byKey(const Key('producer-plantios-view-toggle')), findsOneWidget);
+    expect(
+      find.byKey(const Key('producer-plantios-view-toggle')),
+      findsOneWidget,
+    );
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
@@ -175,21 +178,155 @@ void main() {
     expect(calendar.saves, 0);
     expect(find.text('—'), findsNWidgets(2));
   });
+
+  testWidgets('talhão do vínculo mostra a fazenda no cartão e na agenda', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      calendar: _FakeCalendar(),
+      linkedFarmNames: const {'farm-1': 'Fazenda do Vínculo'},
+      plantings: [
+        ProducerCropPlanting(
+          fieldId: 'linked',
+          fieldName: 'Talhão 1',
+          farmId: 'farm-1',
+          farmName: '',
+          material: null,
+          cultura: 'Soja',
+          safra: null,
+          dataPlantio: todayIso,
+          dataEmergencia: null,
+          cicloDias: 120,
+          canEdit: false,
+        ),
+      ],
+    );
+
+    // A ação de hoje já aparece no cartão aberto de pendências.
+    expect(find.text('Emergência · Fazenda do Vínculo'), findsNothing);
+    expect(find.textContaining('· Fazenda do Vínculo'), findsNothing);
+    await tester.tap(
+      find.byKey(const Key('producer-plantios-section-proximas')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· Fazenda do Vínculo'), findsWidgets);
+    expect(find.text('Fazenda do Vínculo · Soja'), findsOneWidget);
+  });
+
+  testWidgets('seções abrem e fecham, com a contagem sempre à vista', (
+    tester,
+  ) async {
+    final started = DateTime(today.year, today.month, today.day - 6);
+    await _pump(
+      tester,
+      calendar: _FakeCalendar(),
+      plantings: [
+        ProducerCropPlanting(
+          fieldId: 'soy',
+          fieldName: 'Talhão A',
+          farmId: 'farm-1',
+          farmName: 'Fazenda Norte',
+          material: null,
+          cultura: 'Soja',
+          safra: null,
+          dataPlantio: _iso(started),
+          dataEmergencia: null,
+          cicloDias: 120,
+          canEdit: true,
+        ),
+      ],
+    );
+    const waiting = Key('producer-plantios-section-aguardando');
+    const upcoming = Key('producer-plantios-section-proximas');
+
+    // Começo: pendências abertas, próximas e legenda fechadas.
+    expect(find.text('Emergência · Fazenda Norte'), findsOneWidget);
+    expect(find.text('Pós-emergente · Fazenda Norte'), findsNothing);
+    expect(find.text('Não feita'), findsNothing);
+    expect(
+      find.descendant(of: find.byKey(upcoming), matching: find.text('7')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(waiting));
+    await tester.tap(find.byKey(upcoming));
+    await tester.tap(
+      find.byKey(const Key('producer-plantios-section-legenda')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Emergência · Fazenda Norte'), findsNothing);
+    expect(find.text('Pós-emergente · Fazenda Norte'), findsOneWidget);
+    expect(find.text('Não feita'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(waiting), matching: find.text('1')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('talhão sem datas diz o próximo passo conforme o dono', (
+    tester,
+  ) async {
+    ProducerCropPlanting pending(String id, {required bool canEdit}) {
+      return ProducerCropPlanting(
+        fieldId: id,
+        fieldName: id,
+        farmId: null,
+        farmName: '',
+        material: null,
+        cultura: null,
+        safra: null,
+        dataPlantio: null,
+        dataEmergencia: null,
+        cicloDias: null,
+        canEdit: canEdit,
+      );
+    }
+
+    await _pump(
+      tester,
+      calendar: _FakeCalendar(),
+      plantings: [
+        pending('proprio', canEdit: true),
+        pending('consultor', canEdit: false),
+      ],
+    );
+
+    expect(
+      find.text('Preencha o plantio e o ciclo para ver as datas deste talhão.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Este talhão ainda está sem plantio ou ciclo. Fale com seu consultor.',
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 Future<void> _pump(
   WidgetTester tester, {
   required List<ProducerCropPlanting> plantings,
   required _FakeCalendar calendar,
+  Map<String, String> linkedFarmNames = const {},
 }) async {
+  // Tela alta: a lista é preguiçosa e os testes procuram todos os cartões.
+  tester.view.physicalSize = const Size(1200, 3600);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         producerCropPlantingsProvider.overrideWith((ref) async => plantings),
         producerCropCalendarProvider.overrideWithValue(calendar),
-        farmSoyManejoParamsProvider('farm-1').overrideWith(
-          (ref) async => SoyManejoParams.defaults,
+        plantiosLinkedFarmNamesProvider.overrideWith(
+          (ref) async => linkedFarmNames,
         ),
+        farmSoyManejoParamsProvider(
+          'farm-1',
+        ).overrideWith((ref) async => SoyManejoParams.defaults),
       ],
       child: const MaterialApp(
         locale: Locale('pt', 'BR'),

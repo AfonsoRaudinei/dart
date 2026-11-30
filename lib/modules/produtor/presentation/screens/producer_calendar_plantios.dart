@@ -8,14 +8,19 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/contracts/i_producer_crop_calendar.dart';
 import '../../../../core/contracts/i_producer_crop_calendar_provider.dart';
+import '../../../../core/contracts/i_soy_manejo_confirmations_provider.dart';
+import '../../../../core/domain/soy_manejo_confirmation.dart';
 import '../../../../core/domain/soy_manejo_schedule.dart';
 import '../../../../core/domain/soy_phenology.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
+import '../plantios/producer_plantios_activities.dart';
 import '../plantios/producer_plantios_legend.dart';
 import '../plantios/producer_plantios_month_calendar.dart';
 import '../plantios/producer_plantios_params_sheet.dart';
 import '../plantios/producer_plantios_providers.dart';
 import '../plantios/producer_plantios_schedule_sheet.dart';
+import '../../../../ui/components/premium/premium_card.dart';
+import '../../../../ui/components/premium/premium_segmented_bar.dart';
 
 final producerCropPlantingsProvider =
     FutureProvider.autoDispose<List<ProducerCropPlanting>>((ref) {
@@ -43,7 +48,8 @@ class _ProducerCalendarPlantiosState
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Não foi possível carregar os plantios.',
+            'Não deu para carregar os plantios. '
+            'Saia desta tela e abra de novo.',
             textAlign: TextAlign.center,
           ),
         ),
@@ -75,7 +81,8 @@ class _PlantiosBody extends ConsumerWidget {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Nenhum talhão no mapa.',
+            'Você ainda não tem talhão no mapa. '
+            'Desenhe um ou vincule sua propriedade.',
             textAlign: TextAlign.center,
           ),
         ),
@@ -86,16 +93,24 @@ class _PlantiosBody extends ConsumerWidget {
     final cultivarFilter = ref.watch(plantiosCultivarFilterProvider);
     final viewMode = ref.watch(plantiosViewModeProvider);
 
-    final farms = _farmOptions(entries);
-    final cultivars = _cultivarOptions(entries, farmFilter);
-    final filtered = _filtered(entries, farmFilter, cultivarFilter);
+    // Talhão vindo do vínculo guarda só o id da fazenda no aparelho.
+    final named = _withFarmNames(
+      entries,
+      ref.watch(plantiosLinkedFarmNamesProvider).value ?? const {},
+    );
+
+    final farms = _farmOptions(named);
+    final cultivars = _cultivarOptions(named, farmFilter);
+    final filtered = _filtered(named, farmFilter, cultivarFilter);
     final paramsByFarm = _paramsByFarm(ref, filtered);
     final selectedFarmName = farmFilter == null
         ? null
         : farms.where((f) => f.id == farmFilter).map((f) => f.name).firstOrNull;
 
-    final allStages = <SoyManejoStage>[];
-    final upcoming = <_PlannedStage>[];
+    final book =
+        ref.watch(soyManejoConfirmationBookProvider).value ??
+        SoyManejoConfirmationBook.empty();
+    final actions = <ProducerPlannedAction>[];
     final today = DateTime.now();
 
     for (final planting in filtered) {
@@ -107,14 +122,34 @@ class _PlantiosBody extends ConsumerWidget {
         params: params,
       );
       if (cronograma == null) continue;
-      allStages.addAll(cronograma.stages);
-      for (final stage in proximasEtapasManejoSoja(cronograma, today: today)) {
-        upcoming.add(_PlannedStage(fieldName: planting.fieldName, stage: stage));
+      final cycleKey = soyManejoCycleKey(
+        safra: planting.safra,
+        dataPlantioIso: planting.dataPlantio,
+      );
+      for (final stage in cronograma.stages) {
+        actions.add(
+          ProducerPlannedAction(
+            fieldName: planting.fieldName,
+            farmName: planting.farmName.trim(),
+            stage: stage,
+            status: soyManejoStatus(
+              latest: book.latest(
+                drawingId: planting.fieldId,
+                cycleKey: cycleKey,
+                stage: stage.kind,
+              ),
+              stageDate: stage.date,
+              today: today,
+            ),
+            onTap: () => showProducerPlantiosScheduleSheet(
+              context: context,
+              planting: planting,
+              cronograma: cronograma,
+            ),
+          ),
+        );
       }
     }
-    upcoming.sort((a, b) => a.stage.date.compareTo(b.stage.date));
-    final upcomingShort =
-        upcoming.length > 6 ? upcoming.sublist(0, 6) : upcoming;
 
     return ListView(
       key: const Key('producer-calendar-plantios'),
@@ -155,39 +190,23 @@ class _PlantiosBody extends ConsumerWidget {
         const SizedBox(height: 4),
         _ViewToggle(),
         const SizedBox(height: 12),
-        if (upcomingShort.isNotEmpty) ...[
-          Text(
-            'Próximas atividades',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: context.premiumTextPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...upcomingShort.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                '${DateFormat('dd/MM').format(item.stage.date)} · '
-                '${item.fieldName} · ${item.stage.label}',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: context.premiumTextSecondary,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
+        ProducerPlantiosActivities(actions: actions),
         if (viewMode == PlantiosViewMode.calendario)
-          ProducerPlantiosMonthCalendar(
-            month: calendarMonth,
-            stagesByDay: groupStagesByCalendarDay(allStages),
-            onPreviousMonth: () => onMonthChanged(
-              DateTime(calendarMonth.year, calendarMonth.month - 1),
-            ),
-            onNextMonth: () => onMonthChanged(
-              DateTime(calendarMonth.year, calendarMonth.month + 1),
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            decoration: premiumCardDecoration(context),
+            child: ProducerPlantiosMonthCalendar(
+              month: calendarMonth,
+              dayColors: soyManejoCalendarDayColors(
+                actions.map((a) => (date: a.stage.date, status: a.status)),
+                today: today,
+              ),
+              onPreviousMonth: () => onMonthChanged(
+                DateTime(calendarMonth.year, calendarMonth.month - 1),
+              ),
+              onNextMonth: () => onMonthChanged(
+                DateTime(calendarMonth.year, calendarMonth.month + 1),
+              ),
             ),
           )
         else
@@ -207,11 +226,30 @@ class _PlantiosBody extends ConsumerWidget {
   }
 }
 
-class _PlannedStage {
-  const _PlannedStage({required this.fieldName, required this.stage});
-
-  final String fieldName;
-  final SoyManejoStage stage;
+List<ProducerCropPlanting> _withFarmNames(
+  List<ProducerCropPlanting> entries,
+  Map<String, String> linkedNames,
+) {
+  return entries
+      .map((entry) {
+        if (entry.farmName.trim().isNotEmpty) return entry;
+        final name = linkedNames[entry.farmId?.trim() ?? ''];
+        if (name == null) return entry;
+        return ProducerCropPlanting(
+          fieldId: entry.fieldId,
+          fieldName: entry.fieldName,
+          farmId: entry.farmId,
+          farmName: name,
+          material: entry.material,
+          cultura: entry.cultura,
+          safra: entry.safra,
+          dataPlantio: entry.dataPlantio,
+          dataEmergencia: entry.dataEmergencia,
+          cicloDias: entry.cicloDias,
+          canEdit: entry.canEdit,
+        );
+      })
+      .toList(growable: false);
 }
 
 Map<String, SoyManejoParams> _paramsByFarm(
@@ -224,7 +262,8 @@ Map<String, SoyManejoParams> _paramsByFarm(
       .toSet();
   final map = <String, SoyManejoParams>{};
   for (final id in farmIds) {
-    map[id] = ref.watch(farmSoyManejoParamsProvider(id)).value ??
+    map[id] =
+        ref.watch(farmSoyManejoParamsProvider(id)).value ??
         SoyManejoParams.defaults;
   }
   return map;
@@ -279,13 +318,15 @@ List<ProducerCropPlanting> _filtered(
   String? farmId,
   String? cultivar,
 ) {
-  return entries.where((entry) {
-    if (farmId != null && entry.farmId != farmId) return false;
-    if (cultivar != null && (entry.material?.trim() ?? '') != cultivar) {
-      return false;
-    }
-    return true;
-  }).toList(growable: false);
+  return entries
+      .where((entry) {
+        if (farmId != null && entry.farmId != farmId) return false;
+        if (cultivar != null && (entry.material?.trim() ?? '') != cultivar) {
+          return false;
+        }
+        return true;
+      })
+      .toList(growable: false);
 }
 
 class _FiltersRow extends StatelessWidget {
@@ -312,15 +353,14 @@ class _FiltersRow extends StatelessWidget {
         Expanded(
           child: DropdownButtonFormField<String?>(
             key: const Key('producer-plantios-farm-filter'),
+            isExpanded: true,
             value: farmId,
             decoration: const InputDecoration(labelText: 'Fazenda'),
             items: [
               const DropdownMenuItem(value: null, child: Text('Todas')),
               ...farms.map(
-                (farm) => DropdownMenuItem(
-                  value: farm.id,
-                  child: Text(farm.name),
-                ),
+                (farm) =>
+                    DropdownMenuItem(value: farm.id, child: Text(farm.name)),
               ),
             ],
             onChanged: onFarmChanged,
@@ -330,6 +370,7 @@ class _FiltersRow extends StatelessWidget {
         Expanded(
           child: DropdownButtonFormField<String?>(
             key: const Key('producer-plantios-cultivar-filter'),
+            isExpanded: true,
             value: cultivar,
             decoration: const InputDecoration(labelText: 'Cultivar'),
             items: [
@@ -350,21 +391,15 @@ class _ViewToggle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(plantiosViewModeProvider);
-    return SegmentedButton<PlantiosViewMode>(
+    return PremiumSegmentedBar<PlantiosViewMode>(
       key: const Key('producer-plantios-view-toggle'),
       segments: const [
-        ButtonSegment(
-          value: PlantiosViewMode.lista,
-          label: Text('Lista'),
-        ),
-        ButtonSegment(
-          value: PlantiosViewMode.calendario,
-          label: Text('Calendário'),
-        ),
+        (value: PlantiosViewMode.lista, label: 'Lista'),
+        (value: PlantiosViewMode.calendario, label: 'Calendário'),
       ],
-      selected: {mode},
-      onSelectionChanged: (set) {
-        ref.read(plantiosViewModeProvider.notifier).state = set.first;
+      selected: mode,
+      onChanged: (next) {
+        ref.read(plantiosViewModeProvider.notifier).state = next;
       },
     );
   }
@@ -398,92 +433,93 @@ class _PlantingCardState extends ConsumerState<_PlantingCard> {
           )
         : null;
 
-    return Material(
+    return DecoratedBox(
       key: ValueKey(planting.fieldId),
-      color: context.premiumSurface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
+      decoration: premiumCardDecoration(context),
+      child: Material(
+        type: MaterialType.transparency,
         borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusMd),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => showProducerPlantiosScheduleSheet(
-          context: context,
-          planting: planting,
-          params: widget.params,
-          cronograma: cronograma,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                planting.fieldName,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.4,
-                  color: context.premiumTextPrimary,
-                  height: 1.2,
-                ),
-              ),
-              if (subtitle.isNotEmpty) ...[
-                const SizedBox(height: 4),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showProducerPlantiosScheduleSheet(
+            context: context,
+            planting: planting,
+            cronograma: cronograma,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  subtitle,
+                  planting.fieldName,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.4,
+                    color: context.premiumTextPrimary,
+                    height: 1.2,
+                  ),
+                ),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: context.premiumTextSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                _PlantingLine(
+                  fieldKey: Key(
+                    'producer-planting-plantio-${planting.fieldId}',
+                  ),
+                  label: 'Plantio',
+                  value: plantio == null
+                      ? _emptyValue(planting.canEdit)
+                      : dateFormat.format(plantio),
+                  filled: plantio != null,
+                  enabled: planting.canEdit && !_busy,
+                  onTap: _editPlantio,
+                ),
+                const _InsetHairline(),
+                if (cronograma != null) ...[
+                  _PlantingLine(
+                    fieldKey: Key(
+                      'producer-planting-emergencia-calc-${planting.fieldId}',
+                    ),
+                    label: 'Emergência (calc.)',
+                    value: dateFormat.format(cronograma.emergencia),
+                    filled: true,
+                    enabled: false,
+                    onTap: () {},
+                  ),
+                  const _InsetHairline(),
+                ],
+                _PlantingLine(
+                  fieldKey: Key('producer-planting-ciclo-${planting.fieldId}'),
+                  label: 'Ciclo',
+                  value: planting.cicloDias == null
+                      ? _emptyValue(planting.canEdit)
+                      : '${planting.cicloDias} dias',
+                  filled: planting.cicloDias != null,
+                  enabled: planting.canEdit && !_busy,
+                  onTap: _editCiclo,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _footer(planting, dateFormat, cronograma),
                   style: TextStyle(
                     fontSize: 13,
                     color: context.premiumTextSecondary,
-                    height: 1.3,
+                    height: 1.35,
                   ),
                 ),
               ],
-              const SizedBox(height: 8),
-              _PlantingLine(
-                fieldKey: Key('producer-planting-plantio-${planting.fieldId}'),
-                label: 'Plantio',
-                value: plantio == null
-                    ? _emptyValue(planting.canEdit)
-                    : dateFormat.format(plantio),
-                filled: plantio != null,
-                enabled: planting.canEdit && !_busy,
-                onTap: _editPlantio,
-              ),
-              const _InsetHairline(),
-              if (cronograma != null) ...[
-                _PlantingLine(
-                  fieldKey: Key(
-                    'producer-planting-emergencia-calc-${planting.fieldId}',
-                  ),
-                  label: 'Emergência (calc.)',
-                  value: dateFormat.format(cronograma.emergencia),
-                  filled: true,
-                  enabled: false,
-                  onTap: () {},
-                ),
-                const _InsetHairline(),
-              ],
-              _PlantingLine(
-                fieldKey: Key('producer-planting-ciclo-${planting.fieldId}'),
-                label: 'Ciclo',
-                value: planting.cicloDias == null
-                    ? _emptyValue(planting.canEdit)
-                    : '${planting.cicloDias} dias',
-                filled: planting.cicloDias != null,
-                enabled: planting.canEdit && !_busy,
-                onTap: _editCiclo,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                _footer(planting, dateFormat, cronograma),
-                style: TextStyle(
-                  fontSize: 13,
-                  color: context.premiumTextSecondary,
-                  height: 1.35,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -747,7 +783,7 @@ String _footer(
   if (harvest != null) {
     return 'Colheita prevista: ${format.format(harvest)}';
   }
-  return 'Informe plantio e ciclo para o cronograma.';
+  return producerPlantingPendingMessage(planting);
 }
 
 DateTime? _calendarDate(String? iso) {

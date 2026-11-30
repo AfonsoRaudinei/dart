@@ -66,8 +66,8 @@ List<Map<String, dynamic>> linkedOccurrenceReportRows(
     for (final occurrence in occurrences)
       {
         'id': occurrence.id,
-        'type': 'Info',
-        'category': 'outro',
+        'type': occurrence.urgency ?? 'Info',
+        'category': occurrence.category ?? 'outro',
         'description': occurrence.title,
         'created_at': occurrence.createdAt.toUtc().toIso8601String(),
         if (occurrence.latitude != null) 'latitude': occurrence.latitude,

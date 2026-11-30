@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/domain/soy_manejo_schedule.dart';
-import '../../../core/network/network_policy.dart';
 import '../../../core/services/sync_status_contract.dart';
 import '../../../core/session/local_session_identity.dart';
 import '../../../core/utils/app_logger.dart';
@@ -57,10 +56,7 @@ class FarmSoyManejoParamsSync {
 
   Future<void> pull(String userId) async {
     try {
-      final rows = await _supabase
-          .from(_table)
-          .select()
-          .eq('user_id', userId);
+      final rows = await _supabase.from(_table).select().eq('user_id', userId);
       for (final raw in rows) {
         final map = Map<String, dynamic>.from(raw);
         final remote = FarmSoyManejoParamsRow(

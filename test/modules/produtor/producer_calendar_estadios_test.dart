@@ -53,4 +53,26 @@ void main() {
     expect(find.byKey(const Key('estadio-badge-V5')), findsOneWidget);
     expect(find.byKey(const Key('estadio-thumb-V5')), findsNothing);
   });
+
+  testWidgets('cartão mostra sigla e nome, e abre com os pontos de atenção', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: ProducerCalendarEstadios())),
+    );
+    final first = kEstadios.first;
+
+    expect(find.byKey(const Key('estadio-thumb-VE')), findsOneWidget);
+    expect(find.text('Emergência'), findsOneWidget);
+    expect(find.text('VE - Emergência'), findsNothing);
+    expect(find.text(first.attention.first), findsNothing);
+
+    await tester.tap(find.text('Emergência'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('VE · Começa na emergência'), findsOneWidget);
+    for (final note in first.attention) {
+      expect(find.text(note), findsOneWidget);
+    }
+  });
 }
