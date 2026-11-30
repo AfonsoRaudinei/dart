@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../../../core/html_templates/relatorio_html_renderer.dart';
+import '../../../core/media/occurrence_photo_remote.dart';
 import 'producer_link_models.dart';
 
 ProducerLinkedReport linkedReportFromRemote(Map<String, dynamic> report) {
@@ -92,4 +94,45 @@ Map<String, dynamic> _reportFields(Map<String, dynamic> record) {
           final value => value,
         },
   };
+}
+
+/// Linhas do relatório com a foto de capa embutida. Baixa o que faltar; sem o
+/// arquivo, a linha segue sem foto. ADR-070.
+Future<List<Map<String, dynamic>>> linkedOccurrenceReportRowsWithPhotos(
+  List<ProducerLinkedOccurrence> occurrences, {
+  Future<int> Function({
+        required String ownerUserId,
+        required String occurrenceId,
+        required Iterable<String> storedPaths,
+      })
+      download =
+      downloadOccurrencePhotos,
+  Future<String?> Function(String? path) encode =
+      RelatorioHtmlRenderer.photoPathToBase64,
+}) async {
+  final rows = linkedOccurrenceReportRows(occurrences);
+  var emptyHanded = 0;
+  for (var i = 0; i < rows.length; i++) {
+    final record = occurrences[i].record;
+    final paths = occurrenceStoredPhotoPaths(
+      record['photo_path'],
+      record['fotos_categorias_json'],
+    );
+    if (paths.isEmpty) continue;
+    final cover = paths.first;
+    var image = await encode(cover);
+    // Sem rede, insistir em cada ocorrência só atrasa o relatório.
+    if (image == null &&
+        emptyHanded < OccurrencePhotoRemote.maxConsecutiveFailures) {
+      final arrived = await download(
+        ownerUserId: record['user_id'] as String? ?? '',
+        occurrenceId: occurrences[i].id,
+        storedPaths: [cover],
+      );
+      emptyHanded = arrived == 0 ? emptyHanded + 1 : 0;
+      image = await encode(cover);
+    }
+    if (image != null) rows[i]['foto_base64'] = image;
+  }
+  return rows;
 }
