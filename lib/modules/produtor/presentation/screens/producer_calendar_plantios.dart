@@ -354,7 +354,7 @@ class _FiltersRow extends StatelessWidget {
           child: DropdownButtonFormField<String?>(
             key: const Key('producer-plantios-farm-filter'),
             isExpanded: true,
-            value: farmId,
+            initialValue: farmId,
             decoration: const InputDecoration(labelText: 'Fazenda'),
             items: [
               const DropdownMenuItem(value: null, child: Text('Todas')),
@@ -371,7 +371,7 @@ class _FiltersRow extends StatelessWidget {
           child: DropdownButtonFormField<String?>(
             key: const Key('producer-plantios-cultivar-filter'),
             isExpanded: true,
-            value: cultivar,
+            initialValue: cultivar,
             decoration: const InputDecoration(labelText: 'Cultivar'),
             items: [
               const DropdownMenuItem(value: null, child: Text('Todas')),
