@@ -448,6 +448,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
       farms: client.farms,
       reports: reports,
       occurrences: occurrences,
+      document: client.document,
+      sharedBy: client.sharedBy,
     );
   }
 
@@ -476,6 +478,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
       email: client['email'] as String?,
       city: (client['cidade'] ?? client['city']) as String?,
       state: (client['uf'] ?? client['state']) as String?,
+      document: linkedTextOrNull(client['documento']),
+      sharedBy: linkedTextOrNull(client['compartilhado_por']),
       farms: farms,
       reports: reports,
       occurrences: occurrences,
@@ -483,20 +487,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
   }
 
   /// Colunas canônicas no PostgREST (`lat`/`long` legados quebram o select).
-  /// `user_id` é o dono: a chave dos arquivos no Storage começa por ele.
-  static const linkedOccurrenceColumns =
-      'id, category, type, description, created_at, updated_at, latitude, '
-      'longitude, deleted_at, client_id, field_id, status, andamento, '
-      'responsavel_nome, tipo_ocorrencia, cultura, safra, cultivar, '
-      'data_plantio, data_emergencia, data_fim_plantio, data_validacao, '
-      'ciclo_dias, sementes_por_metro, estande_plantas, avaliacao_plantio, '
-      'objetivo_plantio, avaliacao_emergencia, estadio_fenologico, '
-      'recomendacoes, recomendacao_acao, recomendacao_dose, '
-      'recomendacao_quando, metricas_json, nutrientes_json, categorias_json, '
-      'notas_categorias_json, amostra_solo, amostra_codigo, amostra_coletor, '
-      'amostra_tramite, amostra_laudo_texto, amostra_analises_json, '
-      'user_id, photo_path, fotos_categorias_json, audio_path, '
-      'audio_duration_sec';
+  static const linkedOccurrenceColumns = kLinkedOccurrenceColumns;
 
   Future<List<ProducerLinkedOccurrence>> _loadOccurrences(
     String clientId,

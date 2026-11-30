@@ -6,6 +6,7 @@ import '../../core/contracts/i_producer_invite_writer.dart';
 import '../../core/utils/user_facing_error.dart';
 import '../../modules/produtor/data/producer_link_models.dart';
 import '../../modules/produtor/data/producer_link_repository.dart';
+import '../screens/map/layers/linked_consultant_field_layer.dart';
 
 class ConsultantReceiveCodeCard extends ConsumerStatefulWidget {
   const ConsultantReceiveCodeCard({super.key});
@@ -40,9 +41,11 @@ class _ConsultantReceiveCodeCardState
       await ref.read(producerLinkRepositoryProvider).acceptToken(token);
       _tokenController.clear();
       if (!mounted) return;
+      ref.invalidate(linkedConsultantMapClientsProvider);
       setState(() {
         _success = true;
-        _message = 'Vínculo aceito. Os dados liberados aparecem no mapa.';
+        _message =
+            'Vínculo aceito. O cliente aparece na lista e os talhões no mapa.';
       });
     } catch (error) {
       if (!mounted) return;

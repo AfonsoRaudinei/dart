@@ -6,18 +6,13 @@ void _openLinkedField(
   ProducerOwnField field, {
   bool ndvi = false,
 }) {
-  final clientId = farm.sourceClientId?.trim() ?? '';
   context.go(
-    Uri(
-      path: AppRoutes.map,
-      queryParameters: {
-        'modo': 'vinculo',
-        'drawingId': field.id,
-        'fazendaId': farm.id,
-        if (clientId.isNotEmpty) 'clienteId': clientId,
-        if (ndvi) 'ndvi': '1',
-      },
-    ).toString(),
+    linkedFieldMapLocation(
+      fieldId: field.id,
+      farmId: farm.id,
+      clientId: farm.sourceClientId?.trim() ?? '',
+      ndvi: ndvi,
+    ),
   );
 }
 

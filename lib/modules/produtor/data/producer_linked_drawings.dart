@@ -51,6 +51,8 @@ class ProducerLinkedDrawingLoader {
         ),
         reports: client.reports,
         occurrences: client.occurrences,
+        document: client.document,
+        sharedBy: client.sharedBy,
       );
     } catch (_) {
       return client;
