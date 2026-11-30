@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     final db = await openDatabase(
       path,
-      version: 57,
+      version: 58,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -235,6 +235,9 @@ class DatabaseHelper {
           break;
         case 57:
           await DatabaseMigrations.migrateToV57(db);
+          break;
+        case 58:
+          await DatabaseMigrations.migrateToV58(db);
           break;
       }
     }
