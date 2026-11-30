@@ -6,9 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/layout_constants.dart';
+import '../../../../core/geo/geo_json_polygon_geometry.dart';
 import '../../../../core/html_templates/html_report_viewer.dart';
 import '../../../../core/html_templates/ocorrencia_html_renderer.dart';
 import '../../../../core/services/sync_orchestrator.dart';
+import '../../../../core/state/map_state.dart';
+import '../../../../core/ui/field_geometry_export.dart';
+import '../../../../core/ui/talhao_map_preview.dart';
+import '../../../../core/utils/area_display_format.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/utils/user_facing_error.dart';
@@ -17,7 +22,10 @@ import '../../data/producer_link_models.dart';
 import '../../data/producer_link_repository.dart';
 import '../../data/producer_linked_report.dart';
 import '../../data/producer_property_repository.dart';
+import '../../../../ui/components/premium/premium_card.dart';
+import '../widgets/producer_page_title.dart';
 
+part 'producer_property_consultant.dart';
 part 'producer_property_forms.dart';
 part 'producer_property_linked_farm.dart';
 part 'producer_property_reports.dart';
@@ -193,29 +201,7 @@ class _ProducerPropertyScreenState
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () {
-                        SoloforteKeyboardDismiss.dismiss();
-                        context.go(AppRoutes.map);
-                      },
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'Minha propriedade',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const ProducerPageTitle('Minha propriedade'),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
@@ -346,46 +332,84 @@ class _OwnPropertySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SectionTitle('Minha área'),
-          Text(
-            property.name,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+    final expandFarms = property.farms.length + linkedFarms.length <= 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _IdentityCard(name: property.name, email: property.email),
+        const SizedBox(height: 12),
+        if (!property.hasFarms && linkedFarms.isEmpty)
+          const PremiumEmptyCard(
+            icon: Icons.agriculture_outlined,
+            message: 'Nenhuma fazenda cadastrada ainda.',
+          )
+        else ...[
+          ...property.farms.map(
+            (farm) => _OwnFarmTile(
+              key: ValueKey(farm.id),
+              farm: farm,
+              initiallyExpanded: expandFarms,
+              onEditFarm: () => onEditFarm(farm),
+              onDeleteFarm: () => onDeleteFarm(farm),
+              onAddField: () => onAddField(farm),
+              onOpenDrawing: () => onOpenDrawing(property, farm),
+              onEditField: (field) => onEditField(farm, field),
+              onDeleteField: (field) => onDeleteField(farm, field),
+            ),
           ),
-          if ((property.email ?? '').isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              property.email!,
-              style: const TextStyle(color: Color(0xFF6B7280)),
+          ...linkedFarms.map(
+            (farm) => _LinkedFarmTile(
+              key: ValueKey(farm.id),
+              farm: farm,
+              initiallyExpanded: expandFarms,
             ),
-          ],
-          const SizedBox(height: 14),
-          if (!property.hasFarms && linkedFarms.isEmpty)
-            const _MutedText('Nenhuma fazenda cadastrada ainda.')
-          else ...[
-            ...property.farms.map(
-              (farm) => _OwnFarmTile(
-                farm: farm,
-                onEditFarm: () => onEditFarm(farm),
-                onDeleteFarm: () => onDeleteFarm(farm),
-                onAddField: () => onAddField(farm),
-                onOpenDrawing: () => onOpenDrawing(property, farm),
-                onEditField: (field) => onEditField(farm, field),
-                onDeleteField: (field) => onDeleteField(farm, field),
-              ),
-            ),
-            ...linkedFarms.map((farm) => _LinkedFarmTile(farm: farm)),
-          ],
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onAddFarm,
-              icon: const Icon(Icons.add),
-              label: const Text('Cadastrar fazenda'),
+          ),
+        ],
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: onAddFarm,
+          icon: const Icon(Icons.add),
+          label: const Text('Cadastrar fazenda'),
+        ),
+      ],
+    );
+  }
+}
+
+class _IdentityCard extends StatelessWidget {
+  const _IdentityCard({required this.name, required this.email});
+
+  final String name;
+  final String? email;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = name.trim();
+    return PremiumCard(
+      child: Row(
+        children: [
+          PremiumIconSquare(
+            text: trimmed.isEmpty
+                ? '?'
+                : trimmed.characters.first.toUpperCase(),
+            size: 48,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _Caption('Minha área'),
+                Text(
+                  name,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: context.premiumTextPrimary,
+                  ),
+                ),
+                if ((email ?? '').isNotEmpty) _Caption(email!),
+              ],
             ),
           ),
         ],
@@ -396,7 +420,9 @@ class _OwnPropertySection extends StatelessWidget {
 
 class _OwnFarmTile extends StatelessWidget {
   const _OwnFarmTile({
+    super.key,
     required this.farm,
+    required this.initiallyExpanded,
     required this.onEditFarm,
     required this.onDeleteFarm,
     required this.onAddField,
@@ -406,6 +432,7 @@ class _OwnFarmTile extends StatelessWidget {
   });
 
   final ProducerOwnFarm farm;
+  final bool initiallyExpanded;
   final VoidCallback onEditFarm;
   final VoidCallback onDeleteFarm;
   final VoidCallback onAddField;
@@ -415,392 +442,78 @@ class _OwnFarmTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final location = [
-      farm.city,
-      farm.state,
-    ].where((value) => value.trim().isNotEmpty).join(' - ');
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.premiumSurface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: context.premiumHairline),
+    return _FarmCard(
+      farm: farm,
+      areaHa: farm.areaHa,
+      initiallyExpanded: initiallyExpanded,
+      actions: [
+        IconButton(
+          tooltip: 'Editar fazenda',
+          icon: const Icon(Icons.edit_outlined, size: 19),
+          onPressed: onEditFarm,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.agriculture_outlined, size: 19),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      farm.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Editar fazenda',
-                    icon: const Icon(Icons.edit_outlined, size: 19),
-                    onPressed: onEditFarm,
-                  ),
-                  IconButton(
-                    tooltip: 'Excluir fazenda',
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      size: 19,
-                      color: Colors.red,
-                    ),
-                    onPressed: onDeleteFarm,
-                  ),
-                ],
-              ),
-              Text(
-                [
-                  if (location.isNotEmpty) location,
-                  '${farm.areaHa.toStringAsFixed(1)} ha',
-                ].join(' • '),
-                style: const TextStyle(color: Color(0xFF6B7280)),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  const Expanded(child: _SectionTitle('Talhões')),
-                  TextButton.icon(
-                    onPressed: onAddField,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Talhão'),
-                  ),
-                ],
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: onOpenDrawing,
-                  icon: const Icon(Icons.map_outlined, size: 18),
-                  label: const Text('Desenhar ou importar KML/KMZ'),
-                ),
-              ),
-              if (farm.fields.isEmpty)
-                const _MutedText('Nenhum talhão cadastrado.')
-              else
-                ...farm.fields.map(
-                  (field) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      field.hasGeometry
-                          ? Icons.polyline_outlined
-                          : Icons.grid_view_outlined,
-                    ),
-                    title: Text(field.name),
-                    subtitle: Text(
-                      [
-                        '${field.areaHa.toStringAsFixed(1)} ha',
-                        if (field.hasGeometry) 'com mapa',
-                      ].join(' • '),
-                    ),
-                    trailing: Wrap(
-                      spacing: 2,
-                      children: [
-                        IconButton(
-                          tooltip: 'Editar talhão',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => onEditField(field),
-                        ),
-                        IconButton(
-                          tooltip: 'Excluir talhão',
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.red,
-                          ),
-                          onPressed: () => onDeleteField(field),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
+        IconButton(
+          tooltip: 'Excluir fazenda',
+          icon: const Icon(Icons.delete_outline, size: 19, color: Colors.red),
+          onPressed: onDeleteFarm,
         ),
-      ),
-    );
-  }
-}
-
-class _ConsultantDataSection extends StatelessWidget {
-  const _ConsultantDataSection({
-    required this.linkedClients,
-    required this.tokenController,
-    required this.isSubmittingToken,
-    required this.onSubmitToken,
-  });
-
-  final List<ProducerLinkedClient> linkedClients;
-  final TextEditingController tokenController;
-  final bool isSubmittingToken;
-  final VoidCallback onSubmitToken;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _TokenPanel(
-          controller: tokenController,
-          isSubmitting: isSubmittingToken,
-          onSubmit: onSubmitToken,
-        ),
-        const SizedBox(height: 20),
-        const _SectionTitle('Dados do consultor'),
-        if (linkedClients.isEmpty)
-          const _EmptyLinkedState()
-        else
-          _LinkedClientsList(clients: linkedClients),
       ],
-    );
-  }
-}
-
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.premiumSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.premiumHairline),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _TokenPanel extends StatelessWidget {
-  const _TokenPanel({
-    required this.controller,
-    required this.isSubmitting,
-    required this.onSubmit,
-  });
-
-  final TextEditingController controller;
-  final bool isSubmitting;
-  final VoidCallback onSubmit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.premiumSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.premiumHairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Vincular propriedade',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Insira o token enviado pelo consultor para ver fazendas, talhões, relatórios e o contorno das áreas no mapa.',
-            style: TextStyle(color: Color(0xFF5F6B5A), height: 1.35),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: controller,
-            textCapitalization: TextCapitalization.characters,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\-\s]')),
-            ],
-            decoration: const InputDecoration(
-              labelText: 'Token',
-              hintText: 'SF-0000-0000-0000',
-              prefixIcon: Icon(Icons.key_outlined),
-            ),
-            onSubmitted: (_) => onSubmit(),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: isSubmitting ? null : onSubmit,
-              icon: isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.link),
-              label: const Text('Vincular'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LinkedClientsList extends StatelessWidget {
-  const _LinkedClientsList({required this.clients});
-
-  final List<ProducerLinkedClient> clients;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: clients.map((client) => _ClientCard(client: client)).toList(),
-    );
-  }
-}
-
-class _ClientCard extends StatelessWidget {
-  const _ClientCard({required this.client});
-
-  final ProducerLinkedClient client;
-
-  @override
-  Widget build(BuildContext context) {
-    final location = [
-      client.city,
-      client.state,
-    ].where((value) => value?.trim().isNotEmpty == true).join(' - ');
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.premiumSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.premiumHairline),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x11000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            client.name,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-          ),
-          if (location.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(location, style: const TextStyle(color: Color(0xFF6B7280))),
-          ],
-          const SizedBox(height: 16),
-          const _SectionTitle('Fazendas'),
-          if (client.farms.isEmpty)
-            const _MutedText('Nenhuma fazenda liberada.')
-          else
-            ...client.farms.map((farm) => _FarmTile(farm: farm)),
-          const SizedBox(height: 16),
-          const _SectionTitle('Ocorrências'),
-          if (client.occurrences.isEmpty)
-            const _MutedText('Nenhuma ocorrência liberada.')
-          else
-            ...client.occurrences.map(
-              (occurrence) => _OccurrenceTile(occurrence: occurrence),
-            ),
-          const SizedBox(height: 16),
-          const _SectionTitle('Relatórios'),
-          if (client.reports.isEmpty &&
-              !(client.link.share.reports && client.occurrences.isNotEmpty))
-            const _MutedText('Nenhum relatório liberado.')
-          else
-            ..._linkedReportTiles(client),
-        ],
-      ),
-    );
-  }
-}
-
-class _FarmTile extends StatelessWidget {
-  const _FarmTile({required this.farm});
-
-  final ProducerLinkedFarm farm;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.agriculture_outlined, size: 19),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  farm.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              Text('${farm.areaHa.toStringAsFixed(1)} ha'),
-            ],
-          ),
-          if (farm.fields.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            ...farm.fields.map(
-              (field) => Padding(
-                padding: const EdgeInsets.only(left: 27, bottom: 5),
-                child: Text(
-                  '${field.name} • ${field.areaHa.toStringAsFixed(1)} ha',
-                  style: const TextStyle(color: Color(0xFF6B7280)),
-                ),
-              ),
+      children: [
+        Row(
+          children: [
+            const Expanded(child: _SectionTitle('Talhões')),
+            TextButton.icon(
+              onPressed: onAddField,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Talhão'),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _OccurrenceTile extends StatelessWidget {
-  const _OccurrenceTile({required this.occurrence});
-
-  final ProducerLinkedOccurrence occurrence;
-
-  @override
-  Widget build(BuildContext context) {
-    final day = occurrence.createdAt.day.toString().padLeft(2, '0');
-    final month = occurrence.createdAt.month.toString().padLeft(2, '0');
-    final when = '$day/$month/${occurrence.createdAt.year}';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.place_outlined),
-      title: Text(occurrence.title),
-      subtitle: Text(when),
-      trailing: occurrence.hasLocation
-          ? const Icon(Icons.center_focus_strong_rounded, size: 18)
-          : null,
-      dense: true,
-      onTap: occurrence.hasLocation
-          ? () {
-              context.go(
-                '${AppRoutes.map}?modo=foco'
-                '&lat=${occurrence.latitude!.toStringAsFixed(6)}'
-                '&lng=${occurrence.longitude!.toStringAsFixed(6)}',
-              );
-            }
-          : null,
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: onOpenDrawing,
+            icon: const Icon(Icons.map_outlined, size: 18),
+            label: const Text('Desenhar ou importar KML/KMZ'),
+          ),
+        ),
+        if (farm.fields.isEmpty)
+          const _MutedText('Nenhum talhão cadastrado.')
+        else
+          ...farm.fields.map(
+            (field) => ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                field.hasGeometry
+                    ? Icons.polyline_outlined
+                    : Icons.grid_view_outlined,
+              ),
+              title: Text(field.name),
+              subtitle: Text(
+                [
+                  formatHectares(field.areaHa),
+                  if (field.hasGeometry) 'com mapa',
+                ].join(' • '),
+              ),
+              trailing: Wrap(
+                spacing: 2,
+                children: [
+                  IconButton(
+                    tooltip: 'Editar talhão',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => onEditField(field),
+                  ),
+                  IconButton(
+                    tooltip: 'Excluir talhão',
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    onPressed: () => onDeleteField(field),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -828,33 +541,24 @@ class _MutedText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Text(text, style: const TextStyle(color: Color(0xFF8E8E93))),
+      child: Text(text, style: TextStyle(color: context.premiumTextSecondary)),
     );
   }
 }
 
-class _EmptyLinkedState extends StatelessWidget {
-  const _EmptyLinkedState();
+class _Caption extends StatelessWidget {
+  const _Caption(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 40),
-      child: Column(
-        children: [
-          Icon(Icons.link_off_outlined, size: 44, color: Color(0xFF8E8E93)),
-          SizedBox(height: 12),
-          Text(
-            'Nenhuma propriedade vinculada',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: 6),
-          Text(
-            'Você pode usar o app sem token, mas só verá dados do consultor depois de vincular uma propriedade.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF6B7280), height: 1.35),
-          ),
-        ],
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.35,
+        color: context.premiumTextSecondary,
       ),
     );
   }

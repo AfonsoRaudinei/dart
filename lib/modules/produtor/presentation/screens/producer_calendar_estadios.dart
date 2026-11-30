@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/domain/soy_phenology.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
+import '../../../../ui/components/premium/premium_card.dart';
 
 const String _estadiosAssetDir = 'assets/ESTADIOS';
 
@@ -43,86 +44,147 @@ class ProducerCalendarEstadios extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return ListView.separated(
       key: const Key('producer-calendar-estadios'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeArea),
       itemCount: kEstadios.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         if (index == 0) {
           return Text(
             'O que observar em cada fase da soja.',
-            style: theme.textTheme.bodyMedium,
+            style: TextStyle(fontSize: 14, color: context.premiumTextSecondary),
           );
         }
-        final estadio = kEstadios[index - 1];
-        return Card(
-          child: Theme(
-            data: theme.copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              leading: _EstadioListThumb(estadio: estadio),
-              title: Text(estadioDisplayTitle(estadio)),
-              subtitle: Text(estadio.description),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              children: [
-                if (_estadioImageAssets.containsKey(estadio.code))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Center(
-                      child: _EstadioArtwork(
-                        estadio: estadio,
-                        size: 200,
-                        cacheWidth: 400,
-                      ),
-                    ),
-                  ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'A partir de ${estadio.dap} dias após a emergência',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final note in estadio.attention)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(note),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
+        return _EstadioCard(estadio: kEstadios[index - 1]);
       },
     );
   }
 }
 
-class _EstadioListThumb extends StatelessWidget {
-  const _EstadioListThumb({required this.estadio});
+/// Mesmo cartão da aba Plantios: a sigla no quadro e o nome da fase em
+/// destaque.
+class _EstadioCard extends StatelessWidget {
+  const _EstadioCard({required this.estadio});
 
   final EstadioData estadio;
 
-  static const double _size = 72;
-
   @override
   Widget build(BuildContext context) {
-    final asset = estadioImageAssetPath(estadio.code);
-    if (asset != null) {
-      return _EstadioArtwork(
-        estadio: estadio,
-        size: _size,
-        cacheWidth: 144,
-      );
-    }
-    return _EstadioCodeBadge(code: estadio.code);
+    final accent = context.themeAccent;
+    final name = estadioDisplayTitle(estadio);
+    final hasArt = estadioImageAssetPath(estadio.code) != null;
+    const noBorder = Border();
+
+    return DecoratedBox(
+      decoration: premiumCardDecoration(context),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusMd),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          // Mantém o cartão aberto depois de rolar a lista.
+          key: PageStorageKey<String>('producer-estadio-${estadio.code}'),
+          shape: noBorder,
+          collapsedShape: noBorder,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          iconColor: context.premiumTextTertiary,
+          collapsedIconColor: context.premiumTextTertiary,
+          leading: hasArt
+              ? _EstadioArtwork(estadio: estadio, size: 72, cacheWidth: 144)
+              : _EstadioCodeBadge(code: estadio.code),
+          title: Text(
+            name,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: context.premiumTextPrimary,
+            ),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              estadio.description,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                color: context.premiumTextSecondary,
+              ),
+            ),
+          ),
+          children: [
+            _hairline(context),
+            if (hasArt)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Center(
+                  child: _EstadioArtwork(
+                    estadio: estadio,
+                    size: 200,
+                    cacheWidth: 400,
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                // Com a ilustração, a sigla some da lista; ela volta aqui.
+                estadio.dap == 0
+                    ? '${estadio.code} · Começa na emergência'
+                    : '${estadio.code} · A partir de ${estadio.dap} dias '
+                          'após a emergência',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: accent,
+                ),
+              ),
+            ),
+            for (final note in estadio.attention)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 7, right: 10),
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        note,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.35,
+                          color: context.premiumTextPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
+
+  Widget _hairline(BuildContext context) => Container(
+    height: PremiumTokens.hairlineThickness,
+    color: context.premiumHairline,
+  );
 }
 
+/// Fases sem ilustração mostram a sigla no mesmo espaço.
 class _EstadioCodeBadge extends StatelessWidget {
   const _EstadioCodeBadge({required this.code});
 
@@ -130,26 +192,10 @@ class _EstadioCodeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const size = 72.0;
-    return SizedBox(
+    return PremiumIconSquare(
       key: Key('estadio-badge-$code'),
-      width: size,
-      height: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: PremiumTokens.brandGreen.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Center(
-          child: Text(
-            code,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: PremiumTokens.brandGreenAccessible,
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-        ),
-      ),
+      text: code,
+      size: 72,
     );
   }
 }

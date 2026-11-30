@@ -208,6 +208,11 @@ class ProducerLinkedOccurrence {
   final DateTime createdAt;
   final double? latitude;
   final double? longitude;
+  final String? category;
+
+  /// Urgência gravada pelo consultor (coluna `type`).
+  final String? urgency;
+  final String? description;
 
   const ProducerLinkedOccurrence({
     required this.id,
@@ -215,6 +220,9 @@ class ProducerLinkedOccurrence {
     required this.createdAt,
     this.latitude,
     this.longitude,
+    this.category,
+    this.urgency,
+    this.description,
   });
 
   bool get hasLocation {
@@ -349,7 +357,9 @@ List<ProducerOwnFarm> producerFarmsForProducer({
       );
     }
   }
-  final ownWithSharedFields = own.farms
+  // Um segundo vínculo com a mesma fazenda soma talhões, venha ela da
+  // propriedade própria ou de outro vínculo.
+  return [...own.farms, ...linked]
       .map((farm) {
         final shared = sharedFieldsByFarm[farm.id];
         if (shared == null || shared.isEmpty) return farm;
@@ -365,7 +375,6 @@ List<ProducerOwnFarm> producerFarmsForProducer({
         );
       })
       .toList(growable: false);
-  return [...ownWithSharedFields, ...linked];
 }
 
 ProducerOwnField _ownFieldFromLinked(ProducerLinkedField field) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/domain/soy_manejo_schedule.dart';
 import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
@@ -69,17 +70,19 @@ class _ParamsSheetBodyState extends ConsumerState<_ParamsSheetBody> {
     setState(() => _saving = true);
     try {
       final userId = LocalSessionIdentity.resolveUserId();
-      await ref.read(farmSoyManejoParamsStoreProvider).saveParams(
-        userId: userId,
-        farmId: widget.farmId,
-        params: SoyManejoParams(
-          emergenciaDias: _emergencia,
-          posEmergenteDias: _posEmergente,
-          fungPrimeiroDias: _fungPrimeiro,
-          fungIntervaloDias: _fungIntervalo,
-          colheitaAntecipacaoDias: _antecipacao,
-        ),
-      );
+      await ref
+          .read(farmSoyManejoParamsStoreProvider)
+          .saveParams(
+            userId: userId,
+            farmId: widget.farmId,
+            params: SoyManejoParams(
+              emergenciaDias: _emergencia,
+              posEmergenteDias: _posEmergente,
+              fungPrimeiroDias: _fungPrimeiro,
+              fungIntervaloDias: _fungIntervalo,
+              colheitaAntecipacaoDias: _antecipacao,
+            ),
+          );
       widget.onSaved();
       if (mounted) Navigator.of(context).pop();
     } finally {
@@ -90,7 +93,8 @@ class _ParamsSheetBodyState extends ConsumerState<_ParamsSheetBody> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      // O botão flutuante fica sobre a base do sheet.
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, kFabSafeArea),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

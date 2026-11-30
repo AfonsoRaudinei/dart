@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/domain/soy_manejo_schedule.dart';
+import '../../../../core/domain/soy_manejo_confirmation.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 
 class ProducerPlantiosMonthCalendar extends StatelessWidget {
   const ProducerPlantiosMonthCalendar({
     super.key,
     required this.month,
-    required this.stagesByDay,
+    required this.dayColors,
     this.onPreviousMonth,
     this.onNextMonth,
   });
 
   final DateTime month;
-  final Map<DateTime, List<SoyManejoStage>> stagesByDay;
+  final Map<DateTime, Color> dayColors;
   final VoidCallback? onPreviousMonth;
   final VoidCallback? onNextMonth;
 
@@ -23,20 +23,14 @@ class ProducerPlantiosMonthCalendar extends StatelessWidget {
     final first = DateTime(month.year, month.month, 1);
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final startWeekday = first.weekday;
-    final today = DateTime.now();
     final label = DateFormat('MMMM yyyy', 'pt_BR').format(first);
 
     final cells = <Widget>[
-      ...List.generate(
-        startWeekday - 1,
-        (_) => const SizedBox.shrink(),
-      ),
+      ...List.generate(startWeekday - 1, (_) => const SizedBox.shrink()),
       for (var day = 1; day <= daysInMonth; day++)
         _DayCell(
           date: DateTime(month.year, month.month, day),
-          stages: stagesByDay[DateTime(month.year, month.month, day)] ??
-              const [],
-          today: today,
+          color: dayColors[DateTime(month.year, month.month, day)],
         ),
     ];
 
@@ -77,26 +71,20 @@ class ProducerPlantiosMonthCalendar extends StatelessWidget {
 }
 
 class _DayCell extends StatelessWidget {
-  const _DayCell({
-    required this.date,
-    required this.stages,
-    required this.today,
-  });
+  const _DayCell({required this.date, required this.color});
 
   final DateTime date;
-  final List<SoyManejoStage> stages;
-  final DateTime today;
+
+  /// Null quando o dia não tem ação.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final color = stages.isEmpty
-        ? Colors.transparent
-        : soyManejoProximityColor(stages.first.date, today);
-
+    final marked = color != null;
     return Container(
       margin: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: stages.isEmpty ? null : color.withValues(alpha: 0.45),
+        color: color?.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: context.premiumHairline,
@@ -108,7 +96,7 @@ class _DayCell extends StatelessWidget {
           '${date.day}',
           style: TextStyle(
             fontSize: 12,
-            fontWeight: stages.isNotEmpty ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: marked ? FontWeight.w700 : FontWeight.w400,
             color: context.premiumTextPrimary,
           ),
         ),
@@ -117,13 +105,32 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-Map<DateTime, List<SoyManejoStage>> groupStagesByCalendarDay(
-  Iterable<SoyManejoStage> stages,
-) {
-  final map = <DateTime, List<SoyManejoStage>>{};
-  for (final stage in stages) {
-    final key = DateTime(stage.date.year, stage.date.month, stage.date.day);
-    map.putIfAbsent(key, () => []).add(stage);
+/// Dia com mais de uma ação mostra a que mais pede atenção.
+Map<DateTime, Color> soyManejoCalendarDayColors(
+  Iterable<({DateTime date, SoyManejoStatus status})> actions, {
+  required DateTime today,
+}) {
+  const priority = [
+    SoyManejoStatus.aguardando,
+    SoyManejoStatus.programada,
+    SoyManejoStatus.naoFeita,
+    SoyManejoStatus.feita,
+  ];
+  final chosen = <DateTime, SoyManejoStatus>{};
+  for (final action in actions) {
+    final day = DateUtils.dateOnly(action.date);
+    final current = chosen[day];
+    if (current == null ||
+        priority.indexOf(action.status) < priority.indexOf(current)) {
+      chosen[day] = action.status;
+    }
   }
-  return map;
+  return {
+    for (final entry in chosen.entries)
+      entry.key: soyManejoStatusColor(
+        entry.value,
+        stageDate: entry.key,
+        today: today,
+      ),
+  };
 }

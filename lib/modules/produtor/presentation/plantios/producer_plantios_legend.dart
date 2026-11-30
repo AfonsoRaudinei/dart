@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/domain/soy_manejo_confirmation.dart';
 import '../../../../core/domain/soy_manejo_schedule.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
+import 'producer_plantios_providers.dart';
+import 'producer_plantios_section_card.dart';
 
 class ProducerPlantiosLegend extends StatelessWidget {
   const ProducerPlantiosLegend({super.key});
@@ -9,53 +12,76 @@ class ProducerPlantiosLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
-    final samples = [
-      ('Concluída', _calendarDay(today).subtract(const Duration(days: 3))),
-      ('Até 7 dias', today),
-      ('8–14 dias', today.add(const Duration(days: 10))),
-      ('15–30 dias', today.add(const Duration(days: 20))),
-      ('30+ dias', today.add(const Duration(days: 45))),
+    Color ahead(int days) =>
+        soyManejoProximityColor(today.add(Duration(days: days)), today);
+    final status = [
+      ('Feita', kSoyManejoDoneColor),
+      ('Aguardando confirmação', kSoyManejoWaitingColor),
+      ('Não feita', kSoyManejoNotDoneColor),
+    ];
+    final programmed = [
+      ('Em até 7 dias', ahead(1)),
+      ('8–14 dias', ahead(10)),
+      ('15–30 dias', ahead(20)),
+      ('30+ dias', ahead(45)),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Legenda · proximidade',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: context.premiumTextSecondary,
+    return ProducerPlantiosSectionCard(
+      section: PlantiosSection.legenda,
+      icon: Icons.palette_outlined,
+      title: 'Legenda das cores',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Situação',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: context.premiumTextSecondary,
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            for (final sample in samples)
-              _LegendChip(
-                label: sample.$1,
-                color: soyManejoProximityColor(sample.$2, today),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'DAP = dias após o plantio · DAE = dias após a emergência (calculada)',
-          style: TextStyle(
-            fontSize: 12,
-            color: context.premiumTextTertiary,
-            height: 1.35,
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final sample in status)
+                _LegendChip(label: sample.$1, color: sample.$2),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 10),
+          Text(
+            'Programadas · quando acontecem',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: context.premiumTextSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final sample in programmed)
+                _LegendChip(label: sample.$1, color: sample.$2),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'DAP = dias após o plantio · DAE = dias após a emergência (calculada)',
+            style: TextStyle(
+              fontSize: 12,
+              color: context.premiumTextTertiary,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
-
-DateTime _calendarDay(DateTime date) =>
-    DateTime(date.year, date.month, date.day);
 
 class _LegendChip extends StatelessWidget {
   const _LegendChip({required this.label, required this.color});

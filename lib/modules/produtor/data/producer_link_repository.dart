@@ -14,6 +14,7 @@ import '../../../core/session/local_session_identity.dart';
 import '../../planos/domain/entities/user_plan.dart';
 import 'linked_consultant_geometry.dart';
 import 'producer_link_models.dart';
+import 'producer_linked_client_read.dart';
 import 'producer_linked_drawings.dart';
 import 'producer_linked_report.dart';
 
@@ -355,12 +356,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
     final names = <String, String>{};
     for (final clientId in eligible) {
       try {
-        final rows = await _client
-            .from('clients')
-            .select('nome, name')
-            .eq('id', clientId)
-            .limit(1);
-        if ((rows as List).isEmpty) continue;
+        final rows = await fetchLinkedClientRows(_client, clientId);
+        if (rows.isEmpty) continue;
         final row = Map<String, dynamic>.from(rows.first as Map);
         final name = ((row['nome'] ?? row['name']) as String?)?.trim() ?? '';
         if (name.isNotEmpty) names[clientId] = name;
@@ -458,12 +455,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
     ProducerClientLink link, {
     Set<String> eligibleClientIds = const {},
   }) async {
-    final clientRows = await _client
-        .from('clients')
-        .select()
-        .eq('id', link.clientId)
-        .limit(1);
-    if ((clientRows as List).isEmpty) return null;
+    final clientRows = await fetchLinkedClientRows(_client, link.clientId);
+    if (clientRows.isEmpty) return null;
 
     final client = Map<String, dynamic>.from(clientRows.first as Map);
     final farms = link.share.farms || link.share.fields
@@ -580,6 +573,9 @@ class ProducerLinkRepository implements ProducerLinkReader {
       createdAt: createdAt,
       latitude: _asDoubleOrNull(row['latitude'] ?? row['lat']),
       longitude: _asDoubleOrNull(row['longitude'] ?? row['long']),
+      category: (row['category'] as String?)?.trim(),
+      urgency: (row['type'] as String?)?.trim(),
+      description: (row['description'] as String?)?.trim(),
     );
   }
 
@@ -886,5 +882,4 @@ class ProducerLinkRepository implements ProducerLinkReader {
     if (value is num) return value.toDouble();
     return double.tryParse(value?.toString() ?? '') ?? 0;
   }
-
 }
