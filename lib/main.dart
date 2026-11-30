@@ -68,6 +68,10 @@ import 'modules/agenda/data/repositories/agenda_repository.dart';
 import 'modules/agenda/data/services/producer_visit_confirmation_sync.dart';
 import 'modules/agenda/infra/producer_visit_calendar_adapter.dart';
 import 'modules/produtor/infra/producer_crop_calendar_adapter.dart';
+import 'modules/produtor/data/soy_manejo_confirmation_store.dart';
+import 'modules/produtor/data/soy_manejo_confirmation_sync.dart';
+import 'modules/produtor/infra/soy_manejo_confirmations_adapter.dart';
+import 'core/contracts/i_soy_manejo_confirmations_provider.dart';
 import 'modules/agenda/infra/agenda_session_bridge_adapter.dart';
 import 'modules/agenda/infra/agenda_domain_adapters.dart';
 import 'modules/agenda/infra/agenda_ai_visit_writer_adapter.dart';
@@ -258,6 +262,16 @@ Future<void> main() async {
                 return ProducerCropCalendarAdapter(
                   openDatabase: () => DatabaseHelper.instance.database,
                   fieldWriter: ref.watch(iDrawingFieldWriterProvider),
+                );
+              }),
+              soyManejoConfirmationsProvider.overrideWith((ref) {
+                final store = SoyManejoConfirmationStore.local();
+                return SoyManejoConfirmationsAdapter(
+                  store: store,
+                  sync: SoyManejoConfirmationSync(
+                    Supabase.instance.client,
+                    store,
+                  ).syncNow,
                 );
               }),
               producerVisitCalendarProvider.overrideWith((ref) {

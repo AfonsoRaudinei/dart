@@ -14,6 +14,8 @@ import '../modules/agenda/data/repositories/agenda_repository.dart';
 import '../modules/produtor/data/farm_soy_manejo_params_store.dart';
 import '../modules/produtor/data/farm_soy_manejo_params_sync.dart';
 import '../modules/produtor/data/producer_link_repository.dart';
+import '../modules/produtor/data/soy_manejo_confirmation_store.dart';
+import '../modules/produtor/data/soy_manejo_confirmation_sync.dart';
 import '../modules/produtor/infra/occurrence_access_reader_adapter.dart';
 import '../modules/consultoria/relatorios/data/relatorio_combinado_sync_service.dart';
 import '../modules/consultoria/relatorios/data/relatorio_sync_service.dart';
@@ -48,6 +50,7 @@ void registerSyncModules(
   orchestrator.registerModule(MarketingSyncModule(supabase));
   orchestrator.registerModule(FarmSoyManejoParamsSyncModule(supabase));
   orchestrator.registerModule(EstoqueSyncModule(supabase));
+  orchestrator.registerModule(SoyManejoConfirmationSyncModule(supabase));
 }
 
 class AgronomicSyncModule implements SyncModule {
@@ -252,4 +255,22 @@ class EstoqueSyncModule implements SyncModule {
 
   @override
   Future<void> sync() => EstoqueSyncService(supabase: supabase).syncNow();
+}
+
+class SoyManejoConfirmationSyncModule implements SyncModule {
+  SoyManejoConfirmationSyncModule(this.supabase);
+
+  final SupabaseClient supabase;
+
+  @override
+  String get name => 'Confirmações do manejo';
+
+  @override
+  int get syncTier => 1;
+
+  @override
+  Future<void> sync() => SoyManejoConfirmationSync(
+    supabase,
+    SoyManejoConfirmationStore.local(),
+  ).syncNow();
 }

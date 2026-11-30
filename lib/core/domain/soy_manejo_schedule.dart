@@ -157,11 +157,11 @@ SoyManejoCronograma? calcularCronogramaSoja({
   );
 }
 
-/// Tokens de proximidade (#FFE0B2 … #E2F0D9). ADR-066.
+/// Tokens de proximidade de uma ação ainda programada. ADR-066.
+/// A cor de ação feita ou sem resposta está em `soyManejoStatusColor`.
 Color soyManejoProximityColor(DateTime stage, DateTime today) {
   final diff =
       _calendarDay(stage).difference(_calendarDay(today)).inDays;
-  if (diff < 0) return const Color(0xFFE2F0D9);
   if (diff <= 7) return const Color(0xFFFFE0B2);
   if (diff <= 14) return const Color(0xFFDCEEFB);
   if (diff <= 30) return const Color(0xFFBDD7EE);

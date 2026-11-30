@@ -4,24 +4,31 @@ import 'package:soloforte_app/core/utils/area_display_format.dart';
 
 void main() {
   group('formatAreaFromHectares', () {
-    test('hectare uses 3 decimal places', () {
+    test('hectare usa o formato brasileiro com duas casas', () {
       expect(
         formatAreaFromHectares(12.5, AreaDisplayUnit.hectare),
-        '12.500 ha',
+        '12,50 ha',
       );
+      // 211,346 ha era mostrado como "211.346 ha" e parecia 211 mil.
+      expect(
+        formatAreaFromHectares(211.346, AreaDisplayUnit.hectare),
+        '211,35 ha',
+      );
+      expect(formatHectares(1234.5), '1.234,50 ha');
+      expect(formatHectares(0), '0,00 ha');
     });
 
     test('square meter converts from hectares', () {
       expect(
         formatAreaFromHectares(1, AreaDisplayUnit.squareMeter),
-        '10000 m²',
+        '10.000 m²',
       );
     });
 
     test('alqueire uses GO/MG factor 4.84', () {
       expect(
         formatAreaFromHectares(4.84, AreaDisplayUnit.alqueire),
-        '1.000 alq GO/MG',
+        '1,00 alq GO/MG',
       );
     });
   });
@@ -55,7 +62,7 @@ void main() {
           AreaDisplayUnit.alqueire,
           prefs: const TalhaoMapLabelPrefs(showCultura: false, showArea: true),
         ),
-        'South\n1.000 alq',
+        'South\n1,00 alq',
       );
     });
 
@@ -98,7 +105,7 @@ void main() {
     test('uses short unit suffixes for map labels only', () {
       expect(
         formatAreaFromHectares(4.84, AreaDisplayUnit.alqueire),
-        '1.000 alq GO/MG',
+        '1,00 alq GO/MG',
       );
     });
   });
