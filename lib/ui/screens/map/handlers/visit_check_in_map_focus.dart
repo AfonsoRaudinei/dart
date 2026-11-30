@@ -271,7 +271,7 @@ Future<VisitCheckInMapFocusOutcome> applyVisitCheckInMapFocusRequest({
     return VisitCheckInMapFocusOutcome.missingFarmOrField;
   }
 
-  ref.read(explicitMapCameraIntentProvider.notifier).state = true;
+  ref.read(explicitMapCameraIntentProvider).armed = true;
   ref
       .read(drawingClientProvider.notifier)
       .setClienteAtivo(

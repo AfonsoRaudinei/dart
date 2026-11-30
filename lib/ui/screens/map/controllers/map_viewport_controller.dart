@@ -131,7 +131,7 @@ class MapViewportController {
   }) async {
     if (!isMounted) return;
 
-    if (ref.read(explicitMapCameraIntentProvider)) return;
+    if (ref.read(explicitMapCameraIntentProvider).armed) return;
 
     final vp = ref.read(viewportStateProvider);
     if (vp == InitialViewportState.applied ||
@@ -180,7 +180,7 @@ class MapViewportController {
             talhaoId: null,
           );
           if (!isMounted) return;
-          if (ref.read(explicitMapCameraIntentProvider)) return;
+          if (ref.read(explicitMapCameraIntentProvider).armed) return;
           final vpFocus = ref.read(viewportStateProvider);
           if (vpFocus == InitialViewportState.applied ||
               vpFocus == InitialViewportState.aborted) {
@@ -222,7 +222,7 @@ class MapViewportController {
           vpAfterLink == InitialViewportState.aborted) {
         return;
       }
-      if (ref.read(explicitMapCameraIntentProvider)) return;
+      if (ref.read(explicitMapCameraIntentProvider).armed) return;
     }
     final choice = resolveOfflineCamera(
       isProducer: isProducer,
@@ -339,7 +339,7 @@ class MapViewportController {
 
       final stillAllowed = shouldCommitGpsMove(
         viewport: ref.read(viewportStateProvider),
-        explicitCameraIntent: ref.read(explicitMapCameraIntentProvider),
+        explicitCameraIntent: ref.read(explicitMapCameraIntentProvider).armed,
       );
       if (!stillAllowed) return;
 

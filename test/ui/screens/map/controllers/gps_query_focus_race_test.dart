@@ -88,8 +88,8 @@ void main() {
       ),
     );
 
-    widgetRef.read(explicitMapCameraIntentProvider.notifier).state = true;
+    widgetRef.read(explicitMapCameraIntentProvider).armed = true;
     await tester.pump();
-    expect(widgetRef.read(explicitMapCameraIntentProvider), isTrue);
+    expect(widgetRef.read(explicitMapCameraIntentProvider).armed, isTrue);
   });
 }

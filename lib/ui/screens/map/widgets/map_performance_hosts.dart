@@ -71,7 +71,7 @@ class MapInitialViewportListener extends ConsumerWidget {
       final prevLoading = prev == null || prev.isLoading;
       final nowData = next.hasValue && !next.isLoading;
       if (!prevLoading || !nowData) return;
-      if (ref.read(explicitMapCameraIntentProvider)) return;
+      if (ref.read(explicitMapCameraIntentProvider).armed) return;
       final vp = ref.read(viewportStateProvider);
       if (vp == InitialViewportState.applied ||
           vp == InitialViewportState.aborted) {
