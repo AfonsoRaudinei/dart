@@ -68,7 +68,7 @@ void main() {
     await _abrir(tester, _client());
 
     expect(find.text('Cliente Compartilhado'), findsOneWidget);
-    expect(find.text('Pium - TO'), findsOneWidget);
+    expect(find.text('Pium - TO · 63 90000-0000'), findsOneWidget);
     expect(find.text('Compartilhado por Consultor Dono'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
