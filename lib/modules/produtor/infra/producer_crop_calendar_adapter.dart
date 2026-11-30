@@ -39,6 +39,7 @@ class ProducerCropCalendarAdapter implements IProducerCropCalendar {
         'data_plantio',
         'data_emergencia',
         'ciclo_dias',
+        'material',
       ],
       where: 'user_id = ? AND deleted_at IS NULL AND ativo = 1 AND tipo = ?',
       whereArgs: [userId, 'talhao'],
@@ -60,7 +61,9 @@ class ProducerCropCalendarAdapter implements IProducerCropCalendar {
           return ProducerCropPlanting(
             fieldId: fieldId,
             fieldName: name == null || name.isEmpty ? 'Talhão' : name,
+            farmId: farmId,
             farmName: farmId == null ? '' : (farmNames[farmId] ?? ''),
+            material: _blankToNull(row['material'] as String?),
             cultura: _blankToNull(row['cultura'] as String?),
             safra: _blankToNull(row['safra'] as String?),
             dataPlantio: _blankToNull(row['data_plantio'] as String?),
