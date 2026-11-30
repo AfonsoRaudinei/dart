@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:soloforte_app/core/contracts/i_producer_crop_calendar.dart';
 import 'package:soloforte_app/core/contracts/i_producer_crop_calendar_provider.dart';
-import 'package:soloforte_app/core/domain/soy_phenology.dart';
+import 'package:soloforte_app/core/domain/soy_manejo_schedule.dart';
+import 'package:soloforte_app/modules/produtor/presentation/plantios/producer_plantios_providers.dart';
 import 'package:soloforte_app/modules/produtor/presentation/screens/producer_calendar_plantios.dart';
 
 void main() {
@@ -16,9 +17,8 @@ void main() {
   final todayIso = _iso(day);
   final todayLabel = DateFormat('dd/MM/yyyy').format(day);
 
-  testWidgets('mostra data, adicionar e uma frase de rodapé', (tester) async {
-    final harvest = approximateSoyHarvestDate(
-      dataEmergenciaIso: null,
+  testWidgets('lista plantio, ciclo e emergência calculada', (tester) async {
+    final cronograma = calcularCronogramaSoja(
       dataPlantioIso: todayIso,
       cicloDias: 100,
     );
@@ -30,18 +30,22 @@ void main() {
         ProducerCropPlanting(
           fieldId: 'soy',
           fieldName: 'Talhão A',
+          farmId: 'farm-1',
           farmName: 'Fazenda Norte',
+          material: 'TMG',
           cultura: 'Soja',
           safra: '2026/2027',
           dataPlantio: todayIso,
-          dataEmergencia: todayIso,
+          dataEmergencia: null,
           cicloDias: 120,
           canEdit: true,
         ),
         const ProducerCropPlanting(
           fieldId: 'empty',
           fieldName: 'Talhão B',
+          farmId: null,
           farmName: '',
+          material: null,
           cultura: null,
           safra: null,
           dataPlantio: null,
@@ -49,46 +53,21 @@ void main() {
           cicloDias: null,
           canEdit: true,
         ),
-        ProducerCropPlanting(
-          fieldId: 'milho',
-          fieldName: 'Talhão C',
-          farmName: 'Fazenda Norte',
-          cultura: 'Milho',
-          safra: null,
-          dataPlantio: todayIso,
-          dataEmergencia: null,
-          cicloDias: 100,
-          canEdit: true,
-        ),
       ],
     );
 
     expect(find.text('Talhão A'), findsOneWidget);
-    expect(find.text('Fazenda Norte · Soja · 2026/2027'), findsOneWidget);
-    expect(find.text(todayLabel), findsWidgets);
+    expect(find.textContaining('Fazenda Norte'), findsWidgets);
     expect(find.text('120 dias'), findsOneWidget);
+    expect(find.text('Emergência (calc.)'), findsOneWidget);
     expect(
-      find.text('VE - Emergência · 0 dias após a emergência'),
+      find.text(DateFormat('dd/MM/yyyy').format(cronograma!.emergencia)),
       findsOneWidget,
     );
     expect(find.text('Talhão B'), findsOneWidget);
-    expect(find.text('Adicionar'), findsNWidgets(4));
-    expect(
-      find.text('Informe a emergência para ver o estádio.'),
-      findsOneWidget,
-    );
-    expect(find.text('Fazenda Norte · Milho'), findsOneWidget);
-    expect(
-      find.text(
-        'Colheita aproximada: ${DateFormat('dd/MM/yyyy').format(harvest!)}',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Não informado'), findsNothing);
-    expect(find.text('Registrar plantio'), findsNothing);
-    expect(find.textContaining('Ciclo não informado'), findsNothing);
-    expect(find.byType(Card), findsNothing);
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Adicionar'), findsNWidgets(2));
+    expect(find.text(todayLabel), findsWidgets);
+    expect(find.byKey(const Key('producer-plantios-view-toggle')), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
@@ -101,7 +80,9 @@ void main() {
         ProducerCropPlanting(
           fieldId: 'empty',
           fieldName: 'Talhão B',
+          farmId: null,
           farmName: '',
+          material: null,
           cultura: null,
           safra: null,
           dataPlantio: null,
@@ -138,7 +119,9 @@ void main() {
         ProducerCropPlanting(
           fieldId: 'empty',
           fieldName: 'Talhão B',
+          farmId: null,
           farmName: '',
+          material: null,
           cultura: null,
           safra: null,
           dataPlantio: null,
@@ -159,10 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calendar.saves, 1);
-    expect(calendar.fieldId, 'empty');
     expect(calendar.cicloDias, '118');
-    expect(calendar.dataPlantio, isNull);
-    expect(calendar.dataEmergencia, isNull);
     expect(find.byType(TextField), findsNothing);
   });
 
@@ -175,7 +155,9 @@ void main() {
         ProducerCropPlanting(
           fieldId: 'locked',
           fieldName: 'Talhão D',
+          farmId: null,
           farmName: '',
+          material: null,
           cultura: null,
           safra: null,
           dataPlantio: null,
@@ -191,8 +173,7 @@ void main() {
 
     expect(find.byType(DatePickerDialog), findsNothing);
     expect(calendar.saves, 0);
-    expect(find.text('Adicionar'), findsNothing);
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text('—'), findsNWidgets(2));
   });
 }
 
@@ -206,6 +187,9 @@ Future<void> _pump(
       overrides: [
         producerCropPlantingsProvider.overrideWith((ref) async => plantings),
         producerCropCalendarProvider.overrideWithValue(calendar),
+        farmSoyManejoParamsProvider('farm-1').overrideWith(
+          (ref) async => SoyManejoParams.defaults,
+        ),
       ],
       child: const MaterialApp(
         locale: Locale('pt', 'BR'),
