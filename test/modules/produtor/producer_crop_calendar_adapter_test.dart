@@ -28,6 +28,7 @@ void main() {
         data_plantio TEXT,
         data_emergencia TEXT,
         ciclo_dias INTEGER,
+        material TEXT,
         deleted_at TEXT,
         ativo INTEGER
       )
