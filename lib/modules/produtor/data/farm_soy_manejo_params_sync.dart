@@ -40,8 +40,12 @@ class FarmSoyManejoParamsSync {
           'colheita_antecipacao_dias': row.params.colheitaAntecipacaoDias,
           'updated_at': row.updatedAt.toUtc().toIso8601String(),
           'sync_status': SyncStatusContract.synced,
-        });
-        await _store.markSynced(row.id);
+        }, onConflict: 'user_id,farm_id');
+        final synced = await _store.findForFarm(
+          userId: row.userId,
+          farmId: row.farmId,
+        );
+        await _store.markSynced(synced?.id ?? row.id);
       } catch (error) {
         AppLogger.warning(
           'Falha ao enviar parâmetros da fazenda ${row.farmId}',

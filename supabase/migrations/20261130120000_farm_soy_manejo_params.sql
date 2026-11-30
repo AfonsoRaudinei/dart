@@ -44,3 +44,5 @@ create policy farm_soy_manejo_params_delete
   on public.farm_soy_manejo_params
   for delete to authenticated
   using (user_id = auth.uid());
+
+grant select, insert, update, delete on public.farm_soy_manejo_params to authenticated;
