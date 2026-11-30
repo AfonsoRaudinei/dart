@@ -89,23 +89,18 @@ class _PlantiosBody extends ConsumerWidget {
     final farms = _farmOptions(entries);
     final cultivars = _cultivarOptions(entries, farmFilter);
     final filtered = _filtered(entries, farmFilter, cultivarFilter);
-    final selectedFarmId = farmFilter ?? farms.firstOrNull?.id;
-    final selectedFarmName = farms
-        .where((f) => f.id == selectedFarmId)
-        .map((f) => f.name)
-        .firstOrNull;
-
-    final paramsAsync = selectedFarmId == null || selectedFarmId.isEmpty
+    final paramsByFarm = _paramsByFarm(ref, filtered);
+    final selectedFarmName = farmFilter == null
         ? null
-        : ref.watch(farmSoyManejoParamsProvider(selectedFarmId));
-    final params = paramsAsync?.value ?? SoyManejoParams.defaults;
+        : farms.where((f) => f.id == farmFilter).map((f) => f.name).firstOrNull;
 
     final allStages = <SoyManejoStage>[];
-    final upcoming = <SoyManejoStage>[];
+    final upcoming = <_PlannedStage>[];
     final today = DateTime.now();
 
     for (final planting in filtered) {
       if (!culturaUsaManejoSoja(planting.cultura)) continue;
+      final params = _paramsForPlanting(paramsByFarm, planting);
       final cronograma = calcularCronogramaSoja(
         dataPlantioIso: planting.dataPlantio,
         cicloDias: planting.cicloDias,
@@ -113,9 +108,11 @@ class _PlantiosBody extends ConsumerWidget {
       );
       if (cronograma == null) continue;
       allStages.addAll(cronograma.stages);
-      upcoming.addAll(proximasEtapasManejoSoja(cronograma, today: today));
+      for (final stage in proximasEtapasManejoSoja(cronograma, today: today)) {
+        upcoming.add(_PlannedStage(fieldName: planting.fieldName, stage: stage));
+      }
     }
-    upcoming.sort((a, b) => a.date.compareTo(b.date));
+    upcoming.sort((a, b) => a.stage.date.compareTo(b.stage.date));
     final upcomingShort =
         upcoming.length > 6 ? upcoming.sublist(0, 6) : upcoming;
 
@@ -136,7 +133,9 @@ class _PlantiosBody extends ConsumerWidget {
             ref.read(plantiosCultivarFilterProvider.notifier).state = value;
           },
         ),
-        if (selectedFarmId != null && selectedFarmName != null) ...[
+        if (farmFilter != null &&
+            farmFilter.isNotEmpty &&
+            selectedFarmName != null) ...[
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
@@ -145,7 +144,7 @@ class _PlantiosBody extends ConsumerWidget {
               onPressed: () => showProducerPlantiosParamsSheet(
                 context: context,
                 ref: ref,
-                farmId: selectedFarmId,
+                farmId: farmFilter,
                 farmName: selectedFarmName,
               ),
               icon: const Icon(Icons.tune, size: 18),
@@ -166,10 +165,11 @@ class _PlantiosBody extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           ...upcomingShort.map(
-            (stage) => Padding(
+            (item) => Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                '${DateFormat('dd/MM').format(stage.date)} · ${stage.label}',
+                '${DateFormat('dd/MM').format(item.stage.date)} · '
+                '${item.fieldName} · ${item.stage.label}',
                 style: TextStyle(
                   fontSize: 13,
                   color: context.premiumTextSecondary,
@@ -194,7 +194,10 @@ class _PlantiosBody extends ConsumerWidget {
           ...filtered.map(
             (planting) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _PlantingCard(planting: planting, params: params),
+              child: _PlantingCard(
+                planting: planting,
+                params: _paramsForPlanting(paramsByFarm, planting),
+              ),
             ),
           ),
         const SizedBox(height: 16),
@@ -202,6 +205,38 @@ class _PlantiosBody extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _PlannedStage {
+  const _PlannedStage({required this.fieldName, required this.stage});
+
+  final String fieldName;
+  final SoyManejoStage stage;
+}
+
+Map<String, SoyManejoParams> _paramsByFarm(
+  WidgetRef ref,
+  List<ProducerCropPlanting> plantings,
+) {
+  final farmIds = plantings
+      .map((p) => p.farmId?.trim() ?? '')
+      .where((id) => id.isNotEmpty)
+      .toSet();
+  final map = <String, SoyManejoParams>{};
+  for (final id in farmIds) {
+    map[id] = ref.watch(farmSoyManejoParamsProvider(id)).value ??
+        SoyManejoParams.defaults;
+  }
+  return map;
+}
+
+SoyManejoParams _paramsForPlanting(
+  Map<String, SoyManejoParams> byFarm,
+  ProducerCropPlanting planting,
+) {
+  final id = planting.farmId?.trim() ?? '';
+  if (id.isEmpty) return SoyManejoParams.defaults;
+  return byFarm[id] ?? SoyManejoParams.defaults;
 }
 
 class _FarmOption {

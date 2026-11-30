@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/domain/soy_manejo_schedule.dart';
 import '../../../core/services/sync_status_contract.dart';
+import '../../../core/session/local_session_identity.dart';
 
 class FarmSoyManejoParamsRow {
   FarmSoyManejoParamsRow({
@@ -112,11 +113,13 @@ class FarmSoyManejoParamsStore {
   }
 
   Future<List<FarmSoyManejoParamsRow>> pending() async {
+    final userId = LocalSessionIdentity.resolveUserId().trim();
+    if (userId.isEmpty) return const [];
     final db = await _databaseHelper.database;
     final rows = await db.query(
       _table,
-      where: 'sync_status = ?',
-      whereArgs: [SyncStatusContract.pendingSync],
+      where: 'sync_status = ? AND user_id = ?',
+      whereArgs: [SyncStatusContract.pendingSync, userId],
     );
     return rows.map(FarmSoyManejoParamsRow.fromMap).toList();
   }
@@ -138,11 +141,12 @@ class FarmSoyManejoParamsStore {
       farmId: remote.farmId,
     );
     if (local != null && local.updatedAt.isAfter(remote.updatedAt)) return;
+    if (local != null && local.id != remote.id) {
+      await db.delete(_table, where: 'id = ?', whereArgs: [local.id]);
+    }
     await db.insert(
       _table,
-      remote
-          .copyWithSync(SyncStatusContract.synced)
-          .toMap(),
+      remote.copyWithSync(SyncStatusContract.synced).toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
