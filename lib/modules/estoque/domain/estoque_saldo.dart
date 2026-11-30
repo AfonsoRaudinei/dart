@@ -21,14 +21,16 @@ class EstoqueSaldo {
 
   static void exigirQuantidade(double quantidade) {
     if (quantidade.isNaN || quantidade <= 0) {
-      throw EstoqueRegraException('Informe uma quantidade maior que zero.');
+      throw EstoqueRegraException('Digite uma quantidade maior que zero.');
     }
   }
 
   static void exigirSaida({required double saldo, required double quantidade}) {
     exigirQuantidade(quantidade);
     if (quantidade > saldo + epsilon) {
-      throw EstoqueRegraException('A saída é maior que o saldo.');
+      throw EstoqueRegraException(
+        'A saída é maior que o saldo. Digite uma quantidade menor.',
+      );
     }
   }
 

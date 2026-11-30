@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
+import '../../../../ui/components/premium/premium_segmented_bar.dart';
+import '../../data/estoque_repository.dart';
 import '../../domain/estoque_datas.dart';
 import '../../domain/estoque_direcao.dart';
 import '../../domain/estoque_item.dart';
 import '../providers/estoque_providers.dart';
+import 'estoque_sheet_parts.dart';
 
 Future<void> showEstoqueMovimentoSheet(
   BuildContext context,
@@ -42,6 +45,7 @@ class _EstoqueMovimentoSheetState extends ConsumerState<EstoqueMovimentoSheet> {
   final _observacao = TextEditingController();
   late DateTime _data;
   bool _salvando = false;
+  String? _aviso;
 
   @override
   void initState() {
@@ -75,10 +79,13 @@ class _EstoqueMovimentoSheetState extends ConsumerState<EstoqueMovimentoSheet> {
       _quantidade.text.trim().replaceAll(',', '.'),
     );
     if (quantidade == null) {
-      _aviso('Informe uma quantidade maior que zero.');
+      setState(() => _aviso = 'Digite uma quantidade maior que zero.');
       return;
     }
-    setState(() => _salvando = true);
+    setState(() {
+      _salvando = true;
+      _aviso = null;
+    });
     try {
       await ref
           .read(estoqueRepositoryProvider)
@@ -92,92 +99,87 @@ class _EstoqueMovimentoSheetState extends ConsumerState<EstoqueMovimentoSheet> {
       await ref.read(estoqueListaProvider.notifier).recarregar();
       if (mounted) Navigator.pop(context);
     } on EstoqueRegraException catch (error) {
-      _aviso(error.message);
+      if (mounted) setState(() => _aviso = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _aviso = 'Não deu para lançar. Tente de novo.');
+      }
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
   }
 
-  void _aviso(String mensagem) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(mensagem)));
-  }
-
   @override
   Widget build(BuildContext context) {
     final visual = SoloForteSheetVisuals.of(context);
+    final saldo = ref
+        .watch(estoqueListaProvider)
+        .valueOrNull
+        ?.where((linha) => linha.item.id == widget.item.id)
+        .firstOrNull
+        ?.saldo;
+    const espaco = SizedBox(height: 12);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      shrinkWrap: true,
+      padding: estoqueSheetPadding(context),
       children: [
-        Text(
-          widget.item.nome,
-          style: TextStyle(
-            color: visual.titleColor,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
+        EstoqueSheetTitulo(
+          titulo: widget.item.nome,
+          apoio: saldo == null
+              ? null
+              : 'Saldo atual: '
+                    '${estoqueRotuloSaldo(saldo, widget.item.unidade)}',
         ),
-        const SizedBox(height: 12),
-        SegmentedButton<EstoqueDirecao>(
+        PremiumSegmentedBar<EstoqueDirecao>(
           segments: const [
-            ButtonSegment(
-              value: EstoqueDirecao.entrada,
-              label: Text('Entrada'),
-            ),
-            ButtonSegment(value: EstoqueDirecao.saida, label: Text('Saída')),
+            (value: EstoqueDirecao.entrada, label: 'Entrada'),
+            (value: EstoqueDirecao.saida, label: 'Saída'),
           ],
-          selected: {_direcao},
-          onSelectionChanged: (selecao) {
-            setState(() => _direcao = selecao.first);
-          },
+          selected: _direcao,
+          onChanged: (direcao) => setState(() {
+            _direcao = direcao;
+            _aviso = null;
+          }),
         ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _quantidade,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-          ],
-          style: TextStyle(color: visual.inputText),
-          decoration: InputDecoration(
-            labelText: 'Quantidade (${widget.item.unidade})',
-            labelStyle: TextStyle(color: visual.subtitleColor),
-            filled: true,
-            fillColor: visual.inputFill,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(visual.inputRadius),
+        espaco,
+        EstoqueSheetGrupo(
+          children: [
+            TextField(
+              controller: _quantidade,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              ],
+              style: TextStyle(color: visual.inputText),
+              decoration: estoqueCampoDecoracao(
+                visual,
+                'Quantidade (${widget.item.unidade})',
+              ),
             ),
-          ),
+            espaco,
+            EstoqueDataBotao(
+              texto: 'Data ${estoqueDataExibicao(_data)}',
+              onPressed: _escolherData,
+            ),
+            espaco,
+            TextField(
+              controller: _observacao,
+              maxLines: 3,
+              style: TextStyle(color: visual.inputText),
+              decoration: estoqueCampoDecoracao(visual, 'Observação'),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: _escolherData,
-          child: Text(
-            'Data ${estoqueDataExibicao(_data)}',
-            style: TextStyle(color: visual.titleColor),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _observacao,
-          maxLines: 3,
-          style: TextStyle(color: visual.inputText),
-          decoration: InputDecoration(
-            labelText: 'Observação',
-            labelStyle: TextStyle(color: visual.subtitleColor),
-            filled: true,
-            fillColor: visual.inputFill,
-          ),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
+        if (_aviso != null) EstoqueAviso(_aviso!),
+        EstoqueBotaoPrincipal(
+          texto: _salvando
+              ? 'Salvando'
+              : (_direcao == EstoqueDirecao.entrada
+                    ? 'Lançar entrada'
+                    : 'Lançar saída'),
           onPressed: _salvando ? null : _salvar,
-          style: FilledButton.styleFrom(
-            backgroundColor: visual.ctaBackground,
-            foregroundColor: visual.ctaText,
-          ),
-          child: Text(_salvando ? 'Salvando' : 'Lançar'),
         ),
       ],
     );

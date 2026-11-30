@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
@@ -49,7 +50,7 @@ class EstoqueRepository {
         : (resolve() ?? '');
     final userId = raw.trim();
     if (userId.isEmpty) {
-      throw EstoqueRegraException('Sessão ausente.');
+      throw EstoqueRegraException('Entre na sua conta para continuar.');
     }
     return userId;
   }
@@ -86,23 +87,25 @@ class EstoqueRepository {
     final tipoLimpo = tipo.trim();
     final unidadeLimpa = unidade.trim();
     if (nomeLimpo.isEmpty) {
-      throw EstoqueRegraException('Informe o nome do produto.');
+      throw EstoqueRegraException('Digite o nome do produto.');
     }
     if (tipoLimpo.isEmpty) {
-      throw EstoqueRegraException('Informe o tipo do produto.');
+      throw EstoqueRegraException('Escolha ou digite a categoria do produto.');
     }
     if (unidadeLimpa.isEmpty) {
-      throw EstoqueRegraException('Informe a unidade.');
+      throw EstoqueRegraException('Escolha ou digite a unidade.');
     }
     if (valorUnitario != null && (valorUnitario.isNaN || valorUnitario < 0)) {
-      throw EstoqueRegraException('Informe um valor unitário válido.');
+      throw EstoqueRegraException('Digite um valor unitário de zero ou mais.');
     }
 
     final db = await _db();
     final now = _clock();
     final atual = id == null ? null : await _itemDoUsuario(db, userId, id);
     if (id != null && atual == null) {
-      throw EstoqueRegraException('Item não encontrado.');
+      throw EstoqueRegraException(
+        'Não encontramos este insumo. Volte e tente de novo.',
+      );
     }
 
     final item = EstoqueItem(
@@ -141,7 +144,9 @@ class EstoqueRepository {
     final db = await _db();
     final item = await _itemDoUsuario(db, userId, itemId);
     if (item == null || item.deletedAt != null) {
-      throw EstoqueRegraException('Item não encontrado.');
+      throw EstoqueRegraException(
+        'Não encontramos este insumo. Volte e tente de novo.',
+      );
     }
 
     final ativos = await _movimentosDoItem(db, userId, itemId);
@@ -200,7 +205,9 @@ class EstoqueRepository {
     final db = await _db();
     final item = await _itemDoUsuario(db, userId, id);
     if (item == null || item.deletedAt != null) {
-      throw EstoqueRegraException('Item não encontrado.');
+      throw EstoqueRegraException(
+        'Não encontramos este insumo. Volte e tente de novo.',
+      );
     }
     await _marcarExcluido(db, table: 'estoque_itens', id: id, userId: userId);
   }
@@ -320,9 +327,8 @@ class EstoqueRepository {
 }
 
 String estoqueRotuloSaldo(double saldo, String unidade) {
-  final texto = saldo == saldo.roundToDouble()
-      ? saldo.toStringAsFixed(0)
-      : saldo.toStringAsFixed(2);
+  final formato = saldo == saldo.roundToDouble() ? '#,##0' : '#,##0.00';
+  final texto = NumberFormat(formato, 'pt_BR').format(saldo);
   return '$texto $unidade';
 }
 

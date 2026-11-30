@@ -50,7 +50,7 @@ void main() {
         isA<EstoqueRegraException>().having(
           (erro) => erro.message,
           'message',
-          'A saída é maior que o saldo.',
+          'A saída é maior que o saldo. Digite uma quantidade menor.',
         ),
       ),
     );
