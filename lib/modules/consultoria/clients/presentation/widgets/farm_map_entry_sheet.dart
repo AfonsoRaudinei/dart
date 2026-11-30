@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:go_router/go_router.dart';
@@ -420,7 +421,7 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '${farm.totalAreaHa.toStringAsFixed(2)} ha',
+                        formatHectares(farm.totalAreaHa),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,

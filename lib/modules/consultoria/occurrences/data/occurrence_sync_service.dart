@@ -156,7 +156,8 @@ class OccurrenceSyncService {
     }
 
     final activeClientIds = await _accessReader.loadActiveClientIds();
-    final activeFieldIds = await _accessReader.loadActiveFieldIdsForOccurrences();
+    final activeFieldIds = await _accessReader
+        .loadActiveFieldIdsForOccurrences();
     final ownRows = await SyncRetryRunner.execute(
       operation: () => _supabase
           .from('occurrences')
@@ -506,6 +507,8 @@ class OccurrenceRemoteMapper {
       'lat': coordinates?.latitude,
       'long': coordinates?.longitude,
       'geometry': coordinates?.geometry,
+      // Obrigatória no servidor e sem valor padrão: sem ela o upsert volta 400.
+      'created_at': occurrence.createdAt.toUtc().toIso8601String(),
       'updated_at': occurrence.updatedAt.toUtc().toIso8601String(),
       'category': occurrence.category,
       'status': occurrence.status,

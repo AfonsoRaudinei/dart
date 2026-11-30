@@ -16,7 +16,7 @@ import 'package:soloforte_app/modules/consultoria/clients/domain/agronomic_model
 import 'package:soloforte_app/modules/consultoria/clients/domain/client.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/field_providers.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/widgets/client_detail_farm_sections.dart';
-import 'package:soloforte_app/modules/consultoria/clients/presentation/widgets/talhao_map_preview.dart';
+import 'package:soloforte_app/core/ui/talhao_map_preview.dart';
 
 class _BareSessionController extends SessionController {
   @override

@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
@@ -23,10 +24,7 @@ class CulturaItemWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    final areaFormatted =
-        cultura.areaHa % 1 == 0
-            ? '${cultura.areaHa.toStringAsFixed(0)} ha'
-            : '${cultura.areaHa.toStringAsFixed(1)} ha';
+    final areaFormatted = formatHectares(cultura.areaHa);
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
