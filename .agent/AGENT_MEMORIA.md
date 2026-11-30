@@ -111,7 +111,7 @@ O agente **sempre informa**:
 ## Filosofia de marca
 
 Canônico: `docs/01_BASELINE/FILOSOFIA_MARCA.md`  
-Posicionamento: **SIMPLES. PODEROSO. TEU.**  
+Posicionamento: **SIMPLES. PODEROSO. SEU.**  
 Propósito: transformar complexidade em decisões simples e produtivas.
 
 ---
