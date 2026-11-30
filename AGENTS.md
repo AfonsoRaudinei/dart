@@ -11,7 +11,7 @@
 | Atributo | Valor |
 |---|---|
 | App | SoloForte — agri-tech, **mobile-only** (iOS + Android) |
-| Filosofia | **SIMPLES. PODEROSO. TEU.** — `docs/01_BASELINE/FILOSOFIA_MARCA.md` |
+| Filosofia | **SIMPLES. PODEROSO. SEU.** — `docs/01_BASELINE/FILOSOFIA_MARCA.md` |
 | Baseline doc | v1.1 — `docs/01_BASELINE/ARCH_BASELINE_v1.1_SCORE_90.md` |
 | Release estabilização | v1.2 (`release/v1.2`) |
 | Arquitetura | Map-First + Clean Architecture + Bounded Contexts |
@@ -248,6 +248,13 @@ lib/
 - Respeitar `kFabSafeArea = 76dp` em layouts com scroll
 - Rodar `arch_check.sh` ao final e confirmar Exit 0
 
+### Tom de voz — texto na tela
+
+- Fonte: `docs/UX_TOM_DE_VOZ.md`. Ler antes de criar ou alterar texto que aparece no app (título, botão, estado vazio, erro, confirmação)
+- Falar como colega de campo: "você", frases curtas, sem jargão, sem culpar quem usa
+- Estado vazio e erro dizem o próximo passo
+- Nunca exibir exceção crua (`$e`): usar `userFacingError`
+
 ### Padrão de bottom sheets
 
 - Wrapper padrão: `lib/core/ui/sheets/soloforte_sheet.dart`
@@ -368,7 +375,7 @@ Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 | Precisa de… | Ler |
 |---|---|
 | Verdade do produto / proibições | Este `AGENTS.md` |
-| Filosofia de marca (SIMPLES. PODEROSO. TEU.) | `docs/01_BASELINE/FILOSOFIA_MARCA.md` |
+| Filosofia de marca (SIMPLES. PODEROSO. SEU.) | `docs/01_BASELINE/FILOSOFIA_MARCA.md` |
 | Memória operacional (sync, IPA, preferências) | `.agent/AGENT_MEMORIA.md` (**canônico**) |
 | Regras de execução do agente | `.agent/AGENT_REGRAS.md` (**canônico**) |
 | Sheets / chrome mapa (anti-regressão) | `.agent/AUDITORIA_REGRESSAO_IPA210.md` · `.agent/Prompt.md` · `design/sheets.md` |
@@ -388,5 +395,5 @@ Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 > Zero achismo. Zero dado inventado. Zero refatoração oportunista.
 > Arquitetura > rapidez. Contrato > UI. Estado previsível > mágica.
 
-Produto: **SIMPLES. PODEROSO. TEU.** — transformar complexidade em decisões simples e produtivas.  
+Produto: **SIMPLES. PODEROSO. SEU.** — transformar complexidade em decisões simples e produtivas.  
 Detalhe: `docs/01_BASELINE/FILOSOFIA_MARCA.md`.

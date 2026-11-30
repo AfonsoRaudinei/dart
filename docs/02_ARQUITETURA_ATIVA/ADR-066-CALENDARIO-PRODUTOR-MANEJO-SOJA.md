@@ -26,8 +26,9 @@ fazenda e datas do talhão.
 5. UI Plantios: filtro fazenda + cultivar, sheet Parâmetros, lista ou
    calendário mensal, sheet de cronograma por talhão, próximas atividades e
    legenda DAP/DAE. Sem notificações push.
-6. Empty state inalterado: todos os talhões do mapa; mensagem “Nenhum talhão
-   no mapa.”
+6. Empty state: a lista mostra todos os talhões do mapa; sem talhão, a
+   mensagem diz o próximo passo (`docs/UX_TOM_DE_VOZ.md`): “Você ainda não tem
+   talhão no mapa. Desenhe um ou vincule sua propriedade.”
 
 ## Não-objetivos
 

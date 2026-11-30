@@ -3,7 +3,7 @@
 **Status:** ATIVO · **Canônico neste path**  
 Agentes e pessoas leem este arquivo como identidade de produto. Em conflito com UI oportunista, esta filosofia vence.
 
-Posicionamento: **SIMPLES. PODEROSO. TEU.**
+Posicionamento: **SIMPLES. PODEROSO. SEU.**
 
 Une o emocional da Apple, o pragmatismo da Microsoft e o rosto de quem usa o SoloForte no campo.
 
@@ -71,10 +71,31 @@ O SoloForte vende **produtividade com identidade própria**: resultado prático 
 
 ---
 
+## Os três pilares como critério
+
+Valem para consultor e produtor. Antes de entregar uma tela, responder:
+
+| Pilar | Pergunta | Exemplo no app |
+|---|---|---|
+| **Simples** | A pessoa sabe o que fazer em seguida? | “Aguardando sua confirmação” no topo dos Plantios |
+| **Poderoso** | O dado ajuda a decidir, sem afirmar o que o app não sabe? | Data passada sem resposta não vira “feita” (ADR-068) |
+| **Seu** | A tela usa o contexto de quem está no campo? | Saudação com o nome; fazenda junto do talhão |
+
+## Limites das frases aspiracionais
+
+- Servem para divulgação e boas-vindas. Erro, aviso e confirmação seguem
+  `docs/UX_TOM_DE_VOZ.md`: dizem o que houve e o próximo passo.
+- Só prometer o que a função entrega hoje. “Inteligência que trabalha por
+  você” exige uma função que decida ou sugira de fato.
+- Afirmação absoluta (“Dados que se explicam sozinhos”, “Impossível de
+  largar”) não entra na tela do app.
+
 ## Como o agente aplica
 
 - Copy e empty states: frases curtas, diretas, sem jargão de engenharia na UI.
-- Navegação Map-First: o próximo passo é óbvio; nunca deixar o consultor perdido.
-- Visual: clean, premium, tokens existentes — não inventar paleta.
+- Navegação Map-First: o próximo passo é óbvio; nunca deixar consultor nem produtor perdido.
+- Visual: clean, premium, tokens existentes — não inventar paleta. Trocar a
+  cor de identidade (verde hoje) ou a biblioteca de ícones é decisão separada,
+  mesmo com a seção “Identidade visual” acima citando azul, grafite e branco.
 - Feature nova: deve reduzir complexidade ou aumentar produtividade real no campo. Se não fizer nenhum dos dois, não entra.
 - Story de marketing: um card por tipo de case. Sem ícone genérico, sem nota ou frase inventada. O que o cadastro não tem não aparece.
