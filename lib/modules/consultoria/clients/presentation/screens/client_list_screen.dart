@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:soloforte_app/ui/components/premium/premium_motion.dart';
+import 'package:soloforte_app/core/constants/layout_constants.dart';
+import 'package:soloforte_app/ui/components/premium/premium_segmented_bar.dart';
 import 'package:soloforte_app/ui/components/premium/premium_page_title.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soloforte_app/core/services/sync_orchestrator.dart';
@@ -12,11 +13,12 @@ import '../../domain/client.dart';
 import '../../domain/enums/cultura_tipo.dart';
 import '../../../../../ui/theme/premium/design_tokens.dart';
 import 'package:soloforte_app/core/design/sf_icons.dart';
-import '../widgets/client_avatar_widget.dart';
+import '../widgets/client_list_card.dart';
 import 'dart:ui' as ui;
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
 import 'package:soloforte_app/ui/components/consultant_share_accept_dialog.dart';
+import 'package:soloforte_app/ui/components/shared_clients/shared_clients_section.dart';
 
 class ClientListScreen extends ConsumerWidget {
   const ClientListScreen({super.key});
@@ -108,63 +110,32 @@ class ClientListScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     // Filters
-                    SizedBox(
-                      height: 40,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
                         children: [
-                          ...['Todos', 'Ativos', 'Inativos'].map((f) {
-                            final isSelected = filter == f;
-                            final accent = Theme.of(
-                              context,
-                            ).colorScheme.primary;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8.0),
-                              child: GestureDetector(
-                                onTap: () =>
-                                    ref
-                                            .read(clientFilterProvider.notifier)
-                                            .state =
-                                        f,
-                                child: Container(
-                                  alignment: Alignment.center,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? accent
-                                        : context.premiumSurface,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? accent
-                                          : context.premiumHairline,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    f,
-                                    style: TextStyle(
-                                      color: isSelected
-                                          ? Theme.of(
-                                              context,
-                                            ).colorScheme.onPrimary
-                                          : context.premiumTextPrimary,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w600
-                                          : FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                          _FiltrosChip(
+                          Expanded(
+                            child: PremiumSegmentedBar<String>(
+                              segments: const [
+                                (value: 'Todos', label: 'Todos'),
+                                (value: 'Ativos', label: 'Ativos'),
+                                (value: 'Inativos', label: 'Inativos'),
+                              ],
+                              selected: filter,
+                              onChanged: (value) =>
+                                  ref
+                                          .read(clientFilterProvider.notifier)
+                                          .state =
+                                      value,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _FiltrosButton(
                             activeCount: advanced.activeChipCount,
-                            onTap: () =>
-                                showClientListFiltersSheet(context, ref),
+                            onTap: () {
+                              SoloforteKeyboardDismiss.dismiss();
+                              showClientListFiltersSheet(context);
+                            },
                           ),
                         ],
                       ),
@@ -248,14 +219,20 @@ class ClientListScreen extends ConsumerWidget {
               ),
             ),
 
-            const SliverToBoxAdapter(child: ConsultantReceiveCodeCard()),
+            const SliverToBoxAdapter(child: ConsultantReceiveCodeRow()),
+
+            const SliverToBoxAdapter(child: SharedClientsSection()),
 
             // List
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeArea + 24),
               sliver: clientsAsync.when(
                 data: (clients) {
                   if (clients.isEmpty) {
+                    // Só compartilhados: a lista não está vazia.
+                    if (ref.watch(visibleSharedClientsProvider).isNotEmpty) {
+                      return const SliverToBoxAdapter(child: SizedBox.shrink());
+                    }
                     return SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
@@ -270,138 +247,75 @@ class ClientListScreen extends ConsumerWidget {
                   return SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final client = clients[index];
-                      return Dismissible(
-                        key: ValueKey(client.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          decoration: BoxDecoration(
-                            color: Colors.red[400],
-                            borderRadius: BorderRadius.circular(
-                              PremiumTokens.borderRadiusMd,
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Dismissible(
+                          key: ValueKey(client.id),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            decoration: BoxDecoration(
+                              color: Colors.red[400],
+                              borderRadius: BorderRadius.circular(
+                                PremiumTokens.borderRadiusMd,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline,
+                              color: Colors.white,
+                              size: 28,
                             ),
                           ),
-                          child: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
-                        confirmDismiss: (_) async {
-                          return await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: const Text('Excluir cliente'),
-                                  content: Text(
-                                    'Deseja excluir "${client.name}"?\nEsta ação não pode ser desfeita.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.of(ctx).pop(false),
-                                      child: const Text('Cancelar'),
+                          confirmDismiss: (_) async {
+                            return await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: const Text('Excluir cliente'),
+                                    content: Text(
+                                      'Deseja excluir "${client.name}"?\nEsta ação não pode ser desfeita.',
                                     ),
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.of(ctx).pop(true),
-                                      child: const Text(
-                                        'Excluir',
-                                        style: TextStyle(color: Colors.red),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(ctx).pop(false),
+                                        child: const Text('Cancelar'),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ) ??
-                              false;
-                        },
-                        onDismissed: (_) {
-                          ref
-                              .read(clientsControllerProvider)
-                              .deleteClient(client.id);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('"${client.name}" excluído'),
-                              duration: const Duration(seconds: 3),
-                            ),
-                          );
-                        },
-                        child: GestureDetector(
-                          onTap: () {
-                            SoloforteKeyboardDismiss.dismiss();
-                            context.push(AppRoutes.clientDetail(client.id));
-                          },
-                          child: PressableScale(
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: context.premiumSurface,
-                                borderRadius: BorderRadius.circular(
-                                  PremiumTokens.borderRadiusMd,
-                                ),
-                                boxShadow: PremiumTokens.tightShadow,
-                              ),
-                              child: Row(
-                                children: [
-                                  ClientAvatarWidget(
-                                    fotoPath: client.photoPath,
-                                    nome: client.name,
-                                    radius: 24,
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          client.name,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w600,
-                                              ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(ctx).pop(true),
+                                        child: const Text(
+                                          'Excluir',
+                                          style: TextStyle(color: Colors.red),
                                         ),
-                                        if (_clientLocation(client) !=
-                                            null) ...[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            _clientLocation(client)!,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium
-                                                ?.copyWith(
-                                                  color: context
-                                                      .premiumTextSecondary,
-                                                ),
-                                          ),
-                                        ],
-                                        if (client.phone.trim().isNotEmpty) ...[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            client.phone,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium
-                                                ?.copyWith(
-                                                  color: context
-                                                      .premiumTextTertiary,
-                                                ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                  Icon(
-                                    SFIcons.chevronRight,
-                                    color: context.premiumTextTertiary,
-                                  ),
-                                ],
+                                ) ??
+                                false;
+                          },
+                          onDismissed: (_) {
+                            ref
+                                .read(clientsControllerProvider)
+                                .deleteClient(client.id);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('"${client.name}" excluído'),
+                                duration: const Duration(seconds: 3),
                               ),
-                            ),
+                            );
+                          },
+                          child: ClientListCard(
+                            name: client.name,
+                            photoPath: client.photoPath,
+                            details: [
+                              _clientLocation(client) ?? '',
+                              client.phone,
+                            ],
+                            onTap: () {
+                              SoloforteKeyboardDismiss.dismiss();
+                              context.push(AppRoutes.clientDetail(client.id));
+                            },
                           ),
                         ),
                       );
@@ -429,61 +343,55 @@ class ClientListScreen extends ConsumerWidget {
   }
 }
 
-class _FiltrosChip extends StatelessWidget {
+/// Botão de filtros avançados, com a quantidade de filtros ligados.
+class _FiltrosButton extends StatelessWidget {
   final int activeCount;
   final VoidCallback onTap;
 
-  const _FiltrosChip({required this.activeCount, required this.onTap});
+  const _FiltrosButton({required this.activeCount, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final hasBadge = activeCount > 0;
+    final accent = context.themeAccent;
+    final active = activeCount > 0;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: hasBadge
-              ? accent.withValues(alpha: 0.12)
-              : context.premiumSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: hasBadge ? accent : context.premiumHairline,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Filtros',
-              style: TextStyle(
-                color: hasBadge ? accent : context.premiumTextPrimary,
-                fontWeight: hasBadge ? FontWeight.w600 : FontWeight.normal,
-                fontSize: 14,
-              ),
+    return Semantics(
+      button: true,
+      label: active ? 'Filtros, $activeCount ligados' : 'Filtros',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: active
+                ? accent.withValues(alpha: 0.14)
+                : context.premiumSurface,
+            borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusSm),
+            border: Border.all(
+              color: active ? accent : context.premiumHairline,
             ),
-            if (hasBadge) ...[
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.tune,
+                size: 18,
+                color: active ? accent : context.premiumTextPrimary,
+              ),
               const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$activeCount',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                active ? 'Filtros · $activeCount' : 'Filtros',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: context.premiumTextPrimary,
                 ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );

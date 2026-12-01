@@ -25,16 +25,46 @@ bool geoJsonContainsPoint(String? geometryJson, double lat, double lng) {
 }
 
 bool geoJsonContainsLatLng(String? geometryJson, LatLng point) {
-  return geoJsonContainsPoint(
-    geometryJson,
-    point.latitude,
-    point.longitude,
-  );
+  return geoJsonContainsPoint(geometryJson, point.latitude, point.longitude);
 }
 
 bool geoJsonContainsLatLngMap(Map<String, dynamic>? geometry, LatLng point) {
   if (geometry == null || geometry.isEmpty) return false;
   return geoJsonContainsLatLng(jsonEncode(geometry), point);
+}
+
+/// Contorno externo da primeira parte, para desenhar a prévia do talhão.
+/// JSON inválido ou sem polígono devolve lista vazia.
+List<LatLng> geoJsonOuterRingVertices(String? rawGeoJson) {
+  if (rawGeoJson == null || rawGeoJson.isEmpty) return const [];
+  try {
+    return _outerRing(jsonDecode(rawGeoJson));
+  } catch (_) {
+    return const [];
+  }
+}
+
+List<LatLng> _outerRing(Object? node) {
+  if (node is! Map) return const [];
+  final coordinates = node['coordinates'];
+  switch (node['type']) {
+    case 'Feature':
+      return _outerRing(node['geometry']);
+    case 'FeatureCollection':
+      final features = node['features'];
+      if (features is! List || features.isEmpty) return const [];
+      return _outerRing(features.first);
+    case 'Polygon':
+      if (coordinates is! List || coordinates.isEmpty) return const [];
+      return _ringsToLatLngs([coordinates.first]);
+    case 'MultiPolygon':
+      if (coordinates is! List || coordinates.isEmpty) return const [];
+      final part = coordinates.first;
+      if (part is! List || part.isEmpty) return const [];
+      return _ringsToLatLngs([part.first]);
+    default:
+      return const [];
+  }
 }
 
 /// Vértices de todos os anéis (contorno + furos) de todas as partes — bbox/câmera.

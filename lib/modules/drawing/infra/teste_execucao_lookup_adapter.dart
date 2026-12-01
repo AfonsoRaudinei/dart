@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:soloforte_app/core/contracts/i_teste_execucao_lookup.dart';
 import 'package:soloforte_app/modules/drawing/data/data_sources/drawing_local_store.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
@@ -42,7 +43,7 @@ class TesteExecucaoLookupAdapter implements ITesteExecucaoLookup {
         final nomeDesenho = drawing.properties.nome.trim();
         final labelParts = <String>[
           if (talhao != null && talhao.isNotEmpty) talhao else nomeDesenho,
-          '${drawing.properties.areaHa.toStringAsFixed(2)} ha',
+          formatHectares(drawing.properties.areaHa),
         ];
         options.add(
           TesteExecucaoOption(

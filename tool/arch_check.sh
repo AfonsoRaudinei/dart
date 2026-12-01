@@ -221,6 +221,29 @@ check_lateral \
   "modules/drawing/" \
   "ndvi/ não importa drawing/ (ADR-042 — usar IFieldLookup)"
 
+check_lateral \
+  "lib/modules/estoque/" \
+  "modules/" \
+  "estoque/ não importa outro modules/ (ADR-067)"
+
+ESTOQUE_IMPORTS_EXTERNOS=$(grep -rn "import.*modules/estoque" lib/ --include="*.dart" \
+  | grep -v "lib/modules/estoque/" \
+  | grep -v "lib/core/router/app_router.dart" \
+  | grep -v "lib/app/sync_registration.dart" \
+  | grep -v "^\s*//" \
+  || true)
+
+if [ -n "$ESTOQUE_IMPORTS_EXTERNOS" ]; then
+  fail "estoque/ só pode ser importado pelo router e pelo registro de sync (ADR-067):"
+  echo ""
+  echo "$ESTOQUE_IMPORTS_EXTERNOS" | while IFS= read -r line; do
+    echo -e "      ${RED}→${NC} $line"
+  done
+  echo ""
+else
+  pass "nenhum módulo importa estoque/ (ADR-067)"
+fi
+
 # =============================================================================
 # REGRA 2 (ADR-023) — visitas/ não pode importar consultoria/ nem drawing/
 #

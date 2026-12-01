@@ -111,7 +111,7 @@ O agente **sempre informa**:
 ## Filosofia de marca
 
 Canônico: `docs/01_BASELINE/FILOSOFIA_MARCA.md`  
-Posicionamento: **SIMPLES. PODEROSO. TEU.**  
+Posicionamento: **SIMPLES. PODEROSO. SEU.**  
 Propósito: transformar complexidade em decisões simples e produtivas.
 
 ---
@@ -151,3 +151,4 @@ Fonte canônica: `.cursor/rules/soloforte-designer.mdc`
 | Ago/2026 | **Restore marketing PGRST204:** `saveCase` upsertava `toJson()` com chaves ausentes no live. Colunas adicionadas no live + whitelist `toRemoteRow` PR #84 `d7582c1`. Carteira/relatórios já alinhados. IPA **228** gerado (`90d5d81`) para prova no aparelho. Itens 6–8 ainda 0. |
 | Set/2026 | **Sync Mac automático:** launchd `com.soloforte.sync-main` (5 min) + hook Cursor `stop` + `./tool/sync_mac.sh`. **Proibido** bloco "No MacBook:" nas respostas. Instalar: `./tool/install_mac_sync_launchd.sh` |
 | Set/2026 | **Auto-merge Mac (gate):** hook `stop` chama `./tool/arm_auto_merge.sh` **só** da branch corrente `cursor/*` com base `main` (captura branch antes do `sync_mac`). Launchd (`mac_periodic.sh`) **não** arma merge — só `sync_mac` (Fase 2). `--all` só manual no terminal. Reinstalar: `./tool/install_mac_sync_launchd.sh` |
+| Nov/2026 | **ADR-066 cota talhões sync:** fases 2–5 na `main` (#701–#705); docs #708. Deploy remoto 28/11 (`pyoejhhkjlrjijiviryq`) com `supabase db query --remote -f` + `migration repair` — ver `prompt/LIMITE_TALHOES_SYNC_PLANO.md`. MCP Supabase no agente pode falhar (`Unrecognized client_id`); CLI logado no Mac é o caminho canônico. Drift `20261126084043` (dashboard duplicava `20261126120000`) → `repair --status reverted`. |

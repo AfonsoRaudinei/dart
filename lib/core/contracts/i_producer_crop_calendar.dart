@@ -3,7 +3,9 @@ class ProducerCropPlanting {
   const ProducerCropPlanting({
     required this.fieldId,
     required this.fieldName,
+    required this.farmId,
     required this.farmName,
+    required this.material,
     required this.cultura,
     required this.safra,
     required this.dataPlantio,
@@ -14,7 +16,13 @@ class ProducerCropPlanting {
 
   final String fieldId;
   final String fieldName;
+
+  /// `fazenda_id` do talhão no mapa.
+  final String? farmId;
   final String farmName;
+
+  /// Cultivar (`drawings.material`).
+  final String? material;
   final String? cultura;
   final String? safra;
 

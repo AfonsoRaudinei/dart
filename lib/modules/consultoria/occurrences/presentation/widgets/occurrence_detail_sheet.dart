@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
+import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,6 +17,7 @@ import '../../../../../../ui/theme/premium/design_tokens.dart';
 import 'package:soloforte_app/core/domain/occurrence_recomendacao_ordem.dart';
 import 'package:soloforte_app/core/domain/soy_nodulos.dart';
 
+import '../../data/occurrence_photo_download.dart';
 import '../../domain/occurrence.dart';
 import '../../domain/occurrence_soy_age.dart';
 import '../controllers/occurrence_controller.dart';
@@ -297,6 +299,23 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     );
   }
 
+  /// Ficha local primeiro; no produtor o cliente é do consultor e só o
+  /// vínculo informa o nome.
+  static Future<String?> _resolveClientName(WidgetRef ref, String id) async {
+    try {
+      final client = await ref.read(clientLookupProvider).findById(id);
+      final name = client?.name.trim() ?? '';
+      if (name.isNotEmpty) return name;
+    } catch (_) {}
+    try {
+      final linked = await ref.read(linkedClientNamesProvider.future);
+      final name = linked[id]?.trim() ?? '';
+      return name.isEmpty ? null : name;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ── Build ────────────────────────────────────────────────────────────────
 
   @override
@@ -371,12 +390,13 @@ class OccurrenceDetailSheet extends ConsumerWidget {
         _DetailRowData(
           icon: SFIcons.person,
           label: 'Cliente',
-          valueBuilder: (context) => FutureBuilder(
-            future: ref
-                .read(clientLookupProvider)
-                .findById(live.clientId!),
+          valueBuilder: (context) => FutureBuilder<String?>(
+            future: _resolveClientName(ref, live.clientId!),
             builder: (context, snapshot) => Text(
-              snapshot.data?.name ?? 'Cliente não encontrado',
+              snapshot.data ??
+                  (snapshot.connectionState == ConnectionState.done
+                      ? 'Cliente não encontrado'
+                      : 'Carregando…'),
               style: _DetailRow.valueStyle(context, isDark, isIos: isIos),
             ),
           ),
@@ -628,6 +648,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               OccurrenceDetailPhotoSection(
+                downloadMissing: downloadPhotosOfOccurrence,
                 occurrence: live,
                 cardBg: cardBg,
                 cardRadius: cardRadius,

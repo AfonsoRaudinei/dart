@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../domain/entities/marketing_roi_calculation.dart';
@@ -253,7 +254,7 @@ class _RoiPreviewCard extends StatelessWidget {
             ),
             if (roi.roiSacasTalhao != null && roi.roiReaisTalhao != null)
               _RoiLine(
-                label: 'No talhão (${tamanhoHa!.toStringAsFixed(1)} ha)',
+                label: 'No talhão (${formatHectares(tamanhoHa!)})',
                 value:
                     '${_number(roi.roiSacasTalhao!)} sc · ${_money(roi.roiReaisTalhao!)}',
                 labelColor: lineLabelColor,
@@ -262,7 +263,7 @@ class _RoiPreviewCard extends StatelessWidget {
             if (roi.roiSacasTotal != null && roi.roiReaisTotal != null) ...[
               _RoiLine(
                 label:
-                    'Estimativa área total (${areaTotal!.toStringAsFixed(1)} ha)',
+                    'Estimativa área total (${formatHectares(areaTotal!)})',
                 value:
                     '${_number(roi.roiSacasTotal!)} sc · ${_money(roi.roiReaisTotal!)}',
                 labelColor: lineLabelColor,

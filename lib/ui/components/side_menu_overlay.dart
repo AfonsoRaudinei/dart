@@ -1,4 +1,5 @@
 import '../../core/constants/app_version.dart';
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -9,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/core/services/connectivity_service.dart';
+import 'package:soloforte_app/core/services/sync_orchestrator.dart';
 import 'package:soloforte_app/core/services/sync_service.dart';
 import 'package:soloforte_app/core/state/side_menu_state.dart';
 import 'package:soloforte_app/ui/components/side_menu_quick_access.dart';
@@ -38,6 +40,10 @@ Color _menuBorder(BuildContext context) {
 
 bool _menuIsDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
+
+/// Alvo de toque do sync no header (mínimo 44). O texto reserva este
+/// espaço à direita para não passar por baixo do ícone.
+const double _kHeaderSyncButtonSize = 44;
 
 /// Sombra suave dos cartões do menu (iOS premium); sem sombra no escuro.
 List<BoxShadow> _menuCardShadows(BuildContext context) => _menuIsDark(context)
@@ -229,7 +235,12 @@ class SideMenuOverlay extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(18, safeTop + 16, 18, 14),
+              padding: EdgeInsets.fromLTRB(
+                18,
+                safeTop + 16,
+                6 + _kHeaderSyncButtonSize + 12,
+                14,
+              ),
               child: Row(
                 children: [
                   Container(
@@ -299,6 +310,11 @@ class SideMenuOverlay extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+            Positioned(
+              top: safeTop + 6,
+              right: 6,
+              child: const _HeaderSyncButton(),
             ),
           ],
         ),
@@ -549,6 +565,7 @@ class _MenuPlanoBadgeItem extends ConsumerWidget {
         icon: Icons.workspace_premium_rounded,
         label: 'Meu Plano',
         subtitle: 'Carregando...',
+        showDivider: false,
       ),
       data: (plano) => _buildData(plano),
       error: (error, _) => _buildError(context, ref, error),
@@ -578,6 +595,7 @@ class _MenuPlanoBadgeItem extends ConsumerWidget {
       label: 'Meu Plano',
       subtitle: subtitle,
       route: targetRoute,
+      showDivider: false,
     );
   }
 
@@ -604,6 +622,7 @@ class _MenuPlanoBadgeItem extends ConsumerWidget {
       subtitle: subtitle,
       iconColor: Theme.of(context).colorScheme.error,
       trailingIcon: Icons.refresh,
+      showDivider: false,
       onTap: () {
         ref.invalidate(planoAtivoProvider);
         ref.read(sideMenuOpenProvider.notifier).state = false;
@@ -616,33 +635,6 @@ class _MenuPlanoBadgeItem extends ConsumerWidget {
   }
 }
 
-class _ManualSyncItem extends ConsumerWidget {
-  const _ManualSyncItem();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final syncState = ref.watch(manualSyncProvider);
-
-    return _AccountActionItem(
-      icon: Icons.sync_outlined,
-      label: 'Sincronizar agora',
-      isLoading: syncState.isLoading,
-      showDivider: false,
-      onTap: syncState.isLoading
-          ? null
-          : () {
-              ref.invalidate(manualSyncProvider);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Sincronização iniciada'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
-    );
-  }
-}
-
 class _AccountActionItem extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -650,7 +642,6 @@ class _AccountActionItem extends StatelessWidget {
   final Color? iconColor;
   final IconData? trailingIcon;
   final VoidCallback? onTap;
-  final bool isLoading;
   final bool showDivider;
 
   const _AccountActionItem({
@@ -660,7 +651,6 @@ class _AccountActionItem extends StatelessWidget {
     this.iconColor,
     this.trailingIcon,
     this.onTap,
-    this.isLoading = false,
     this.showDivider = true,
   });
 
@@ -686,16 +676,7 @@ class _AccountActionItem extends StatelessWidget {
                     color: effectiveIconColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: isLoading
-                      ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            color: effectiveIconColor,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : Icon(icon, color: effectiveIconColor, size: 18),
+                  child: Icon(icon, color: effectiveIconColor, size: 18),
                 ),
                 const SizedBox(width: 11),
                 Expanded(
@@ -746,4 +727,99 @@ void _closeAndNavigate(BuildContext context, WidgetRef ref, String route) {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     router.go(route);
   });
+}
+
+class _HeaderSyncButton extends ConsumerWidget {
+  const _HeaderSyncButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isSyncing = ref.watch(
+      syncOrchestratorProvider.select((orchestrator) => orchestrator.isSyncing),
+    );
+    final hasError = ref.watch(
+      syncOrchestratorProvider.select(
+        (orchestrator) => orchestrator.lastError != null,
+      ),
+    );
+
+    return IconButton(
+      key: const Key('side_menu_sync_button'),
+      tooltip: 'Sincronizar agora',
+      onPressed: isSyncing ? null : () => _startManualSync(context, ref),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(
+        width: _kHeaderSyncButtonSize,
+        height: _kHeaderSyncButtonSize,
+      ),
+      style: IconButton.styleFrom(
+        foregroundColor: Colors.white,
+        disabledForegroundColor: Colors.white,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size.square(_kHeaderSyncButtonSize),
+        fixedSize: const Size.square(_kHeaderSyncButtonSize),
+      ),
+      icon: _headerSyncGlyph(context, isSyncing: isSyncing, hasError: hasError),
+    );
+  }
+}
+
+Widget _headerSyncGlyph(
+  BuildContext context, {
+  required bool isSyncing,
+  required bool hasError,
+}) {
+  if (isSyncing) {
+    return const SizedBox(
+      width: 22,
+      height: 22,
+      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+    );
+  }
+
+  const icon = Icon(Icons.sync_rounded, color: Colors.white, size: 22);
+  if (!hasError) return icon;
+
+  return Stack(
+    clipBehavior: Clip.none,
+    alignment: Alignment.center,
+    children: [
+      icon,
+      Positioned(
+        top: -1,
+        right: -1,
+        child: Container(
+          key: const Key('side_menu_sync_error_dot'),
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.error,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 1),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+void _startManualSync(BuildContext context, WidgetRef ref) {
+  final isOnline = ref.read(connectivityStateProvider).asData?.value == true;
+  if (!isOnline) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Sem conexão — sincroniza quando voltar online'),
+      ),
+    );
+    return;
+  }
+
+  unawaited(ref.read(syncServiceProvider).sync());
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Sincronização iniciada'),
+      duration: Duration(seconds: 2),
+    ),
+  );
 }

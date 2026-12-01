@@ -187,7 +187,7 @@ final clientDrawingFieldsProvider = FutureProvider.family
           id: row['id'] as String,
           name: row['nome'] as String? ?? 'Talhão sem nome',
           areaHa: (row['area_ha'] as num?)?.toDouble() ?? 0,
-          vertices: _verticesFromGeoJson(row['geojson'] as String?),
+          vertices: geoJsonOuterRingVertices(row['geojson'] as String?),
           boundsVertices: _boundsVerticesFromGeoJson(row['geojson'] as String?),
           geojson: row['geojson'] as String?,
           farmId: row['fazenda_id'] as String?,
@@ -244,7 +244,7 @@ final clientAllDrawingFieldsProvider = FutureProvider.family
           id: row['id'] as String,
           name: row['nome'] as String? ?? 'Talhão sem nome',
           areaHa: (row['area_ha'] as num?)?.toDouble() ?? 0,
-          vertices: _verticesFromGeoJson(row['geojson'] as String?),
+          vertices: geoJsonOuterRingVertices(row['geojson'] as String?),
           boundsVertices: _boundsVerticesFromGeoJson(row['geojson'] as String?),
           geojson: row['geojson'] as String?,
           farmId: row['fazenda_id'] as String?,
@@ -348,7 +348,7 @@ Future<List<FarmLinkedFieldSummary>> _loadDrawingFieldsByFarmId(
       name: row['nome'] as String? ?? 'Talhão sem nome',
       areaHa: (row['area_ha'] as num?)?.toDouble() ?? 0,
       source: FarmLinkedFieldSource.drawing,
-      vertices: _verticesFromGeoJson(row['geojson'] as String?),
+      vertices: geoJsonOuterRingVertices(row['geojson'] as String?),
       boundsVertices: _boundsVerticesFromGeoJson(row['geojson'] as String?),
       geojson: row['geojson'] as String?,
       crop: row['cultura'] as String?,
@@ -385,7 +385,7 @@ int? _nullableCicloDias(Object? value) {
 
 List<LatLng> _verticesFromGeometry(Map<String, dynamic>? geometry) {
   if (geometry == null || geometry.isEmpty) return const [];
-  return _verticesFromGeoJson(jsonEncode(geometry));
+  return geoJsonOuterRingVertices(jsonEncode(geometry));
 }
 
 List<LatLng> _boundsVerticesFromGeometry(Map<String, dynamic>? geometry) {
@@ -393,45 +393,9 @@ List<LatLng> _boundsVerticesFromGeometry(Map<String, dynamic>? geometry) {
   return _boundsVerticesFromGeoJson(jsonEncode(geometry));
 }
 
-/// Contorno externo (1ª parte, 1º anel) — card, miniatura, preview, download.
-List<LatLng> _verticesFromGeoJson(String? rawGeoJson) {
-  if (rawGeoJson == null || rawGeoJson.isEmpty) return const [];
-
-  try {
-    final json = jsonDecode(rawGeoJson) as Map<String, dynamic>;
-    final type = json['type'] as String?;
-    final coordinates = json['coordinates'];
-
-    if (type == 'Polygon') {
-      return _ringToLatLngs((coordinates as List).first as List);
-    }
-
-    if (type == 'MultiPolygon') {
-      final firstPolygon = (coordinates as List).first as List;
-      return _ringToLatLngs(firstPolygon.first as List);
-    }
-  } catch (_) {
-    return const [];
-  }
-
-  return const [];
-}
-
 /// Todas as partes e anéis — enquadramento/bbox offline.
 List<LatLng> _boundsVerticesFromGeoJson(String? rawGeoJson) {
   return geoJsonVerticesForBounds(rawGeoJson);
-}
-
-List<LatLng> _ringToLatLngs(List ring) {
-  return ring
-      .whereType<List>()
-      .where((point) => point.length >= 2)
-      .map((point) {
-        final lng = (point[0] as num).toDouble();
-        final lat = (point[1] as num).toDouble();
-        return LatLng(lat, lng);
-      })
-      .toList(growable: false);
 }
 
 class ClientTalhaoCulturaSummary {

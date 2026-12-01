@@ -21,7 +21,8 @@ import '../widgets/create_farm_sheet.dart';
 import '../widgets/farm_linked_field_list.dart';
 import '../widgets/link_drawing_to_farm_sheet.dart';
 import '../widgets/talhao_actions_sheet.dart';
-import '../widgets/talhao_map_preview.dart';
+import 'package:soloforte_app/core/ui/talhao_map_preview.dart';
+import 'package:soloforte_app/core/ui/soy_manejo/soy_manejo_card_button.dart';
 
 class ClientFarmWithTalhoesSection extends ConsumerStatefulWidget {
   final Client client;
@@ -579,6 +580,21 @@ class ClientDrawingFieldsSection extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (talhaoHasSoyManejo(
+                    cultura: field.crop,
+                    dataPlantioIso: field.dataPlantio,
+                  ))
+                    _labeledAction(
+                      'Manejo',
+                      SoyManejoCardButton(
+                        drawingId: field.id,
+                        fieldName: field.name,
+                        cultura: field.crop,
+                        safra: field.harvest,
+                        dataPlantioIso: field.dataPlantio,
+                        cicloDias: field.cicloDias,
+                      ),
+                    ),
                   if (canOfferFieldGeometryExport(
                     geojson: field.geojson,
                     vertexCount: field.vertices.length,

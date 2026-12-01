@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/infra/preferences_service.dart';
+import '../../core/router/app_routes.dart';
 import '../../core/state/map_ui_providers.dart';
 import '../../core/state/map_state.dart';
 import '../../core/config/map_config.dart';
@@ -16,6 +17,8 @@ import '../../core/services/offline_tile_cache_service.dart';
 import '../../modules/auth/services/auth_service.dart';
 import '../../core/utils/app_logger.dart';
 import '../../modules/drawing/presentation/providers/drawing_provider.dart';
+import '../../modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
+import '../../modules/drawing/presentation/widgets/drawing_sync_quota_snackbar.dart';
 import '../../modules/drawing/domain/drawing_state.dart';
 import '../../modules/drawing/domain/drawing_feature_actions_mode.dart';
 import '../../modules/drawing/domain/models/drawing_models.dart';
@@ -48,6 +51,7 @@ import 'map/handlers/map_location_handler.dart';
 import 'map/controllers/map_viewport_controller.dart';
 import 'map/controllers/map_sheet_controller.dart';
 import 'map/handlers/drawing_focus_sheet_policy.dart';
+import 'map/handlers/linked_field_map_focus.dart';
 import 'map/handlers/map_first_query_handler.dart';
 import 'map/handlers/visit_check_in_map_focus.dart';
 
@@ -241,7 +245,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     final explicit =
         (drawingId != null && drawingId.isNotEmpty) ||
         uri.queryParameters['modo'] == 'foco';
-    ref.read(explicitMapCameraIntentProvider.notifier).state = explicit;
+    ref.read(explicitMapCameraIntentProvider).armed = explicit;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       MapFirstQueryHandler.handle(
@@ -251,12 +255,13 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         openMapMark: _openMapMarkAtCurrentGps,
         focusDrawing: _focusDrawingFromQuery,
         focusCoordinate: _focusCoordinateFromQuery,
+        focusLinkedField: _focusLinkedFieldFromQuery,
       );
     });
   }
 
   void _releaseExplicitCameraIntentAndApplyGps() {
-    ref.read(explicitMapCameraIntentProvider.notifier).state = false;
+    ref.read(explicitMapCameraIntentProvider).armed = false;
     _applyInitialViewport();
   }
 
@@ -348,6 +353,43 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     } else {
       _setSheetState(null, 'query_param_focus_drawing_compact');
     }
+  }
+
+  Future<void> _focusLinkedFieldFromQuery(
+    String fieldId, {
+    int attempt = 0,
+  }) async {
+    if (!ref.read(mapReadyStateProvider)) {
+      if (attempt >= 20) {
+        AppLogger.warning(
+          'Mapa não ficou pronto para o talhão do vínculo: $fieldId',
+          tag: 'PrivateMap',
+        );
+        _releaseExplicitCameraIntentAndApplyGps();
+        return;
+      }
+      Future<void>.delayed(const Duration(milliseconds: 50), () {
+        if (!mounted) return;
+        _focusLinkedFieldFromQuery(fieldId, attempt: attempt + 1);
+      });
+      return;
+    }
+
+    final selected = await selectLinkedFieldOnMap(
+      ref: ref,
+      mapController: _mapController,
+      fieldId: fieldId,
+    );
+    if (!mounted) return;
+    if (!selected) {
+      AppLogger.warning(
+        'Talhão do vínculo não encontrado na rota: $fieldId',
+        tag: 'PrivateMap',
+      );
+      _releaseExplicitCameraIntentAndApplyGps();
+      return;
+    }
+    _setSheetState(null, 'query_param_vinculo');
   }
 
   void _focusCoordinateFromQuery(LatLng point, {int attempt = 0}) {
@@ -504,7 +546,9 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     if (fix == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
+          content: Text(
+            'Não achamos sua posição. Confira se o GPS está ligado.',
+          ),
         ),
       );
       return;
@@ -905,9 +949,22 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
 
   // Feedback visual de armed modes: ArmedModeBanner (glass).
 
-  void _handleOccurrencePinTap(occ.Occurrence occurrence) {
+  Future<void> _handleOccurrencePinTap(occ.Occurrence pin) async {
     if (!mounted) return;
     if (ref.read(drawingControllerProvider).suppressesMapContextTaps) return;
+    // Pin do vínculo é resumido: o registro salvo no aparelho tem foto,
+    // talhão e andamento.
+    var occurrence = pin;
+    if (pin.cachedByUserId != null) {
+      try {
+        final stored = await loadLiveOccurrence(
+          ref.read(occurrenceRepositoryProvider),
+          pin,
+        );
+        if (!isOccurrenceDeleted(stored)) occurrence = stored;
+      } catch (_) {}
+      if (!mounted) return;
+    }
     OccurrenceDetailSheet.show(
       context,
       occurrence,
@@ -933,6 +990,15 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     _scheduleMapFirstQueryHandling(GoRouterState.of(context).uri);
     _listenLongPressHintLifecycle();
     _listenVisitCheckInMapFocusRequests();
+    ref.listen<int>(drawingSyncQuotaOmittedProvider, (previous, next) {
+      if (next <= 0 || !context.mounted) return;
+      showDrawingSyncQuotaLimitSnackBar(
+        context,
+        omittedCount: next,
+        onVerPlanos: () => context.go(AppRoutes.meuPlano),
+      );
+      ref.read(drawingSyncQuotaOmittedProvider.notifier).state = 0;
+    });
 
     // ADR-032 F3: Build orchestrado por MapBuildOrchestrator.
     // Todo o conteúdo do Stack (canvas, layers, overlays, controls, sheet)

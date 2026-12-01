@@ -110,6 +110,7 @@ void main() {
     focuses,
     required Uri uri,
     List<int>? mapMarks,
+    List<String>? linkedFields,
   }) {
     MapFirstQueryHandler.handle(
       uri: uri,
@@ -132,8 +133,30 @@ void main() {
             ));
           },
       focusCoordinate: (LatLng point) {},
+      focusLinkedField: linkedFields == null
+          ? null
+          : (fieldId) => linkedFields.add(fieldId),
     );
   }
+
+  testWidgets('modo=vinculo seleciona o talhão e não abre desenho', (
+    tester,
+  ) async {
+    final host = await pumpHandlerHost(tester);
+    final linked = <String>[];
+    handle(
+      ref: host.ref,
+      sheets: host.sheets,
+      focuses: host.focuses,
+      linkedFields: linked,
+      uri: Uri.parse('/map?modo=vinculo&drawingId=field-1&fazendaId=farm-tv'),
+    );
+    await tester.pump();
+
+    expect(host.sheets, isEmpty);
+    expect(host.focuses, isEmpty);
+    expect(linked, ['field-1']);
+  });
 
   testWidgets('modo=importar abre o arquivo e grava cliente e fazenda', (
     tester,

@@ -12,7 +12,8 @@ adicional (mesma resolução 10 m).
 ## Decisão
 
 1. Edge `ndvi-fetch`: JWT opcional; com usuário autenticado, consulta `user_plans`
-   (`plano=ouro`, `ativo=true`, `expira_em > now()`). Admin **não** habilita refinado.
+   da **conta logada** (`plano=ouro`, `ativo=true`, `expira_em > now()`). Admin **não**
+   habilita refinado. Talhão compartilhado (`share_fields`) não herda o Ouro do consultor.
 2. Caminho `sentinel_refined` tentado antes do Sentinel padrão (80 %); falha cai no
    fluxo legado, não pula para Planet.
 3. App: contrato `INdviRefinedEntitlement` em `core/contracts/`; adapter em `planos/`
@@ -24,4 +25,5 @@ adicional (mesma resolução 10 m).
 ## Consequências
 
 - Upgrade Ouro invalida cache NDVI (tier no fingerprint).
+- O entitlement e o cache usam o plano da conta logada. Produtor sem Ouro não recebe imagem refinada só porque o consultor do vínculo tem Ouro.
 - Deploy Supabase obrigatório para `ndvi-fetch` com auth + evalscript refinado.

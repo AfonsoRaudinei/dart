@@ -63,6 +63,12 @@ class _SideMenuContent extends StatelessWidget {
                     route: AppRoutes.producerCalendar,
                   ),
                   _MenuItem(
+                    icon: Icons.inventory_2_outlined,
+                    label: 'Estoque',
+                    subtitle: 'Entrada e saída de insumos',
+                    route: AppRoutes.estoque,
+                  ),
+                  _MenuItem(
                     icon: Icons.analytics_outlined,
                     label: 'Relatórios',
                     route: AppRoutes.reports,
@@ -83,7 +89,7 @@ class _SideMenuContent extends StatelessWidget {
         const SizedBox(height: 18),
         const _SectionTitle('Conta'),
         const SizedBox(height: 6),
-        const _MenuPanel(children: [_MenuPlanoBadgeItem(), _ManualSyncItem()]),
+        const _MenuPanel(children: [_MenuPlanoBadgeItem()]),
         if (isConsultor) ...[
           const SizedBox(height: 18),
           const SideMenuQuickAccessBlock(),

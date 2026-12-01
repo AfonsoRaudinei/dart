@@ -48,6 +48,7 @@ import 'core/contracts/i_ndvi_field_refresh_provider.dart';
 import 'core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'core/contracts/i_ndvi_refined_entitlement_provider.dart';
 import 'core/contracts/i_drawing_sync_quota_provider.dart';
+import 'modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
 import 'app/adapters/agenda_ai_recommendation_context_adapter.dart';
 import 'modules/consultoria/clients/data/clients_repository.dart';
 import 'modules/consultoria/clients/infra/client_lookup_adapter.dart';
@@ -67,6 +68,10 @@ import 'modules/agenda/data/repositories/agenda_repository.dart';
 import 'modules/agenda/data/services/producer_visit_confirmation_sync.dart';
 import 'modules/agenda/infra/producer_visit_calendar_adapter.dart';
 import 'modules/produtor/infra/producer_crop_calendar_adapter.dart';
+import 'modules/produtor/data/soy_manejo_confirmation_store.dart';
+import 'modules/produtor/data/soy_manejo_confirmation_sync.dart';
+import 'modules/produtor/infra/soy_manejo_confirmations_adapter.dart';
+import 'core/contracts/i_soy_manejo_confirmations_provider.dart';
 import 'modules/agenda/infra/agenda_session_bridge_adapter.dart';
 import 'modules/agenda/infra/agenda_domain_adapters.dart';
 import 'modules/agenda/infra/agenda_ai_visit_writer_adapter.dart';
@@ -74,7 +79,9 @@ import 'modules/ndvi/infra/ndvi_field_presenter_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_refresh_adapter.dart';
 import 'modules/ndvi/infra/ndvi_latest_lookup_adapter.dart';
 import 'modules/ndvi/presentation/providers/ndvi_providers.dart';
+import 'app/shared_visit_client_lookup.dart';
 import 'app/sync_registration.dart';
+import 'ui/screens/map/layers/linked_consultant_field_layer.dart';
 import 'modules/agenda/presentation/providers/agenda_provider.dart';
 import 'modules/agenda_ai/infra/agenda_ai_launcher_adapter.dart';
 import 'modules/consultoria/relatorios/infra/report_writer_adapter.dart';
@@ -208,8 +215,7 @@ Future<void> main() async {
                 );
               }),
               drawingSyncQuotaProvider.overrideWith((ref) {
-                final plan =
-                    ref.watch(userPlanWithAdminProvider).valueOrNull;
+                final plan = ref.watch(userPlanWithAdminProvider).valueOrNull;
                 if (plan == null) {
                   return DrawingSyncQuotaAdapter.pending();
                 }
@@ -230,10 +236,23 @@ Future<void> main() async {
               iFarmLookupProvider.overrideWithValue(
                 FarmLookupAdapter(clientsRepository),
               ),
-              // ADR-020: implementação concreta de IVisitClientLookup
-              visitClientLookupProvider.overrideWithValue(
-                VisitClientLookupAdapter(clientsRepository, fieldRepository),
-              ),
+              // ADR-020 + ADR-071: cadastro próprio e cliente compartilhado.
+              visitClientLookupProvider.overrideWith((ref) {
+                return SharedVisitClientLookup(
+                  owned: VisitClientLookupAdapter(
+                    clientsRepository,
+                    fieldRepository,
+                  ),
+                  loadShared: () => loadSharedVisitClientsForLookup(
+                    cached: ref
+                        .read(linkedConsultantMapClientsProvider)
+                        .valueOrNull,
+                    loadRemote: () => ref
+                        .read(producerLinkRepositoryProvider)
+                        .loadLinkedConsultantData(),
+                  ),
+                );
+              }),
               // ADR-020: implementação concreta de IVisitSessionLookup
               visitSessionLookupProvider.overrideWithValue(visitSessionLookup),
               visitSessionWriterProvider.overrideWithValue(visitSessionWriter),
@@ -257,6 +276,16 @@ Future<void> main() async {
                 return ProducerCropCalendarAdapter(
                   openDatabase: () => DatabaseHelper.instance.database,
                   fieldWriter: ref.watch(iDrawingFieldWriterProvider),
+                );
+              }),
+              soyManejoConfirmationsProvider.overrideWith((ref) {
+                final store = SoyManejoConfirmationStore.local();
+                return SoyManejoConfirmationsAdapter(
+                  store: store,
+                  sync: SoyManejoConfirmationSync(
+                    Supabase.instance.client,
+                    store,
+                  ).syncNow,
                 );
               }),
               producerVisitCalendarProvider.overrideWith((ref) {
@@ -406,7 +435,14 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
     // Registrar módulos cedo: SessionController.build() pode pedir hydrate
     // antes do primeiro frame. Sem isto o primeiro triggerSync roda vazio.
     // Sync só após JWT (SessionAuthenticated). Sem triggerSync no first-frame.
-    registerSyncModules(ref.read(syncOrchestratorProvider));
+    registerSyncModules(
+      ref.read(syncOrchestratorProvider),
+      preferences: ref.read(preferencesServiceProvider),
+      resolveDrawingSyncQuota: () => ref.read(drawingSyncQuotaProvider),
+      onDrawingSyncQuotaOmitted: (count) {
+        ref.read(drawingSyncQuotaOmittedProvider.notifier).state = count;
+      },
+    );
 
     final notifications = NotificationService();
     notifications.onNotificationResponse = (payload) {

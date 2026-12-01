@@ -48,6 +48,11 @@ class _Occurrences implements IOccurrenceRead {
   }
 
   @override
+  Future<List<OccurrenceSummary>> getByClientId(String clientId) async {
+    return const [];
+  }
+
+  @override
   Future<List<OccurrenceSummary>> getAuthorizedBySessionId(
     String sessionId,
     Set<String> authorizedClientIds,

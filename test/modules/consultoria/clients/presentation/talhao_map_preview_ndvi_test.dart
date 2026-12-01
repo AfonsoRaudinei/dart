@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/widgets/farm_linked_field_list.dart';
-import 'package:soloforte_app/modules/consultoria/clients/presentation/widgets/talhao_map_preview.dart';
+import 'package:soloforte_app/core/ui/talhao_map_preview.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,9 +57,9 @@ void main() {
   test('buildTalhaoMapPreviewTitleChipLabel separa nome e area com traco', () {
     expect(
       buildTalhaoMapPreviewTitleChipLabel('Talhão Novo', 58.681),
-      'Talhão Novo - 58.68 ha',
+      'Talhão Novo - 58,68 ha',
     );
-    expect(buildTalhaoMapPreviewTitleChipLabel('  ', 12.5), '12.50 ha');
+    expect(buildTalhaoMapPreviewTitleChipLabel('  ', 12.5), '12,50 ha');
   });
 
   testWidgets('showFieldNameOnMap exibe nome e area no chip do mapa', (
@@ -78,7 +78,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Talhão Novo - 58.68 ha'), findsOneWidget);
+    expect(find.text('Talhão Novo - 58,68 ha'), findsOneWidget);
   });
 
   testWidgets('sentinel monta o overlay recortado ao polígono', (tester) async {

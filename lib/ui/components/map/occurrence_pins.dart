@@ -46,6 +46,11 @@ class OccurrenceProjectionResult {
 class OccurrencePinGenerator {
   static const double pinSize = 40;
 
+  /// Pino, respiro e nome, com folga para a fonte ampliada até
+  /// [legendMaxTextScale].
+  static const double legendMarkerHeight = 64;
+  static const double legendMaxTextScale = 1.2;
+
   static OccurrenceProjectionResult projectOccurrences(
     List<Occurrence> occurrences, {
     Map<String, String> clientNameById = const {},
@@ -100,25 +105,23 @@ class OccurrencePinGenerator {
     required void Function(Occurrence) onPinTap,
   }) {
     return markerData
-        .map(
-          (data) {
-            final legend = data.pinLegend?.trim();
-            final hasLegend = legend != null && legend.isNotEmpty;
-            final width = hasLegend ? _legendMarkerWidth(legend) : pinSize;
-            final height = hasLegend ? 56.0 : pinSize;
-            return Marker(
-              key: ValueKey('occ_${data.id}'),
-              point: data.position,
-              width: width,
-              height: height,
-              alignment: hasLegend ? Alignment.bottomCenter : Alignment.center,
-              child: GestureDetector(
-                onTap: () => onPinTap(data.occurrence),
-                child: OccurrenceMapPin(data: data),
-              ),
-            );
-          },
-        )
+        .map((data) {
+          final legend = data.pinLegend?.trim();
+          final hasLegend = legend != null && legend.isNotEmpty;
+          final width = hasLegend ? _legendMarkerWidth(legend) : pinSize;
+          final height = hasLegend ? legendMarkerHeight : pinSize;
+          return Marker(
+            key: ValueKey('occ_${data.id}'),
+            point: data.position,
+            width: width,
+            height: height,
+            alignment: hasLegend ? Alignment.bottomCenter : Alignment.center,
+            child: GestureDetector(
+              onTap: () => onPinTap(data.occurrence),
+              child: OccurrenceMapPin(data: data),
+            ),
+          );
+        })
         .toList(growable: false);
   }
 
@@ -342,6 +345,9 @@ class OccurrenceMapPin extends StatelessWidget {
               legend,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              textScaler: MediaQuery.textScalerOf(context).clamp(
+                maxScaleFactor: OccurrencePinGenerator.legendMaxTextScale,
+              ),
               style: const TextStyle(
                 color: Color(0xFF1C1C1E),
                 fontSize: 11,

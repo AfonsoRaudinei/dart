@@ -27,6 +27,7 @@ class MapFirstQueryHandler {
     })
     focusDrawing,
     required void Function(LatLng point) focusCoordinate,
+    void Function(String fieldId)? focusLinkedField,
   }) {
     final modo = uri.queryParameters['modo'];
     final clienteId = uri.queryParameters['clienteId'];
@@ -40,7 +41,7 @@ class MapFirstQueryHandler {
     ref
         .read(mapNdviOverlayFieldIdProvider.notifier)
         .state = showNdvi && drawingId != null && drawingId.isNotEmpty
-        ? drawingId
+        ? _ndviOverlayId(modo, drawingId)
         : null;
     ref.read(mapNdviMonochromeEnabledProvider.notifier).state = false;
 
@@ -128,6 +129,23 @@ class MapFirstQueryHandler {
       return;
     }
 
+    if (modo == 'vinculo') {
+      final fieldId = drawingId?.trim() ?? '';
+      if (fieldId.isEmpty) {
+        AppLogger.warning(
+          'MAP-FIRST: modo=vinculo sem drawingId',
+          tag: 'PrivateMap',
+        );
+        return;
+      }
+      AppLogger.debug(
+        'MAP-FIRST: recebido modo=vinculo drawingId=$fieldId',
+        tag: 'PrivateMap',
+      );
+      focusLinkedField?.call(fieldId);
+      return;
+    }
+
     if (modo == 'foco') {
       final lat = double.tryParse(uri.queryParameters['lat'] ?? '');
       final lng = double.tryParse(uri.queryParameters['lng'] ?? '');
@@ -150,5 +168,11 @@ class MapFirstQueryHandler {
         focusCoordinate(LatLng(lat, lng));
       });
     }
+  }
+
+  /// No vínculo, quem está no mapa é a cópia `vinc_` do produtor.
+  static String _ndviOverlayId(String? modo, String drawingId) {
+    if (modo != 'vinculo' || drawingId.startsWith('vinc_')) return drawingId;
+    return 'vinc_$drawingId';
   }
 }

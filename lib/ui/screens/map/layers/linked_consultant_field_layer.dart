@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/modules/consultoria/clients/domain/agronomic_models.dart';
 import 'package:soloforte_app/modules/consultoria/services/talhao_map_adapter.dart';
+import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/modules/produtor/data/linked_consultant_geometry.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_repository.dart';
 
 import '../../../../core/state/map_state.dart';
+import 'linked_field_mirror.dart';
 
 /// Talhão do consultor em foco no mapa. Não entra em [selectedTalhaoIdProvider]:
 /// esse id abre o talhão local e permitiria tratar a área como editável.
@@ -25,11 +27,12 @@ final linkedConsultantMapClientsProvider =
           .loadLinkedConsultantData();
     });
 
-/// Contorno somente leitura dos talhões do consultor vinculado.
+/// Contorno dos talhões do consultor vinculado.
 ///
-/// A fonte é o dashboard do produtor, que relê `fields` no Supabase ao abrir
-/// o mapa e quando a tela Minha propriedade puxa para atualizar. O polígono
-/// não tem hit de edição: a conta do consultor continua dona da geometria.
+/// Quem recebeu o vínculo, produtor ou outro consultor, ganha a cópia `vinc_`
+/// no desenho e a barra usa essa cópia (ADR-071). Este polígono só aparece
+/// enquanto a cópia ainda não está no controlador. A cópia não sobe no sync e
+/// a linha do dono na nuvem não é alterada.
 class LinkedConsultantFieldLayer extends ConsumerWidget {
   const LinkedConsultantFieldLayer({super.key});
 
@@ -40,7 +43,15 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
     final focusedId = ref.watch(linkedConsultantFocusFieldIdProvider);
     final areaUnit = ref.watch(areaDisplayUnitProvider);
     final labelPrefs = ref.watch(talhaoMapLabelPrefsProvider);
+    final drawing = ref.watch(drawingControllerProvider);
     if (clients.isEmpty) return const SizedBox.shrink();
+
+    final mirrors = linkedMirrorFeaturesFromClients(clients);
+    if (mirrors.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        drawing.adoptLinkedMirrors(mirrors);
+      });
+    }
 
     final bounds = MapCamera.maybeOf(context)?.visibleBounds;
     final polygons = <Polygon>[];
@@ -48,6 +59,7 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
     for (final client in clients) {
       for (final farm in client.farms) {
         for (final field in farm.fields) {
+          if (drawing.linkedMirrorCovers(field.id)) continue;
           polygons.addAll(
             _polygonsFor(
               field,

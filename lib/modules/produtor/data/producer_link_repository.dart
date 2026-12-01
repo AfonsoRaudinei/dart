@@ -14,7 +14,9 @@ import '../../../core/session/local_session_identity.dart';
 import '../../planos/domain/entities/user_plan.dart';
 import 'linked_consultant_geometry.dart';
 import 'producer_link_models.dart';
+import 'producer_linked_client_read.dart';
 import 'producer_linked_drawings.dart';
+import 'producer_linked_report.dart';
 
 final producerLinkRepositoryProvider = Provider<ProducerLinkRepository>((ref) {
   return ProducerLinkRepository(Supabase.instance.client);
@@ -354,12 +356,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
     final names = <String, String>{};
     for (final clientId in eligible) {
       try {
-        final rows = await _client
-            .from('clients')
-            .select('nome, name')
-            .eq('id', clientId)
-            .limit(1);
-        if ((rows as List).isEmpty) continue;
+        final rows = await fetchLinkedClientRows(_client, clientId);
+        if (rows.isEmpty) continue;
         final row = Map<String, dynamic>.from(rows.first as Map);
         final name = ((row['nome'] ?? row['name']) as String?)?.trim() ?? '';
         if (name.isNotEmpty) names[clientId] = name;
@@ -450,6 +448,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
       farms: client.farms,
       reports: reports,
       occurrences: occurrences,
+      document: client.document,
+      sharedBy: client.sharedBy,
     );
   }
 
@@ -457,12 +457,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
     ProducerClientLink link, {
     Set<String> eligibleClientIds = const {},
   }) async {
-    final clientRows = await _client
-        .from('clients')
-        .select()
-        .eq('id', link.clientId)
-        .limit(1);
-    if ((clientRows as List).isEmpty) return null;
+    final clientRows = await fetchLinkedClientRows(_client, link.clientId);
+    if (clientRows.isEmpty) return null;
 
     final client = Map<String, dynamic>.from(clientRows.first as Map);
     final farms = link.share.farms || link.share.fields
@@ -482,6 +478,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
       email: client['email'] as String?,
       city: (client['cidade'] ?? client['city']) as String?,
       state: (client['uf'] ?? client['state']) as String?,
+      document: linkedTextOrNull(client['documento']),
+      sharedBy: linkedTextOrNull(client['compartilhado_por']),
       farms: farms,
       reports: reports,
       occurrences: occurrences,
@@ -489,9 +487,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
   }
 
   /// Colunas canônicas no PostgREST (`lat`/`long` legados quebram o select).
-  static const linkedOccurrenceColumns =
-      'id, category, type, description, created_at, latitude, longitude, '
-      'deleted_at, client_id, field_id';
+  static const linkedOccurrenceColumns = kLinkedOccurrenceColumns;
 
   Future<List<ProducerLinkedOccurrence>> _loadOccurrences(
     String clientId,
@@ -579,6 +575,10 @@ class ProducerLinkRepository implements ProducerLinkReader {
       createdAt: createdAt,
       latitude: _asDoubleOrNull(row['latitude'] ?? row['lat']),
       longitude: _asDoubleOrNull(row['longitude'] ?? row['long']),
+      category: (row['category'] as String?)?.trim(),
+      urgency: (row['type'] as String?)?.trim(),
+      description: (row['description'] as String?)?.trim(),
+      record: Map<String, dynamic>.unmodifiable(row),
     );
   }
 
@@ -745,7 +745,9 @@ class ProducerLinkRepository implements ProducerLinkReader {
     try {
       final rows = await _client
           .from(linkedReportsTable)
-          .select('id, client_id, titulo, created_at, deleted_at')
+          .select(
+            'id, client_id, titulo, created_at, deleted_at, occurrence_ids',
+          )
           .eq('client_id', clientId)
           .isFilter('deleted_at', null)
           .order('created_at', ascending: false);
@@ -852,16 +854,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
     return sha256.convert(bytes).toString();
   }
 
-  static ProducerLinkedReport reportFromRemote(Map<String, dynamic> report) {
-    final title = (report['titulo'] as String?)?.trim();
-    final createdAt = DateTime.parse(report['created_at'] as String).toLocal();
-    return ProducerLinkedReport(
-      id: report['id'] as String,
-      title: title?.isNotEmpty == true ? title! : 'Relatório técnico',
-      farmName: 'Criado em ${_formatDate(createdAt)}',
-      createdAt: createdAt,
-    );
-  }
+  static ProducerLinkedReport reportFromRemote(Map<String, dynamic> report) =>
+      linkedReportFromRemote(report);
 
   static const _occurrenceCategoryLabel = <String, String>{
     'doenca': 'Doença',
@@ -890,11 +884,5 @@ class ProducerLinkRepository implements ProducerLinkReader {
   static double _asDouble(Object? value) {
     if (value is num) return value.toDouble();
     return double.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  static String _formatDate(DateTime value) {
-    final day = value.day.toString().padLeft(2, '0');
-    final month = value.month.toString().padLeft(2, '0');
-    return '$day/$month/${value.year}';
   }
 }

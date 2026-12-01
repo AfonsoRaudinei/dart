@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter/services.dart';
@@ -620,9 +621,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     );
   }
 
-  String _formatArea(double value) => value == value.truncateToDouble()
-      ? value.toStringAsFixed(0)
-      : value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
+  String _formatArea(double value) => formatDecimalBr(value);
 
   String _formatPercentual(double area, double total) =>
       '${total == 0 ? '0' : (area / total * 100).toStringAsFixed(1)}%';

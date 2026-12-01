@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soloforte_app/core/ui/field_feedback.dart';
@@ -531,7 +532,7 @@ class _RelatorioDetailScreenState extends ConsumerState<RelatorioDetailScreen> {
               (talhao) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  '• ${talhao.nomeTalhao}${talhao.areaHectares != null ? ' (${talhao.areaHectares} ha)' : ''}',
+                  '• ${talhao.nomeTalhao}${talhao.areaHectares != null ? ' (${formatHectares(talhao.areaHectares!.toDouble())})' : ''}',
                   style: const TextStyle(
                     fontSize: 14,
                     color: Color(0xFF374151),

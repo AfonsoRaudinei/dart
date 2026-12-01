@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:soloforte_app/core/contracts/i_occurrence_access_reader.dart';
 import 'package:soloforte_app/core/domain/occurrence_recomendacao_ordem.dart';
+import 'package:soloforte_app/core/media/occurrence_photo_remote.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/database/database_schema_utils.dart';
 import 'package:soloforte_app/core/services/sync_retry_runner.dart';
@@ -15,13 +17,25 @@ import 'package:soloforte_app/core/utils/app_logger.dart';
 import '../../relatorio_visita/data/occurrence_audio_remote.dart';
 import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
+import 'occurrence_photo_upload.dart';
 
 class OccurrenceSyncService {
   OccurrenceSyncService(
     this._supabase,
     this._accessReader, {
     OccurrenceAudioRemote? audioRemote,
-  }) : _injectedAudioRemote = audioRemote;
+    this.photoUploadLedger,
+    OccurrencePhotoRemote? photoRemote,
+  }) : _injectedAudioRemote = audioRemote,
+       _injectedPhotoRemote = photoRemote;
+
+  /// Sem registro não há envio de fotos, para não reenviar tudo a cada rodada.
+  final OccurrencePhotoUploadLedger? photoUploadLedger;
+  final OccurrencePhotoRemote? _injectedPhotoRemote;
+
+  OccurrencePhotoRemote get _photoRemoteClient =>
+      _injectedPhotoRemote ??
+      OccurrencePhotoRemote(SupabaseOccurrencePhotoObjectStore(_supabase));
 
   final SupabaseClient _supabase;
   final IOccurrenceAccessReader _accessReader;
@@ -49,6 +63,17 @@ class OccurrenceSyncService {
     }
 
     try {
+      await _syncOccurrencePhotosPush();
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'OccurrenceSync photo push stage aborted',
+        tag: 'OccurrenceSync',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    try {
       await _syncOccurrencesPull();
     } catch (error, stackTrace) {
       AppLogger.error(
@@ -69,8 +94,8 @@ class OccurrenceSyncService {
       'occurrences',
       where:
           "user_id = ? AND cached_by_user_id IS NULL "
-          "AND sync_status IN ('local', 'local_only', 'updated', "
-          "'pending_sync', 'deleted', 'deleted_local')",
+          "AND sync_status IN ('local', 'local_only', 'updated', 'pending', "
+          "'pending_sync', 'sync_error', 'deleted', 'deleted_local')",
       whereArgs: [userId],
     );
 
@@ -79,22 +104,17 @@ class OccurrenceSyncService {
       final remoteId = occurrence.remoteId?.trim() ?? '';
       final occurrenceId = remoteId.isNotEmpty ? remoteId : occurrence.id;
       final owner = occurrence.ownerUserId?.trim() ?? '';
-      final allowUpsert = await shouldUpsertOccurrenceAfterAudio(
-        audio: _audioRemoteClient,
-        userId: owner.isNotEmpty ? owner : userId,
-        occurrenceId: occurrenceId,
-        syncStatus: occurrence.syncStatus,
-        audioPath: occurrence.audioPath,
-      );
-      if (!allowUpsert) continue;
       try {
         final payload = OccurrenceRemoteMapper.toRemote(occurrence, userId);
-        await SyncRetryRunner.execute(
-          operation: () => _supabase.from('occurrences').upsert(payload),
-          tag: 'OccurrenceSync',
-          stage: 'occurrence_push_remote',
-          entityId: occurrence.id,
+        await _upsertOccurrence(payload, occurrence.id);
+        final audioReady = await shouldUpsertOccurrenceAfterAudio(
+          audio: _audioRemoteClient,
+          userId: owner.isNotEmpty ? owner : userId,
+          occurrenceId: occurrenceId,
+          syncStatus: occurrence.syncStatus,
+          audioPath: occurrence.audioPath,
         );
+        if (!audioReady) continue;
         try {
           await db.update(
             'occurrences',
@@ -125,6 +145,61 @@ class OccurrenceSyncService {
     }
   }
 
+  /// Fotos das ocorrências próprias, inclusive as já sincronizadas antes de
+  /// existir o envio.
+  Future<void> _syncOccurrencePhotosPush() async {
+    final ledger = photoUploadLedger;
+    if (ledger == null) return;
+    final userId = LocalSessionIdentity.resolveUserId();
+    if (userId.isEmpty) return;
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query(
+      'occurrences',
+      columns: [
+        'id',
+        'remote_id',
+        'photo_path',
+        'fotos_categorias_json',
+        'cached_by_user_id',
+        'deleted_at',
+      ],
+      where:
+          'user_id = ? AND cached_by_user_id IS NULL AND deleted_at IS NULL '
+          'AND (photo_path IS NOT NULL OR fotos_categorias_json IS NOT NULL)',
+      whereArgs: [userId],
+    );
+    await uploadPendingOccurrencePhotos(
+      rows: rows,
+      userId: userId,
+      remote: _photoRemoteClient,
+      ledger: ledger,
+    );
+  }
+
+  /// Sessão ainda só no aparelho não pode impedir a ocorrência de subir.
+  Future<void> _upsertOccurrence(
+    Map<String, dynamic> payload,
+    String occurrenceId,
+  ) async {
+    try {
+      await SyncRetryRunner.execute(
+        operation: () => _supabase.from('occurrences').upsert(payload),
+        tag: 'OccurrenceSync',
+        stage: 'occurrence_push_remote',
+        entityId: occurrenceId,
+      );
+    } catch (error) {
+      if (!occurrenceUpsertShouldDropVisitSession(error)) rethrow;
+      final retry = occurrenceUpsertWithoutVisitSession(payload);
+      await SyncRetryRunner.execute(
+        operation: () => _supabase.from('occurrences').upsert(retry),
+        tag: 'OccurrenceSync',
+        stage: 'occurrence_push_remote_without_session',
+        entityId: occurrenceId,
+      );
+    }
+  }
+
   Future<void> _syncOccurrencesPull() async {
     final userId = LocalSessionIdentity.resolveUserId();
     if (userId.isEmpty) {
@@ -136,7 +211,8 @@ class OccurrenceSyncService {
     }
 
     final activeClientIds = await _accessReader.loadActiveClientIds();
-    final activeFieldIds = await _accessReader.loadActiveFieldIdsForOccurrences();
+    final activeFieldIds = await _accessReader
+        .loadActiveFieldIdsForOccurrences();
     final ownRows = await SyncRetryRunner.execute(
       operation: () => _supabase
           .from('occurrences')
@@ -203,10 +279,34 @@ class OccurrenceSyncService {
         audioPath: audio.audioPath,
       );
     }
+    await _pullPhotos(rowsById.values);
     AppLogger.debug(
       'Occurrence pull applied ${rowsById.length} row(s)',
       tag: 'OccurrenceSync',
     );
+  }
+
+  /// Baixa as fotos que faltam. Para na primeira ocorrência em que o limite
+  /// de falhas é atingido sem nada chegar.
+  Future<void> _pullPhotos(Iterable<Map<String, dynamic>> rows) async {
+    var emptyHanded = 0;
+    for (final row in rows) {
+      if (emptyHanded >= OccurrencePhotoRemote.maxConsecutiveFailures) return;
+      if (row['deleted_at'] != null) continue;
+      final paths = occurrenceStoredPhotoPaths(
+        row['photo_path'],
+        row['fotos_categorias_json'],
+      );
+      if (paths.isEmpty) continue;
+      var failed = false;
+      final downloaded = await _photoRemoteClient.downloadMissing(
+        ownerUserId: row['user_id'] as String? ?? '',
+        occurrenceId: row['id'] as String,
+        storedPaths: paths,
+        onFailure: () => failed = true,
+      );
+      emptyHanded = failed && downloaded == 0 ? emptyHanded + 1 : 0;
+    }
   }
 
   Future<({String userId, String occurrenceId, String audioPath})?>
@@ -327,8 +427,25 @@ class OccurrenceSyncService {
   }
 }
 
-/// `true` quando o upsert da linha pode seguir.
-/// Upload que lança devolve `false`: a pendência local permanece.
+/// FK da sessão de visita ainda não sincronizada.
+@visibleForTesting
+bool occurrenceUpsertShouldDropVisitSession(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains('visit_session');
+}
+
+/// Repete o upsert sem a sessão que ainda não existe na nuvem.
+@visibleForTesting
+Map<String, dynamic> occurrenceUpsertWithoutVisitSession(
+  Map<String, dynamic> payload,
+) {
+  return {...payload, 'visit_session_id': null};
+}
+
+/// `true` quando o áudio já está na nuvem e a linha local pode ir para `synced`.
+///
+/// Upload que lança devolve `false`. Quem chama já gravou a ocorrência na
+/// nuvem; `false` só deixa o status local pendente para o áudio tentar de novo.
 Future<bool> shouldUpsertOccurrenceAfterAudio({
   required OccurrenceAudioRemote audio,
   required String userId,
@@ -352,7 +469,7 @@ Future<bool> shouldUpsertOccurrenceAfterAudio({
     return true;
   } catch (error) {
     AppLogger.warning(
-      'Falha ao enviar áudio da ocorrência $occurrenceId; upsert adiado',
+      'Falha ao enviar áudio da ocorrência $occurrenceId; áudio fica pendente',
       tag: 'OccurrenceSync',
       error: error,
     );
@@ -469,6 +586,8 @@ class OccurrenceRemoteMapper {
       'lat': coordinates?.latitude,
       'long': coordinates?.longitude,
       'geometry': coordinates?.geometry,
+      // Obrigatória no servidor e sem valor padrão: sem ela o upsert volta 400.
+      'created_at': occurrence.createdAt.toUtc().toIso8601String(),
       'updated_at': occurrence.updatedAt.toUtc().toIso8601String(),
       'category': occurrence.category,
       'status': occurrence.status,

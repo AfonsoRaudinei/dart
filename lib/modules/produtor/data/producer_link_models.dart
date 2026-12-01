@@ -189,6 +189,12 @@ class ProducerLinkedClient {
   final List<ProducerLinkedReport> reports;
   final List<ProducerLinkedOccurrence> occurrences;
 
+  /// CPF ou CNPJ. Só chega para outro consultor (ADR-071).
+  final String? document;
+
+  /// Nome de quem compartilhou. Só chega para outro consultor.
+  final String? sharedBy;
+
   const ProducerLinkedClient({
     required this.link,
     required this.name,
@@ -199,6 +205,8 @@ class ProducerLinkedClient {
     required this.farms,
     required this.reports,
     this.occurrences = const [],
+    this.document,
+    this.sharedBy,
   });
 }
 
@@ -208,6 +216,15 @@ class ProducerLinkedOccurrence {
   final DateTime createdAt;
   final double? latitude;
   final double? longitude;
+  final String? category;
+
+  /// Urgência gravada pelo consultor (coluna `type`).
+  final String? urgency;
+  final String? description;
+
+  /// Linha do servidor, só com as colunas do relatório. Os nomes são os das
+  /// colunas de `occurrences`.
+  final Map<String, dynamic> record;
 
   const ProducerLinkedOccurrence({
     required this.id,
@@ -215,6 +232,10 @@ class ProducerLinkedOccurrence {
     required this.createdAt,
     this.latitude,
     this.longitude,
+    this.category,
+    this.urgency,
+    this.description,
+    this.record = const {},
   });
 
   bool get hasLocation {
@@ -277,11 +298,16 @@ class ProducerLinkedReport {
   final String farmName;
   final DateTime createdAt;
 
+  /// Ids gravados em `relatorios_v2.occurrence_ids`. Vazio = relatório sem
+  /// ocorrência no snapshot; a tela usa as ocorrências do vínculo.
+  final List<String> occurrenceIds;
+
   const ProducerLinkedReport({
     required this.id,
     required this.title,
     required this.farmName,
     required this.createdAt,
+    this.occurrenceIds = const [],
   });
 }
 
@@ -294,6 +320,9 @@ class ProducerLinkedDrawing {
   final String? groupName;
   final String? geometryJson;
 
+  /// Quando o desenho chegou. Empate de anel fica com o mais recente.
+  final DateTime? createdAt;
+
   const ProducerLinkedDrawing({
     required this.id,
     required this.name,
@@ -301,6 +330,7 @@ class ProducerLinkedDrawing {
     this.farmId,
     this.groupName,
     this.geometryJson,
+    this.createdAt,
   });
 }
 
@@ -340,7 +370,9 @@ List<ProducerOwnFarm> producerFarmsForProducer({
       );
     }
   }
-  final ownWithSharedFields = own.farms
+  // Um segundo vínculo com a mesma fazenda soma talhões, venha ela da
+  // propriedade própria ou de outro vínculo.
+  return [...own.farms, ...linked]
       .map((farm) {
         final shared = sharedFieldsByFarm[farm.id];
         if (shared == null || shared.isEmpty) return farm;
@@ -356,7 +388,6 @@ List<ProducerOwnFarm> producerFarmsForProducer({
         );
       })
       .toList(growable: false);
-  return [...ownWithSharedFields, ...linked];
 }
 
 ProducerOwnField _ownFieldFromLinked(ProducerLinkedField field) {

@@ -41,11 +41,21 @@ final viewportStateProvider = StateProvider.autoDispose<InitialViewportState>(
   (ref) => InitialViewportState.idle,
 );
 
+/// Marcador consultado por quem move a câmera. Não avisa ninguém ao mudar.
+class ExplicitMapCameraIntent {
+  bool armed = false;
+}
+
 /// URI `/map` já tem destino de câmera (`drawingId` ou `modo=foco`).
 /// O viewport inicial GPS/fazenda não deve competir com esse enquadramento.
-final explicitMapCameraIntentProvider = StateProvider.autoDispose<bool>(
-  (ref) => false,
-);
+///
+/// A tela do mapa arma o marcador dentro do próprio build, antes de qualquer
+/// pós-frame. Um `StateProvider` avisaria os ouvintes nesse momento, e o
+/// Riverpod recusa isso em debug.
+final explicitMapCameraIntentProvider =
+    Provider.autoDispose<ExplicitMapCameraIntent>(
+      (ref) => ExplicitMapCameraIntent(),
+    );
 
 /// O provedor de tiles recusou a chave (HTTP 401/403).
 /// Sem este sinal o mapa fica branco sem nenhuma explicação.

@@ -244,9 +244,21 @@ class VisitCompletionObserver extends _$VisitCompletionObserver {
     );
 
     // ── Ocorrências via IOccurrenceRead (ADR-024) ─────────────────────
-    final occurrences = await ref
-        .read(occurrenceReadProvider)
-        .getBySessionId(session.id);
+    final occurrenceRead = ref.read(occurrenceReadProvider);
+    var occurrences = await occurrenceRead.getBySessionId(session.id);
+    if (occurrences.isEmpty) {
+      final clientId = event.clienteId.trim();
+      if (clientId.isNotEmpty) {
+        final byClient = await occurrenceRead.getByClientId(clientId);
+        final start = session.startAtReal.subtract(const Duration(hours: 12));
+        final end = session.endAtReal!.add(const Duration(hours: 12));
+        occurrences = [
+          for (final occurrence in byClient)
+            if (_occurrenceInVisitWindow(occurrence.registradaEm, start, end))
+              occurrence,
+        ];
+      }
+    }
     final fotos = await ref
         .read(visitPhotoReadProvider)
         .getBySessionId(session.id);
@@ -284,7 +296,12 @@ class VisitCompletionObserver extends _$VisitCompletionObserver {
         tag: _tag,
         error: error,
       );
-      return unidentified;
-    }
+    return unidentified;
   }
+}
+
+bool _occurrenceInVisitWindow(DateTime? at, DateTime start, DateTime end) {
+  if (at == null) return true;
+  return !at.isBefore(start) && !at.isAfter(end);
+}
 }

@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/contracts/i_drawing_sync_quota_provider.dart';
 import '../../../../core/infra/preferences_service.dart';
+import '../../data/data_sources/drawing_sync_service.dart';
+import 'drawing_sync_quota_feedback_provider.dart';
 import '../../data/repositories/drawing_repository.dart';
 import '../../data/data_sources/drawing_local_store.dart';
 import '../controllers/drawing_controller.dart';
@@ -23,9 +26,18 @@ final drawingLocalStoreProvider = Provider<DrawingLocalStore>((ref) {
   );
 });
 
+final drawingSyncServiceProvider = Provider<DrawingSyncService>((ref) {
+  final store = ref.watch(drawingLocalStoreProvider);
+  return DrawingSyncService(
+    localStore: store,
+    resolveDrawingSyncQuota: () => ref.read(drawingSyncQuotaProvider),
+  );
+});
+
 final drawingRepositoryProvider = Provider<DrawingRepository>((ref) {
   final store = ref.watch(drawingLocalStoreProvider);
-  return DrawingRepository(localStore: store);
+  final sync = ref.watch(drawingSyncServiceProvider);
+  return DrawingRepository(localStore: store, syncService: sync);
 });
 
 // ─── Services puros (Sprint 1) ─────────────────────────────────────────────
@@ -69,6 +81,9 @@ final drawingControllerProvider = ChangeNotifierProvider<DrawingController>((
     booleanOpsService: booleanOpsService,
     importService: importService,
     gpsTrackingService: gpsTrackingService,
+    onSyncQuotaOmitted: (count) {
+      ref.read(drawingSyncQuotaOmittedProvider.notifier).state = count;
+    },
   );
 });
 

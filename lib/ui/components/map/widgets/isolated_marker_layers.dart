@@ -12,6 +12,7 @@ import '../../../../core/state/map_ndvi_overlay.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/state/map_ui_providers.dart';
 import '../../../../core/domain/publicacao.dart';
+import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
 import '../../../../modules/dashboard/providers/location_providers.dart';
 import '../../../../modules/marketing/domain/marketing_case_visibility.dart';
@@ -21,6 +22,9 @@ import '../../../../modules/marketing/presentation/providers/marketing_providers
 import '../../../../modules/marketing/presentation/widgets/marketing_case_marker.dart';
 import '../../../../modules/marketing/presentation/widgets/marketing_case_sheet.dart';
 import '../../../../modules/settings/presentation/providers/user_profile_provider.dart';
+import '../../../../modules/produtor/data/producer_link_models.dart';
+import '../../../screens/map/layers/linked_consultant_field_layer.dart';
+import '../occurrence_pins.dart';
 import '../providers/marker_providers.dart';
 
 /// 🔒 WIDGET 100% ISOLADO: Markers de Publicações
@@ -71,13 +75,25 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
       if (previous?.isSyncing == true && !next.isSyncing) {
         ref.invalidate(authorizedClientIdsProvider);
         ref.invalidate(occurrencesListProvider);
+        ref.invalidate(linkedConsultantMapClientsProvider);
       }
     });
     // 🎯 OBSERVA SOMENTE markers finais
     final markers = ref.watch(occurrenceMarkersProvider(onOccurrenceTap));
+    final linked = _linkedOccurrenceMarkers(
+      clients:
+          ref.watch(linkedConsultantMapClientsProvider).valueOrNull ?? const [],
+      alreadyShown: {
+        for (final marker in markers)
+          if (marker.key is ValueKey<String>)
+            (marker.key! as ValueKey<String>).value,
+      },
+      onTap: onOccurrenceTap,
+    );
+    final combined = [...markers, ...linked];
     final filtered = excludedMarkerId == null
-        ? markers
-        : markers
+        ? combined
+        : combined
               .where((marker) {
                 final key = marker.key;
                 if (key is ValueKey<String>) {
@@ -96,6 +112,64 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
 
     return MarkerLayer(markers: filtered);
   }
+}
+
+/// Ocorrência do vínculo para o pin. `cachedByUserId` sempre preenchido: o
+/// detalhe e o relatório tratam o registro de outra conta como somente leitura.
+Occurrence linkedOccurrenceForMap(
+  ProducerLinkedOccurrence source, {
+  required String clientId,
+  required String viewerId,
+}) {
+  final row = OccurrenceRemoteMapper.fromRemote(
+    {
+      ...source.record,
+      'id': source.id,
+      'user_id': source.record['user_id'] ?? '',
+      'client_id': clientId,
+      'type': source.urgency ?? 'Info',
+      'category': source.category,
+      'description': source.description ?? source.title,
+      'latitude': source.latitude,
+      'longitude': source.longitude,
+      'created_at': source.createdAt.toIso8601String(),
+      'updated_at':
+          source.record['updated_at'] ?? source.createdAt.toIso8601String(),
+    },
+    localId: source.id,
+    cachedByUserId: viewerId.isEmpty ? 'vinculo' : viewerId,
+  );
+  return Occurrence.fromMap(row);
+}
+
+List<Marker> _linkedOccurrenceMarkers({
+  required List<ProducerLinkedClient> clients,
+  required Set<String> alreadyShown,
+  required void Function(Occurrence) onTap,
+}) {
+  final viewerId = LocalSessionIdentity.resolveUserId();
+  final seen = <String>{};
+  final occurrences = <Occurrence>[];
+  for (final client in clients) {
+    if (!client.link.share.occurrences) continue;
+    for (final occurrence in client.occurrences) {
+      if (!occurrence.hasLocation || !seen.add(occurrence.id)) continue;
+      if (alreadyShown.contains('occ_${occurrence.id}')) continue;
+      occurrences.add(
+        linkedOccurrenceForMap(
+          occurrence,
+          clientId: client.link.clientId,
+          viewerId: viewerId,
+        ),
+      );
+    }
+  }
+  if (occurrences.isEmpty) return const [];
+  final projection = OccurrencePinGenerator.projectOccurrences(occurrences);
+  return OccurrencePinGenerator.buildMarkers(
+    markerData: projection.markers,
+    onPinTap: onTap,
+  );
 }
 
 /// 🔒 WIDGET 100% ISOLADO: Markers de Publicações Locais

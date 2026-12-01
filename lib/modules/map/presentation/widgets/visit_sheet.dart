@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -488,7 +489,7 @@ class _VisitSheetState extends ConsumerState<VisitSheet> {
   }
 
   String _talhaoSubtitle(VisitTalhaoOption item) {
-    final area = '${item.areaHa.toStringAsFixed(2)} ha';
+    final area = formatHectares(item.areaHa);
     final user = widget.userPosition;
     final centroid = item.centroid;
     final distance = user == null || centroid == null

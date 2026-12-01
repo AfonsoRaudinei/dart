@@ -505,20 +505,27 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
         lng.isFinite &&
         !(lat == 0 && lng == 0);
 
+    final onViewLocation = hasLocation
+        ? (BuildContext viewerContext) async {
+            Navigator.of(viewerContext).pop();
+            viewerContext.go(
+              '${AppRoutes.map}?modo=foco&lat=${lat.toStringAsFixed(6)}'
+              '&lng=${lng.toStringAsFixed(6)}',
+            );
+          }
+        : null;
+
+    // Registro de outra conta: o relatório não edita, confirma nem exclui.
+    if (occurrence.cachedByUserId != null) {
+      return HtmlReportViewerActions(onViewLocation: onViewLocation);
+    }
+
     return HtmlReportViewerActions(
       onEdit: (viewerContext) async {
         Navigator.of(viewerContext).pop();
         await _showEditSheet(viewerContext, container, occurrence);
       },
-      onViewLocation: hasLocation
-          ? (viewerContext) async {
-              Navigator.of(viewerContext).pop();
-              viewerContext.go(
-                '${AppRoutes.map}?modo=foco&lat=${lat.toStringAsFixed(6)}'
-                '&lng=${lng.toStringAsFixed(6)}',
-              );
-            }
-          : null,
+      onViewLocation: onViewLocation,
       onConfirm: occurrence.status != 'confirmed'
           ? (viewerContext) async {
               final saved = await updateLiveOccurrence(

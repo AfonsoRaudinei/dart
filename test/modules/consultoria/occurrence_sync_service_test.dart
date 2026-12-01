@@ -8,6 +8,25 @@ import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.
 
 void main() {
   group('OccurrenceRemoteMapper', () {
+    // `occurrences.created_at` é NOT NULL sem default no servidor. Sem o campo
+    // no envio, todo insert volta 400 e nenhuma ocorrência chega à nuvem.
+    test('envio leva created_at do aparelho em UTC', () {
+      final criadaEm = DateTime(2026, 11, 29, 8, 28, 29);
+      final payload = OccurrenceRemoteMapper.toRemote(
+        Occurrence(
+          id: '6f1c0f1e-2b7a-4f57-9d4e-1b9a3c0d5e21',
+          type: 'Info',
+          description: 'Ocorrência de teste',
+          createdAt: criadaEm,
+          updatedAt: criadaEm.add(const Duration(hours: 2)),
+        ),
+        'owner-1',
+      );
+
+      expect(payload['created_at'], criadaEm.toUtc().toIso8601String());
+      expect(payload['created_at'], isNot(payload['updated_at']));
+    });
+
     test('prioriza latitude e longitude explicitas', () {
       final coordinates = OccurrenceRemoteMapper.resolveCoordinates(
         latitude: -10.25,
@@ -633,5 +652,24 @@ void main() {
       OccurrenceRepository().updateOccurrence(occurrence),
       throwsA(isA<StateError>()),
     );
+  });
+
+  test('upsert sem a sessão quando a FK da visita ainda não existe', () {
+    expect(
+      occurrenceUpsertShouldDropVisitSession(
+        Exception('occurrences_visit_session_id_fkey'),
+      ),
+      isTrue,
+    );
+    expect(
+      occurrenceUpsertShouldDropVisitSession(Exception('network down')),
+      isFalse,
+    );
+    final payload = occurrenceUpsertWithoutVisitSession({
+      'id': 'occ-1',
+      'visit_session_id': 'sess-local',
+    });
+    expect(payload['visit_session_id'], isNull);
+    expect(payload['id'], 'occ-1');
   });
 }

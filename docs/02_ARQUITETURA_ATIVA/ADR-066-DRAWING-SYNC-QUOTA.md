@@ -1,6 +1,6 @@
 # ADR-066 — Cota de talhões sincronizados (Desenho)
 
-**Status:** Aceito (documentação — implementação em fases 2–5)  
+**Status:** Implementado (fases 2–5; deploy SQL remoto 28/11/2026 — `20261128130000_drawing_sync_quota.sql`)  
 **Data:** 28/11/2026  
 **Módulos:** `planos/`, `drawing/`, `marketing/`, `produtor/`, `core/contracts/`, Supabase `drawings` · `user_plans` · `marketing_cases` · `producer_client_links`
 
@@ -100,7 +100,7 @@ Em `DrawingSyncService.synchronize()`, antes de `_remoteStore.push`:
   Se `id` já existe para o mesmo `user_id` (upsert vira update) ⇒ **permitir** (não bloquear
   geometria). Reativar tombstone (`deleted_at` → null) = insert novo, consome vaga.
 
-Deploy migration **após** cliente distinguir insert novo vs update (ordem 3 → 4).
+Deploy migration **após** cliente distinguir insert novo vs update (ordem 3 → 4). **Feito:** `supabase/migrations/20261128130000_drawing_sync_quota.sql` no projeto **SoloForte Dart** (`pyoejhhkjlrjijiviryq`, 28/11/2026). Pré-requisito aplicado no mesmo deploy: coluna `marketing_cases.drawing_id` (`20261121120000`).
 
 ### 6. UX quando o teto bloqueia (fase 5 — obrigatória)
 
@@ -128,8 +128,8 @@ Quando o push de **id novo** for omitido ou recusado por cota:
 
 ## Consequências
 
-- Fases 2–5 dependem deste ADR; código em `drawing/` exige ok (path crítico).
-- Até fase 3, copy em Meu Plano é promessa; sync ainda não corta (`docs/case.md`).
+- Fases 2–5 entregues na `main`; código em `drawing/` permanece path crítico.
+- `docs/case.md` descreve o comportamento em produção (cliente + trigger).
 
 ## Referências
 

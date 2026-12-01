@@ -26,6 +26,12 @@ class OccurrenceReadAdapter implements IOccurrenceRead {
   }
 
   @override
+  Future<List<OccurrenceSummary>> getByClientId(String clientId) async {
+    final occurrences = await _repository.getOccurrencesByClientId(clientId);
+    return occurrences.map(_toSummary).toList();
+  }
+
+  @override
   Future<List<OccurrenceSummary>> getAuthorizedBySessionId(
     String sessionId,
     Set<String> authorizedClientIds,
