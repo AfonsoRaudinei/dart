@@ -84,6 +84,34 @@ void main() {
     },
   );
 
+  test('cache do mapa vence a leitura vazia da rede', () async {
+    lookup = SharedVisitClientLookup(
+      owned: owned,
+      loadShared: () => loadSharedVisitClientsForLookup(
+        cached: [_jonathan()],
+        loadRemote: () async => throw Exception('sem rede'),
+      ),
+    );
+    final clients = await lookup.listActiveClients();
+    expect(
+      clients.map((client) => client.name),
+      contains('JONATHAN PEREIRA DOS SANTOS'),
+    );
+    final farms = await lookup.listFarmsByClient('jonathan');
+    expect(farms.single.name, 'Fazenda Pium');
+
+    var called = false;
+    final empty = await loadSharedVisitClientsForLookup(
+      cached: const [],
+      loadRemote: () async {
+        called = true;
+        return [_jonathan()];
+      },
+    );
+    expect(called, isFalse);
+    expect(empty, isEmpty);
+  });
+
   test('falha ao ler o vínculo mantém os produtores da conta', () async {
     lookup = SharedVisitClientLookup(
       owned: owned,
