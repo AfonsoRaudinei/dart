@@ -79,6 +79,7 @@ import 'modules/ndvi/infra/ndvi_field_presenter_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_refresh_adapter.dart';
 import 'modules/ndvi/infra/ndvi_latest_lookup_adapter.dart';
 import 'modules/ndvi/presentation/providers/ndvi_providers.dart';
+import 'app/shared_visit_client_lookup.dart';
 import 'app/sync_registration.dart';
 import 'modules/agenda/presentation/providers/agenda_provider.dart';
 import 'modules/agenda_ai/infra/agenda_ai_launcher_adapter.dart';
@@ -234,10 +235,18 @@ Future<void> main() async {
               iFarmLookupProvider.overrideWithValue(
                 FarmLookupAdapter(clientsRepository),
               ),
-              // ADR-020: implementação concreta de IVisitClientLookup
-              visitClientLookupProvider.overrideWithValue(
-                VisitClientLookupAdapter(clientsRepository, fieldRepository),
-              ),
+              // ADR-020 + ADR-071: cadastro próprio e cliente compartilhado.
+              visitClientLookupProvider.overrideWith((ref) {
+                return SharedVisitClientLookup(
+                  owned: VisitClientLookupAdapter(
+                    clientsRepository,
+                    fieldRepository,
+                  ),
+                  loadShared: () => ref
+                      .read(producerLinkRepositoryProvider)
+                      .loadLinkedConsultantData(),
+                );
+              }),
               // ADR-020: implementação concreta de IVisitSessionLookup
               visitSessionLookupProvider.overrideWithValue(visitSessionLookup),
               visitSessionWriterProvider.overrideWithValue(visitSessionWriter),
