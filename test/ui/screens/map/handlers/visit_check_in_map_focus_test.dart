@@ -346,6 +346,22 @@ void main() {
       expect(points, isEmpty);
     });
 
+    test('cópia vinc_ entra com o id do dono e sem condição', () {
+      final mirror = visitTalhaoCheckInIdentity(
+        fieldId: 'vinc_field-1__parte_2',
+        isDrawing: true,
+      );
+      expect(mirror.id, 'field-1__parte_2');
+      expect(mirror.canRate, isFalse);
+
+      final own = visitTalhaoCheckInIdentity(
+        fieldId: 'field-own',
+        isDrawing: true,
+      );
+      expect(own.id, 'field-own');
+      expect(own.canRate, isTrue);
+    });
+
     test('talhão de leitura entra na lista e não recebe condição', () {
       final options = visitTalhaoOptionsFromSharedFarms([
         client(geometry: square),
