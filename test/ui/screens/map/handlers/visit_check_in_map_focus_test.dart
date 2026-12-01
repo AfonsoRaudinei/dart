@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soloforte_app/core/contracts/i_producer_invite_writer.dart';
 import 'package:soloforte_app/modules/consultoria/clients/domain/agronomic_models.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/field_providers.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
+import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/ui/screens/map/handlers/visit_check_in_map_focus.dart';
+import 'package:soloforte_app/ui/screens/map/handlers/visit_check_in_talhoes.dart';
 
 void main() {
   group('visitCheckInNavigateToAreaEnabled', () {
@@ -76,10 +79,7 @@ void main() {
     };
 
     test('talhão específico com geometria', () {
-      final fields = [
-        talhao('t1', square),
-        talhao('t2', null),
-      ];
+      final fields = [talhao('t1', square), talhao('t2', null)];
       final points = visitCheckInMapFocusSamplePoints(
         farmFields: fields,
         talhaoId: 't1',
@@ -97,10 +97,7 @@ void main() {
     });
 
     test('fazenda inteira agrega talhões com geometria', () {
-      final fields = [
-        talhao('t1', square),
-        talhao('t2', null),
-      ];
+      final fields = [talhao('t1', square), talhao('t2', null)];
       final points = visitCheckInMapFocusSamplePoints(
         farmFields: fields,
         talhaoId: null,
@@ -213,6 +210,149 @@ void main() {
         ),
       ]);
       expect(points, [const LatLng(-15.5, -47.5)]);
+    });
+  });
+
+  group('visita no cliente compartilhado', () {
+    const square =
+        '{"type":"Polygon","coordinates":[[[-47.0,-15.0],[-47.01,-15.0],[-47.01,-15.01],[-47.0,-15.01],[-47.0,-15.0]]]}';
+
+    ProducerLinkedClient client({bool fields = true, String? geometry}) {
+      final now = DateTime.utc(2026, 11, 30);
+      return ProducerLinkedClient(
+        link: ProducerClientLink(
+          id: 'link',
+          consultorUserId: 'dono',
+          clientId: 'jonathan',
+          producerUserId: 'recebe',
+          status: 'active',
+          expiresAt: now,
+          usedAt: now,
+          createdAt: now,
+          updatedAt: now,
+          share: ProducerShareSelection(fields: fields),
+        ),
+        name: 'JONATHAN PEREIRA DOS SANTOS',
+        phone: null,
+        email: null,
+        city: 'Pium',
+        state: 'TO',
+        farms: [
+          ProducerLinkedFarm(
+            id: 'farm-1',
+            name: 'Fazenda Pium',
+            city: 'Pium',
+            state: 'TO',
+            areaHa: 12,
+            fields: [
+              ProducerLinkedField(
+                id: 'field-1',
+                name: 'Talhão Norte',
+                areaHa: 8,
+                geometryJson: geometry,
+              ),
+              const ProducerLinkedField(
+                id: 'field-2',
+                name: 'Talhão Sul',
+                areaHa: 4,
+              ),
+            ],
+          ),
+          ProducerLinkedFarm(
+            id: 'farm-2',
+            name: 'Outra',
+            city: null,
+            state: null,
+            areaHa: 1,
+            fields: [
+              ProducerLinkedField(
+                id: 'field-3',
+                name: 'Longe',
+                areaHa: 1,
+                geometryJson: geometry,
+              ),
+            ],
+          ),
+        ],
+        reports: const [],
+      );
+    }
+
+    test('enquadra o talhão compartilhado sem desenho local', () {
+      final points = visitCheckInMapFocusPointsFromSharedClients(
+        clients: [client(geometry: square)],
+        clientId: 'jonathan',
+        farmId: 'farm-1',
+        talhaoId: 'field-1',
+      );
+      expect(points, isNotEmpty);
+      expect(points.first.latitude, -15);
+    });
+
+    test('fazenda escolhida não puxa o contorno da outra', () {
+      const south =
+          '{"type":"Polygon","coordinates":[[[-47.0,-16.0],[-47.01,-16.0],[-47.01,-16.01],[-47.0,-16.01],[-47.0,-16.0]]]}';
+      final linked = client(geometry: square);
+      final withSouth = ProducerLinkedClient(
+        link: linked.link,
+        name: linked.name,
+        phone: linked.phone,
+        email: linked.email,
+        city: linked.city,
+        state: linked.state,
+        farms: [
+          linked.farms.first,
+          const ProducerLinkedFarm(
+            id: 'farm-2',
+            name: 'Outra',
+            city: null,
+            state: null,
+            areaHa: 1,
+            fields: [
+              ProducerLinkedField(
+                id: 'field-3',
+                name: 'Longe',
+                areaHa: 1,
+                geometryJson: south,
+              ),
+            ],
+          ),
+        ],
+        reports: const [],
+      );
+      final points = visitCheckInMapFocusPointsFromSharedClients(
+        clients: [withSouth],
+        clientId: 'jonathan',
+        farmId: 'farm-1',
+        talhaoId: null,
+      );
+      final other = visitCheckInMapFocusPointsFromSharedClients(
+        clients: [withSouth],
+        clientId: 'jonathan',
+        farmId: 'farm-2',
+        talhaoId: 'field-3',
+      );
+      expect(points.first.latitude, closeTo(-15, 0.001));
+      expect(other.first.latitude, closeTo(-16, 0.001));
+    });
+
+    test('sem talhões liberados não há câmera', () {
+      final points = visitCheckInMapFocusPointsFromSharedClients(
+        clients: [client(fields: false, geometry: square)],
+        clientId: 'jonathan',
+        farmId: 'farm-1',
+        talhaoId: null,
+      );
+      expect(points, isEmpty);
+    });
+
+    test('talhão de leitura entra na lista e não recebe condição', () {
+      final options = visitTalhaoOptionsFromSharedFarms([
+        client(geometry: square),
+      ], 'farm-1');
+      expect(options.map((item) => item.id), ['field-1', 'field-2']);
+      expect(options.every((item) => item.canRate == false), isTrue);
+      expect(options.first.centroid, isNotNull);
     });
   });
 }
