@@ -81,6 +81,7 @@ import 'modules/ndvi/infra/ndvi_latest_lookup_adapter.dart';
 import 'modules/ndvi/presentation/providers/ndvi_providers.dart';
 import 'app/shared_visit_client_lookup.dart';
 import 'app/sync_registration.dart';
+import 'ui/screens/map/layers/linked_consultant_field_layer.dart';
 import 'modules/agenda/presentation/providers/agenda_provider.dart';
 import 'modules/agenda_ai/infra/agenda_ai_launcher_adapter.dart';
 import 'modules/consultoria/relatorios/infra/report_writer_adapter.dart';
@@ -242,9 +243,14 @@ Future<void> main() async {
                     clientsRepository,
                     fieldRepository,
                   ),
-                  loadShared: () => ref
-                      .read(producerLinkRepositoryProvider)
-                      .loadLinkedConsultantData(),
+                  loadShared: () => loadSharedVisitClientsForLookup(
+                    cached: ref
+                        .read(linkedConsultantMapClientsProvider)
+                        .valueOrNull,
+                    loadRemote: () => ref
+                        .read(producerLinkRepositoryProvider)
+                        .loadLinkedConsultantData(),
+                  ),
                 );
               }),
               // ADR-020: implementação concreta de IVisitSessionLookup
