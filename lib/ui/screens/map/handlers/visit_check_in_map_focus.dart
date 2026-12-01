@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../../core/geo/geo_json_polygon_geometry.dart';
 import '../../../../core/state/map_ui_providers.dart';
 import '../../../../modules/consultoria/clients/domain/agronomic_models.dart';
 import '../../../../modules/consultoria/clients/presentation/providers/field_providers.dart';
@@ -10,6 +11,8 @@ import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
 import '../../../../modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
 import '../../../../modules/consultoria/services/talhao_map_adapter.dart';
 import '../../../../modules/drawing/presentation/providers/drawing_client_provider.dart';
+import '../../../../modules/produtor/data/producer_link_models.dart';
+import '../layers/linked_consultant_field_layer.dart';
 
 /// Pedido de foco no mapa a partir do sheet Iniciar Visita (sem iniciar sessão).
 class VisitCheckInMapFocusRequest {
@@ -30,11 +33,7 @@ class VisitCheckInMapFocusRequest {
   final String? talhaoName;
 }
 
-enum VisitCheckInMapFocusOutcome {
-  success,
-  missingFarmOrField,
-  noGeometry,
-}
+enum VisitCheckInMapFocusOutcome { success, missingFarmOrField, noGeometry }
 
 typedef VisitCheckInNavigateToAreaCallback =
     void Function(
@@ -58,15 +57,16 @@ void queueVisitCheckInMapFocus(
   String? talhaoId,
   String? talhaoName,
 }) {
-  ref.read(visitCheckInMapFocusRequestProvider.notifier).state =
-      VisitCheckInMapFocusRequest(
-        clientId: clientId,
-        clientName: clientName,
-        farmId: farmId,
-        farmName: farmName,
-        talhaoId: talhaoId,
-        talhaoName: talhaoName,
-      );
+  ref
+      .read(visitCheckInMapFocusRequestProvider.notifier)
+      .state = VisitCheckInMapFocusRequest(
+    clientId: clientId,
+    clientName: clientName,
+    farmId: farmId,
+    farmName: farmName,
+    talhaoId: talhaoId,
+    talhaoName: talhaoName,
+  );
 }
 
 VisitCheckInNavigateToAreaCallback buildVisitCheckInNavigateHandler(
@@ -164,8 +164,9 @@ List<LatLng> visitCheckInMapFocusPointsFromLinked({
 }) {
   final drawings = _drawingsWithMapBounds(fields);
   if (talhaoId != null && talhaoId.isNotEmpty) {
-    final selectedDrawing =
-        drawings.where((item) => item.id == talhaoId).firstOrNull;
+    final selectedDrawing = drawings
+        .where((item) => item.id == talhaoId)
+        .firstOrNull;
     if (selectedDrawing != null) {
       return _linkedFieldBounds(selectedDrawing);
     }
@@ -214,8 +215,84 @@ Future<List<LatLng>> resolveVisitCheckInMapFocusPoints({
   if (fromClientDrawings.isNotEmpty) return fromClientDrawings;
 
   final repository = ref.read(occurrenceRepositoryProvider);
-  final occurrences = await repository.getOccurrencesForClientMapFocus(clientId);
-  return visitCheckInMapFocusPointsFromOccurrences(occurrences);
+  final occurrences = await repository.getOccurrencesForClientMapFocus(
+    clientId,
+  );
+  final fromOccurrences = visitCheckInMapFocusPointsFromOccurrences(
+    occurrences,
+  );
+  if (fromOccurrences.isNotEmpty) return fromOccurrences;
+
+  final shared = await loadSharedVisitClients(ref);
+  return visitCheckInMapFocusPointsFromSharedClients(
+    clients: shared,
+    clientId: clientId,
+    farmId: farmId,
+    talhaoId: talhaoId,
+  );
+}
+
+/// Vínculo já carregado no mapa, ou uma leitura nova. Falha de rede devolve
+/// vazio: o check-in local continua com o que o aparelho já tem.
+Future<List<ProducerLinkedClient>> loadSharedVisitClients(WidgetRef ref) async {
+  final cached = ref.read(linkedConsultantMapClientsProvider).valueOrNull;
+  if (cached != null) return cached;
+  try {
+    return await ref.read(linkedConsultantMapClientsProvider.future);
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// Contorno do cliente compartilhado quando esta conta não tem o desenho.
+///
+/// Talhão sem geometria enquadra a fazenda, no mesmo critério do cadastro
+/// próprio. Sem `share.fields` não há contorno liberado.
+List<LatLng> visitCheckInMapFocusPointsFromSharedClients({
+  required List<ProducerLinkedClient> clients,
+  required String clientId,
+  required String? farmId,
+  required String? talhaoId,
+}) {
+  ProducerLinkedClient? client;
+  for (final item in clients) {
+    if (item.link.clientId == clientId) {
+      client = item;
+      break;
+    }
+  }
+  if (client == null || !client.link.share.fields) return const [];
+
+  final farms = farmId == null || farmId.isEmpty
+      ? client.farms
+      : client.farms.where((farm) => farm.id == farmId).toList(growable: false);
+
+  List<LatLng> ofFields(Iterable<ProducerLinkedField> fields) {
+    final points = <LatLng>[];
+    for (final field in fields) {
+      points.addAll(geoJsonVerticesForBounds(field.geometryJson));
+    }
+    return points;
+  }
+
+  if (talhaoId != null && talhaoId.isNotEmpty) {
+    final selected = <ProducerLinkedField>[];
+    final rest = <ProducerLinkedField>[];
+    for (final farm in farms) {
+      for (final field in farm.fields) {
+        if (field.id == talhaoId) {
+          selected.add(field);
+        } else {
+          rest.add(field);
+        }
+      }
+    }
+    final selectedPoints = ofFields(selected);
+    if (selectedPoints.isNotEmpty) return selectedPoints;
+    if (farmId != null && farmId.isNotEmpty) return ofFields(rest);
+  }
+
+  return ofFields([for (final farm in farms) ...farm.fields]);
 }
 
 /// Move ou enquadra a câmera nos pontos resolvidos.
