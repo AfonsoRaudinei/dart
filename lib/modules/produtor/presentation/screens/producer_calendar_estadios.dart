@@ -15,6 +15,7 @@ const Map<String, String> _estadioImageAssets = {
   'V2': '$_estadiosAssetDir/V2.png',
   'V3': '$_estadiosAssetDir/V3.png',
   'V4': '$_estadiosAssetDir/V4.png',
+  'V5': '$_estadiosAssetDir/V5.png',
   'R1': '$_estadiosAssetDir/R1 .png',
   'R2': '$_estadiosAssetDir/R2.png',
   'R3': '$_estadiosAssetDir/R3.png',
@@ -221,18 +222,16 @@ class _EstadioArtwork extends StatelessWidget {
       key: Key('estadio-thumb-${estadio.code}'),
       width: size,
       height: size,
+      // As ilustrações são quadradas e o aro ocupa a imagem inteira: o
+      // recorte redondo tira só os cantos, sem ampliar.
       child: ClipOval(
-        child: Transform.scale(
-          scale: 1.08,
-          child: Image.asset(
-            asset,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            cacheWidth: cacheWidth,
-            cacheHeight: cacheWidth,
-            errorBuilder: (_, _, _) => _EstadioCodeBadge(code: estadio.code),
-          ),
+        child: Image.asset(
+          asset,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          cacheWidth: cacheWidth,
+          errorBuilder: (_, _, _) => _EstadioCodeBadge(code: estadio.code),
         ),
       ),
     );
