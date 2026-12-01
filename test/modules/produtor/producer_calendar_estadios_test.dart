@@ -12,13 +12,35 @@ void main() {
     expect(data.lengthInBytes, greaterThan(0));
   });
 
+  test('toda ilustração é quadrada, para o aro ficar redondo', () async {
+    final caminhos = {
+      for (final estadio in kEstadios) ?estadioImageAssetPath(estadio.code),
+    };
+    expect(caminhos, isNotEmpty);
+
+    for (final caminho in caminhos) {
+      // Largura e altura no cabeçalho do PNG.
+      final dados = await rootBundle.load(caminho);
+      expect(
+        dados.getUint32(16),
+        dados.getUint32(20),
+        reason: '$caminho precisa ser quadrada, com o aro na borda',
+      );
+    }
+  });
+
   test('estadioDisplayTitle remove o código do nome', () {
     expect(estadioDisplayTitle(kEstadios.first), 'Emergência');
   });
 
-  test('estadioImageAssetPath cobre VE e V5', () {
-    expect(estadioImageAssetPath('VE'), 'assets/ESTADIOS/VE.png');
-    expect(estadioImageAssetPath('V5'), isNull);
+  test('toda fase do calendário tem ilustração', () {
+    for (final estadio in kEstadios) {
+      expect(
+        estadioImageAssetPath(estadio.code),
+        isNotNull,
+        reason: '${estadio.code} está sem ilustração',
+      );
+    }
   });
 
   testWidgets('VE usa a ilustração e o nome Emergência', (tester) async {
@@ -34,7 +56,7 @@ void main() {
     expect(find.byKey(const Key('estadio-badge-VE')), findsNothing);
   });
 
-  testWidgets('V5 mostra selo de texto sem arte', (tester) async {
+  testWidgets('V5 mostra a ilustração', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: ProducerCalendarEstadios())),
     );
@@ -50,8 +72,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byKey(const Key('estadio-badge-V5')), findsOneWidget);
-    expect(find.byKey(const Key('estadio-thumb-V5')), findsNothing);
+    expect(find.byKey(const Key('estadio-thumb-V5')), findsOneWidget);
+    expect(find.byKey(const Key('estadio-badge-V5')), findsNothing);
   });
 
   testWidgets('cartão mostra sigla e nome, e abre com os pontos de atenção', (
