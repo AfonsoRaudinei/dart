@@ -128,6 +128,16 @@ class SharedVisitClientLookup implements IVisitClientLookup {
   }
 }
 
+/// O mapa já pode ter o vínculo em memória. Lista vazia em cache continua
+/// vazia: não troca o nome real por uma leitura local sem o cadastro.
+Future<List<ProducerLinkedClient>> loadSharedVisitClientsForLookup({
+  required List<ProducerLinkedClient>? cached,
+  required Future<List<ProducerLinkedClient>> Function() loadRemote,
+}) async {
+  if (cached != null) return cached;
+  return loadRemote();
+}
+
 /// Cadastro próprio primeiro. O mesmo id no vínculo não entra de novo.
 List<VisitClientSummary> mergeOwnedAndSharedVisitClients({
   required List<VisitClientSummary> owned,
