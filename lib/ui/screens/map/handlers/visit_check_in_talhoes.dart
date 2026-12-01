@@ -7,6 +7,7 @@ import 'package:soloforte_app/modules/consultoria/clients/presentation/providers
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/modules/map/presentation/widgets/visit_sheet.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
+import 'package:soloforte_app/modules/produtor/data/producer_linked_drawings.dart';
 
 import 'visit_check_in_map_focus.dart';
 
@@ -22,26 +23,48 @@ Future<List<VisitTalhaoOption>> loadVisitTalhaoOptions(
   };
 
   final local = [
-    for (final field in linked)
-      VisitTalhaoOption(
-        id: field.id,
-        name: field.name,
-        areaHa: field.areaHa,
-        canRate: field.isDrawing,
-        condicao: TalhaoCondicao.resolve(
-          field.isDrawing ? corById[field.id] : null,
-        ),
-        centroid: visitTalhaoCentroid(
-          field.boundsVertices.isNotEmpty
-              ? field.boundsVertices
-              : field.vertices,
-        ),
-      ),
+    for (final field in linked) _optionFromLocalField(field, corById),
   ];
   if (local.isNotEmpty) return local;
 
   final shared = await loadSharedVisitClients(ref);
   return visitTalhaoOptionsFromSharedFarms(shared, farmId);
+}
+
+/// Cópia `vinc_` fica neste aparelho. A visita guarda o id do talhão do dono
+/// e não marca condição nessa linha.
+({String id, bool canRate}) visitTalhaoCheckInIdentity({
+  required String fieldId,
+  required bool isDrawing,
+}) {
+  final sourceId = linkedMirrorSourceId(fieldId);
+  final mirror = sourceId != fieldId.trim();
+  return (
+    id: sourceId.isEmpty ? fieldId : sourceId,
+    canRate: mirror ? false : isDrawing,
+  );
+}
+
+VisitTalhaoOption _optionFromLocalField(
+  FarmLinkedFieldSummary field,
+  Map<String, int?> corById,
+) {
+  final identity = visitTalhaoCheckInIdentity(
+    fieldId: field.id,
+    isDrawing: field.isDrawing,
+  );
+  return VisitTalhaoOption(
+    id: identity.id,
+    name: field.name,
+    areaHa: field.areaHa,
+    canRate: identity.canRate,
+    condicao: TalhaoCondicao.resolve(
+      identity.canRate ? corById[field.id] : null,
+    ),
+    centroid: visitTalhaoCentroid(
+      field.boundsVertices.isNotEmpty ? field.boundsVertices : field.vertices,
+    ),
+  );
 }
 
 /// Talhão só de leitura do dono. Entra para escolher e enquadrar.
