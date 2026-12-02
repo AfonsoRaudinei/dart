@@ -355,6 +355,7 @@ lib/
 | 065 | Resultado: múltiplas fotos (1–5) com capa legada + carrossel |
 | 066 | Cota de talhões sincronizados (Desenho) + isenções case/produtor + enforcement servidor |
 | 067 | Estoque do produtor: item, entrada, saída e saldo (SQLite v59 + sync tier 1) |
+| 072 | Política de versão da loja: aviso leve e bloqueio obrigatório (Supabase, sem SQLite) |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 
