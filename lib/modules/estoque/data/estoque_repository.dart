@@ -81,6 +81,7 @@ class EstoqueRepository {
     String? dose,
     double? valorUnitario,
     String? observacao,
+    double? quantidadeInicial,
   }) async {
     final userId = _userId();
     final nomeLimpo = nome.trim();
@@ -108,6 +109,12 @@ class EstoqueRepository {
       );
     }
 
+    // Edição não relança saldo. A quantidade inicial só existe no produto novo.
+    final entradaInicial = atual == null ? quantidadeInicial : null;
+    if (entradaInicial != null) {
+      EstoqueSaldo.exigirQuantidade(entradaInicial);
+    }
+
     final item = EstoqueItem(
       id: atual?.id ?? _newId(),
       userId: userId,
@@ -124,11 +131,44 @@ class EstoqueRepository {
       deletedAt: null,
       syncStatus: SyncStatusContract.pendingSync,
     );
-    await db.insert(
-      'estoque_itens',
-      item.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+    if (entradaInicial == null) {
+      await db.insert(
+        'estoque_itens',
+        item.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return;
+    }
+
+    final movimento = EstoqueMovimento(
+      id: _newId(),
+      userId: userId,
+      itemId: item.id,
+      direcao: EstoqueDirecao.entrada,
+      quantidade: entradaInicial,
+      data: DateTime(now.year, now.month, now.day),
+      valorTotal: EstoqueSaldo.valorTotal(
+        valorUnitario: item.valorUnitario,
+        quantidade: entradaInicial,
+      ),
+      observacao: null,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      syncStatus: SyncStatusContract.pendingSync,
     );
+    await db.transaction((txn) async {
+      await txn.insert(
+        'estoque_itens',
+        item.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.insert(
+        'estoque_movimentos',
+        movimento.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 
   Future<void> salvarMovimento({

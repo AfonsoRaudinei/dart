@@ -5,6 +5,7 @@ import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../data/estoque_repository.dart';
 import '../../domain/estoque_datas.dart';
 import '../../domain/estoque_direcao.dart';
+import '../../domain/estoque_saldo.dart';
 import '../providers/estoque_providers.dart';
 import 'estoque_item_sheet.dart';
 import 'estoque_movimento_sheet.dart';
@@ -19,9 +20,8 @@ class EstoqueItemCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final item = linha.item;
     final validade = item.validade;
-    final hoje = DateUtils.dateOnly(DateTime.now());
-    final vencido =
-        validade != null && DateUtils.dateOnly(validade).isBefore(hoje);
+    final vencido = estoqueEstaVencido(validade);
+    final acabou = linha.saldo.abs() < EstoqueSaldo.epsilon;
     final indicacao = item.indicacao ?? '';
 
     void lancar(EstoqueDirecao direcao) =>
@@ -73,7 +73,7 @@ class EstoqueItemCard extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  'em estoque',
+                  acabou ? 'acabou' : 'em estoque',
                   style: TextStyle(
                     color: context.premiumTextSecondary,
                     fontSize: 12,

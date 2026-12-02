@@ -5,8 +5,12 @@ import '../../../../ui/components/premium/premium_card.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../data/estoque_repository.dart';
 import '../../domain/estoque_catalogo.dart';
+import '../../domain/estoque_datas.dart';
+import '../../domain/estoque_direcao.dart';
+import '../../domain/estoque_saldo.dart';
 import 'estoque_item_card.dart';
 import 'estoque_item_sheet.dart';
+import 'estoque_movimento_sheet.dart';
 
 /// Uma categoria em sanfona. Fechada, mostra uma linha por produto.
 class EstoqueGrupoCard extends ConsumerStatefulWidget {
@@ -24,8 +28,6 @@ class _EstoqueGrupoCardState extends ConsumerState<EstoqueGrupoCard> {
   @override
   Widget build(BuildContext context) {
     final grupo = widget.grupo;
-    final resumo = grupo.itens.take(4).toList();
-    final restantes = grupo.itens.length - resumo.length;
     return PremiumCard(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
       child: Column(
@@ -63,26 +65,14 @@ class _EstoqueGrupoCardState extends ConsumerState<EstoqueGrupoCard> {
             ),
           ),
           if (!_aberto) ...[
-            for (final linha in resumo)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  estoqueResumoProduto(linha),
-                  style: TextStyle(
-                    color: context.premiumTextSecondary,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            if (restantes > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  'e mais $restantes',
-                  style: TextStyle(
-                    color: context.premiumTextTertiary,
-                    fontSize: 13,
-                  ),
+            for (final linha in grupo.itens)
+              _LinhaFechada(
+                linha: linha,
+                onTap: () => showEstoqueMovimentoSheet(
+                  context,
+                  ref,
+                  item: linha.item,
+                  direcao: EstoqueDirecao.entrada,
                 ),
               ),
           ] else ...[
@@ -111,10 +101,38 @@ class _EstoqueGrupoCardState extends ConsumerState<EstoqueGrupoCard> {
   }
 }
 
-/// `nome · dose · saldo`. A dose some quando estiver vazia.
-String estoqueResumoProduto(EstoqueItemComSaldo linha) {
-  final dose = (linha.item.dose ?? '').trim();
-  final saldo = estoqueRotuloSaldo(linha.saldo, linha.item.unidade);
-  if (dose.isEmpty) return '${linha.item.nome} · $saldo';
-  return '${linha.item.nome} · $dose · $saldo';
+/// Linha fechada. O toque abre o lançamento e não abre o grupo.
+class _LinhaFechada extends StatelessWidget {
+  const _LinhaFechada({required this.linha, required this.onTap});
+
+  final EstoqueItemComSaldo linha;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusSm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(
+            estoqueResumoProduto(linha),
+            style: TextStyle(color: context.premiumTextSecondary, fontSize: 14),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `nome · saldo`. Saldo zero vira "acabou". Validade vencida acrescenta "vencido".
+String estoqueResumoProduto(EstoqueItemComSaldo linha, {DateTime? hoje}) {
+  final saldo = linha.saldo.abs() < EstoqueSaldo.epsilon
+      ? 'acabou'
+      : estoqueRotuloSaldo(linha.saldo, linha.item.unidade);
+  final vencido = estoqueEstaVencido(linha.item.validade, hoje: hoje);
+  if (vencido) return '${linha.item.nome} · $saldo · vencido';
+  return '${linha.item.nome} · $saldo';
 }

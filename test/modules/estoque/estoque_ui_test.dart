@@ -16,19 +16,25 @@ class _Lista extends EstoqueListaNotifier {
   Future<List<EstoqueItemComSaldo>> build() async => itens;
 }
 
-EstoqueItemComSaldo _linha() {
+EstoqueItemComSaldo _linha({
+  String id = 'item-1',
+  String nome = 'Produto de teste',
+  double saldo = 2.5,
+  DateTime? validade,
+  bool comValidade = true,
+}) {
   final agora = DateTime(2026, 1, 1);
   return EstoqueItemComSaldo(
-    saldo: 2.5,
+    saldo: saldo,
     item: EstoqueItem(
-      id: 'item-1',
+      id: id,
       userId: 'user-1',
-      nome: 'Produto de teste',
+      nome: nome,
       tipo: 'Fungicida',
       unidade: 'L',
-      validade: DateTime(2020, 3, 5),
+      validade: comValidade ? (validade ?? DateTime(2020, 3, 5)) : null,
       indicacao: null,
-      dose: null,
+      dose: '2 L/ha',
       valorUnitario: 12.5,
       observacao: null,
       createdAt: agora,
@@ -64,11 +70,9 @@ void main() {
   testWidgets('estoque vazio diz o próximo passo', (tester) async {
     await _abrir(tester, const []);
 
-    expect(find.text('Seu estoque está vazio'), findsOneWidget);
-    expect(
-      find.text('Toque em Adicionar para criar a primeira categoria.'),
-      findsOneWidget,
-    );
+    expect(find.text('Nada no estoque ainda.'), findsOneWidget);
+    expect(find.text('Toque em Adicionar produto.'), findsOneWidget);
+    expect(find.text('Adicionar produto'), findsOneWidget);
   });
 
   testWidgets('cartão mostra saldo brasileiro, vencimento e ações', (
@@ -76,12 +80,15 @@ void main() {
   ) async {
     await _abrir(tester, [_linha()]);
 
-    expect(find.text('Produto de teste · 2,50 L'), findsOneWidget);
+    expect(find.text('Produto de teste · 2,50 L · vencido'), findsOneWidget);
+    expect(find.text('2 L/ha'), findsNothing);
     expect(find.text('Entrada'), findsNothing);
     await _abrirCategoria(tester);
 
     expect(find.text('2,50 L'), findsOneWidget);
-    expect(find.text('Adicionar produto'), findsOneWidget);
+    expect(find.text('2 L/ha'), findsOneWidget);
+    expect(find.text('em estoque'), findsOneWidget);
+    expect(find.text('Adicionar produto'), findsNWidgets(2));
     expect(find.text('Vencido em 05/03/2020'), findsOneWidget);
     for (final acao in ['Entrada', 'Saída', 'Editar', 'Remover']) {
       expect(find.text(acao), findsOneWidget);
@@ -136,10 +143,13 @@ void main() {
     tester,
   ) async {
     await _abrir(tester, const []);
-    await tester.tap(find.text('Adicionar'));
+    await tester.tap(find.text('Adicionar produto'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Adjuvante');
-    await tester.tap(find.text('Continuar'));
+    expect(find.text('Nova categoria'), findsNothing);
+    expect(find.text('Novo produto'), findsOneWidget);
+    expect(find.text('Mais detalhes'), findsOneWidget);
+    expect(find.text('Indicação de uso'), findsNothing);
+    await tester.tap(find.text('Mais detalhes'));
     await tester.pumpAndSettle();
     final rolavel = find
         .descendant(
@@ -171,5 +181,38 @@ void main() {
       findsOneWidget,
     );
     expect(tester.getRect(find.text('Salvar')).bottom, closeTo(antes, 1));
+  });
+
+  testWidgets('linha fechada lista todos e abre o lançamento', (tester) async {
+    final itens = [
+      for (var i = 0; i < 5; i++)
+        _linha(
+          id: 'item-$i',
+          nome: 'Produto $i',
+          saldo: i == 0 ? 0 : 3,
+          comValidade: false,
+        ),
+    ];
+    await _abrir(tester, itens);
+
+    expect(find.textContaining('e mais'), findsNothing);
+    expect(find.text('Produto 0 · acabou'), findsOneWidget);
+    expect(find.text('Produto 4 · 3 L'), findsOneWidget);
+
+    await tester.tap(find.text('Produto 4 · 3 L'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lançar entrada'), findsOneWidget);
+    expect(find.text('Outra data ou nota'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Observação'), findsNothing);
+
+    await tester.tap(find.text('Outra data ou nota'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Data '), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Observação'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('Lançar entrada'))).pop();
+    await tester.pumpAndSettle();
+    await _abrirCategoria(tester);
+    expect(find.text('acabou'), findsOneWidget);
   });
 }

@@ -38,11 +38,15 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
   late final TextEditingController _nome;
   late final TextEditingController _tipo;
   late final TextEditingController _unidade;
+  late final TextEditingController _quantidade;
   late final TextEditingController _indicacao;
   late final TextEditingController _dose;
   late final TextEditingController _valor;
   late final TextEditingController _observacao;
   DateTime? _validade;
+  bool _tipoOutra = false;
+  bool _unidadeOutra = false;
+  bool _detalhes = false;
   bool _salvando = false;
   String? _aviso;
   final _rolagem = ScrollController();
@@ -69,6 +73,7 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
       text: item?.tipo ?? widget.tipoInicial?.trim() ?? '',
     );
     _unidade = TextEditingController(text: item?.unidade ?? '');
+    _quantidade = TextEditingController();
     _indicacao = TextEditingController(text: item?.indicacao ?? '');
     _dose = TextEditingController(text: item?.dose ?? '');
     _valor = TextEditingController(
@@ -78,6 +83,15 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     );
     _observacao = TextEditingController(text: item?.observacao ?? '');
     _validade = item?.validade;
+    _detalhes = item != null && _temDetalhe(item);
+  }
+
+  bool _temDetalhe(EstoqueItem item) {
+    return (item.indicacao ?? '').trim().isNotEmpty ||
+        (item.dose ?? '').trim().isNotEmpty ||
+        item.valorUnitario != null ||
+        item.validade != null ||
+        (item.observacao ?? '').trim().isNotEmpty;
   }
 
   @override
@@ -85,6 +99,7 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     _nome.dispose();
     _tipo.dispose();
     _unidade.dispose();
+    _quantidade.dispose();
     _indicacao.dispose();
     _dose.dispose();
     _valor.dispose();
@@ -105,12 +120,25 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     if (picked != null) setState(() => _validade = picked);
   }
 
+  double? _quantidadeInicial() {
+    if (widget.item != null) return null;
+    final texto = _quantidade.text.trim().replaceAll(',', '.');
+    if (texto.isEmpty) return null;
+    return double.tryParse(texto);
+  }
+
   Future<void> _salvar() async {
     if (_salvando) return;
     final valorTexto = _valor.text.trim().replaceAll(',', '.');
     final valor = valorTexto.isEmpty ? null : double.tryParse(valorTexto);
     if (valorTexto.isNotEmpty && valor == null) {
       _avisar('Digite o valor com números, como 12,50.');
+      return;
+    }
+    final quantidadeTexto = widget.item == null ? _quantidade.text.trim() : '';
+    final quantidadeInicial = _quantidadeInicial();
+    if (quantidadeTexto.isNotEmpty && quantidadeInicial == null) {
+      _avisar('Digite uma quantidade maior que zero.');
       return;
     }
     setState(() {
@@ -130,6 +158,7 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
             dose: _dose.text,
             valorUnitario: valor,
             observacao: _observacao.text,
+            quantidadeInicial: quantidadeInicial,
           );
       await ref.read(estoqueListaProvider.notifier).recarregar();
       if (mounted) Navigator.pop(context);
@@ -142,6 +171,16 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  bool _mostraOutra({
+    required bool escolhida,
+    required String atual,
+    required List<String> opcoes,
+  }) {
+    if (escolhida) return true;
+    final texto = atual.trim();
+    return texto.isNotEmpty && !EstoqueCatalogo.contem(opcoes, texto);
   }
 
   @override
@@ -158,100 +197,144 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
       itens.map((linha) => linha.item.unidade),
       EstoqueCatalogo.sementesUnidades,
     );
+    final tipoOutra = _mostraOutra(
+      escolhida: _tipoOutra,
+      atual: _tipo.text,
+      opcoes: tipos,
+    );
+    final unidadeOutra = _mostraOutra(
+      escolhida: _unidadeOutra,
+      atual: _unidade.text,
+      opcoes: unidades,
+    );
     const espaco = SizedBox(height: 12);
     return ListView(
       controller: _rolagem,
       padding: estoqueSheetPadding(context),
       children: [
         EstoqueSheetTitulo(
-          titulo: widget.item == null ? 'Novo insumo' : 'Editar insumo',
-          apoio: 'Produto, categoria e unidade são obrigatórios.',
+          titulo: widget.item == null ? 'Novo produto' : 'Editar produto',
+          apoio: 'Nome, tipo e unidade. O resto pode ficar para depois.',
         ),
         EstoqueSheetGrupo(
           titulo: 'O produto',
           children: [
-            _campo(visual, controller: _nome, label: 'Produto'),
+            _campo(
+              visual,
+              controller: _nome,
+              label: 'Produto',
+              autofocus: widget.item == null,
+            ),
             espaco,
-            _sugestoes(
+            _escolha(
               visual,
               opcoes: tipos,
-              ajuda: 'Se a categoria não existir, ela é criada ao salvar.',
               atual: _tipo.text,
-              onSelected: (valor) => setState(() => _tipo.text = valor),
+              outra: tipoOutra,
+              labelCampo: 'Categoria',
+              campo: _tipo,
+              onSelected: (valor) => setState(() {
+                _tipoOutra = false;
+                _tipo.text = valor;
+              }),
+              onOutra: () => setState(() {
+                _tipoOutra = true;
+                if (EstoqueCatalogo.contem(tipos, _tipo.text)) {
+                  _tipo.text = '';
+                }
+              }),
             ),
             espaco,
-            _campo(
-              visual,
-              controller: _tipo,
-              label: 'Categoria',
-              onChanged: (_) => setState(() {}),
-            ),
-            espaco,
-            _sugestoes(
+            _escolha(
               visual,
               opcoes: unidades,
-              ajuda: 'Se a unidade não existir, ela é criada ao salvar.',
               atual: _unidade.text,
-              onSelected: (valor) => setState(() => _unidade.text = valor),
+              outra: unidadeOutra,
+              labelCampo: 'Unidade',
+              campo: _unidade,
+              onSelected: (valor) => setState(() {
+                _unidadeOutra = false;
+                _unidade.text = valor;
+              }),
+              onOutra: () => setState(() {
+                _unidadeOutra = true;
+                if (EstoqueCatalogo.contem(unidades, _unidade.text)) {
+                  _unidade.text = '';
+                }
+              }),
             ),
-            espaco,
-            _campo(
-              visual,
-              controller: _unidade,
-              label: 'Unidade',
-              onChanged: (_) => setState(() {}),
-            ),
+            if (widget.item == null) ...[
+              espaco,
+              _campo(
+                visual,
+                controller: _quantidade,
+                label: 'Quantidade que tem agora',
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+              ),
+            ],
           ],
         ),
-        EstoqueSheetGrupo(
-          titulo: 'Como usar',
-          children: [
-            _campo(
-              visual,
-              controller: _indicacao,
-              label: 'Indicação de uso',
-              maxLines: 2,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => setState(() => _detalhes = !_detalhes),
+            child: Text(
+              _detalhes ? 'Menos detalhes' : 'Mais detalhes',
+              style: TextStyle(color: visual.titleColor),
             ),
-            espaco,
-            _campo(visual, controller: _dose, label: 'Dose recomendada'),
-          ],
+          ),
         ),
-        EstoqueSheetGrupo(
-          titulo: 'Valor e validade',
-          children: [
-            _campo(
-              visual,
-              controller: _valor,
-              label: 'Valor unitário',
-              keyboard: const TextInputType.numberWithOptions(decimal: true),
-            ),
-            espaco,
-            EstoqueDataBotao(
-              texto: _validade == null
-                  ? 'Data de validade'
-                  : 'Validade ${estoqueDataExibicao(_validade!)}',
-              onPressed: _escolherValidade,
-            ),
-            if (_validade != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(() => _validade = null),
-                  child: Text(
-                    'Limpar validade',
-                    style: TextStyle(color: visual.subtitleColor),
+        if (_detalhes) ...[
+          EstoqueSheetGrupo(
+            titulo: 'Como usar',
+            children: [
+              _campo(
+                visual,
+                controller: _indicacao,
+                label: 'Indicação de uso',
+                maxLines: 2,
+              ),
+              espaco,
+              _campo(visual, controller: _dose, label: 'Dose recomendada'),
+            ],
+          ),
+          EstoqueSheetGrupo(
+            titulo: 'Valor e validade',
+            children: [
+              _campo(
+                visual,
+                controller: _valor,
+                label: 'Valor unitário',
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              espaco,
+              EstoqueDataBotao(
+                texto: _validade == null
+                    ? 'Data de validade'
+                    : 'Validade ${estoqueDataExibicao(_validade!)}',
+                onPressed: _escolherValidade,
+              ),
+              if (_validade != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() => _validade = null),
+                    child: Text(
+                      'Limpar validade',
+                      style: TextStyle(color: visual.subtitleColor),
+                    ),
                   ),
                 ),
+              espaco,
+              _campo(
+                visual,
+                controller: _observacao,
+                label: 'Observação',
+                maxLines: 3,
               ),
-            espaco,
-            _campo(
-              visual,
-              controller: _observacao,
-              label: 'Observação',
-              maxLines: 3,
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
         if (_aviso != null) EstoqueAviso(_aviso!),
         EstoqueBotaoPrincipal(
           texto: _salvando ? 'Salvando' : 'Salvar',
@@ -261,16 +344,17 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     );
   }
 
-  Widget _sugestoes(
+  Widget _escolha(
     SoloForteSheetVisuals visual, {
     required List<String> opcoes,
     required String atual,
-    required String ajuda,
+    required bool outra,
+    required String labelCampo,
+    required TextEditingController campo,
     required ValueChanged<String> onSelected,
+    required VoidCallback onOutra,
   }) {
     final digitado = atual.trim();
-    final criar =
-        digitado.isNotEmpty && !EstoqueCatalogo.contem(opcoes, digitado);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -282,25 +366,16 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
               _chip(
                 visual,
                 opcao,
-                digitado.toLowerCase() == opcao.toLowerCase(),
+                !outra && digitado.toLowerCase() == opcao.toLowerCase(),
                 () => onSelected(opcao),
               ),
-            if (criar)
-              ActionChip(
-                avatar: Icon(Icons.add, size: 16, color: visual.titleColor),
-                label: Text('Criar $digitado'),
-                labelStyle: TextStyle(color: visual.titleColor),
-                backgroundColor: visual.inputFill,
-                side: BorderSide(color: visual.focusBorder),
-                onPressed: () => onSelected(digitado),
-              ),
+            _chip(visual, 'Outra', outra, onOutra),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          ajuda,
-          style: TextStyle(color: visual.subtitleColor, fontSize: 12),
-        ),
+        if (outra) ...[
+          const SizedBox(height: 12),
+          _campo(visual, controller: campo, label: labelCampo),
+        ],
       ],
     );
   }
@@ -337,13 +412,13 @@ class _EstoqueItemSheetState extends ConsumerState<EstoqueItemSheet> {
     required String label,
     int maxLines = 1,
     TextInputType? keyboard,
-    ValueChanged<String>? onChanged,
+    bool autofocus = false,
   }) {
     return TextField(
       controller: controller,
       maxLines: maxLines,
+      autofocus: autofocus,
       keyboardType: keyboard,
-      onChanged: onChanged,
       inputFormatters: keyboard == null
           ? null
           : [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],

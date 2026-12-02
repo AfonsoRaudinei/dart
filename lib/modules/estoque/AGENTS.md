@@ -26,23 +26,27 @@ Categoria é o campo `tipo`. Unidade é o campo `unidade`. Os dois são texto
 livre. Herbicida, Fungicida, Inseticida, Fertilizante e L, kg, un são só
 sementes de partida em `EstoqueCatalogo`.
 
-Se o nome ainda não existe, a tela oferece criar. O valor nasce ao salvar o
-insumo e volta na lista de sugestões do produtor. Não criar tabela, enum nem
-migration só para uma categoria ou unidade nova.
+Se o nome ainda não existe, a ficha oferece "Outra". O valor nasce ao salvar
+o produto e volta na lista de sugestões do produtor. Não criar tabela, enum
+nem migration só para uma categoria ou unidade nova.
 
 ## Modelo da lista — sanfona
 
 A lista agrupa por categoria. Cada grupo é um card que abre e fecha.
 
-- Fechado: o nome da categoria e uma linha por produto,
-  `nome · dose · saldo`. A dose some da linha quando estiver vazia.
+- Fechado: o nome da categoria e uma linha por produto, `nome · saldo`.
+  Saldo zero aparece como "acabou". Validade vencida acrescenta "vencido".
+  Toque na linha abre o lançamento, sem abrir o grupo.
 - Aberto: os produtos do grupo, com entrada, saída, edição e remoção, e a
   ação "Adicionar produto" já com a categoria preenchida.
-- Fora dos grupos, no fim da lista: "Adicionar". Pede o nome da categoria e
-  abre o insumo. Nome novo cria a categoria ao salvar o produto.
+- Fora dos grupos, no fim da lista: "Adicionar produto". Abre a ficha direto.
+  Nome, categoria e unidade bastam. Quantidade inicial é opcional e vira uma
+  entrada de hoje, na mesma gravação do produto. Dose, indicação, valor,
+  validade e observação ficam em "Mais detalhes".
 
 O card não leva fazenda, safra nem cliente. Não copiar ícone, selo ou cópia
-de outro aplicativo. As ações do produto continuam dentro do grupo aberto.
+de outro aplicativo. Editar e remover continuam dentro do grupo aberto.
+O lançamento também abre pela linha fechada.
 
 ## Qualidade obrigatória
 
