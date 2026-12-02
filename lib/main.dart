@@ -36,6 +36,7 @@ import 'core/contracts/i_marketing_case_reports_lookup_provider.dart';
 import 'core/contracts/marketing_case_reports_list_provider.dart';
 import 'core/database/database_helper.dart';
 import 'core/infra/preferences_service.dart';
+import 'core/release/app_release_gate.dart';
 import 'core/router/app_router.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/sync_orchestrator.dart';
@@ -498,13 +499,11 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
                 ),
               ),
             );
+        final gated = AppReleaseGate(child: appChild);
         if (_useDevicePreview) {
-          return DevicePreview.appBuilder(context, appChild);
+          return DevicePreview.appBuilder(context, gated);
         }
-        if (child == null) {
-          return appChild;
-        }
-        return child;
+        return gated;
       },
     );
   }
