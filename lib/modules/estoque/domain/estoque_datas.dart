@@ -24,3 +24,12 @@ String estoqueDataExibicao(DateTime date) {
   final month = date.month.toString().padLeft(2, '0');
   return '$day/$month/${date.year}';
 }
+
+/// Verdadeiro quando a validade é um dia anterior a hoje.
+bool estoqueEstaVencido(DateTime? validade, {DateTime? hoje}) {
+  if (validade == null) return false;
+  final referencia = hoje ?? DateTime.now();
+  final dia = DateTime(referencia.year, referencia.month, referencia.day);
+  final validadeDia = DateTime(validade.year, validade.month, validade.day);
+  return validadeDia.isBefore(dia);
+}

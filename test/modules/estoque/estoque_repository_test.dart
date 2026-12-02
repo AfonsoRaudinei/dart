@@ -102,6 +102,46 @@ void main() {
     expect((await repo.listarComSaldo()).single.saldo, 6);
   });
 
+  test(
+    'quantidade inicial entra no saldo e quantidade inválida não grava',
+    () async {
+      await repo.salvarItem(
+        nome: 'Glifosato',
+        tipo: 'Herbicida',
+        unidade: 'L',
+        valorUnitario: 10,
+        quantidadeInicial: 20,
+      );
+      final linha = (await repo.listarComSaldo()).single;
+      expect(linha.saldo, 20);
+      final movimentos = await repo.movimentosDoItem(linha.item.id);
+      expect(movimentos, hasLength(1));
+      expect(movimentos.single.direcao, EstoqueDirecao.entrada);
+      expect(movimentos.single.quantidade, 20);
+      expect(movimentos.single.valorTotal, 200);
+
+      await repo.salvarItem(
+        id: linha.item.id,
+        nome: 'Glifosato',
+        tipo: 'Herbicida',
+        unidade: 'L',
+        quantidadeInicial: 99,
+      );
+      expect((await repo.listarComSaldo()).single.saldo, 20);
+
+      expect(
+        () => repo.salvarItem(
+          nome: 'Ureia',
+          tipo: 'Fertilizante',
+          unidade: 'kg',
+          quantidadeInicial: 0,
+        ),
+        throwsA(isA<EstoqueRegraException>()),
+      );
+      expect(await repo.listarComSaldo(), hasLength(1));
+    },
+  );
+
   test('item excluído sai da lista', () async {
     await repo.salvarItem(nome: 'Ureia', tipo: 'Fertilizante', unidade: 'kg');
     final itemId = (await repo.listarComSaldo()).single.item.id;

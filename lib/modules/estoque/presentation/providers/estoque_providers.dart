@@ -13,7 +13,7 @@ class EstoqueListaNotifier extends AsyncNotifier<List<EstoqueItemComSaldo>> {
   }
 
   Future<void> recarregar() async {
-    state = const AsyncLoading();
+    // Mantém a lista na tela. O spinner só aparece na primeira carga.
     state = await AsyncValue.guard(
       () => ref.read(estoqueRepositoryProvider).listarComSaldo(),
     );

@@ -66,9 +66,8 @@ class EstoqueScreen extends ConsumerWidget {
                 if (grupos.isEmpty)
                   const PremiumEmptyCard(
                     icon: Icons.inventory_2_outlined,
-                    title: 'Seu estoque está vazio',
-                    message:
-                        'Toque em Adicionar para criar a primeira categoria.',
+                    title: 'Nada no estoque ainda.',
+                    message: 'Toque em Adicionar produto.',
                   )
                 else
                   for (final grupo in grupos)
@@ -79,8 +78,8 @@ class EstoqueScreen extends ConsumerWidget {
                         grupo: grupo,
                       ),
                     ),
-                _AdicionarCategoria(
-                  onPressed: () => _novaCategoria(context, ref),
+                _AdicionarProduto(
+                  onPressed: () => showEstoqueItemSheet(context, ref),
                 ),
               ],
             );
@@ -89,19 +88,10 @@ class EstoqueScreen extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _novaCategoria(BuildContext context, WidgetRef ref) async {
-    final nome = await showDialog<String>(
-      context: context,
-      builder: (_) => const _NovaCategoriaDialog(),
-    );
-    if (nome == null || nome.isEmpty || !context.mounted) return;
-    await showEstoqueItemSheet(context, ref, tipoInicial: nome);
-  }
 }
 
-class _AdicionarCategoria extends StatelessWidget {
-  const _AdicionarCategoria({required this.onPressed});
+class _AdicionarProduto extends StatelessWidget {
+  const _AdicionarProduto({required this.onPressed});
 
   final VoidCallback onPressed;
 
@@ -127,56 +117,13 @@ class _AdicionarCategoria extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Adicionar',
+                'Adicionar produto',
                 style: TextStyle(color: context.premiumTextPrimary),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _NovaCategoriaDialog extends StatefulWidget {
-  const _NovaCategoriaDialog();
-
-  @override
-  State<_NovaCategoriaDialog> createState() => _NovaCategoriaDialogState();
-}
-
-class _NovaCategoriaDialogState extends State<_NovaCategoriaDialog> {
-  final TextEditingController _nome = TextEditingController();
-
-  @override
-  void dispose() {
-    _nome.dispose();
-    super.dispose();
-  }
-
-  void _continuar() => Navigator.pop(context, _nome.text.trim());
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Nova categoria'),
-      content: TextField(
-        controller: _nome,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(
-          labelText: 'Categoria',
-          helperText: 'Se não existir, ela é criada ao salvar o produto.',
-        ),
-        onSubmitted: (_) => _continuar(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        TextButton(onPressed: _continuar, child: const Text('Continuar')),
-      ],
     );
   }
 }

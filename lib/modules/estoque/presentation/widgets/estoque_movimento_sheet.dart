@@ -44,6 +44,7 @@ class _EstoqueMovimentoSheetState extends ConsumerState<EstoqueMovimentoSheet> {
   final _quantidade = TextEditingController();
   final _observacao = TextEditingController();
   late DateTime _data;
+  bool _extras = false;
   bool _salvando = false;
   String? _aviso;
 
@@ -146,6 +147,7 @@ class _EstoqueMovimentoSheetState extends ConsumerState<EstoqueMovimentoSheet> {
           children: [
             TextField(
               controller: _quantidade,
+              autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -158,18 +160,29 @@ class _EstoqueMovimentoSheetState extends ConsumerState<EstoqueMovimentoSheet> {
                 'Quantidade (${widget.item.unidade})',
               ),
             ),
-            espaco,
-            EstoqueDataBotao(
-              texto: 'Data ${estoqueDataExibicao(_data)}',
-              onPressed: _escolherData,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => setState(() => _extras = !_extras),
+                child: Text(
+                  'Outra data ou nota',
+                  style: TextStyle(color: visual.titleColor),
+                ),
+              ),
             ),
-            espaco,
-            TextField(
-              controller: _observacao,
-              maxLines: 3,
-              style: TextStyle(color: visual.inputText),
-              decoration: estoqueCampoDecoracao(visual, 'Observação'),
-            ),
+            if (_extras) ...[
+              EstoqueDataBotao(
+                texto: 'Data ${estoqueDataExibicao(_data)}',
+                onPressed: _escolherData,
+              ),
+              espaco,
+              TextField(
+                controller: _observacao,
+                maxLines: 3,
+                style: TextStyle(color: visual.inputText),
+                decoration: estoqueCampoDecoracao(visual, 'Observação'),
+              ),
+            ],
           ],
         ),
         if (_aviso != null) EstoqueAviso(_aviso!),
