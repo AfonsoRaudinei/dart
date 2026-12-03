@@ -20,7 +20,23 @@ class MarketingCaseVisibility {
     return owner != null && owner.isNotEmpty && owner == currentUserId;
   }
 
+  /// Ouro publicado de outra conta. Relatórios esconde; o pin no mapa segue a regra do metal.
+  ///
+  /// `ownerUserId` vazio não conta: rascunho local ainda pode não ter dono gravado.
+  static bool isPublishedGoldOfAnotherAuthor(
+    MarketingCase marketingCase,
+    String currentUserId,
+  ) {
+    if (marketingCase.visibilidade != PlanoMarketing.ouro) return false;
+    if (marketingCase.status != MarketingCaseStatus.published) return false;
+    final owner = marketingCase.ownerUserId?.trim() ?? '';
+    if (owner.isEmpty) return false;
+    return owner != currentUserId.trim();
+  }
+
   /// Lista Relatórios: próprios + do consultor vinculado (via client_id).
+  ///
+  /// A lista aplica [isPublishedGoldOfAnotherAuthor] antes desta regra.
   static bool isVisibleInReports({
     required MarketingCase marketingCase,
     required String currentUserId,
@@ -102,10 +118,7 @@ class MarketingCaseVisibility {
   }) {
     if (!_pinPreRequisitos(marketingCase)) return false;
     if (marketingCase.visibilidade != PlanoMarketing.ouro) return false;
-    if (MarketingVisibilityPolicy.somenteAutorNoMapa(
-      marketingCase,
-      '',
-    )) {
+    if (MarketingVisibilityPolicy.somenteAutorNoMapa(marketingCase, '')) {
       return false;
     }
     return MarketingVisibilityPolicy.janelaPublicaAtiva(

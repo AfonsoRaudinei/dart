@@ -34,26 +34,39 @@ final marketingCaseReportsListImplProvider =
         return casesAsync.when(
           data: (cases) {
             final authorized = authorizedAsync.valueOrNull ?? const <String>{};
-            final hideMapPins = ref.watch(planoAtivoProvider).maybeWhen(
+            final hideMapPins = ref
+                .watch(planoAtivoProvider)
+                .maybeWhen(
                   data: (plano) => plano.ocultaPinsMarketingNoMapa,
                   orElse: () => false,
                 );
-            final visible = cases.where((item) {
-              if (item.deletadoEm != null) return false;
-              if (!item.ativo) return false;
-              final isPublished =
-                  item.status == MarketingCaseStatus.published;
-              final isDraft = item.status == MarketingCaseStatus.draft;
-              if (!isPublished && !isDraft) return false;
-              if (_casePrivadoDeOutroAutor(item, currentUserId)) return false;
-              if (!role.isProdutor) return true;
-              if (isDraft) return true;
-              return MarketingCaseVisibility.isVisibleInReports(
-                marketingCase: item,
-                currentUserId: currentUserId,
-                authorizedClientIds: authorized,
-              );
-            }).map((item) => _toSnapshot(item, hideMapPins: hideMapPins)).toList();
+            final visible = cases
+                .where((item) {
+                  if (item.deletadoEm != null) return false;
+                  if (!item.ativo) return false;
+                  final isPublished =
+                      item.status == MarketingCaseStatus.published;
+                  final isDraft = item.status == MarketingCaseStatus.draft;
+                  if (!isPublished && !isDraft) return false;
+                  if (_casePrivadoDeOutroAutor(item, currentUserId)) {
+                    return false;
+                  }
+                  if (MarketingCaseVisibility.isPublishedGoldOfAnotherAuthor(
+                    item,
+                    currentUserId,
+                  )) {
+                    return false;
+                  }
+                  if (!role.isProdutor) return true;
+                  if (isDraft) return true;
+                  return MarketingCaseVisibility.isVisibleInReports(
+                    marketingCase: item,
+                    currentUserId: currentUserId,
+                    authorizedClientIds: authorized,
+                  );
+                })
+                .map((item) => _toSnapshot(item, hideMapPins: hideMapPins))
+                .toList();
             return AsyncData(visible);
           },
           loading: () => const AsyncLoading(),
@@ -154,25 +167,31 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
         if (!context.mounted) return false;
         final planoLabel = plano.plano.label;
         final metalLabel = metal.toUpperCase();
-        final semPlanoPago =
-            MarketingVisibilityPolicy.seletorTotalmenteTravado(plano);
+        final semPlanoPago = MarketingVisibilityPolicy.seletorTotalmenteTravado(
+          plano,
+        );
         final String snackMessage;
         final String sheetMessage;
         if (limite <= 0 && semPlanoPago) {
-          snackMessage = 'Sem plano pago o case fica só no seu mapa. '
+          snackMessage =
+              'Sem plano pago o case fica só no seu mapa. '
               'Publicar para outros usuários exige plano pago.';
           sheetMessage = snackMessage;
         } else if (limite <= 0) {
-          snackMessage = 'Seu plano não permite cases $metalLabel'
+          snackMessage =
+              'Seu plano não permite cases $metalLabel'
               ' (plano $planoLabel). '
               'Mantenha como Não gerado ou ajuste o metal.';
-          sheetMessage = 'Seu plano não tem cota para o metal $metalLabel. '
+          sheetMessage =
+              'Seu plano não tem cota para o metal $metalLabel. '
               'Mantenha este case como Não gerado em Relatórios → Marketing.';
         } else {
-          snackMessage = 'Limite de $limite cases $metalLabel publicados'
+          snackMessage =
+              'Limite de $limite cases $metalLabel publicados'
               ' no plano $planoLabel. '
               'Mantenha como Não gerado ou exclua um case publicado.';
-          sheetMessage = 'Você já tem $limite case(s) $metalLabel publicado(s). '
+          sheetMessage =
+              'Você já tem $limite case(s) $metalLabel publicado(s). '
               'Mantenha como Não gerado ou exclua um case publicado '
               'desse metal para liberar espaço.';
         }
@@ -214,7 +233,9 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
         caso: item,
         onClose: () => Navigator.of(sheetContext).pop(),
         onSalvar: (updatedCase) async {
-          await _ref.read(marketingCasesProvider.notifier).updateCase(updatedCase);
+          await _ref
+              .read(marketingCasesProvider.notifier)
+              .updateCase(updatedCase);
           if (!sheetContext.mounted) return;
           Navigator.of(sheetContext).pop();
         },
