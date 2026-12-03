@@ -27,6 +27,7 @@ import '../../../../core/html_templates/ocorrencia_html_renderer.dart';
 import '../../../../core/html_templates/propriedade_html_renderer.dart';
 import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/html_templates/report_export_service.dart';
+import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/session/user_role.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';

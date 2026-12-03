@@ -20,6 +20,16 @@ class MarketingCaseVisibility {
     return owner != null && owner.isNotEmpty && owner == currentUserId;
   }
 
+  /// Rascunho sem dono gravado continua editável. Case com `user_id` de outra conta, não.
+  static bool isEditableByCurrentUser(
+    MarketingCase marketingCase,
+    String currentUserId,
+  ) {
+    final owner = marketingCase.ownerUserId?.trim() ?? '';
+    if (owner.isEmpty) return true;
+    return owner == currentUserId.trim();
+  }
+
   /// Ouro publicado de outra conta. Relatórios esconde; o pin no mapa segue a regra do metal.
   ///
   /// `ownerUserId` vazio não conta: rascunho local ainda pode não ter dono gravado.
