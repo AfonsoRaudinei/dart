@@ -88,6 +88,20 @@ bool _casePrivadoDeOutroAutor(MarketingCase item, String currentUserId) {
   return owner != currentUserId.trim();
 }
 
+bool _editavelPeloUsuarioAtual(MarketingCase item) {
+  return MarketingCaseVisibility.isEditableByCurrentUser(
+    item,
+    LocalSessionIdentity.resolveUserId(),
+  );
+}
+
+MarketingCase? _caseById(List<MarketingCase> cases, String id) {
+  for (final item in cases) {
+    if (item.id == id) return item;
+  }
+  return null;
+}
+
 MarketingCaseReportSnapshot _toSnapshot(
   MarketingCase item, {
   required bool hideMapPins,
@@ -104,6 +118,7 @@ MarketingCaseReportSnapshot _toSnapshot(
     lng: item.lng,
     nomeVendedor: item.nomeVendedor,
     clientId: item.clientId,
+    ownerUserId: item.ownerUserId,
     pinOcultoNoMapa: isPublished && hideMapPins,
     produtoUtilizado: item.produtoUtilizado,
     localizacaoTexto: item.localizacaoTexto,
@@ -130,6 +145,11 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
 
   @override
   Future<void> deleteCase(String id) async {
+    final item = _caseById(
+      _ref.read(marketingCasesProvider).valueOrNull ?? const [],
+      id,
+    );
+    if (item == null || !_editavelPeloUsuarioAtual(item)) return;
     await _ref.read(marketingCasesProvider.notifier).deleteCase(id);
   }
 
@@ -143,6 +163,7 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
     if (draft == null || draft.status != MarketingCaseStatus.draft) {
       return false;
     }
+    if (!_editavelPeloUsuarioAtual(draft)) return false;
 
     UserPlan? plano = _ref.read(planoAtivoProvider).valueOrNull;
     var skipPlanLimit = false;
@@ -223,7 +244,7 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
       (c) => c?.id == caseId,
       orElse: () => null,
     );
-    if (item == null) return;
+    if (item == null || !_editavelPeloUsuarioAtual(item)) return;
 
     await showSoloForteSheet<void>(
       context: context,
