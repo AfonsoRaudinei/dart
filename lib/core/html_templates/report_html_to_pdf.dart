@@ -11,7 +11,7 @@ import 'report_pdf_html_prepare.dart';
 ///
 /// No iOS o plugin `printing` usa `UIApplicationDelegate.window`, que fica nulo
 /// com UIScene (`FlutterSceneDelegate`). Usamos canal nativo com `WKWebView`
-/// ancorado na janela ativa. Android e demais mantêm [Printing.convertHtml].
+/// ancorado na janela ativa. Android e demais usam fallback via plugin printing.
 ///
 /// Aplica [prepareReportHtmlForPdf] antes da rasterização (recomprime fotos,
 /// CSS de impressão, teto de bytes).
