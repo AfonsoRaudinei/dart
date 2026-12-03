@@ -362,19 +362,15 @@ class ReportPptxBuilder {
           ),
       ];
       return ReportPptxShellPacker(xmlEscape: _xmlEscape).packShell(
-        shellZip: shellBytes.buffer.asUint8List(),
+        shellZip: shellBytes.buffer.asUint8List(
+          shellBytes.offsetInBytes,
+          shellBytes.lengthInBytes,
+        ),
         slides: shellSlides,
       );
     } on FlutterError catch (e, st) {
       AppLogger.warning(
         'PPTX: shell Humanizado indisponível, uso fallback programático\n$st',
-        tag: 'ReportPptxBuilder',
-        error: e,
-      );
-      return _packArchiveProgrammatic(slides);
-    } on Object catch (e, st) {
-      AppLogger.warning(
-        'PPTX: falha ao montar shell Humanizado ($e), fallback programático\n$st',
         tag: 'ReportPptxBuilder',
         error: e,
       );

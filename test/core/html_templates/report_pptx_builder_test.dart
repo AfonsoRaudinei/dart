@@ -125,6 +125,20 @@ void main() {
 
   tearDown(unregisterPptxTestAssetBundle);
 
+  test('slides ligados a placeholders do master (editáveis no PowerPoint)', () async {
+    final archive = await _build(_sampleHtml);
+    final slides = _slideXmls(archive);
+    expect(slides, isNotEmpty);
+  for (var i = 0; i < slides.length; i++) {
+      final slideXml = slides[i];
+      expect(slideXml, contains('<p:ph'),
+          reason: 'slide ${i + 1} deve usar placeholder do layout, não caixa solta');
+      expect(slideXml, isNot(contains('txBox="1"')));
+      final rels = _entry(archive, 'ppt/slides/_rels/slide${i + 1}.xml.rels');
+      expect(rels, contains('slideLayouts/slideLayout'));
+    }
+  });
+
   test('build retorna pptx com slides e mídia', () async {
     final bytes = await const ReportPptxBuilder().build(
       reportTitle: 'Ervas daninhas',

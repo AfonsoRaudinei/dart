@@ -253,10 +253,10 @@ $b</Relationships>''';
       }
     } else if (slide.kind == ReportPptxSlideKind.photo ||
         slide.kind == ReportPptxSlideKind.closing) {
+      shapes.writeln(_titlePlaceholder(id: 2, type: 'title', text: slide.title));
       if (hasImage) {
         shapes.writeln(_picPlaceholder(id: 3, idx: 1));
       }
-      shapes.writeln(_titlePlaceholder(id: 2, type: 'title', text: slide.title));
       if (slide.paragraphs.isNotEmpty) {
         shapes.writeln(
           _bodyPlaceholder(
@@ -331,6 +331,9 @@ $runs</p:txBody>
       b.writeln(
         '<a:p><a:r><a:rPr lang="pt-BR"${bold ? ' b="1"' : ''}/><a:t>${xmlEscape(paragraph)}</a:t></a:r></a:p>',
       );
+    }
+    if (paragraphs.isEmpty) {
+      b.writeln('<a:p><a:endParaRPr lang="pt-BR"/></a:p>');
     }
     return b.toString();
   }
