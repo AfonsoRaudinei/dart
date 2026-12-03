@@ -63,10 +63,11 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
     final mirrors = linkedMirrorFeaturesFromClients(clients);
     if (settled || mirrors.isNotEmpty) {
       final activeIds = {for (final client in clients) client.link.clientId};
+      final syncingLinks = settled && !asyncClients.isLoading;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;
         final live = ref.read(drawingControllerProvider);
-        if (settled) live.syncActiveLinkedClients(activeIds);
+        if (syncingLinks) live.syncActiveLinkedClients(activeIds);
         if (mirrors.isNotEmpty) live.adoptLinkedMirrors(mirrors);
       });
     }
