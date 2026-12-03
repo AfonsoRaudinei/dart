@@ -1417,15 +1417,24 @@ class DrawingController extends ChangeNotifier {
   }
 
   Future<void> _adoptLinkedMirror(DrawingFeature feature) async {
+    final linkedClientId = feature.properties.clienteId ?? '';
     try {
       final stored = await _repository.getFeatureById(feature.id);
       if (_isDisposed) return;
+      if (linkedClientId.isNotEmpty &&
+          _leftLinkedClientIds.contains(linkedClientId)) {
+        return;
+      }
       if (_features.any((item) => item.id == feature.id)) return;
       final adopted = stored ?? feature;
       _features.add(adopted);
       _isDirty = true;
       notifyListeners();
       if (stored == null) {
+        if (linkedClientId.isNotEmpty &&
+            _leftLinkedClientIds.contains(linkedClientId)) {
+          return;
+        }
         await _repository.saveFeature(feature);
       }
     } finally {

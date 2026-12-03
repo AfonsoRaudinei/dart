@@ -32,12 +32,24 @@ final visibleSharedClientsProvider =
     });
 
 /// Cartões dos clientes compartilhados, dentro da lista Clientes.
-class SharedClientsSection extends ConsumerWidget {
+class SharedClientsSection extends ConsumerStatefulWidget {
   const SharedClientsSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final clients = ref.watch(visibleSharedClientsProvider);
+  ConsumerState<SharedClientsSection> createState() =>
+      _SharedClientsSectionState();
+}
+
+class _SharedClientsSectionState extends ConsumerState<SharedClientsSection> {
+  /// Some o cartão na hora; o provider pode ainda devolver o cliente no reload.
+  final _dismissedClientIds = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final clients = ref
+        .watch(visibleSharedClientsProvider)
+        .where((c) => !_dismissedClientIds.contains(c.link.clientId))
+        .toList(growable: false);
     if (clients.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -65,7 +77,7 @@ class SharedClientsSection extends ConsumerWidget {
                     size: 28,
                   ),
                 ),
-                confirmDismiss: (_) => _leave(context, ref, client),
+                confirmDismiss: (_) => _leaveShared(context, client),
                 child: SharedClientCard(client: client),
               ),
             ),
@@ -73,27 +85,29 @@ class SharedClientsSection extends ConsumerWidget {
       ),
     );
   }
-}
 
-Future<bool> _leave(
-  BuildContext context,
-  WidgetRef ref,
-  ProducerLinkedClient client,
-) async {
-  final leave = await confirmLeaveSharedClient(context);
-  if (!leave) return false;
-  final message = await leaveSharedClient(ref, client);
-  if (!context.mounted) return message == null;
-  if (message != null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-    return false;
+  Future<bool> _leaveShared(
+    BuildContext context,
+    ProducerLinkedClient client,
+  ) async {
+    final leave = await confirmLeaveSharedClient(context);
+    if (!leave) return false;
+    final message = await leaveSharedClient(ref, client);
+    if (!context.mounted) return message == null;
+    if (message != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+      return false;
+    }
+    setState(() {
+      _dismissedClientIds.add(client.link.clientId);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${client.name} saiu da sua lista.')),
+    );
+    return true;
   }
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text('${client.name} saiu da sua lista.')));
-  return true;
 }
 
 class SharedClientCard extends StatelessWidget {
