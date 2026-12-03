@@ -1121,6 +1121,24 @@ fi
 echo ""
 
 # =============================================================================
+# ADR-072 — política de versão da loja (migration Supabase)
+# =============================================================================
+echo -e "── ${CYAN}ADR-072${NC}: app_release_policy migration ─────────────────────────────────────"
+echo ""
+
+RELEASE_POLICY_MIGRATION="supabase/migrations/20261201223000_app_release_policy.sql"
+
+if [ ! -f "$RELEASE_POLICY_MIGRATION" ]; then
+  fail "ADR-072: $RELEASE_POLICY_MIGRATION ausente"
+elif ! grep -q "app_release_policy" "$RELEASE_POLICY_MIGRATION"; then
+  fail "ADR-072: $RELEASE_POLICY_MIGRATION sem tabela app_release_policy"
+else
+  pass "migration app_release_policy presente (ADR-072)"
+fi
+
+echo ""
+
+# =============================================================================
 # REGRA-TEST-CLOCK — testes que dependem do dia corrente (WARNING-ONLY)
 # =============================================================================
 echo -e "── ${CYAN}REGRA-TEST-CLOCK${NC}: bombas-relógio em test/ (warning-only) ──"
