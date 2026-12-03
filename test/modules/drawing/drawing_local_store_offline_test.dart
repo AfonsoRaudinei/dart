@@ -178,6 +178,42 @@ void main() {
     expect(tomb.single['sync_status'], SyncStatus.deleted_local.toJson());
   });
 
+  test('deleteLinkedMirrorsForClient só apaga vinc_ da sessão', () async {
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final store = DrawingLocalStore(
+      identityStore: DrawingLocalIdentityStore(preferences: prefs),
+    );
+    LocalSessionIdentity.remember('user-a');
+    final mirrorA = DrawingFeature(
+      id: 'vinc_field-a',
+      geometry: _feature('field-a').geometry,
+      properties: _feature('field-a').properties.copyWith(
+        subtipo: 'vinculo_leitura',
+        clienteId: 'cliente-1',
+        syncStatus: SyncStatus.synced,
+      ),
+    );
+    await store.insert(mirrorA);
+
+    LocalSessionIdentity.remember('user-b');
+    final mirrorB = DrawingFeature(
+      id: 'vinc_field-b',
+      geometry: _feature('field-b').geometry,
+      properties: _feature('field-b').properties.copyWith(
+        subtipo: 'vinculo_leitura',
+        clienteId: 'cliente-1',
+        syncStatus: SyncStatus.synced,
+      ),
+    );
+    await store.insert(mirrorB);
+
+    LocalSessionIdentity.remember('user-a');
+    await store.deleteLinkedMirrorsForClient('cliente-1');
+
+    final rows = await db.query('drawings', columns: ['id'], orderBy: 'id');
+    expect(rows.map((row) => row['id']), ['vinc_field-b']);
+  });
+
   test('cópia do vínculo fica no mapa e fora do sync', () async {
     final prefs = PreferencesService(await SharedPreferences.getInstance());
     final store = DrawingLocalStore(
