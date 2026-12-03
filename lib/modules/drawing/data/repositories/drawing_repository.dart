@@ -46,6 +46,10 @@ class DrawingRepository {
     return _localStore.getActiveLinkedMirrors();
   }
 
+  Future<void> deleteLinkedMirrorsForClient(String clientId) {
+    return _localStore.deleteLinkedMirrorsForClient(clientId);
+  }
+
   /// Trigger remote synchronization via SyncService
   Future<DrawingSyncResult> sync() async {
     return await _syncService.synchronize();

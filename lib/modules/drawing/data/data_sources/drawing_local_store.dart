@@ -165,6 +165,28 @@ class DrawingLocalStore {
     await deleteLinkedMirrorsForSource(sourceId);
   }
 
+  /// Apaga as cópias `vinc_` de um cliente compartilhado. O desenho do dono fica.
+  Future<void> deleteLinkedMirrorsForClient(String clientId) async {
+    final id = clientId.trim();
+    if (id.isEmpty) return;
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      'drawings',
+      columns: ['id'],
+      where: 'subtipo = ? AND cliente_id = ?',
+      whereArgs: [DrawingOwnershipPolicy.linkedMirrorSubtipo, id],
+    );
+    final sources = <String>{};
+    for (final row in rows) {
+      final drawingId = (row['id'] as String?)?.trim() ?? '';
+      if (drawingId.isEmpty) continue;
+      sources.add(drawingId);
+    }
+    for (final source in sources) {
+      await deleteLinkedMirrorsForSource(source);
+    }
+  }
+
   /// Apaga a cópia única e as partes `vinc_<id>__parte_*`.
   /// O desenho do consultor fica.
   Future<void> deleteLinkedMirrorsForSource(String sourceId) async {
