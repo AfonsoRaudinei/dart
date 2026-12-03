@@ -451,6 +451,8 @@ class MapBuildOrchestrator extends ConsumerWidget {
                   mapController: mapController,
                 ),
 
+                const FieldNdviColorLegendLayer(),
+
                 // 🔒 MARKERS ISOLADOS: Não rebuildam por GPS/zoom/pan
                 AbsorbPointer(
                   absorbing: suppressMapMarkerTaps,
