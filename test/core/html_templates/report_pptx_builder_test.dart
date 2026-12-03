@@ -81,12 +81,6 @@ String _bodyText(String slideXml) =>
 String _subtitleText(String slideXml) =>
     _placeholderText(slideXml, phType: 'subTitle');
 
-String _titleText(String slideXml) {
-  final ctr = _placeholderText(slideXml, phType: 'ctrTitle');
-  if (ctr.isNotEmpty) return ctr;
-  return _placeholderText(slideXml, phType: 'title');
-}
-
 String _slidePlainText(String slideXml) => XmlDocument.parse(slideXml)
     .findAllElements('a:t')
     .map((t) => t.innerText)
