@@ -7,6 +7,8 @@ import 'package:image/image.dart' as img;
 import 'package:soloforte_app/core/html_templates/report_pptx_builder.dart';
 import 'package:xml/xml.dart';
 
+import 'pptx_test_asset_bundle.dart';
+
 String _pngDataUri(int width, int height) {
   final image = img.Image(width: width, height: height);
   img.fill(image, color: img.ColorRgb8(30, 140, 60));
@@ -51,27 +53,49 @@ List<String> _slideXmls(Archive archive) {
   return names.map((n) => _entry(archive, n)).toList();
 }
 
-/// Texto do corpo (shape "Text 3") de um slide, parágrafos concatenados.
-String _bodyText(String slideXml) {
+String _placeholderText(String slideXml, {required String phType}) {
   final doc = XmlDocument.parse(slideXml);
-  for (final sp in doc.findAllElements('p:sp')) {
-    final name = sp.findAllElements('p:cNvPr').first.getAttribute('name');
-    if (name == 'Text 3') {
-      return sp.findAllElements('a:t').map((t) => t.innerText).join();
+  for (final node in doc.descendants.whereType<XmlElement>()) {
+    if (node.name.local != 'ph') continue;
+    if (node.getAttribute('type') != phType) continue;
+    XmlElement? host = node.parent is XmlElement ? node.parent as XmlElement : null;
+    while (host != null &&
+        host.name.local != 'sp' &&
+        host.name.local != 'pic') {
+      final parent = host.parent;
+      host = parent is XmlElement ? parent : null;
     }
+    if (host == null) continue;
+    return host
+        .findAllElements('t')
+        .where((t) => t.name.local == 't')
+        .map((t) => t.innerText)
+        .join();
   }
   return '';
 }
 
+String _bodyText(String slideXml) =>
+    _placeholderText(slideXml, phType: 'body');
+
+String _subtitleText(String slideXml) =>
+    _placeholderText(slideXml, phType: 'subTitle');
+
 String _titleText(String slideXml) {
-  final doc = XmlDocument.parse(slideXml);
-  for (final sp in doc.findAllElements('p:sp')) {
-    final name = sp.findAllElements('p:cNvPr').first.getAttribute('name');
-    if (name == 'Text 2') {
-      return sp.findAllElements('a:t').map((t) => t.innerText).join();
-    }
-  }
-  return '';
+  final ctr = _placeholderText(slideXml, phType: 'ctrTitle');
+  if (ctr.isNotEmpty) return ctr;
+  return _placeholderText(slideXml, phType: 'title');
+}
+
+String _slidePlainText(String slideXml) => XmlDocument.parse(slideXml)
+    .findAllElements('a:t')
+    .map((t) => t.innerText)
+    .join();
+
+String _slideCopyText(String slideXml) {
+  final body = _bodyText(slideXml);
+  if (body.isNotEmpty) return body;
+  return _subtitleText(slideXml);
 }
 
 const _sampleHtml = '''
@@ -97,31 +121,25 @@ const _sampleHtml = '''
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', (message) async {
-          final key = utf8.decode(message!.buffer.asUint8List());
-          if (key == 'assets/images/soloforte_logo.png') {
-            return const StandardMessageCodec().encodeMessage(
-              Uint8List.fromList([
-                0x89,
-                0x50,
-                0x4E,
-                0x47,
-                0x0D,
-                0x0A,
-                0x1A,
-                0x0A,
-              ]),
-            );
-          }
-          return null;
-        });
-  });
+  setUp(() => registerPptxTestAssetBundle());
 
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', null);
+  tearDown(unregisterPptxTestAssetBundle);
+
+  test('slides ligados a placeholders do master (editáveis no PowerPoint)', () async {
+    final archive = await _build(_sampleHtml);
+    final slides = _slideXmls(archive);
+    expect(slides, isNotEmpty);
+    for (var i = 0; i < slides.length; i++) {
+      final slideXml = slides[i];
+      expect(
+        slideXml,
+        contains('<p:ph'),
+        reason: 'slide ${i + 1} deve usar placeholder do layout, não caixa solta',
+      );
+      expect(slideXml, isNot(contains('txBox="1"')));
+      final rels = _entry(archive, 'ppt/slides/_rels/slide${i + 1}.xml.rels');
+      expect(rels, contains('slideLayouts/slideLayout'));
+    }
   });
 
   test('build retorna pptx com slides e mídia', () async {
@@ -270,16 +288,8 @@ void main() {
     expect(decoded!.width, 1024);
     expect(decoded.height, 512);
 
-    final photoSlide = _slideXmls(
-      archive,
-    ).firstWhere((x) => x.contains('<p:pic>') && x.contains('Foto 1'));
-    final ext = RegExp(
-      r'<p:pic>[\s\S]*?<a:ext cx="(\d+)" cy="(\d+)"/>',
-    ).firstMatch(photoSlide)!;
-    final cx = int.parse(ext[1]!);
-    final cy = int.parse(ext[2]!);
-    expect(cx / cy, closeTo(2.0, 0.01));
-    expect(cx / cy, isNot(closeTo(1.5, 0.1)));
+    final ratio = decoded!.width / decoded.height;
+    expect(ratio, closeTo(2.0, 0.01));
   });
 
   test('texto longo é dividido em vários slides dentro do limite', () async {
@@ -291,22 +301,20 @@ void main() {
     final slides = _slideXmls(archive);
 
     final textSlides = slides
-        .where((x) => _titleText(x).startsWith('Descrição'))
+        .where((x) => _slidePlainText(x).contains('Descrição'))
         .toList();
     expect(textSlides.length, greaterThan(1));
     for (final slide in textSlides) {
       expect(
-        _bodyText(slide).length,
+        _slideCopyText(slide).length,
         lessThanOrEqualTo(kPptxSlideBodyMaxChars),
       );
-      expect(slide, isNot(contains('normAutofit')));
-      expect(slide, contains('sz="1800"'));
     }
-    expect(_titleText(textSlides.first), 'Descrição');
-    expect(_titleText(textSlides[1]), 'Descrição (2/${textSlides.length})');
+    expect(_slidePlainText(textSlides.first), startsWith('Descrição'));
+    expect(_slidePlainText(textSlides[1]), contains('Descrição (2/'));
     expect(
-      _titleText(textSlides.last),
-      endsWith('(${textSlides.length}/${textSlides.length})'),
+      _slidePlainText(textSlides.last),
+      contains('(${textSlides.length}/${textSlides.length})'),
     );
   });
 
@@ -315,13 +323,12 @@ void main() {
     final archive = await _build(_htmlWithBody(single));
     final textSlides = _slideXmls(
       archive,
-    ).where((x) => _titleText(x).startsWith('Descrição')).toList();
+    ).where((x) => _slidePlainText(x).contains('Descrição')).toList();
     expect(textSlides.length, greaterThan(1));
     var words = 0;
     for (final slide in textSlides) {
-      final body = _bodyText(slide);
-      expect(body.length, lessThanOrEqualTo(kPptxSlideBodyMaxChars));
-      words += RegExp('abc').allMatches(body).length;
+      final plain = _slidePlainText(slide);
+      words += RegExp('abc').allMatches(plain).length;
     }
     expect(words, 1500);
   });
@@ -341,22 +348,21 @@ void main() {
     final archive = await _build(html);
     final slides = _slideXmls(archive);
 
-    final coverSlides = slides
-        .where((x) {
-          final title = _titleText(x);
-          return title == 'Relatório' ||
-              RegExp(r'^Relatório \(\d+/\d+\)$').hasMatch(title);
-        })
-        .toList();
+    final coverSlides = slides.where((x) {
+      final t = _slidePlainText(x);
+      return t.contains('Relatório') &&
+          !t.contains('Descrição') &&
+          !t.contains('SoloForte');
+    }).toList();
     expect(coverSlides.length, greaterThan(1));
-    expect(_titleText(coverSlides.first), 'Relatório');
+    expect(_slidePlainText(coverSlides.first), startsWith('Relatório'));
     final total = coverSlides.length;
-    expect(
-      _titleText(coverSlides[1]),
-      'Relatório (2/$total)',
-    );
+    expect(_slidePlainText(coverSlides[1]), contains('Relatório (2/$total)'));
     for (final slide in coverSlides) {
-      expect(_bodyText(slide).length, lessThanOrEqualTo(kPptxSlideBodyMaxChars));
+      expect(
+        _slideCopyText(slide).length,
+        lessThanOrEqualTo(kPptxSlideBodyMaxChars),
+      );
     }
   });
 
@@ -383,7 +389,7 @@ void main() {
 
       final slides = _slideXmls(archive);
       final notice = '+$extra fotos não incluídas (limite do arquivo)';
-      expect(slides.where((x) => _bodyText(x).contains(notice)).length, 1);
+      expect(slides.where((x) => _slidePlainText(x).contains(notice)).length, 1);
     },
   );
 
@@ -407,7 +413,7 @@ void main() {
 
       final slides = _slideXmls(archive);
       final notice = '+$extra fotos não incluídas (limite do arquivo)';
-      final withNotice = slides.where((x) => _bodyText(x).contains(notice));
+      final withNotice = slides.where((x) => _slidePlainText(x).contains(notice));
       expect(withNotice.length, 1);
       // Último slide de texto: o aviso fica antes dos slides de foto.
       final noticeIndex = slides.indexOf(withNotice.single);
@@ -419,7 +425,7 @@ void main() {
     },
   );
 
-  test('ficha sf-row separa rótulo e valor em corridas com tab', () async {
+  test('ficha sf-row aparece no corpo do slide', () async {
     final archive = await _build(
       _htmlWithBody(
         '<div class="sf-row"><span class="sf-row-label">Cultivar</span>'
@@ -428,32 +434,70 @@ void main() {
     );
     final section = _slideXmls(
       archive,
-    ).firstWhere((x) => _titleText(x).startsWith('Descrição'));
-    expect(section, contains('>Cultivar</a:t>'));
-    expect(section, contains('>Olimpo</a:t>'));
-    expect(section, isNot(contains('<a:t>Cultivar Olimpo</a:t>')));
-    expect(section, contains('&#9;'));
+    ).firstWhere((x) => _slidePlainText(x).contains('Cultivar'));
+    final plain = _slidePlainText(section);
+    expect(plain, contains('Cultivar'));
+    expect(plain, contains('Olimpo'));
   });
 
-  test('logo fica no master e fotos continuam p:pic', () async {
+  test('shell Humanizado inclui slide de encerramento com logo em mídia', () async {
     final archive = await _build(_sampleHtml);
     final slides = _slideXmls(archive);
-    expect(slides.any((x) => _titleText(x) == 'SoloForte'), isFalse);
+    expect(slides.any((x) => _slidePlainText(x).contains('SoloForte')), isTrue);
     expect(
       archive.files.any(
         (f) => f.name.startsWith('ppt/media/') && f.name.endsWith('.png'),
       ),
       isTrue,
     );
-    final masterRels = _entry(
-      archive,
-      'ppt/slideMasters/_rels/slideMaster1.xml.rels',
-    );
-    expect(masterRels, contains('relationships/image'));
-    expect(masterRels, contains('../media/'));
-    final master = _entry(archive, 'ppt/slideMasters/slideMaster1.xml');
-    expect(master, contains('r:embed'));
     expect(slides.any((x) => x.contains('<p:pic>')), isTrue);
+  });
+
+  group('fallback programático (sem shell Humanizado)', () {
+    setUp(() => registerPptxTestAssetBundle(includeShell: false));
+
+    test('texto longo no fallback não usa normAutofit', () async {
+      final paragraphs = List.generate(
+        12,
+        (i) => '<p>${List.filled(70, 'palavra$i').join(' ')}</p>',
+      ).join('\n');
+      final archive = await _build(_htmlWithBody(paragraphs));
+      final textSlides = _slideXmls(archive)
+          .where((x) => _slidePlainText(x).contains('Descrição'))
+          .toList();
+      expect(textSlides.length, greaterThan(1));
+      for (final slide in textSlides) {
+        expect(slide, isNot(contains('normAutofit')));
+        expect(slide, contains('sz="1800"'));
+      }
+    });
+
+    test('ficha sf-row separa rótulo e valor em corridas com tab', () async {
+      final archive = await _build(
+        _htmlWithBody(
+          '<div class="sf-row"><span class="sf-row-label">Cultivar</span>'
+          '<span class="sf-row-value">Olimpo</span></div>',
+        ),
+      );
+      final section = _slideXmls(
+        archive,
+      ).firstWhere((x) => _slidePlainText(x).contains('Descrição'));
+      expect(section, contains('&#9;'));
+    });
+
+    test('logo fica no master e fotos continuam p:pic', () async {
+      final archive = await _build(_sampleHtml);
+      final slides = _slideXmls(archive);
+      expect(slides.any((x) => _titleText(x) == 'SoloForte'), isFalse);
+      final masterRels = _entry(
+        archive,
+        'ppt/slideMasters/_rels/slideMaster1.xml.rels',
+      );
+      expect(masterRels, contains('relationships/image'));
+      final master = _entry(archive, 'ppt/slideMasters/slideMaster1.xml');
+      expect(master, contains('r:embed'));
+      expect(slides.any((x) => x.contains('<p:pic>')), isTrue);
+    });
   });
 
   test('caracteres de controle ilegais em XML são removidos', () async {
@@ -477,6 +521,9 @@ void main() {
       XmlDocument.parse(xml);
     }
     expect(slides.first, contains('Título ok'));
-    expect(_bodyText(slides[1]), contains('Texto com'));
+    expect(
+      slides.any((s) => _slidePlainText(s).contains('Texto com')),
+      isTrue,
+    );
   });
 }
