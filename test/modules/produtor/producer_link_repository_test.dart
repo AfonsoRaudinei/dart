@@ -8,6 +8,7 @@ import 'package:soloforte_app/modules/planos/domain/entities/user_plan.dart';
 import 'package:soloforte_app/modules/planos/domain/enums/plano_origem.dart';
 import 'package:soloforte_app/modules/planos/domain/enums/plano_tipo.dart';
 import 'package:soloforte_app/modules/planos/domain/plano_occurrence_share.dart';
+import 'package:soloforte_app/modules/produtor/data/producer_link_identity.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_repository.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_linked_report.dart';
@@ -319,10 +320,7 @@ void main() {
       ];
 
       expect(report.occurrenceIds, isEmpty);
-      expect(
-        occurrencesForLinkedReport(report, occurrences),
-        occurrences,
-      );
+      expect(occurrencesForLinkedReport(report, occurrences), occurrences);
       expect(
         linkedOccurrenceReportRows(occurrences).single,
         containsPair('description', 'Ferrugem'),
@@ -348,10 +346,7 @@ void main() {
       );
 
       expect(
-        occurrencesForLinkedReport(report, [
-          first,
-          second,
-        ]).single.title,
+        occurrencesForLinkedReport(report, [first, second]).single.title,
         'Dentro',
       );
     });
@@ -511,5 +506,84 @@ void main() {
       ]),
       ['com-relatorio'],
     );
+  });
+
+  group('identidade do vínculo', () {
+    final when = DateTime.utc(2026, 12, 1);
+    final link = ProducerClientLink(
+      id: 'link-1',
+      consultorUserId: 'dono',
+      clientId: 'cliente-1',
+      producerUserId: 'eu',
+      status: 'active',
+      expiresAt: when,
+      usedAt: when,
+      createdAt: when,
+      updatedAt: when,
+    );
+
+    test('erro ao ler fazendas conserva o nome e quem compartilhou', () async {
+      final farms = await ProducerLinkIdentity.readFarmsOrEmpty(
+        () async => throw Exception('rede'),
+      );
+      final client = ProducerLinkIdentity.assembleLinkedClient(
+        link: link,
+        row: {
+          'nome': 'João da Silva',
+          'compartilhado_por': 'Maria',
+          'documento': '123',
+        },
+        farms: farms,
+      );
+
+      expect(farms, isEmpty);
+      expect(client.name, 'João da Silva');
+      expect(client.sharedBy, 'Maria');
+      expect(client.document, '123');
+      expect(client.name, isNot(ProducerLinkIdentity.placeholderName));
+    });
+
+    test('remoto vazio com retrato em cache ainda mostra o nome', () {
+      final cached = ProducerLinkIdentity.clientFromIdentityJson(
+        link: link,
+        json: ProducerLinkIdentity.identityJsonOf(
+          ProducerLinkIdentity.assembleLinkedClient(
+            link: link,
+            row: {
+              'nome': 'João da Silva',
+              'telefone': '63 90000-0000',
+              'compartilhado_por': 'Maria',
+            },
+          ),
+        ),
+      );
+      final local = ProducerLinkRepository.linkedClientFromLocalRows(
+        link: link,
+      );
+      final resolved = ProducerLinkIdentity.resolveLinkedClient(
+        link: link,
+        cached: cached,
+        localFallback: local,
+      );
+
+      expect(local.name, ProducerLinkIdentity.placeholderName);
+      expect(resolved?.name, 'João da Silva');
+      expect(resolved?.sharedBy, 'Maria');
+      expect(resolved?.phone, '63 90000-0000');
+    });
+
+    test('nome real do remoto não vira o placeholder', () {
+      final remote = ProducerLinkIdentity.assembleLinkedClient(
+        link: link,
+        row: {'nome': 'João da Silva', 'compartilhado_por': 'Maria'},
+      );
+      final kept = ProducerLinkIdentity.applyKnownIdentity(
+        remote,
+        ProducerLinkRepository.linkedClientFromLocalRows(link: link),
+      );
+
+      expect(kept.name, 'João da Silva');
+      expect(kept.sharedBy, 'Maria');
+    });
   });
 }

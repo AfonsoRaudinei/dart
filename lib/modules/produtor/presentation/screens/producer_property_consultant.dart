@@ -122,13 +122,13 @@ class _LinkedClientsList extends StatelessWidget {
   }
 }
 
-class _ClientCard extends StatelessWidget {
+class _ClientCard extends ConsumerWidget {
   const _ClientCard({required this.client});
 
   final ProducerLinkedClient client;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final location = [
       client.city,
       client.state,
@@ -170,7 +170,25 @@ class _ClientCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () async {
+                  final leave = await confirmLeaveSharedClient(context);
+                  if (!leave || !context.mounted) return;
+                  final message = await leaveSharedClient(ref, client);
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        message ?? 'Este cliente saiu da sua lista.',
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Sair da lista'),
+              ),
+            ),
             _CollapsibleSection(
               icon: Icons.place_outlined,
               title: 'Ocorrências',

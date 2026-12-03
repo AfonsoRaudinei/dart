@@ -23,6 +23,7 @@ import '../../data/producer_link_repository.dart';
 import '../../data/producer_linked_report.dart';
 import '../../data/producer_property_repository.dart';
 import '../../../../ui/components/premium/premium_card.dart';
+import '../../../../ui/components/shared_clients/leave_shared_client.dart';
 import '../widgets/producer_page_title.dart';
 
 part 'producer_property_consultant.dart';

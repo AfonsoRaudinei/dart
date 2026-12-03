@@ -210,6 +210,24 @@ class ProducerLinkedClient {
   });
 }
 
+const linkedOccurrenceCategoryLabel = <String, String>{
+  'doenca': 'Doença',
+  'doença': 'Doença',
+  'insetos': 'Insetos',
+  'pragas': 'Insetos',
+  'daninhas': 'Ervas daninhas',
+  'ervas_daninhas': 'Ervas daninhas',
+  'nutricional': 'Nutrientes',
+  'nutrientes': 'Nutrientes',
+  'agua': 'Água',
+  'água': 'Água',
+  'amostra_solo': 'Amostra de solo',
+  'plantio': 'Plantio',
+  'nodulos': 'Nódulos',
+  'area_visitada': 'Área visitada',
+  'área visitada': 'Área visitada',
+};
+
 class ProducerLinkedOccurrence {
   final String id;
   final String title;
