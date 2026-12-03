@@ -169,12 +169,14 @@ class DrawingLocalStore {
   Future<void> deleteLinkedMirrorsForClient(String clientId) async {
     final id = clientId.trim();
     if (id.isEmpty) return;
+    final userId = _resolveScopedUserId();
+    if (userId.isEmpty) return;
     final db = await _dbHelper.database;
     final rows = await db.query(
       'drawings',
       columns: ['id'],
-      where: 'subtipo = ? AND cliente_id = ?',
-      whereArgs: [DrawingOwnershipPolicy.linkedMirrorSubtipo, id],
+      where: 'subtipo = ? AND cliente_id = ? AND user_id = ?',
+      whereArgs: [DrawingOwnershipPolicy.linkedMirrorSubtipo, id, userId],
     );
     final sources = <String>{};
     for (final row in rows) {
@@ -192,6 +194,8 @@ class DrawingLocalStore {
   Future<void> deleteLinkedMirrorsForSource(String sourceId) async {
     final raw = sourceId.trim();
     if (raw.isEmpty) return;
+    final userId = _resolveScopedUserId();
+    if (userId.isEmpty) return;
     final source = raw.startsWith(DrawingOwnershipPolicy.linkedMirrorIdPrefix)
         ? raw.substring(DrawingOwnershipPolicy.linkedMirrorIdPrefix.length)
         : raw;
@@ -200,11 +204,12 @@ class DrawingLocalStore {
     final db = await _dbHelper.database;
     await db.delete(
       'drawings',
-      where: '(id = ? OR id GLOB ?) AND subtipo = ?',
+      where: '(id = ? OR id GLOB ?) AND subtipo = ? AND user_id = ?',
       whereArgs: [
         mirrorId,
         '${mirrorId}__parte_*',
         DrawingOwnershipPolicy.linkedMirrorSubtipo,
+        userId,
       ],
     );
   }
