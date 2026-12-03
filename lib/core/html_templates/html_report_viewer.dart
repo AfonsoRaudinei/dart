@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
-import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -15,11 +14,14 @@ import '../constants/layout_constants.dart';
 import '../design/sf_icons.dart';
 import '../utils/share_position.dart';
 import 'report_export_service.dart';
+import 'report_html_to_pdf.dart';
 import 'report_pdf_html_prepare.dart';
 import 'report_photo_links.dart';
 import 'report_photo_viewer.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
+
+export 'report_html_to_pdf.dart' show convertReportHtmlToPdf;
 
 /// HTML → bytes de PDF. Testes injetam um fake; produção usa [convertReportHtmlToPdf].
 typedef ReportHtmlToPdf = Future<Uint8List> Function(String html);
@@ -45,16 +47,6 @@ body::after {
     return html.replaceFirst('</head>', '$style</head>');
   }
   return '$style$html';
-}
-
-/// Desenha o HTML no WebKit e devolve o PDF.
-///
-/// `Printing.convertHtml` está obsoleto desde o printing 5.12 e segue
-/// disponível no 5.14. É o caminho que reaproveita o documento editorial.
-@visibleForTesting
-Future<Uint8List> convertReportHtmlToPdf(String html) {
-  // ignore: deprecated_member_use
-  return Printing.convertHtml(html: html, format: PdfPageFormat.a4);
 }
 
 /// Testes injetam corpo fake via override; produção permanece `null` (WebView).
