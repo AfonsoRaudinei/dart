@@ -1,6 +1,6 @@
 # ADR-072 — Política de versão da loja
 
-**Status:** migration no repositório (`20261201223000_app_release_policy.sql`), ainda não aplicada no projeto remoto.  
+**Status:** migration aplicada no projeto remoto `pyoejhhkjlrjijiviryq` em 03/12/2026 (`20261201223000_app_release_policy.sql`).  
 **Data:** 01/12/2026  
 **Bounded context:** `core`
 
@@ -22,9 +22,44 @@ A loja atualiza o aplicativo sozinha. O SoloForte não avisa que existe versão 
 - O gate fica no `builder` de `MaterialApp.router`, por cima de qualquer rota, inclusive o login. Não há rota nova e o SQLite não muda.
 - Abaixo de `min_version`: tela cheia com um botão para a loja, sem dispensa.
 - Abaixo só de `latest_version`: sheet dispensável. Arrastar ou tocar fora também dispensa.
-- No dia em que a migration entrar, `min_version` e `latest_version` nascem iguais à versão do `pubspec` (`1.39.0`), nas duas lojas. Ninguém é avisado nem bloqueado por isso.
+- No dia em que a migration entrou, `min_version` e `latest_version` nascem iguais à versão do `pubspec` (`1.39.0`), nas duas lojas. Ninguém é avisado nem bloqueado por isso.
+
+## Operação
+
+O operador altera as versões no **SQL Editor** do Supabase (ou via CLI). O app **só lê** — não há API de escrita para `anon`/`authenticated`.
+
+**Aviso leve** — subir só `latest_version` (quem está abaixo vê o sheet dispensável):
+
+```sql
+update public.app_release_policy
+set latest_version = '1.40.0',
+    updated_at = now()
+where platform = 'ios';
+
+update public.app_release_policy
+set latest_version = '1.40.0',
+    updated_at = now()
+where platform = 'android';
+```
+
+**Bloqueio obrigatório** — subir `min_version` (e, se quiser, alinhar `latest_version`):
+
+```sql
+update public.app_release_policy
+set min_version = '1.38.0',
+    latest_version = '1.40.0',
+    updated_at = now()
+where platform = 'ios';
+
+update public.app_release_policy
+set min_version = '1.38.0',
+    latest_version = '1.40.0',
+    updated_at = now()
+where platform = 'android';
+```
+
+Deploy da migration no remoto (referência): `supabase db query --remote --yes -f supabase/migrations/20261201223000_app_release_policy.sql` e, se necessário, `supabase migration repair --yes`.
 
 ## Limites
 
 - Quem não consegue ler a política continua no app, salvo o bloqueio já gravado no aparelho.
-- A migration ainda não está no projeto remoto. Até ela ser aplicada, a leitura falha e o app permanece aberto.
