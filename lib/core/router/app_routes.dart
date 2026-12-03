@@ -16,7 +16,8 @@ class AppRoutes {
 
   // ════════════════════════════════════════════════════════════════════
   // DECISÃO ARQUITETURAL: MAP-FIRST (09/02/2026)
-  // /map substitui definitivamente /dashboard como namespace central
+  // /map substitui definitivamente /dashboard como namespace central.
+  // /painel é módulo L1 (irmão de /agenda), não a raiz antiga.
   // ════════════════════════════════════════════════════════════════════
 
   // Privadas — L0 (Mapa = raiz absoluta e centro do app)
@@ -26,6 +27,7 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String settingsEditProfile = '/settings/profile/edit';
   static const String agenda = '/agenda';
+  static const String painel = '/painel';
   static const String feedback = '/feedback';
   static const String carteira = '/carteira';
   static const String reports = '/consultoria/relatorios';
@@ -90,6 +92,7 @@ class AppRoutes {
   static const Set<String> level1Routes = {
     settings,
     agenda,
+    painel,
     feedback,
     carteira,
     reports,

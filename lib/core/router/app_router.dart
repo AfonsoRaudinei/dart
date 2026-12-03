@@ -45,6 +45,7 @@ import '../../../modules/planos/presentation/screens/meu_plano_screen.dart';
 import '../../../modules/planos/presentation/screens/indicacoes_screen.dart';
 import '../../../modules/marketing/domain/entities/marketing_case.dart';
 import '../../../modules/marketing/presentation/screens/marketing_case_story_screen.dart';
+import '../../../modules/dashboard/presentation/painel_screen.dart';
 
 import 'app_routes.dart';
 
@@ -150,6 +151,10 @@ GoRouter router(Ref ref) {
           GoRoute(
             path: AppRoutes.map,
             builder: (_, __) => const PrivateMapBootstrapScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.painel,
+            builder: (_, __) => const PainelScreen(),
           ),
 
           GoRoute(

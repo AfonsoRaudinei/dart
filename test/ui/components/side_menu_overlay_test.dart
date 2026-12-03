@@ -42,6 +42,7 @@ void main() {
       expect(find.text('Receber código'), findsNothing);
       expect(find.text('Relatórios'), findsOneWidget);
       expect(find.text('Carteira'), findsNothing);
+      expect(find.text('Painel'), findsNothing);
       expect(find.text('ACESSO RÁPIDO'), findsNothing);
       expect(find.text('Ir para local'), findsNothing);
     });
@@ -62,6 +63,7 @@ void main() {
       expect(find.text('Receber código'), findsNothing);
       expect(find.text('Relatórios'), findsWidgets);
       expect(find.text('Carteira'), findsWidgets);
+      expect(find.text('Painel'), findsOneWidget);
       expect(find.text('Nova Visita'), findsOneWidget);
       expect(find.text('Novo Cliente'), findsOneWidget);
       expect(find.text('ACESSO RÁPIDO'), findsOneWidget);

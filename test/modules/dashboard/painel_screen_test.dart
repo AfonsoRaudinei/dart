@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
+import 'package:soloforte_app/core/contracts/i_visit_session_lookup.dart';
+import 'package:soloforte_app/modules/dashboard/analytics/painel_aggregate.dart';
+import 'package:soloforte_app/modules/dashboard/analytics/painel_models.dart';
+import 'package:soloforte_app/modules/dashboard/analytics/painel_providers.dart';
+import 'package:soloforte_app/modules/dashboard/presentation/painel_screen.dart';
+
+void main() {
+  final now = DateTime.utc(2026, 6, 1, 12);
+  final window = PainelWindow.ending(now);
+
+  Future<void> pump(WidgetTester tester, PainelSnapshot snapshot) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          painelSnapshotProvider.overrideWith((ref) async => snapshot),
+        ],
+        child: const MaterialApp(home: PainelScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('mostra as visões quando há dado', (tester) async {
+    await pump(
+      tester,
+      buildPainelSnapshot(
+        window: window,
+        occurrences: [
+          OccurrenceSummary(
+            id: 'o1',
+            type: 'insetos',
+            description: '',
+            registradaEm: now.subtract(const Duration(days: 2)),
+            fieldId: 'a',
+            categoria: 'insetos',
+            metricasJson: '{"folha":{"severidade":2}}',
+            estadioFenologico: 'R3',
+          ),
+        ],
+        fields: const [
+          FieldSummary(
+            id: 'a',
+            name: 'Talhão Norte',
+            farmId: 'f1',
+            bbox: [-47.2, -15.3, -47.0, -15.1],
+          ),
+          FieldSummary(id: 'b', name: 'Talhão Sul', farmId: 'f1'),
+        ],
+        farms: const [],
+        visits: [
+          VisitSessionSummary(
+            id: 'v1',
+            producerId: 'c1',
+            status: 'finished',
+            startTime: now.subtract(const Duration(days: 1)),
+            areaId: 'a',
+            activityType: 'visitaTecnica',
+          ),
+        ],
+      ),
+    );
+
+    expect(find.text('Painel'), findsOneWidget);
+    expect(find.byKey(const Key('painel_pragas')), findsOneWidget);
+    expect(find.text('Insetos'), findsWidgets);
+    expect(find.text('R3'), findsOneWidget);
+    expect(find.text('Visita técnica'), findsOneWidget);
+    expect(find.text('Talhão Norte'), findsOneWidget);
+    expect(find.text('Talhão Sul'), findsOneWidget);
+    expect(find.text('Satélite'), findsOneWidget);
+    expect(find.text('Clima'), findsNothing);
+    expect(find.text('Sem aplicação'), findsNothing);
+  });
+
+  testWidgets('fonte vazia mostra o próximo passo, sem número inventado', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      buildPainelSnapshot(
+        window: window,
+        occurrences: const [],
+        fields: const [],
+        farms: const [],
+        visits: const [],
+      ),
+    );
+
+    expect(
+      find.text('Nenhuma praga, doença ou daninha nestes 90 dias.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Nenhum estádio registrado nas ocorrências deste período.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Nenhum talhão cadastrado. Desenhe o talhão para ver a lista.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('erro de ocorrência pede para tentar de novo', (tester) async {
+    await pump(
+      tester,
+      buildPainelSnapshot(
+        window: window,
+        occurrences: null,
+        fields: const [],
+        farms: const [],
+        visits: const [],
+        occurrenceError: Exception('base ocupada'),
+      ),
+    );
+
+    expect(find.text('Tentar de novo'), findsOneWidget);
+    expect(
+      find.textContaining('Não deu para ler as ocorrências'),
+      findsWidgets,
+    );
+    expect(
+      find.text('Nenhuma praga, doença ou daninha nestes 90 dias.'),
+      findsNothing,
+    );
+  });
+}
