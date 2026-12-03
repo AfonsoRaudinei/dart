@@ -13,6 +13,7 @@ import '../../../core/database/database_helper.dart';
 import '../../../core/session/local_session_identity.dart';
 import '../../planos/domain/entities/user_plan.dart';
 import 'linked_consultant_geometry.dart';
+import 'producer_link_identity.dart';
 import 'producer_link_models.dart';
 import 'producer_linked_client_read.dart';
 import 'producer_linked_drawings.dart';
@@ -247,6 +248,20 @@ class ProducerLinkRepository implements ProducerLinkReader {
     }
   }
 
+  /// Quem recebeu sai da lista. O cliente do dono não é apagado.
+  Future<void> leaveLink(ProducerClientLink link) async {
+    try {
+      await _client.rpc(
+        'leave_producer_client_link',
+        params: {'p_link_id': link.id},
+      );
+    } on PostgrestException catch (error) {
+      throw Exception(ProducerLinkIdentity.mapLeaveLinkError(error));
+    }
+    final db = await DatabaseHelper.instance.database;
+    await ProducerLinkIdentity.revokeLocal(db, link);
+  }
+
   @visibleForTesting
   static Map<String, dynamic>? linkRowFromRpc(Object? row) {
     if (row is Map) {
@@ -400,23 +415,22 @@ class ProducerLinkRepository implements ProducerLinkReader {
   Future<ProducerLinkedClient?> _loadLinkedClient(
     ProducerClientLink link, {
     Set<String> eligibleClientIds = const {},
-  }) async {
-    ProducerLinkedClient? client;
-    try {
-      client = await _loadLinkedClientRemote(
-        link,
-        eligibleClientIds: eligibleClientIds,
-      );
-    } catch (_) {
-      client = await _loadLinkedClientLocal(link);
-    }
-    if (client == null) return null;
-    final enriched = await _enrichLinkedClientFromRemote(
-      client,
-      link,
-      eligibleClientIds: eligibleClientIds,
+  }) {
+    return ProducerLinkIdentity.load(
+      link: link,
+      database: DatabaseHelper.instance.database,
+      readRemote: () =>
+          _loadLinkedClientRemote(link, eligibleClientIds: eligibleClientIds),
+      readLocal: () => _loadLinkedClientLocal(link),
+      finish: (client) async {
+        final enriched = await _enrichLinkedClientFromRemote(
+          client,
+          link,
+          eligibleClientIds: eligibleClientIds,
+        );
+        return ProducerLinkedDrawingLoader(_client).attach(enriched);
+      },
     );
-    return ProducerLinkedDrawingLoader(_client).attach(enriched);
   }
 
   Future<ProducerLinkedClient> _enrichLinkedClientFromRemote(
@@ -461,8 +475,11 @@ class ProducerLinkRepository implements ProducerLinkReader {
     if (clientRows.isEmpty) return null;
 
     final client = Map<String, dynamic>.from(clientRows.first as Map);
+    // Fazenda ou talhão que falha não pode apagar o nome já lido.
     final farms = link.share.farms || link.share.fields
-        ? await _loadFarms(link.clientId, includeFields: link.share.fields)
+        ? await ProducerLinkIdentity.readFarmsOrEmpty(
+            () => _loadFarms(link.clientId, includeFields: link.share.fields),
+          )
         : <ProducerLinkedFarm>[];
     final reports = link.share.reports
         ? await _loadReports(link.clientId)
@@ -471,15 +488,9 @@ class ProducerLinkRepository implements ProducerLinkReader {
         ? await _loadOccurrences(link.clientId)
         : const <ProducerLinkedOccurrence>[];
 
-    return ProducerLinkedClient(
+    return ProducerLinkIdentity.assembleLinkedClient(
       link: link,
-      name: (client['nome'] ?? client['name'] ?? 'Produtor') as String,
-      phone: (client['telefone'] ?? client['phone']) as String?,
-      email: client['email'] as String?,
-      city: (client['cidade'] ?? client['city']) as String?,
-      state: (client['uf'] ?? client['state']) as String?,
-      document: linkedTextOrNull(client['documento']),
-      sharedBy: linkedTextOrNull(client['compartilhado_por']),
+      row: client,
       farms: farms,
       reports: reports,
       occurrences: occurrences,
@@ -591,7 +602,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
           : description;
     }
     final category = (row['category'] as String?)?.trim().toLowerCase() ?? '';
-    return _occurrenceCategoryLabel[category] ?? 'Ocorrência';
+    return linkedOccurrenceCategoryLabel[category] ?? 'Ocorrência';
   }
 
   Future<List<ProducerLinkedFarm>> _loadFarms(
@@ -710,7 +721,9 @@ class ProducerLinkRepository implements ProducerLinkReader {
 
     return ProducerLinkedClient(
       link: link,
-      name: (name == null || name.isEmpty) ? 'Produtor' : name,
+      name: (name == null || name.isEmpty)
+          ? ProducerLinkIdentity.placeholderName
+          : name,
       phone: clientRow?['telefone'] as String?,
       email: clientRow?['email'] as String?,
       city: clientRow?['cidade'] as String?,
@@ -765,9 +778,11 @@ class ProducerLinkRepository implements ProducerLinkReader {
     required int syncStatus,
   }) async {
     final db = await DatabaseHelper.instance.database;
+    final data = link.toCache(syncStatus: syncStatus);
+    await ProducerLinkIdentity.keepIdentityColumn(db, link.id, data);
     await db.insert(
       _linkTable,
-      link.toCache(syncStatus: syncStatus),
+      data,
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
@@ -856,24 +871,6 @@ class ProducerLinkRepository implements ProducerLinkReader {
 
   static ProducerLinkedReport reportFromRemote(Map<String, dynamic> report) =>
       linkedReportFromRemote(report);
-
-  static const _occurrenceCategoryLabel = <String, String>{
-    'doenca': 'Doença',
-    'doença': 'Doença',
-    'insetos': 'Insetos',
-    'pragas': 'Insetos',
-    'daninhas': 'Ervas daninhas',
-    'ervas_daninhas': 'Ervas daninhas',
-    'nutricional': 'Nutrientes',
-    'nutrientes': 'Nutrientes',
-    'agua': 'Água',
-    'água': 'Água',
-    'amostra_solo': 'Amostra de solo',
-    'plantio': 'Plantio',
-    'nodulos': 'Nódulos',
-    'area_visitada': 'Área visitada',
-    'área visitada': 'Área visitada',
-  };
 
   static double? _asDoubleOrNull(Object? value) {
     if (value == null) return null;
