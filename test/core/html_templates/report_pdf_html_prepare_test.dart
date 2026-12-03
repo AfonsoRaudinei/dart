@@ -58,6 +58,8 @@ void main() {
     expect(prepared, contains('Duração: 30s'));
     expect(prepared, contains('audio,'));
     expect(prepared, contains('id="sf-pdf-print"'));
+    expect(prepared, contains('@page'));
+    expect(prepared, contains(kReportPdfPageMarginCss));
     expect(_audioHtml, contains('data:audio'));
   });
 
@@ -114,6 +116,8 @@ void main() {
     expect(_bytesOf(prepared), lessThanOrEqualTo(kReportPdfHtmlMaxBytes));
     expect(prepared, endsWith('</body></html>'));
     expect(prepared, contains('id="sf-pdf-print"'));
+    expect(prepared, contains('@page'));
+    expect(prepared, contains(kReportPdfPageMarginCss));
   });
 
   test('fotos do fim saem primeiro quando o teto estoura', () {

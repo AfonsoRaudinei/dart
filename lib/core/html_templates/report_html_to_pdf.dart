@@ -5,20 +5,26 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
+import 'report_pdf_html_prepare.dart';
+
 /// Converte HTML editorial em bytes de PDF.
 ///
 /// No iOS o plugin `printing` usa `UIApplicationDelegate.window`, que fica nulo
 /// com UIScene (`FlutterSceneDelegate`). Usamos canal nativo com `WKWebView`
 /// ancorado na janela ativa. Android e demais mantêm [Printing.convertHtml].
+///
+/// Aplica [prepareReportHtmlForPdf] antes da rasterização (recomprime fotos,
+/// CSS de impressão, teto de bytes).
 Future<Uint8List> convertReportHtmlToPdf(String html) async {
+  final prepared = await prepareReportHtmlForPdf(html);
   if (!kIsWeb && Platform.isIOS) {
     return const ReportHtmlPdfChannel().convertHtml(
-      html,
+      prepared,
       format: PdfPageFormat.a4,
     );
   }
   // ignore: deprecated_member_use
-  return Printing.convertHtml(html: html, format: PdfPageFormat.a4);
+  return Printing.convertHtml(html: prepared, format: PdfPageFormat.a4);
 }
 
 @visibleForTesting

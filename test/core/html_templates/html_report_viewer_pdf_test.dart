@@ -99,7 +99,7 @@ void main() {
 
     expect(publisher.calls, 0);
     expect(convertedHtml, isNotNull);
-    expect(convertedHtml, contains('id="sf-pdf-print"'));
+    expect(convertedHtml, isNot(contains('id="sf-pdf-print"')));
     expect(convertedHtml, contains('Duração: 30s'));
     expect(convertedHtml, contains('Ervas Daninhas'));
     expect(convertedHtml, contains('<audio controls'));
