@@ -141,7 +141,7 @@ Fonte: `ndviRefinedEnabledForUserPlan`.
 
 ## O que o app faz hoje
 
-Parcial em relação à regra acima (atualizado 28/11/2026).
+Parcial em relação à regra acima (atualizado 03/12/2026).
 
 - `UserPlan.free` (`id = free`) aparece como “Sem plano pago” e, por dentro, está marcado como Bronze sem expiração. A tela mostra “5 cases” e “0/5 para Prata”.
 - Cota por metal na publicação (Bronze 5 / Prata 5+5 / Ouro 5+5+10 conforme plano pago; free e expirado = 0 em todos; admin ilimitado).
@@ -152,6 +152,7 @@ Parcial em relação à regra acima (atualizado 28/11/2026).
 - Ao publicar com plano pago, metal válido e cota ok: o app grava `liberado_em` (UTC) e `publico_ate` (Ouro 6m, Prata 4m, Bronze 2m), alinhado à migration Supabase.
 - Pin no mapa (`MarketingCaseVisibility`): dono sempre vê o próprio `published`; sem `liberado_em` só o autor. Ouro liberado + janela ativa → todos (anônimo só Ouro via `isVisibleOnMapForAnonymous`). Prata + janela ativa → consultor e produtor logados; expirada só autor. Bronze + janela ativa → autor ou produtor com vínculo no `client_id` **e** consultor do vínculo Bronze+ (`list_bronze_pin_client_ids_for_producer`); consultor não vê bronze de terceiros. Grupos por `source_case_id`: no mapa só o pin do metal mais alto (`deduplicateHighestMetalPerGroup`).
 - Relatórios (`marketingCaseReportsListProvider`): Ouro publicado de outro autor (`user_id` preenchido) não entra na lista — fica só o pin no mapa. O Ouro do próprio autor continua na aba Marketing e em Consolidados. Prata e Bronze seguem a lista de sempre.
+- Edição do pin (`MarketingCaseVisibility.isEditableByCurrentUser`): só o autor edita. No relatório HTML (mapa ou Marketing), **editar**, **excluir** e **publicar** existem só quando `marketing_cases.user_id` está vazio (rascunho local sem dono gravado) ou coincide com a sessão. Quem abre o pin de outro vê os dados em leitura; **Abrir relatório**, **Exportar HTML**, localização no mapa e Story seguem disponíveis. O adapter (`showEditSheet`, `deleteCase`, `publishDraftCase`) recusa case de outro autor mesmo que a UI seja contornada.
 - Mapa sem login: `isVisibleOnMapForAnonymous` (Ouro liberado, janela ativa). Prata exige login.
 - O convite oferece Fazendas, Talhões e mapa, Ocorrências e Relatórios; Fazendas/Talhões/Relatórios ligados por padrão. **Ocorrências** só pode ser marcada com plano Bronze+ ativo (checkbox desligado e desabilitado sem plano; `createInvite` valida no app; RLS + RPC no Supabase).
 - Produtor lê ocorrências compartilhadas quando consultor **e** produtor passam `consultor_pode_compartilhar_ocorrencias` (Bronze+/admin ativo) — app checa plano do produtor antes do RPC; Supabase repete no RPC e na policy `occurrences_select_authorized`.
