@@ -16,12 +16,20 @@ const int kReportPdfJpegQuality = 72;
 /// Data URIs menores que isto são recomprimidas inline (sem custo de isolate).
 const int _inlineRecompressMaxChars = 64 * 1024;
 
+/// Margens alinhadas a [PdfPageFormat.a4] (pacote `pdf`, 40 pt).
+@visibleForTesting
+const String kReportPdfPageMarginCss = '40pt';
+
 const _printStyle = '''
 <style id="sf-pdf-print">
+@page { size: A4; margin: $kReportPdfPageMarginCss; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 audio,
 #sf-share-pdf-toolbar,
 .sf-share-pdf-stub { display: none !important; }
 @media print {
+  @page { size: A4; margin: $kReportPdfPageMarginCss; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   audio,
   #sf-share-pdf-toolbar,
   .sf-share-pdf-stub { display: none !important; }

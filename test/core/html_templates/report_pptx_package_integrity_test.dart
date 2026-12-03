@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:soloforte_app/core/html_templates/report_pptx_builder.dart';
 
 import 'pptx_package_integrity.dart';
+import 'pptx_test_asset_bundle.dart';
 
 const _minimalHtml = '''
 <html><body>
@@ -77,32 +77,9 @@ String _issues(PptxPackageAuditResult result) => [
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', (message) async {
-          final key = utf8.decode(message!.buffer.asUint8List());
-          if (key == 'assets/images/soloforte_logo.png') {
-            return const StandardMessageCodec().encodeMessage(
-              Uint8List.fromList([
-                0x89,
-                0x50,
-                0x4E,
-                0x47,
-                0x0D,
-                0x0A,
-                0x1A,
-                0x0A,
-              ]),
-            );
-          }
-          return null;
-        });
-  });
+  setUp(registerPptxTestAssetBundle);
 
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', null);
-  });
+  tearDown(unregisterPptxTestAssetBundle);
 
   test('pacote mínimo passa auditoria de integridade', () async {
     final archive = await _archiveFromHtml(_minimalHtml);

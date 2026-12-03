@@ -1,4 +1,5 @@
 import Flutter
+import ObjectiveC
 import UIKit
 import WebKit
 
@@ -81,76 +82,61 @@ import WebKit
       return
     }
 
-    if #available(iOS 14.0, *) {
-      convertHtmlToPdfWithCreatePdf(html: html, host: root, result: result)
-    } else {
-      convertHtmlToPdfLegacyPrintRenderer(html: html, host: root, result: result)
+    func pdfCGFloat(_ key: String, _ fallback: CGFloat) -> CGFloat {
+      if let v = args[key] as? Double { return CGFloat(v) }
+      if let v = args[key] as? CGFloat { return v }
+      if let v = args[key] as? NSNumber { return CGFloat(v.doubleValue) }
+      return fallback
     }
-  }
+    let pageWidth = pdfCGFloat("width", 595.28)
+    let pageHeight = pdfCGFloat("height", 841.89)
+    let marginLeft = pdfCGFloat("marginLeft", 0)
+    let marginTop = pdfCGFloat("marginTop", 0)
+    let marginRight = pdfCGFloat("marginRight", 0)
+    let marginBottom = pdfCGFloat("marginBottom", 0)
 
-  @available(iOS 14.0, *)
-  private func convertHtmlToPdfWithCreatePdf(
-    html: String,
-    host: UIViewController,
-    result: @escaping FlutterResult
-  ) {
-    let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
-    webView.isHidden = true
-    webView.tag = 91_001
-    host.view.addSubview(webView)
-
-    webView.loadHTMLString(html, baseURL: Bundle.main.bundleURL)
-
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak webView] in
-      guard let webView = webView else {
-        result(FlutterError(code: "pdf_failed", message: "WebView liberada", details: nil))
-        return
-      }
-      let config = WKPDFConfiguration()
-      webView.createPDF(configuration: config) { pdfResult in
-        webView.removeFromSuperview()
-        switch pdfResult {
-        case .success(let data):
-          result(FlutterStandardTypedData(bytes: data))
-        case .failure(let error):
-          result(
-            FlutterError(
-              code: "pdf_failed",
-              message: error.localizedDescription,
-              details: nil
-            )
+    // Mantém vivo até o callback (WKNavigationDelegate).
+    objc_setAssociatedObject(
+      root,
+      &AssociatedKeys.reportPdfRenderer,
+      ReportHtmlPdfRenderer(
+        html: html,
+        host: root,
+        pageWidth: pageWidth,
+        pageHeight: pageHeight,
+        marginLeft: marginLeft,
+        marginTop: marginTop,
+        marginRight: marginRight,
+        marginBottom: marginBottom,
+        result: { pdfResult in
+          objc_setAssociatedObject(
+            root,
+            &AssociatedKeys.reportPdfRenderer,
+            nil,
+            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
           )
+          result(pdfResult)
         }
-      }
+      ),
+      .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+    )
+    if let renderer = objc_getAssociatedObject(
+      root,
+      &AssociatedKeys.reportPdfRenderer
+    ) as? ReportHtmlPdfRenderer {
+      renderer.start()
+    } else {
+      result(
+        FlutterError(
+          code: "pdf_failed",
+          message: "Não foi possível iniciar o renderizador de PDF",
+          details: nil
+        )
+      )
     }
   }
+}
 
-  private func convertHtmlToPdfLegacyPrintRenderer(
-    html: String,
-    host: UIViewController,
-    result: @escaping FlutterResult
-  ) {
-    let webView = WKWebView(frame: host.view.bounds)
-    webView.isHidden = true
-    host.view.addSubview(webView)
-    webView.loadHTMLString(html, baseURL: Bundle.main.bundleURL)
-
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
-      let pageRect = CGRect(x: 0, y: 0, width: 595.2, height: 841.8)
-      let renderer = UIPrintPageRenderer()
-      renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
-      renderer.setValue(pageRect, forKey: "paperRect")
-      renderer.setValue(pageRect.insetBy(dx: 0, dy: 0), forKey: "printableRect")
-
-      let pdfData = NSMutableData()
-      UIGraphicsBeginPDFContextToData(pdfData, pageRect, nil)
-      for page in 0 ..< renderer.numberOfPages {
-        UIGraphicsBeginPDFPage()
-        renderer.drawPage(at: page, in: UIGraphicsGetPDFContextBounds())
-      }
-      UIGraphicsEndPDFContext()
-      webView.removeFromSuperview()
-      result(FlutterStandardTypedData(bytes: pdfData as Data))
-    }
-  }
+private enum AssociatedKeys {
+  static var reportPdfRenderer = "soloforte_report_pdf_renderer"
 }
