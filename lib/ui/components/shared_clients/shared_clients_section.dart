@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ui/sheets/soloforte_sheet.dart';
+import 'leave_shared_client.dart';
 import '../../../modules/consultoria/clients/presentation/providers/clients_providers.dart';
 import '../../../modules/consultoria/clients/presentation/widgets/client_list_card.dart';
 import '../../../modules/produtor/data/producer_link_models.dart';
@@ -46,15 +47,53 @@ class SharedClientsSection extends ConsumerWidget {
             Padding(
               // O último não soma espaço: a lista própria já começa afastada.
               padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
-              child: SharedClientCard(
+              child: Dismissible(
                 key: ValueKey('shared-${client.link.clientId}'),
-                client: client,
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF3B30),
+                    borderRadius: BorderRadius.circular(
+                      PremiumTokens.borderRadiusMd,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.logout,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                confirmDismiss: (_) => _leave(context, ref, client),
+                child: SharedClientCard(client: client),
               ),
             ),
         ],
       ),
     );
   }
+}
+
+Future<bool> _leave(
+  BuildContext context,
+  WidgetRef ref,
+  ProducerLinkedClient client,
+) async {
+  final leave = await confirmLeaveSharedClient(context);
+  if (!leave) return false;
+  final message = await leaveSharedClient(ref, client);
+  if (!context.mounted) return message == null;
+  if (message != null) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    return false;
+  }
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text('${client.name} saiu da sua lista.')));
+  return true;
 }
 
 class SharedClientCard extends StatelessWidget {

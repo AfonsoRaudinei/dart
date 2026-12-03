@@ -118,6 +118,7 @@ void main() {
     expect(find.textContaining('Nenhuma fazenda'), findsOneWidget);
     expect(find.textContaining('Ocorrências'), findsNothing);
     expect(find.textContaining('Relatórios'), findsNothing);
+    expect(find.text('Sair da lista'), findsOneWidget);
     for (final acao in ['Editar', 'Excluir']) {
       expect(find.text(acao), findsNothing);
     }

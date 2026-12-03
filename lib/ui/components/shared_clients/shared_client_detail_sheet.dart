@@ -18,6 +18,7 @@ import '../../../modules/consultoria/occurrences/presentation/widgets/occurrence
 import '../../../modules/produtor/data/producer_link_models.dart';
 import '../../../modules/produtor/data/producer_linked_report.dart';
 import '../map/widgets/isolated_marker_layers.dart';
+import 'leave_shared_client.dart';
 import 'shared_clients_section.dart';
 
 /// Ficha do cliente compartilhado por outro consultor. Somente leitura: o que
@@ -73,6 +74,13 @@ class SharedClientDetailSheet extends ConsumerWidget {
           visual,
           'Você consulta os dados do dono. O que fizer no mapa fica só neste '
           'aparelho.',
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => _leave(context, ref),
+            child: const Text('Sair da lista'),
+          ),
         ),
         _Section(
           title: 'Identificação',
@@ -135,6 +143,24 @@ class SharedClientDetailSheet extends ConsumerWidget {
             ],
           ),
       ],
+    );
+  }
+
+  Future<void> _leave(BuildContext context, WidgetRef ref) async {
+    final leave = await confirmLeaveSharedClient(context);
+    if (!leave || !context.mounted) return;
+    final message = await leaveSharedClient(ref, client);
+    if (!context.mounted) return;
+    if (message != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    Navigator.of(context).pop();
+    if (!hostContext.mounted) return;
+    ScaffoldMessenger.of(hostContext).showSnackBar(
+      const SnackBar(content: Text('Este cliente saiu da sua lista.')),
     );
   }
 
