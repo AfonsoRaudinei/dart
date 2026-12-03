@@ -42,23 +42,25 @@ set latest_version = '1.40.0',
 where platform = 'android';
 ```
 
-**Bloqueio obrigatório** — subir `min_version` (e, se quiser, alinhar `latest_version`):
+**Bloqueio obrigatório** — subir `min_version` acima da versão que deve parar. O gate bloqueia quando a instalada é **estritamente menor** que `min_version` (comparação `major.minor.patch`).
+
+Exemplo: cortar quem ainda está em `1.39.x` — usar `min_version` `1.40.0` (e alinhar `latest_version`):
 
 ```sql
 update public.app_release_policy
-set min_version = '1.38.0',
+set min_version = '1.40.0',
     latest_version = '1.40.0',
     updated_at = now()
 where platform = 'ios';
 
 update public.app_release_policy
-set min_version = '1.38.0',
+set min_version = '1.40.0',
     latest_version = '1.40.0',
     updated_at = now()
 where platform = 'android';
 ```
 
-Deploy da migration no remoto (referência): `supabase db query --remote --yes -f supabase/migrations/20261201223000_app_release_policy.sql` e, se necessário, `supabase migration repair --yes`.
+Deploy da migration no remoto (referência): `supabase db query --remote --yes -f supabase/migrations/20261201223000_app_release_policy.sql` e, se necessário, `supabase migration repair 20261201223000 --status applied --linked --yes`.
 
 ## Limites
 
