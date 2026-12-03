@@ -43,6 +43,12 @@ class _SideMenuContent extends StatelessWidget {
                     route: AppRoutes.carteira,
                   ),
                   _MenuItem(
+                    icon: Icons.insights_outlined,
+                    label: 'Painel',
+                    subtitle: 'Pragas, visitas e talhões',
+                    route: AppRoutes.painel,
+                  ),
+                  _MenuItem(
                     icon: Icons.settings_outlined,
                     label: 'Configurações',
                     route: AppRoutes.settings,

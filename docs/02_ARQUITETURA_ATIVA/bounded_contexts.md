@@ -268,15 +268,18 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 **Responsabilidade**: Consolidação de métricas e KPIs do usuário
 
 **Camada de Apresentação**:
-- `dashboard_screen.dart` e widgets de KPI
+- `presentation/painel_screen.dart` (L1 `/painel`)
+- adaptadores de localização já existentes
 
 **Camada de Domínio**:
-- Entidades de métricas agregadas
-- Providers de resumo
+- `analytics/` — agregação somente leitura, sem persistência
 
 **Dependências Permitidas**:
 - ✅ `core/contracts/IVisitSessionLookup`
 - ✅ `core/contracts/IClientLookup`
+- ✅ `core/contracts/IOccurrenceRead` (leitura do painel)
+- ✅ `core/contracts/IFieldLookup`
+- ✅ `core/contracts/IFarmLookup`
 
 **Contratos Expostos**:
 - Nenhum
@@ -401,7 +404,7 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 | carteira | - | `IClientLookup`, `IOpportunityLookup` |
 | clima | `IUserLocationLookup` | - |
 | consultoria | `IClientLookup`, `IFarmLookup`, `IFieldLookup`, `IVisitSessionLookup` | `IReportWriter` |
-| dashboard | `IVisitSessionLookup`, `IClientLookup` | - |
+| dashboard | `IVisitSessionLookup`, `IClientLookup`, `IOccurrenceRead`, `IFieldLookup`, `IFarmLookup` | - |
 | drawing | `IFarmLookup` | - |
 | estoque | - | - |
 | feedback | - | - |
