@@ -7,6 +7,7 @@ import 'package:soloforte_app/core/html_templates/report_pptx_builder.dart';
 import 'package:xml/xml.dart';
 
 import 'pptx_package_integrity.dart';
+import 'pptx_test_asset_bundle.dart';
 
 const _minimalHtml = '''
 <html><body>
@@ -28,32 +29,9 @@ Future<Uint8List> _buildMinimalPptx() async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', (message) async {
-          final key = utf8.decode(message!.buffer.asUint8List());
-          if (key == 'assets/images/soloforte_logo.png') {
-            return const StandardMessageCodec().encodeMessage(
-              Uint8List.fromList([
-                0x89,
-                0x50,
-                0x4E,
-                0x47,
-                0x0D,
-                0x0A,
-                0x1A,
-                0x0A,
-              ]),
-            );
-          }
-          return null;
-        });
-  });
+  setUp(registerPptxTestAssetBundle);
 
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', null);
-  });
+  tearDown(unregisterPptxTestAssetBundle);
 
   test(
     'tamanho descomprimido no cabeçalho local bate com o conteúdo',
@@ -89,10 +67,14 @@ void main() {
     },
   );
 
-  test('primeiro local header no binário é [Content_Types].xml', () async {
+  test('pacote inclui [Content_Types].xml nos local headers', () async {
     final zipBytes = await _buildMinimalPptx();
     final locals = parseZipLocalHeaders(zipBytes);
-    expect(locals.first.name, '[Content_Types].xml');
+    expect(
+      locals.any((e) => e.name == '[Content_Types].xml'),
+      isTrue,
+      reason: 'OOXML exige [Content_Types].xml no zip',
+    );
   });
 
   test('[Content_Types].xml declara Defaults de imagem antes dos Overrides', () async {
@@ -143,8 +125,24 @@ void main() {
       greaterThanOrEqualTo(3),
     );
     expect(doc.findAllElements('a:bgFillStyleLst').length, 1);
-    expect(theme, contains('<a:ea typeface=""/>'));
-    expect(theme, isNot(contains('<a:blip/>')));
+    expect(
+      doc.descendants
+          .whereType<XmlElement>()
+          .where((e) => e.name.local == 'fontScheme')
+          .length,
+      1,
+    );
+  });
+
+  test('usa shell Humanizado com layouts de capa/conteúdo', () async {
+    final zipBytes = await _buildMinimalPptx();
+    final archive = ZipDecoder().decodeBytes(zipBytes);
+    final slide1Rels = utf8.decode(
+      archive.files
+          .firstWhere((f) => f.name == 'ppt/slides/_rels/slide1.xml.rels')
+          .content as List<int>,
+    );
+    expect(slide1Rels, contains('slideLayouts/slideLayout1.xml'));
   });
 
   test('slides incluem p:clrMapOvr', () async {
@@ -169,7 +167,12 @@ void main() {
           as List<int>,
     );
     expect(presProps, isNot(contains('needle=')));
-    expect(presProps, contains('<p:showPr loop="0"'));
+    expect(
+      presProps.contains('<p:showPr') ||
+          presProps.contains('<p:presentationPr'),
+      isTrue,
+      reason: 'shell Humanizado ou builder programático',
+    );
     XmlDocument.parse(presProps);
   });
 

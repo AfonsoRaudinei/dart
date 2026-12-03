@@ -7,7 +7,13 @@ import 'package:image/image.dart' as img;
 
 import '../utils/app_logger.dart';
 import 'report_photo_links.dart';
+import 'report_pptx_shell_packer.dart';
 import 'relatorio_html_renderer.dart';
+
+/// Asset OOXML (tema Humanizado, ~40 KiB) — ver `tool/build_soloforte_report_shell.py`.
+@visibleForTesting
+const kReportPptxShellAsset =
+    'assets/html_templates/soloforte_report_shell.pptx';
 
 const _slidePhotoMaxDimension = 1024;
 
@@ -127,7 +133,13 @@ class ReportPptxBuilder {
 
     final textSlides = <_SlideBody>[];
     if (coverContext.isEmpty) {
-      textSlides.add(_SlideBody(title: coverTitle, paragraphs: const []));
+      textSlides.add(
+        _SlideBody(
+          title: coverTitle,
+          paragraphs: const [],
+          kind: ReportPptxSlideKind.cover,
+        ),
+      );
     } else {
       final coverPages = _paginate([coverContext]);
       for (var i = 0; i < coverPages.length; i++) {
@@ -137,6 +149,9 @@ class ReportPptxBuilder {
                 ? coverTitle
                 : '$coverTitle (${i + 1}/${coverPages.length})',
             paragraphs: coverPages[i],
+            kind: i == 0
+                ? ReportPptxSlideKind.cover
+                : ReportPptxSlideKind.content,
           ),
         );
       }
@@ -152,6 +167,9 @@ class ReportPptxBuilder {
                 ? section.title
                 : '${section.title} (${i + 1}/${pages.length})',
             paragraphs: pages[i],
+            kind: i == 0
+                ? ReportPptxSlideKind.section
+                : ReportPptxSlideKind.content,
           ),
         );
       }
@@ -179,6 +197,7 @@ class ReportPptxBuilder {
           title: photo.caption ?? 'Foto ${photo.index + 1}',
           image: image,
           imageExt: 'jpeg',
+          kind: ReportPptxSlideKind.photo,
         ),
       );
     }
@@ -197,16 +216,28 @@ class ReportPptxBuilder {
         textSlides[textSlides.length - 1] = _SlideBody(
           title: last.title,
           paragraphs: [...last.paragraphs, notice],
+          kind: last.kind,
         );
       } else {
-        textSlides.add(_SlideBody(title: 'Fotos', paragraphs: [notice]));
+        textSlides.add(
+          _SlideBody(
+            title: 'Fotos',
+            paragraphs: [notice],
+            kind: ReportPptxSlideKind.content,
+          ),
+        );
       }
     }
 
-    return _packArchive([
+    return await _packArchive([
       ...textSlides,
       ...photoSlides,
-      _SlideBody(title: 'SoloForte', image: logo, imageExt: 'png'),
+      _SlideBody(
+        title: 'SoloForte',
+        image: logo,
+        imageExt: 'png',
+        kind: ReportPptxSlideKind.closing,
+      ),
     ]);
   }
 
@@ -317,7 +348,37 @@ class ReportPptxBuilder {
     );
   }
 
-  Uint8List _packArchive(List<_SlideBody> slides) {
+  Future<Uint8List> _packArchive(List<_SlideBody> slides) async {
+    try {
+      final shellBytes = await rootBundle.load(kReportPptxShellAsset);
+      final shellSlides = [
+        for (final slide in slides)
+          ReportPptxShellSlide(
+            kind: slide.kind,
+            title: slide.title,
+            paragraphs: slide.paragraphs,
+            imageBytes: slide.image?.bytes,
+            imageExt: slide.imageExt,
+          ),
+      ];
+      return ReportPptxShellPacker(xmlEscape: _xmlEscape).packShell(
+        shellZip: shellBytes.buffer.asUint8List(
+          shellBytes.offsetInBytes,
+          shellBytes.lengthInBytes,
+        ),
+        slides: shellSlides,
+      );
+    } on FlutterError catch (e, st) {
+      AppLogger.warning(
+        'PPTX: shell Humanizado indisponível, uso fallback programático\n$st',
+        tag: 'ReportPptxBuilder',
+        error: e,
+      );
+      return _packArchiveProgrammatic(slides);
+    }
+  }
+
+  Uint8List _packArchiveProgrammatic(List<_SlideBody> slides) {
     final archive = Archive();
     final media = <int, _MediaEntry>{};
     var mediaIndex = 1;
@@ -801,12 +862,14 @@ class _SlideBody {
     this.paragraphs = const [],
     this.image,
     this.imageExt,
+    this.kind = ReportPptxSlideKind.content,
   });
 
   final String title;
   final List<String> paragraphs;
   final _SlideImage? image;
   final String? imageExt;
+  final ReportPptxSlideKind kind;
 }
 
 class _HtmlSection {
