@@ -95,6 +95,20 @@ void main() {
     expect(locals.first.name, '[Content_Types].xml');
   });
 
+  test('[Content_Types].xml declara Defaults de imagem antes dos Overrides', () async {
+    final zipBytes = await _buildMinimalPptx();
+    final archive = ZipDecoder().decodeBytes(zipBytes);
+    final xml = utf8.decode(
+      archive.files.firstWhere((f) => f.name == '[Content_Types].xml').content
+          as List<int>,
+    );
+    final defaultImage = xml.indexOf('Default Extension="jpeg"');
+    final firstOverride = xml.indexOf('<Override PartName=');
+    expect(defaultImage, greaterThan(-1));
+    expect(firstOverride, greaterThan(-1));
+    expect(defaultImage, lessThan(firstOverride));
+  });
+
   test('[Content_Types].xml tem Overrides de docProps e partes ppt', () async {
     final zipBytes = await _buildMinimalPptx();
     final archive = ZipDecoder().decodeBytes(zipBytes);
@@ -129,6 +143,18 @@ void main() {
       greaterThanOrEqualTo(3),
     );
     expect(doc.findAllElements('a:bgFillStyleLst').length, 1);
+    expect(theme, contains('<a:ea typeface=""/>'));
+    expect(theme, isNot(contains('<a:blip/>')));
+  });
+
+  test('slides incluem p:clrMapOvr', () async {
+    final zipBytes = await _buildMinimalPptx();
+    final archive = ZipDecoder().decodeBytes(zipBytes);
+    final slide = utf8.decode(
+      archive.files.firstWhere((f) => f.name == 'ppt/slides/slide1.xml').content
+          as List<int>,
+    );
+    expect(slide, contains('<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>'));
   });
 
   test('presProps, viewProps e tableStyles existem no pacote', () async {
