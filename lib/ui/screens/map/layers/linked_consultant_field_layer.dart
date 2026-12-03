@@ -38,18 +38,36 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final clients =
-        ref.watch(linkedConsultantMapClientsProvider).valueOrNull ?? const [];
+    final asyncClients = ref.watch(linkedConsultantMapClientsProvider);
+    final clients = asyncClients.valueOrNull ?? const <ProducerLinkedClient>[];
+    final settled = asyncClients.hasValue && !asyncClients.isLoading;
     final focusedId = ref.watch(linkedConsultantFocusFieldIdProvider);
     final areaUnit = ref.watch(areaDisplayUnitProvider);
     final labelPrefs = ref.watch(talhaoMapLabelPrefsProvider);
     final drawing = ref.watch(drawingControllerProvider);
+    ref.listen(linkedConsultantMapClientsProvider, (previous, next) {
+      final before = previous?.valueOrNull;
+      final after = next.valueOrNull;
+      if (before == null || after == null || next.isLoading || next.hasError) {
+        return;
+      }
+      final staying = {for (final client in after) client.link.clientId};
+      final live = ref.read(drawingControllerProvider);
+      for (final client in before) {
+        if (staying.contains(client.link.clientId)) continue;
+        live.dropLinkedMirrorsForClient(client.link.clientId);
+      }
+    });
     if (clients.isEmpty) return const SizedBox.shrink();
 
     final mirrors = linkedMirrorFeaturesFromClients(clients);
-    if (mirrors.isNotEmpty) {
+    if (settled || mirrors.isNotEmpty) {
+      final activeIds = {for (final client in clients) client.link.clientId};
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        drawing.adoptLinkedMirrors(mirrors);
+        if (!context.mounted) return;
+        final live = ref.read(drawingControllerProvider);
+        if (settled) live.syncActiveLinkedClients(activeIds);
+        if (mirrors.isNotEmpty) live.adoptLinkedMirrors(mirrors);
       });
     }
 
