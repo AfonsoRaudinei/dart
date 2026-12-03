@@ -44,8 +44,10 @@ Papel `authenticated` simulado no banco, sem ler valores:
 
 - Ocorrências seguem a regra atual: dono e quem recebe com Bronze ou maior.
 - O consultor que recebe não cria registros no cliente do dono.
-- A cópia criada no aparelho permanece depois que o vínculo é revogado, como já
-  acontece com o produtor.
+- Quem recebeu pode sair da lista (`leave_producer_client_link`). Isso revoga
+  só o vínculo desta conta e apaga a cópia `vinc_` neste aparelho. O cadastro
+  do dono permanece. O nome do produtor fica no cache local do vínculo
+  (SQLite v61, `identity_json`) para não sumir quando a leitura das áreas falha.
 - A policy antiga `clients_select_linked_producer` ainda libera a linha inteira
   (fase 2 da ADR-069, pendente). Enquanto ela existir, observações e perfil
   não aparecem no app, mas não estão fechados no servidor.
