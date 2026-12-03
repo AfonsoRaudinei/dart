@@ -36,6 +36,11 @@ class UserPlan {
     this.isAdmin = false,
   });
 
+  /// Sentinela de plano sem data real de expiração (ano 9999).
+  ///
+  /// [free] e [fromJson] (quando `expira_em` é nulo ou ausente) usam o mesmo valor.
+  static final DateTime _semExpiracao = DateTime(9999);
+
   /// Plano free padrão para usuários sem plano ativo no Supabase.
   ///
   /// Nunca retornar null de [planoAtivoProvider] — usar esta factory.
@@ -47,7 +52,7 @@ class UserPlan {
         ativo: true,
         isAdmin: false,
         iniciouEm: DateTime.fromMillisecondsSinceEpoch(0),
-        expiraEm: DateTime(9999),
+        expiraEm: _semExpiracao,
         criadoEm: DateTime.fromMillisecondsSinceEpoch(0),
       );
 
@@ -157,6 +162,9 @@ class UserPlan {
   }
 
   /// Deserializa do mapa JSON retornado pelo Supabase.
+  ///
+  /// `expira_em` nulo ou ausente vira [_semExpiracao]. String ISO continua
+  /// [DateTime.parse]. String vazia e tipo errado seguem lançando.
   factory UserPlan.fromJson(Map<String, dynamic> json) {
     return UserPlan(
       id: json['id'] as String,
@@ -165,11 +173,16 @@ class UserPlan {
       origem: PlanoOrigem.fromString(json['origem'] as String),
       ativo: json['ativo'] as bool,
       iniciouEm: DateTime.parse(json['iniciou_em'] as String),
-      expiraEm: DateTime.parse(json['expira_em'] as String),
+      expiraEm: _expiraEmFromJson(json['expira_em']),
       paymentId: json['payment_id'] as String?,
       criadoEm: DateTime.parse(json['criado_em'] as String),
       isAdmin: json['is_admin'] as bool? ?? false,
     );
+  }
+
+  static DateTime _expiraEmFromJson(Object? raw) {
+    if (raw == null) return _semExpiracao;
+    return DateTime.parse(raw as String);
   }
 
   Map<String, dynamic> toJson() => {
