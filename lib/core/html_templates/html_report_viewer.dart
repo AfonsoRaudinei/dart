@@ -14,7 +14,6 @@ import '../design/sf_icons.dart';
 import '../utils/share_position.dart';
 import 'report_export_service.dart';
 import 'report_html_to_pdf.dart';
-import 'report_pdf_html_prepare.dart';
 import 'report_photo_links.dart';
 import 'report_photo_viewer.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
@@ -449,10 +448,9 @@ class _HtmlReportViewerState extends ConsumerState<HtmlReportViewer> {
     if (_actionBusy) return;
     setState(() => _actionBusy = true);
     try {
-      final html = await prepareReportHtmlForPdf(widget.htmlContent);
       if (!mounted) return;
       final converter = widget.htmlToPdfConverter ?? convertReportHtmlToPdf;
-      final bytes = await converter(html);
+      final bytes = await converter(widget.htmlContent);
       if (!mounted) return;
       final deliver = widget.deliverPdfBytes;
       if (deliver != null) {
