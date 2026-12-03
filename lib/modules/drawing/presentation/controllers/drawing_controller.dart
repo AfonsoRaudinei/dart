@@ -1357,6 +1357,41 @@ class DrawingController extends ChangeNotifier {
 
   final Map<String, Future<void>> _adoptingLinkedMirrors = {};
 
+  /// Clientes dos quais quem recebeu já saiu. O mapa não recria a cópia
+  /// enquanto o provider ainda mostra a lista anterior.
+  final Set<String> _leftLinkedClientIds = {};
+
+  /// Tira da memória e do aparelho as cópias `vinc_` deste cliente.
+  void dropLinkedMirrorsForClient(String clientId) {
+    final id = clientId.trim();
+    if (id.isEmpty || _isDisposed) return;
+    _leftLinkedClientIds.add(id);
+    var removed = false;
+    _features.removeWhere((feature) {
+      final match =
+          feature.isLinkedMirror && (feature.properties.clienteId ?? '') == id;
+      if (match) removed = true;
+      return match;
+    });
+    final selected = _selectedFeature;
+    if (selected != null &&
+        selected.isLinkedMirror &&
+        (selected.properties.clienteId ?? '') == id) {
+      _selectedFeature = null;
+      removed = true;
+    }
+    if (removed) {
+      _isDirty = true;
+      notifyListeners();
+    }
+    unawaited(_repository.deleteLinkedMirrorsForClient(id));
+  }
+
+  /// Um vínculo que voltou na lista pode ganhar cópia de novo.
+  void syncActiveLinkedClients(Set<String> activeClientIds) {
+    _leftLinkedClientIds.removeWhere(activeClientIds.contains);
+  }
+
   /// Copia local do talhão compartilhado. Edição e exclusão ficam nesta linha.
   ///
   /// Se a cópia já existe no aparelho, ela entra como está — o contorno
@@ -1366,6 +1401,10 @@ class DrawingController extends ChangeNotifier {
     final pending = <Future<void>>[];
     for (final feature in incoming) {
       if (!feature.isLinkedMirror) continue;
+      final clientId = feature.properties.clienteId ?? '';
+      if (clientId.isNotEmpty && _leftLinkedClientIds.contains(clientId)) {
+        continue;
+      }
       if (_features.any((item) => item.id == feature.id)) continue;
       pending.add(
         _adoptingLinkedMirrors.putIfAbsent(
