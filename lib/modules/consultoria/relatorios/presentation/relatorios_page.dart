@@ -62,7 +62,6 @@ import '../../occurrences/domain/occurrence_photo_paths.dart';
 import '../../occurrences/domain/occurrence.dart' hide SyncStatus;
 import '../../occurrences/domain/occurrence_andamento.dart';
 import '../../occurrences/presentation/widgets/occurrence_filters.dart';
-import '../../../marketing/domain/marketing_case_visibility.dart';
 import '../../../../core/contracts/marketing_case_reports_list_provider.dart';
 import '../../../../core/contracts/i_marketing_case_reports_lookup_provider.dart';
 import '../../../../core/contracts/marketing_case_report_snapshot.dart';
