@@ -180,6 +180,61 @@ void main() {
       expect(message, contains('produtor'));
     });
 
+    test('receivedLinksOf descarta o convite do próprio dono', () {
+      final owner = ProducerClientLink.fromRemote({
+        'id': 'link-dono',
+        'consultor_user_id': 'consultor-1',
+        'client_id': 'client-1',
+        'producer_user_id': 'consultor-1',
+        'status': 'active',
+        'expires_at': '2026-12-01T00:00:00.000Z',
+        'used_at': '2026-11-02T00:00:00.000Z',
+        'created_at': '2026-11-01T00:00:00.000Z',
+        'updated_at': '2026-11-02T00:00:00.000Z',
+      });
+      final received = ProducerClientLink.fromRemote({
+        'id': 'link-recebido',
+        'consultor_user_id': 'outro-consultor',
+        'client_id': 'client-2',
+        'producer_user_id': 'consultor-1',
+        'status': 'active',
+        'expires_at': '2026-12-01T00:00:00.000Z',
+        'used_at': '2026-11-02T00:00:00.000Z',
+        'created_at': '2026-11-01T00:00:00.000Z',
+        'updated_at': '2026-11-02T00:00:00.000Z',
+      });
+      final pending = ProducerClientLink.fromRemote({
+        'id': 'link-pending',
+        'consultor_user_id': 'outro-consultor',
+        'client_id': 'client-3',
+        'producer_user_id': 'consultor-1',
+        'status': 'pending',
+        'expires_at': '2026-12-01T00:00:00.000Z',
+        'used_at': null,
+        'created_at': '2026-11-01T00:00:00.000Z',
+        'updated_at': '2026-11-01T00:00:00.000Z',
+      });
+      final otherProducer = ProducerClientLink.fromRemote({
+        'id': 'link-outro',
+        'consultor_user_id': 'outro-consultor',
+        'client_id': 'client-4',
+        'producer_user_id': 'produtor-2',
+        'status': 'active',
+        'expires_at': '2026-12-01T00:00:00.000Z',
+        'used_at': '2026-11-02T00:00:00.000Z',
+        'created_at': '2026-11-01T00:00:00.000Z',
+        'updated_at': '2026-11-02T00:00:00.000Z',
+      });
+
+      final kept = ProducerLinkRepository.receivedLinksOf(
+        userId: 'consultor-1',
+        links: [owner, received, pending, otherProducer],
+      );
+
+      expect(kept, hasLength(1));
+      expect(kept.single.id, 'link-recebido');
+    });
+
     test('vínculo antigo sem colunas de escopo libera tudo', () {
       final link = ProducerClientLink.fromRemote({
         'id': 'link-1',

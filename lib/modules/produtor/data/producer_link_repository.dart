@@ -407,9 +407,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
           .eq('producer_user_id', userId)
           .eq('status', 'active')
           .order('updated_at', ascending: false);
-      final links = (rows as List)
-          .map((row) => ProducerClientLink.fromRemote(row))
-          .toList();
+      final links = receivedLinksOf(userId: userId, links: (rows as List).map((row) => ProducerClientLink.fromRemote(row)));
       for (final link in links) {
         await _cacheLink(link, syncStatus: 0);
       }
@@ -418,6 +416,18 @@ class ProducerLinkRepository implements ProducerLinkReader {
     } catch (_) {
       return _loadCachedActiveLinks(userId);
     }
+  }
+
+  /// Convites aceitos. O dono do convite não entra.
+  @visibleForTesting
+  static List<ProducerClientLink> receivedLinksOf({
+    required String userId,
+    required Iterable<ProducerClientLink> links,
+  }) {
+    final id = userId.trim();
+    return [for (final link in links)
+      if (id.isNotEmpty && link.status == 'active' && (link.producerUserId ?? '').trim() == id && link.consultorUserId.trim() != id)
+        link];
   }
 
   Future<ProducerLinkedClient?> _loadLinkedClient(
@@ -806,7 +816,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
       whereArgs: [userId, 'active'],
       orderBy: 'updated_at DESC',
     );
-    return rows.map(ProducerClientLink.fromCache).toList();
+    return receivedLinksOf(userId: userId, links: rows.map(ProducerClientLink.fromCache));
   }
 
   Future<void> _removeStaleCachedProducerLinks(
