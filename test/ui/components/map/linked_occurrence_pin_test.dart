@@ -198,6 +198,8 @@ void main() {
     expect(find.text('Cliente não encontrado'), findsNothing);
     expect(find.text('Editar'), findsNothing);
     expect(find.text('Excluir'), findsNothing);
+    expect(find.text('Abrir relatório'), findsNothing);
+    expect(find.text('Exportar HTML'), findsNothing);
     expect(find.text('Corrigir posição'), findsNothing);
   });
 

@@ -94,6 +94,50 @@ void main() {
     expect(foreign.onViewLocation, isNotNull);
   });
 
+  testWidgets('pin de outro autor não mostra abrir nem exportar relatório', (
+    tester,
+  ) async {
+    LocalSessionIdentity.resetForTesting();
+    LocalSessionIdentity.remember('autor-atual');
+    addTearDown(LocalSessionIdentity.resetForTesting);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          marketingCaseReportsLookupProvider.overrideWithValue(
+            _FakeMarketingLookup(),
+          ),
+          marketingCaseRepositoryProvider.overrideWithValue(
+            _NoopMarketingRepo(),
+          ),
+          marketingCasesProvider.overrideWith((ref) {
+            final repo = ref.watch(marketingCaseRepositoryProvider);
+            final sync = ref.watch(marketingSyncServiceProvider);
+            return _EmptyCasesNotifier(repo, sync);
+          }),
+          authorizedClientIdsProvider.overrideWith(
+            (ref) async => const <String>{},
+          ),
+          currentUserRoleProvider.overrideWith((ref) => UserRole.consultor),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(
+            extensions: const [SoloForteThemeExtension(themeId: 'blue')],
+          ),
+          home: Scaffold(
+            body: MarketingCaseReportActionsRow(
+              marketingCase: _sampleCase(ownerUserId: 'outra-pessoa'),
+              isIos: true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Abrir relatório'), findsNothing);
+    expect(find.text('Exportar HTML'), findsNothing);
+  });
+
   group('HtmlReportViewer ações com sheet pai', () {
     Future<void> pumpHarness(
       WidgetTester tester,
