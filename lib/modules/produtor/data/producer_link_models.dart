@@ -270,7 +270,6 @@ class ProducerLinkedOccurrence {
   }
 }
 
-@visibleForTesting
 List<ProducerLinkedOccurrence> linkedOccurrenceRowsFromRemote(Object? rows) {
   return (rows as List? ?? const [])
       .map(
@@ -282,7 +281,6 @@ List<ProducerLinkedOccurrence> linkedOccurrenceRowsFromRemote(Object? rows) {
 }
 
 /// Título legível da ocorrência do consultor, no nome do cliente vinculado.
-@visibleForTesting
 ProducerLinkedOccurrence? linkedOccurrenceFromRemote(Map<String, dynamic> row) {
   final id = (row['id'] as String?)?.trim() ?? '';
   if (id.isEmpty || row['deleted_at'] != null) return null;
@@ -303,7 +301,6 @@ ProducerLinkedOccurrence? linkedOccurrenceFromRemote(Map<String, dynamic> row) {
   );
 }
 
-@visibleForTesting
 String linkedOccurrenceTitle(Map<String, dynamic> row) {
   final description = (row['description'] as String?)?.trim() ?? '';
   if (description.isNotEmpty) {
