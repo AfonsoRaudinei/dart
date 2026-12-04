@@ -51,6 +51,7 @@ class ProducerLinkedDrawingLoader {
         ),
         reports: client.reports,
         occurrences: client.occurrences,
+        occurrencesHeldByPlan: client.occurrencesHeldByPlan,
         document: client.document,
         sharedBy: client.sharedBy,
       );
@@ -240,7 +241,8 @@ class ProducerLinkedDrawingLoader {
     final rows = await db.query(
       'drawings',
       columns: ['id'],
-      where: "subtipo = 'vinculo_leitura' AND (deleted_at IS NOT NULL OR ativo = 0)",
+      where:
+          "subtipo = 'vinculo_leitura' AND (deleted_at IS NOT NULL OR ativo = 0)",
     );
     return {
       for (final row in rows)
