@@ -139,6 +139,17 @@ void main() {
     expect(reloaded.recomendacoes, contains('Monitorar em 7 dias'));
   });
 
+  test('ocorrência de outra conta não vira editável pelo id sem carimbo', () {
+    final seed = stale.copyWith(cachedByUserId: 'viewer');
+    final local = stale.copyWith(description: 'Da conta de quem vê');
+
+    final resolved = resolveLiveOccurrence([local], seed);
+
+    expect(resolved.cachedByUserId, 'viewer');
+    expect(resolved.description, 'Antiga');
+    expect(resolved.id, seed.id);
+  });
+
   test('sem lista carregada usa o snapshot recebido', () {
     final edited = applyOccurrenceFormEdit(
       resolveLiveOccurrence(null, stale),
