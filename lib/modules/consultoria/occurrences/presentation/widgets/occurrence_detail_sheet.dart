@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,6 +21,7 @@ import 'package:soloforte_app/core/domain/soy_nodulos.dart';
 import '../../data/occurrence_photo_download.dart';
 import '../../domain/occurrence.dart';
 import '../../domain/occurrence_soy_age.dart';
+import '../../domain/occurrence_visibility.dart';
 import '../controllers/occurrence_controller.dart';
 import '../occurrence_detail_report_actions.dart';
 import '../occurrence_form_apply.dart';
@@ -325,7 +327,10 @@ class OccurrenceDetailSheet extends ConsumerWidget {
       ref.watch(occurrencesListProvider).valueOrNull,
       occurrence,
     );
-    final isReadOnly = live.cachedByUserId != null;
+    final isReadOnly = !OccurrenceVisibility.isEditableByCurrentUser(
+      live,
+      LocalSessionIdentity.resolveUserId(),
+    );
     final isIos = v.isIos;
     final isDark =
         !isIos && Theme.of(context).brightness == Brightness.dark;

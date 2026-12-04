@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/contracts/i_client_lookup_provider.dart';
+import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/contracts/i_farm_lookup_provider.dart';
 import '../../../../core/contracts/i_field_lookup_provider.dart';
 import '../../../../core/contracts/i_occurrence_access_reader_provider.dart';
@@ -21,6 +22,7 @@ import '../../relatorios/presentation/relatorios_occurrence_location_resolver.da
 import 'controllers/occurrence_controller.dart';
 import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
+import '../domain/occurrence_visibility.dart';
 import 'occurrence_form_apply.dart';
 import 'widgets/occurrence_creation_sheet.dart';
 
@@ -77,8 +79,10 @@ HtmlReportViewerActions occurrenceReportHtmlViewerActions(
         }
       : null;
 
-  // Registro de outra conta: o relatório não edita, confirma nem exclui.
-  if (occurrence.cachedByUserId != null) {
+  if (!OccurrenceVisibility.isEditableByCurrentUser(
+    occurrence,
+    LocalSessionIdentity.resolveUserId(),
+  )) {
     return HtmlReportViewerActions(onViewLocation: onViewLocation);
   }
 
@@ -244,6 +248,21 @@ Future<void> openOccurrenceReportHtml(
   Occurrence occurrence, {
   bool closeParentSheetOnAction = false,
 }) async {
+  if (!OccurrenceVisibility.isEditableByCurrentUser(
+    occurrence,
+    LocalSessionIdentity.resolveUserId(),
+  )) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Só quem registrou esta ocorrência pode abrir o relatório.',
+          ),
+        ),
+      );
+    }
+    return;
+  }
   final container = ProviderScope.containerOf(context, listen: false);
   final bodyBuilder = ref.read(htmlReportViewerBodyBuilderProvider);
   try {
@@ -297,6 +316,21 @@ Future<void> exportOccurrenceReportHtml(
   WidgetRef ref,
   Occurrence occurrence,
 ) async {
+  if (!OccurrenceVisibility.isEditableByCurrentUser(
+    occurrence,
+    LocalSessionIdentity.resolveUserId(),
+  )) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Só quem registrou esta ocorrência pode exportar o relatório.',
+          ),
+        ),
+      );
+    }
+    return;
+  }
   try {
     final shareOrigin = resolveSharePositionOrigin(context);
     final html = await buildOccurrenceReportHtml(ref, occurrence);
@@ -403,6 +437,12 @@ class OccurrenceDetailReportActionsRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!OccurrenceVisibility.isEditableByCurrentUser(
+      occurrence,
+      LocalSessionIdentity.resolveUserId(),
+    )) {
+      return const SizedBox.shrink();
+    }
     final v = SoloForteSheetVisuals.of(context);
     final iosButtonStyle = isIos
         ? OutlinedButton.styleFrom(
