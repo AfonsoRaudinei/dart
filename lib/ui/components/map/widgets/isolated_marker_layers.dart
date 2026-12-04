@@ -83,11 +83,11 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     final linked = _linkedOccurrenceMarkers(
       clients:
           ref.watch(linkedConsultantMapClientsProvider).valueOrNull ?? const [],
-      alreadyShown: {
+      alreadyShown: occurrencePinAlreadyShownKeys([
         for (final marker in markers)
           if (marker.key is ValueKey<String>)
             (marker.key! as ValueKey<String>).value,
-      },
+      ]),
       onTap: onOccurrenceTap,
     );
     final combined = [...markers, ...linked];
@@ -142,6 +142,25 @@ Occurrence linkedOccurrenceForMap(
   return Occurrence.fromMap(row);
 }
 
+/// Cópia local `${remoteId}_cache_$userId` colapsa para o id remoto.
+@visibleForTesting
+String occurrencePinSourceId(String id) {
+  const marker = '_cache_';
+  final index = id.indexOf(marker);
+  if (index <= 0) return id;
+  return id.substring(0, index);
+}
+
+/// `occ_<id>` e `occ_<id>_cache_<user>` viram a mesma chave `occ_<id-fonte>`.
+@visibleForTesting
+Set<String> occurrencePinAlreadyShownKeys(Iterable<String> markerKeys) {
+  const prefix = 'occ_';
+  return {
+    for (final key in markerKeys)
+      '$prefix${occurrencePinSourceId(key.startsWith(prefix) ? key.substring(prefix.length) : key)}',
+  };
+}
+
 List<Marker> _linkedOccurrenceMarkers({
   required List<ProducerLinkedClient> clients,
   required Set<String> alreadyShown,
@@ -154,7 +173,11 @@ List<Marker> _linkedOccurrenceMarkers({
     if (!client.link.share.occurrences) continue;
     for (final occurrence in client.occurrences) {
       if (!occurrence.hasLocation || !seen.add(occurrence.id)) continue;
-      if (alreadyShown.contains('occ_${occurrence.id}')) continue;
+      if (alreadyShown.contains(
+        'occ_${occurrencePinSourceId(occurrence.id)}',
+      )) {
+        continue;
+      }
       occurrences.add(
         linkedOccurrenceForMap(
           occurrence,

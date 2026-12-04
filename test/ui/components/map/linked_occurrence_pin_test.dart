@@ -37,6 +37,27 @@ void main() {
     );
   }
 
+  test('occurrencePinSourceId tira o sufixo de cache', () {
+    expect(occurrencePinSourceId('occ-1_cache_user-a'), 'occ-1');
+  });
+
+  test('occurrencePinAlreadyShownKeys colapsa cópia cache para o id remoto', () {
+    expect(
+      occurrencePinAlreadyShownKeys({'occ_occ-1_cache_user-a'}),
+      contains('occ_occ-1'),
+    );
+  });
+
+  test('overlay do vínculo não entra se o pin próprio já está', () {
+    final alreadyShown = occurrencePinAlreadyShownKeys({
+      'occ_occ-1_cache_user-a',
+    });
+    expect(
+      alreadyShown.contains('occ_${occurrencePinSourceId('occ-1')}'),
+      isTrue,
+    );
+  });
+
   test('pin do vínculo mantém categoria, urgência e descrição', () {
     final pin = linkedPin();
 
