@@ -39,6 +39,7 @@ class ProducerLinkIdentity {
     List<ProducerLinkedFarm> farms = const [],
     List<ProducerLinkedReport> reports = const [],
     List<ProducerLinkedOccurrence> occurrences = const [],
+    bool occurrencesHeldByPlan = false,
   }) {
     final name =
         linkedTextOrNull(row['nome']) ??
@@ -54,6 +55,7 @@ class ProducerLinkIdentity {
       farms: farms,
       reports: reports,
       occurrences: occurrences,
+      occurrencesHeldByPlan: occurrencesHeldByPlan,
       document: linkedTextOrNull(row['documento']),
       sharedBy: linkedTextOrNull(row['compartilhado_por']),
     );
@@ -131,6 +133,7 @@ class ProducerLinkIdentity {
       farms: incoming.farms,
       reports: incoming.reports,
       occurrences: incoming.occurrences,
+      occurrencesHeldByPlan: incoming.occurrencesHeldByPlan,
       document: document,
       sharedBy: sharedBy,
     );
@@ -155,6 +158,7 @@ class ProducerLinkIdentity {
         state: cached.state,
         farms: localFallback?.farms ?? const [],
         reports: const [],
+        occurrencesHeldByPlan: cached.occurrencesHeldByPlan,
         document: cached.document,
         sharedBy: cached.sharedBy,
       );
