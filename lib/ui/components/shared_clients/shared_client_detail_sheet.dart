@@ -126,8 +126,11 @@ class SharedClientDetailSheet extends ConsumerWidget {
               if (client.occurrences.isEmpty)
                 _muted(
                   visual,
-                  'Nenhuma ocorrência por aqui. As duas contas precisam do '
-                  'plano Bronze ou maior para compartilhar.',
+                  client.occurrencesHeldByPlan
+                      ? 'Nenhuma ocorrência por aqui. As duas contas precisam do '
+                            'plano Bronze ou maior para compartilhar.'
+                      : 'Nenhuma ocorrência chegou ainda. Peça a quem compartilhou '
+                            'para tocar em Sincronizar no menu.',
                 ),
               for (final occurrence in client.occurrences)
                 _occurrence(context, visual, occurrence),
