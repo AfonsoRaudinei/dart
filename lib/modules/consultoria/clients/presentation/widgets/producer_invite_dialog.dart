@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:soloforte_app/core/contracts/i_producer_invite_writer.dart';
 import 'package:soloforte_app/core/contracts/i_producer_invite_writer_provider.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
+import 'package:soloforte_app/modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import 'package:soloforte_app/modules/consultoria/services/agronomic_sync_service.dart';
 import 'package:soloforte_app/modules/planos/domain/plano_occurrence_share.dart';
 import 'package:soloforte_app/modules/planos/presentation/providers/plano_providers.dart';
@@ -105,6 +107,16 @@ class _ProducerInviteDialogState extends ConsumerState<ProducerInviteDialog> {
       );
       if (!share.hasAny) {
         throw Exception('Escolha ao menos um tipo de dado para compartilhar.');
+      }
+      if (share.occurrences) {
+        try {
+          await OccurrenceSyncService(
+            Supabase.instance.client,
+            ref.read(occurrenceAccessReaderProvider),
+          ).pushPendingOccurrencesForClient(widget.clientId);
+        } catch (_) {
+          // Rede falhou: o token segue. A ocorrência sobe no Sincronizar.
+        }
       }
       final invite = await writer.createInvite(widget.clientId, share: share);
       if (!mounted) return;
