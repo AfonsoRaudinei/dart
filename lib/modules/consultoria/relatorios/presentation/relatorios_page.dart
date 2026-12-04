@@ -53,6 +53,7 @@ import '../../../settings/presentation/providers/user_profile_provider.dart';
 
 // Ocorrências — mesmo bounded context (consultoria/)
 import '../../occurrences/presentation/occurrence_form_apply.dart';
+import '../../occurrences/domain/occurrence_visibility.dart';
 import '../../occurrences/presentation/controllers/occurrence_controller.dart';
 import '../../occurrences/presentation/widgets/occurrence_creation_sheet.dart';
 import '../../occurrences/presentation/widgets/occurrence_photo_gallery.dart';
@@ -61,6 +62,7 @@ import '../../occurrences/domain/occurrence_photo_paths.dart';
 import '../../occurrences/domain/occurrence.dart' hide SyncStatus;
 import '../../occurrences/domain/occurrence_andamento.dart';
 import '../../occurrences/presentation/widgets/occurrence_filters.dart';
+import '../../../marketing/domain/marketing_case_visibility.dart';
 import '../../../../core/contracts/marketing_case_reports_list_provider.dart';
 import '../../../../core/contracts/i_marketing_case_reports_lookup_provider.dart';
 import '../../../../core/contracts/marketing_case_report_snapshot.dart';
@@ -516,8 +518,10 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
           }
         : null;
 
-    // Registro de outra conta: o relatório não edita, confirma nem exclui.
-    if (occurrence.cachedByUserId != null) {
+    if (!OccurrenceVisibility.isEditableByCurrentUser(
+      occurrence,
+      LocalSessionIdentity.resolveUserId(),
+    )) {
       return HtmlReportViewerActions(onViewLocation: onViewLocation);
     }
 
@@ -652,7 +656,12 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
       bar: (occurrence.category ?? '').trim().isEmpty
           ? null
           : _UrgencyBar(urgency: _occurrenceUrgencyLabel(occurrence.type)),
-      onTapAsync: () => _openHtml(context),
+      onTapAsync: OccurrenceVisibility.isEditableByCurrentUser(
+        occurrence,
+        LocalSessionIdentity.resolveUserId(),
+      )
+          ? () => _openHtml(context)
+          : null,
     );
   }
 
