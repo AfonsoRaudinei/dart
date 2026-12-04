@@ -25,7 +25,14 @@ class MarketingCaseVisibility {
     MarketingCase marketingCase,
     String currentUserId,
   ) {
-    final owner = marketingCase.ownerUserId?.trim() ?? '';
+    return isEditableByOwnerUserId(marketingCase.ownerUserId, currentUserId);
+  }
+
+  static bool isEditableByOwnerUserId(
+    String? ownerUserId,
+    String currentUserId,
+  ) {
+    final owner = ownerUserId?.trim() ?? '';
     if (owner.isEmpty) return true;
     return owner == currentUserId.trim();
   }
