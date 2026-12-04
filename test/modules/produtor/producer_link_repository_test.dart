@@ -235,6 +235,24 @@ void main() {
   });
 
   group('ocorrências vinculadas', () {
+    test('select estreito só quando a coluna não existe no PostgREST', () {
+      expect(
+        ProducerLinkRepository.occurrenceSelectShouldRetryNarrow(
+          const PostgrestException(
+            message: 'Could not find the column',
+            code: 'PGRST204',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        ProducerLinkRepository.occurrenceSelectShouldRetryNarrow(
+          const PostgrestException(message: 'permission denied', code: '42501'),
+        ),
+        isFalse,
+      );
+    });
+
     test('select remoto não referencia colunas lat/long legadas', () {
       expect(
         ProducerLinkRepository.linkedOccurrenceColumns,
