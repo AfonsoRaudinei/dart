@@ -85,18 +85,35 @@ class OccurrenceSyncService {
     }
   }
 
-  Future<void> _syncOccurrencesPush() async {
+  /// Sobe só as ocorrências pendentes deste cliente. Não puxa.
+  /// Uma linha que falha fica no log e as outras seguem.
+  Future<void> pushPendingOccurrencesForClient(String clientId) {
+    final id = clientId.trim();
+    if (id.isEmpty) return Future<void>.value();
+    return _syncOccurrencesPush(clientId: id);
+  }
+
+  Future<void> _syncOccurrencesPush({String? clientId}) async {
     final db = await DatabaseHelper.instance.database;
     final userId = LocalSessionIdentity.resolveUserId();
     if (userId.isEmpty) return;
 
+    final scopedClientId = clientId?.trim() ?? '';
+    final where = StringBuffer(
+      "user_id = ? AND cached_by_user_id IS NULL "
+      "AND sync_status IN ('local', 'local_only', 'updated', 'pending', "
+      "'pending_sync', 'sync_error', 'deleted', 'deleted_local')",
+    );
+    final whereArgs = <Object>[userId];
+    if (scopedClientId.isNotEmpty) {
+      where.write(' AND client_id = ?');
+      whereArgs.add(scopedClientId);
+    }
+
     final pending = await db.query(
       'occurrences',
-      where:
-          "user_id = ? AND cached_by_user_id IS NULL "
-          "AND sync_status IN ('local', 'local_only', 'updated', 'pending', "
-          "'pending_sync', 'sync_error', 'deleted', 'deleted_local')",
-      whereArgs: [userId],
+      where: where.toString(),
+      whereArgs: whereArgs,
     );
 
     for (final row in pending) {
