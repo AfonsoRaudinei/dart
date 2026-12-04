@@ -1,4 +1,7 @@
 // ignore_for_file: constant_identifier_names
+
+import 'package:flutter/foundation.dart';
+
 // =============================================================================
 // ENUMS
 // =============================================================================
@@ -442,6 +445,26 @@ String? _copyNullableText(String? incoming, String? current) {
   if (incoming == null) return current;
   final trimmed = incoming.trim();
   return trimmed.isEmpty ? null : trimmed;
+}
+
+/// Id do desenho do consultor por trás da cópia `vinc_`.
+@visibleForTesting
+String drawingLinkedSourceId(String id) {
+  const prefix = 'vinc_';
+  final trimmed = id.trim();
+  if (trimmed.startsWith(prefix)) return trimmed.substring(prefix.length);
+  return trimmed;
+}
+
+/// A cópia `vinc_` só entra no mapa quando o original não está no aparelho.
+bool shouldKeepLinkedMirrorOnMap({
+  required String mirrorId,
+  required Set<String> ownerIds,
+}) {
+  final id = mirrorId.trim();
+  if (id.isEmpty) return false;
+  if (ownerIds.contains(id)) return false;
+  return !ownerIds.contains(drawingLinkedSourceId(id));
 }
 
 int? _cicloDiasFromJson(Object? value) {
