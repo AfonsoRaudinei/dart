@@ -248,21 +248,6 @@ Future<void> openOccurrenceReportHtml(
   Occurrence occurrence, {
   bool closeParentSheetOnAction = false,
 }) async {
-  if (!OccurrenceVisibility.isEditableByCurrentUser(
-    occurrence,
-    LocalSessionIdentity.resolveUserId(),
-  )) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Só quem registrou esta ocorrência pode abrir o relatório.',
-          ),
-        ),
-      );
-    }
-    return;
-  }
   final container = ProviderScope.containerOf(context, listen: false);
   final bodyBuilder = ref.read(htmlReportViewerBodyBuilderProvider);
   try {
@@ -316,21 +301,6 @@ Future<void> exportOccurrenceReportHtml(
   WidgetRef ref,
   Occurrence occurrence,
 ) async {
-  if (!OccurrenceVisibility.isEditableByCurrentUser(
-    occurrence,
-    LocalSessionIdentity.resolveUserId(),
-  )) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Só quem registrou esta ocorrência pode exportar o relatório.',
-          ),
-        ),
-      );
-    }
-    return;
-  }
   try {
     final shareOrigin = resolveSharePositionOrigin(context);
     final html = await buildOccurrenceReportHtml(ref, occurrence);
@@ -422,7 +392,10 @@ class OccurrenceDetailExportLocationButton extends StatelessWidget {
   }
 }
 
-/// Botões Abrir relatório / Exportar HTML no sheet de detalhe (mapa).
+/// Botões Abrir relatório / Exportar HTML no sheet de detalhe.
+///
+/// Valem também para quem não registrou a ocorrência: ver e enviar é livre;
+/// editar, confirmar e excluir ficam em [occurrenceReportHtmlViewerActions].
 class OccurrenceDetailReportActionsRow extends ConsumerWidget {
   final Occurrence occurrence;
   final bool isIos;
@@ -437,12 +410,6 @@ class OccurrenceDetailReportActionsRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!OccurrenceVisibility.isEditableByCurrentUser(
-      occurrence,
-      LocalSessionIdentity.resolveUserId(),
-    )) {
-      return const SizedBox.shrink();
-    }
     final v = SoloForteSheetVisuals.of(context);
     final iosButtonStyle = isIos
         ? OutlinedButton.styleFrom(
