@@ -5,6 +5,7 @@ import '../../../../core/design/sf_icons.dart';
 import '../../../../core/ui/sheets/sheet_tokens.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../../../modules/visitas/presentation/controllers/visit_controller.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
@@ -34,8 +35,6 @@ class ActiveVisitSheet extends ConsumerWidget {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     final titleColor = v.titleColor;
-    final ghostFg = v.ghostText;
-    final ghostBorder = v.ghostBorder;
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -58,7 +57,9 @@ class ActiveVisitSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 32),
-          ElevatedButton(
+          SheetActionButton(
+            label: 'Encerrar visita',
+            role: SheetActionRole.destructive,
             onPressed: () async {
               try {
                 await ref.read(visitControllerProvider.notifier).endSession();
@@ -84,35 +85,7 @@ class ActiveVisitSheet extends ConsumerWidget {
                 }
               }
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: PremiumTokens.alertError,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(
-                  v.ctaRadius,
-                ),
-              ),
-            ),
-            child: const Text('Encerrar Visita'),
           ),
-          if (isIos) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: ghostFg,
-                side: BorderSide(color: ghostBorder),
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    v.ghostRadius,
-                  ),
-                ),
-              ),
-              child: const Text('Fechar'),
-            ),
-          ],
         ],
       ),
     );
