@@ -121,15 +121,32 @@ class ReportPptxBuilder {
           '',
     );
 
+    // Produto e assinatura ficam fora das seções; entram na capa.
+    final coverProduct = _stripTags(
+      _extractFirstGroup(
+            html,
+            RegExp(
+              r'<p[^>]*class="sf-product"[^>]*>([\s\S]*?)</p>',
+              caseSensitive: false,
+            ),
+          ) ??
+          '',
+    );
+    final coverLines = [
+      coverProduct,
+      coverContext,
+      ..._signatures(html),
+    ].where((line) => line.isNotEmpty).toList();
+
     final sections = _parseSections(html);
     final photos = ReportPhotoLinks.extractPhotos(html);
     final logo = await _loadLogo();
 
     final textSlides = <_SlideBody>[];
-    if (coverContext.isEmpty) {
+    if (coverLines.isEmpty) {
       textSlides.add(_SlideBody(title: coverTitle, paragraphs: const []));
     } else {
-      final coverPages = _paginate([coverContext]);
+      final coverPages = _paginate(coverLines);
       for (var i = 0; i < coverPages.length; i++) {
         textSlides.add(
           _SlideBody(
@@ -425,6 +442,24 @@ class ReportPptxBuilder {
         .map((p) => p.replaceAll(RegExp(r'\s+'), ' ').trim())
         .where((p) => p.isNotEmpty)
         .toList();
+  }
+
+  static final _signaturePattern = RegExp(
+    r'<div[^>]*class="sf-signature-name"[^>]*>([\s\S]*?)</div>\s*'
+    r'<div[^>]*class="sf-signature-role"[^>]*>([\s\S]*?)</div>',
+    caseSensitive: false,
+  );
+
+  /// Uma linha `Função: Nome` por assinatura do documento.
+  List<String> _signatures(String html) {
+    return [
+      for (final match in _signaturePattern.allMatches(html))
+        if (_stripTags(match.group(1)!).isNotEmpty)
+          [
+            _stripTags(match.group(2)!),
+            _stripTags(match.group(1)!),
+          ].where((part) => part.isNotEmpty).join(': '),
+    ];
   }
 
   String? _extractFirstGroup(String html, RegExp pattern) {
