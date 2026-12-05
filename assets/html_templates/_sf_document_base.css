@@ -377,9 +377,10 @@ body {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--sf-grouped-bg);
   object-fit: contain;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.10);
 }
 
 .sf-figure figcaption {
@@ -391,10 +392,24 @@ body {
 .sf-figure-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sf-space-2);
+  align-items: start;
+  gap: var(--sf-space-3);
 }
 
 .sf-figure-grid .sf-figure + .sf-figure { margin-top: 0; }
+
+/* Galeria em moldura única: fotos retrato e paisagem alinham sem buracos.
+   A foto inteira continua disponível ao tocar. Comparativos (mk-compare)
+   mantêm a proporção original. */
+.sf-figure-grid:not(.mk-compare) .sf-figure img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* Foto ímpar no fim ocupa a linha inteira. */
+.sf-figure-grid:not(.mk-compare) .sf-figure:last-child:nth-of-type(odd) {
+  grid-column: 1 / -1;
+}
 
 .sf-figure-hero + .sf-figure-grid,
 .sf-figure-hero + .sf-group-label { margin-top: var(--sf-space-4); }
@@ -444,6 +459,15 @@ body {
     object-fit: contain;
     border-radius: 0;
     background: transparent;
+  }
+}
+
+/* Foto ampliada na galeria: inteira, sem o corte da moldura. */
+@media screen {
+  .sf-doc:not(.sf-in-app) .sf-figure-grid:not(.mk-compare) .sf-figure .sf-lb-toggle:checked + label img {
+    aspect-ratio: auto;
+    object-fit: contain;
+    box-shadow: none;
   }
 }
 
