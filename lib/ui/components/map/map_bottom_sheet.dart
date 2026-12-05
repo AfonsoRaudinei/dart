@@ -37,6 +37,7 @@ import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import '../../../core/state/map_ui_providers.dart';
 import '../../../../core/contracts/i_visit_session_lookup_provider.dart';
 import '../../../../core/ui/sheets/sheet_tokens.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 
@@ -611,7 +612,9 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 32),
-            ElevatedButton(
+            SheetActionButton(
+              label: 'Encerrar visita',
+              role: SheetActionRole.destructive,
               onPressed: () async {
                 HapticFeedback.mediumImpact(); // ✅ iOS Premium
                 await ref.read(visitControllerProvider.notifier).endSession();
@@ -637,17 +640,6 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
                 );
                 widget.onClose();
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PremiumTokens.alertError,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
-              ),
-              child: const Text(
-                'Encerrar Visita',
-                style: TextStyle(fontWeight: FontWeight.w600), // ✅ iOS Premium
-              ),
             ),
           ],
         ),
