@@ -1,5 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -8,13 +8,13 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/share_position.dart';
 
-/// Botão circular âmbar que compartilha o HTML injetado da story.
+/// Botão circular âmbar que compartilha a story como imagem PNG.
 class StoryShareButton extends StatefulWidget {
-  final String htmlContent;
+  final Future<Uint8List?> Function() capture;
   final String caseId;
 
   const StoryShareButton({
-    required this.htmlContent,
+    required this.capture,
     required this.caseId,
     super.key,
   });
@@ -29,35 +29,33 @@ class _StoryShareButtonState extends State<StoryShareButton> {
   Future<void> _share() async {
     if (_sharing) return;
 
-    final html = widget.htmlContent;
-    if (html.isEmpty) {
-      AppLogger.warning(
-        'StoryShareButton: htmlContent vazio — share abortado',
-        tag: 'MarketingStory',
-      );
-      return;
-    }
-
     setState(() => _sharing = true);
     try {
+      final png = await widget.capture();
+      if (png == null || png.isEmpty) {
+        throw StateError('story ainda não renderizada');
+      }
       final dir = await getTemporaryDirectory();
       final safeId = widget.caseId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-      final file = File('${dir.path}/soloforte_case_$safeId.html');
-      await file.writeAsString(html, encoding: utf8);
+      final file = File('${dir.path}/soloforte_case_$safeId.png');
+      await file.writeAsBytes(png, flush: true);
 
       if (!mounted) return;
       await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'text/html')],
+        [XFile(file.path, mimeType: 'image/png')],
         subject: 'Resultado de Campo — SoloForte',
         sharePositionOrigin: resolveSharePositionOrigin(context),
       );
     } catch (e) {
+      AppLogger.error(
+        'Falha ao compartilhar a story',
+        tag: 'MarketingStory',
+        error: e,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Não foi possível preparar o arquivo para compartilhar',
-          ),
+          content: Text('Não foi possível preparar a imagem para compartilhar'),
         ),
       );
     } finally {

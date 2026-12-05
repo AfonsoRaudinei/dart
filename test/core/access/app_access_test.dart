@@ -36,6 +36,14 @@ void main() {
       expect(AppAccess.canAccessPath('produtor', AppRoutes.meuPlano), true);
     });
 
+    test('produtor e papel desconhecido abrem a story de case', () {
+      expect(
+        AppAccess.canAccessPath('produtor', AppRoutes.marketingStory),
+        true,
+      );
+      expect(AppAccess.canAccessPath(null, AppRoutes.marketingStory), true);
+    });
+
     test('consultor acessa toda a área privada', () {
       expect(AppAccess.canAccessPath('consultor', AppRoutes.agenda), true);
       expect(AppAccess.canAccessPath('consultor', AppRoutes.clients), true);

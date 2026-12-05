@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
+import '../../../../core/utils/webview_snapshot.dart';
 
 /// WebView que renderiza o HTML já injetado da story.
 class StoryWebView extends StatefulWidget {
@@ -8,12 +11,26 @@ class StoryWebView extends StatefulWidget {
   const StoryWebView({required this.htmlContent, super.key});
 
   @override
-  State<StoryWebView> createState() => _StoryWebViewState();
+  State<StoryWebView> createState() => StoryWebViewState();
 }
 
-class _StoryWebViewState extends State<StoryWebView> {
+class StoryWebViewState extends State<StoryWebView> {
+  /// Tempo para as animações de entrada do `story.html` terminarem.
+  static const _entrada = Duration(milliseconds: 1800);
+
   late final WebViewController _controller;
   bool _loading = true;
+  DateTime? _carregadoEm;
+
+  /// PNG da story como está na tela. `null` enquanto ainda carrega.
+  Future<Uint8List?> capturePng() async {
+    final carregadoEm = _carregadoEm;
+    if (_loading || carregadoEm == null) return null;
+    final falta = _entrada - DateTime.now().difference(carregadoEm);
+    if (falta > Duration.zero) await Future<void>.delayed(falta);
+    if (!mounted) return null;
+    return captureWebViewPng(_controller);
+  }
 
   @override
   void initState() {
@@ -24,6 +41,7 @@ class _StoryWebViewState extends State<StoryWebView> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
+            _carregadoEm = DateTime.now();
             if (mounted) setState(() => _loading = false);
           },
         ),

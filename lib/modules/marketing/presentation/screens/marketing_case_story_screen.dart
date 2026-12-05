@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/html_templates/relatorio_html_renderer.dart';
+import '../../../../core/state/story_chrome_state.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../widgets/story_html_injector.dart';
 import '../widgets/story_share_button.dart';
@@ -11,8 +14,9 @@ import '../widgets/story_webview.dart';
 /// Tela fullscreen da story de um [MarketingCase].
 ///
 /// Retorno ao mapa: SmartButton global (sem FAB local / sem AppBar).
+/// Compartilhar e voltar ficam ocultos e aparecem ao tocar na tela.
 ///
-/// Opção B: injeta o HTML uma vez e passa o resultado para WebView + Share.
+/// O HTML é injetado uma vez; o compartilhar fotografa a própria WebView.
 class MarketingCaseStoryScreen extends ConsumerStatefulWidget {
   final MarketingCase marketingCase;
 
@@ -27,10 +31,43 @@ class _MarketingCaseStoryScreenState
     extends ConsumerState<MarketingCaseStoryScreen> {
   late final Future<String> _htmlFuture;
 
+  static const _chromeTimeout = Duration(seconds: 3);
+
+  late final StateController<bool> _chromeHidden;
+  final _storyKey = GlobalKey<StoryWebViewState>();
+  Timer? _hideTimer;
+  bool _hidden = false;
+
   @override
   void initState() {
     super.initState();
+    _chromeHidden = ref.read(storyChromeHiddenProvider.notifier);
     _htmlFuture = _buildInjectedHtml(widget.marketingCase);
+    // Botões ficam à mostra enquanto carrega (e em erro, para poder voltar).
+    _htmlFuture.then((_) {
+      if (mounted) _setHidden(true);
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    super.dispose();
+  }
+
+  void _setHidden(bool value) {
+    // Com leitor de tela os botões não somem.
+    final hidden = value && !MediaQuery.accessibleNavigationOf(context);
+    setState(() => _hidden = hidden);
+    _chromeHidden.state = hidden;
+  }
+
+  void _showChrome() {
+    _hideTimer?.cancel();
+    _setHidden(false);
+    _hideTimer = Timer(_chromeTimeout, () {
+      if (mounted) _setHidden(true);
+    });
   }
 
   @override
@@ -62,13 +99,24 @@ class _MarketingCaseStoryScreenState
           return Stack(
             fit: StackFit.expand,
             children: [
-              StoryWebView(htmlContent: html),
+              Listener(
+                onPointerDown: (_) => _showChrome(),
+                child: StoryWebView(key: _storyKey, htmlContent: html),
+              ),
               Positioned(
                 top: top + 12,
                 right: 16,
-                child: StoryShareButton(
-                  htmlContent: html,
-                  caseId: widget.marketingCase.id,
+                child: IgnorePointer(
+                  ignoring: _hidden,
+                  child: AnimatedOpacity(
+                    opacity: _hidden ? 0 : 1,
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOut,
+                    child: StoryShareButton(
+                      capture: () async => _storyKey.currentState?.capturePng(),
+                      caseId: widget.marketingCase.id,
+                    ),
+                  ),
                 ),
               ),
             ],
