@@ -212,8 +212,9 @@ List<_FotoComRotulo> _fotosPreenchidasDoBloco(AvaliacaoItem item) {
   return fotos;
 }
 
-/// Fotos de uma comparação: 1 foto ocupa a largura toda; 2 ou 3 viram um
-/// carrossel horizontal com pontinhos. Cada instância guarda a própria página.
+/// Fotos de uma comparação, sempre inteiras: 1 foto ocupa a largura toda; 2 ou
+/// mais viram um carrossel que passa sozinho (vai e volta) e pausa no toque.
+/// Cada instância guarda a própria página.
 class _FotosCarrossel extends StatefulWidget {
   final List<_FotoComRotulo> fotos;
   final Color titleColor;
@@ -225,7 +226,9 @@ class _FotosCarrossel extends StatefulWidget {
 }
 
 class _FotosCarrosselState extends State<_FotosCarrossel> {
-  static const _alturaFoto = 220.0;
+  static const _alturaFoto = 360.0;
+  static const _intervalo = Duration(seconds: 4);
+  static const _transicao = Duration(milliseconds: 700);
   static const _fonteRotulo = 11.0;
   static const _alturaLinhaRotulo = 1.2;
   static const _gapRotulo = 4.0;
@@ -233,11 +236,53 @@ class _FotosCarrosselState extends State<_FotosCarrossel> {
 
   late PageController _controller = _novoController();
   int _pagina = 0;
+  int _sentido = 1;
+  Timer? _timer;
+  bool _pausado = false;
+  bool _tocando = false;
+  bool _semMovimento = false;
 
   bool get _carrossel => widget.fotos.length > 1;
 
   PageController _novoController() =>
       PageController(viewportFraction: _carrossel ? _fracaoViewport : 1);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Quem pede menos movimento ou usa leitor de tela troca a foto no dedo.
+    _semMovimento =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    _agendar();
+  }
+
+  void _agendar() {
+    _timer?.cancel();
+    if (!_carrossel || _pausado || _tocando || _semMovimento) return;
+    _timer = Timer(_intervalo, _avancar);
+  }
+
+  void _avancar() {
+    if (!mounted || !_controller.hasClients) return;
+    if (_pagina >= widget.fotos.length - 1) _sentido = -1;
+    if (_pagina <= 0) _sentido = 1;
+    _controller.animateToPage(
+      _pagina + _sentido,
+      duration: _transicao,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  void _alternarPausa() {
+    setState(() => _pausado = !_pausado);
+    _agendar();
+  }
+
+  void _tocar(bool tocando) {
+    _tocando = tocando;
+    _agendar();
+  }
 
   @override
   void didUpdateWidget(_FotosCarrossel oldWidget) {
@@ -247,10 +292,12 @@ class _FotosCarrosselState extends State<_FotosCarrossel> {
       _controller = _novoController();
     }
     if (_pagina >= widget.fotos.length) _pagina = 0;
+    if (oldWidget.fotos.length != widget.fotos.length) _agendar();
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -274,11 +321,27 @@ class _FotosCarrosselState extends State<_FotosCarrossel> {
       children: [
         SizedBox(
           height: altura,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: fotos.length,
-            onPageChanged: (i) => setState(() => _pagina = i),
-            itemBuilder: (_, i) => _quadro(fotos[i], v, 4),
+          child: Listener(
+            onPointerDown: (_) => _tocar(true),
+            onPointerUp: (_) => _tocar(false),
+            onPointerCancel: (_) => _tocar(false),
+            child: Stack(
+              children: [
+                GestureDetector(
+                  onTap: _semMovimento ? null : _alternarPausa,
+                  child: PageView.builder(
+                    controller: _controller,
+                    itemCount: fotos.length,
+                    onPageChanged: (i) {
+                      setState(() => _pagina = i);
+                      _agendar();
+                    },
+                    itemBuilder: (_, i) => _quadro(fotos[i], v, 4),
+                  ),
+                ),
+                if (!_semMovimento) _seloPausa(),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -295,17 +358,19 @@ class _FotosCarrosselState extends State<_FotosCarrossel> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: CachedNetworkImage(
-              imageUrl: foto.url,
-              height: _alturaFoto,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorWidget: (_, __, ___) => Container(
+            child: ColoredBox(
+              color: v.cardBackground,
+              child: CachedNetworkImage(
+                imageUrl: foto.url,
                 height: _alturaFoto,
-                color: v.cardBackground,
-                child: Icon(
-                  Icons.image_not_supported_outlined,
-                  color: v.subtitleColor,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorWidget: (_, __, ___) => SizedBox(
+                  height: _alturaFoto,
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: v.subtitleColor,
+                  ),
                 ),
               ),
             ),
@@ -326,6 +391,40 @@ class _FotosCarrosselState extends State<_FotosCarrossel> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Aparece só quando pausado; o toque passa por ele e retoma.
+  Widget _seloPausa() {
+    return Positioned.fill(
+      bottom: _alturaLinhaRotulo * _fonteRotulo + _gapRotulo,
+      child: Semantics(
+        container: true,
+        label: _pausado ? 'Fotos pausadas' : null,
+        child: IgnorePointer(
+          child: Center(
+            child: AnimatedOpacity(
+              opacity: _pausado ? 1 : 0,
+              duration: const Duration(milliseconds: 220),
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Icon(
+                    Icons.pause_rounded,
+                    key: ValueKey('foto-pausada'),
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -365,7 +464,10 @@ class _FotosResultadoCarrossel extends StatelessWidget {
   final List<String> urls;
   final Color titleColor;
 
-  const _FotosResultadoCarrossel({required this.urls, required this.titleColor});
+  const _FotosResultadoCarrossel({
+    required this.urls,
+    required this.titleColor,
+  });
 
   @override
   Widget build(BuildContext context) {

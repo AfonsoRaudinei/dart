@@ -29,16 +29,14 @@ class MarketingCaseStoryEntryButton extends StatelessWidget {
         router.go(AppRoutes.marketingStory, extra: caseData);
       },
       icon: const Icon(Icons.auto_awesome_mosaic_rounded, size: 20),
-      label: const Text('Ver Story / Compartilhar'),
+      label: const Text('Ver Story'),
       style: isIos
           ? ElevatedButton.styleFrom(
               backgroundColor: v.ctaBackground,
               foregroundColor: v.ctaText,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(
-                  v.ctaRadius,
-                ),
+                borderRadius: BorderRadius.circular(v.ctaRadius),
               ),
               textStyle: const TextStyle(
                 fontWeight: FontWeight.w700,

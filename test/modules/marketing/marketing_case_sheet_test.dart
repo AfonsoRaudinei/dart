@@ -182,6 +182,36 @@ void main() {
         semantics.dispose();
       });
 
+      testWidgets('passa sozinho, vai e volta, e o toque pausa e retoma', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await abrir(tester, _antesDepoisCase());
+
+        Future<void> esperar() async {
+          await tester.pump(const Duration(seconds: 4));
+          await tester.pumpAndSettle();
+        }
+
+        for (final pagina in [2, 3, 2]) {
+          await esperar();
+          expect(find.bySemanticsLabel('Foto $pagina de 3'), findsOneWidget);
+        }
+
+        await tester.tap(find.byType(PageView));
+        await tester.pumpAndSettle();
+        await esperar();
+        expect(find.bySemanticsLabel('Foto 2 de 3'), findsOneWidget);
+        expect(find.bySemanticsLabel('Fotos pausadas'), findsOneWidget);
+
+        await tester.tap(find.byType(PageView));
+        await tester.pumpAndSettle();
+        await esperar();
+        expect(find.bySemanticsLabel('Foto 1 de 3'), findsOneWidget);
+        expect(find.bySemanticsLabel('Fotos pausadas'), findsNothing);
+        semantics.dispose();
+      });
+
       testWidgets('1 foto: sem carrossel e sem pontinhos', (tester) async {
         await tester.pumpWidget(
           _wrapSheet(
