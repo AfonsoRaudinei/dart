@@ -117,7 +117,7 @@ class _MetaFormDialogState extends ConsumerState<MetaFormDialog> {
   @override
   Widget build(BuildContext context) {
     final cor = _parseCor(widget.categoria.cor);
-    final unidade = widget.categoria.unidadeLabel;
+    final unidade = widget.categoria.unidadeTotal;
     final valorGrao = ref.watch(valorGraoProvider).valueOrNull ?? 0.0;
     final refLabel = widget.categoria.rotuloReferencia();
     final equivLabel = widget.categoria.rotuloEquivalenteSacasHa(valorGrao);
@@ -169,10 +169,10 @@ class _MetaFormDialogState extends ConsumerState<MetaFormDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             autofocus: true,
             decoration: InputDecoration(
-              labelText: 'Meta',
+              labelText: 'Meta total da safra',
               helperText:
-                  'Quanto quer vender desta categoria na safra ativa, '
-                  'na unidade dela.',
+                  'Total que quer vender desta categoria na safra ativa '
+                  '(não é por hectare).',
               helperMaxLines: 2,
               suffixText: unidade,
               border: const OutlineInputBorder(),

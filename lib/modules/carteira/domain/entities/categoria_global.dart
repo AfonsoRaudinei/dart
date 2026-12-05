@@ -108,6 +108,28 @@ class CategoriaGlobal {
     return valorReferencia! / valorGrao;
   }
 
+  /// Unidade de um total (meta, realizado, lançamento), sem o "por hectare":
+  /// `R$/ha` e `R$ total` viram `R$`; `ton/ha` vira `ton`.
+  String get unidadeTotal => unidadeLabel.startsWith(r'R$')
+      ? r'R$'
+      : unidadeLabel.replaceFirst(RegExp(r'\s*/\s*ha$'), '');
+
+  /// Quantidade total já formatada com a unidade — ex.: `R$ 200.000`.
+  String rotuloTotal(String quantidade) => unidadeTotal == r'R$'
+      ? 'R\$ $quantidade'
+      : '$quantidade $unidadeTotal';
+
+  /// Lê um valor digitado em pt-BR: `1.500,50`, `1.500` ou `1500.5`.
+  static double? parseValorBr(String texto) {
+    var t = texto.trim();
+    if (t.contains(',')) {
+      t = t.replaceAll('.', '').replaceAll(',', '.');
+    } else if (RegExp(r'^[1-9]\d{0,2}(\.\d{3})+$').hasMatch(t)) {
+      t = t.replaceAll('.', '');
+    }
+    return double.tryParse(t);
+  }
+
   /// Valor e tipo cadastrados — ex.: `2000 R$/ha`.
   String? rotuloReferencia() {
     final valor = valorReferencia;

@@ -45,7 +45,8 @@ void main() {
             closed_percent REAL NOT NULL DEFAULT 0.0,
             data_lancamento TEXT NOT NULL,
             created_at TEXT NOT NULL,
-            deleted_at TEXT
+            deleted_at TEXT,
+            tipo_fechamento TEXT
           )
         ''');
       },
@@ -105,6 +106,30 @@ void main() {
     expect(ops, hasLength(1));
     expect(ops.first.closedPercent, 40.0);
     expect(ops.first.residualPercent, 60.0);
+
+    await db.close();
+  });
+
+  test('perdido p/ concorrência continua em aberto', () async {
+    final db = await openLookupDb();
+    for (final (tipo, pct) in [('vendido', 40.0), ('perdido', 60.0)]) {
+      await db.insert('carteira_lancamentos', {
+        'id': tipo,
+        'user_id': userId,
+        'safra_id': 's1',
+        'categoria_id': categoriaId,
+        'cliente_id': clientId,
+        'quantidade': 0,
+        'closed_percent': pct,
+        'data_lancamento': '2026-08-22T10:00:00.000Z',
+        'created_at': '2026-08-22T10:00:00.000Z',
+        'tipo_fechamento': tipo,
+      });
+    }
+
+    final ops = await lookupFor(db).getOpenOpportunities(clientId);
+    expect(ops.single.residualPercent, 60.0);
+    expect(ops.single.totalOpportunityValue, 60000.0);
 
     await db.close();
   });
