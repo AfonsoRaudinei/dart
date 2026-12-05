@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:soloforte_app/core/design/sf_icons.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/presentation/relatorio_detail_screen.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/presentation/relatorio_form_screen.dart';
