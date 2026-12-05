@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
 import 'dart:async';
 
 import 'package:soloforte_app/core/utils/area_display_format.dart';
@@ -451,43 +452,24 @@ class MarketingCaseSheet extends ConsumerWidget {
                       ),
                     ],
 
-                    MarketingCaseReportActionsRow(
-                      marketingCase: marketingCase,
-                      isIos: isIos,
-                    ),
+                    MarketingCaseReportActionsRow(marketingCase: marketingCase),
 
-                    const SizedBox(height: 8),
                     if (allowPinCorrection &&
-                        marketingCasePinCorrectionEligible(marketingCase)) ...[
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _startPinCorrection(context, ref),
-                          style: isIos
-                              ? OutlinedButton.styleFrom(
-                                  foregroundColor: v.ghostText,
-                                  side: BorderSide(color: v.ghostBorder),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      v.ghostRadius,
-                                    ),
-                                  ),
-                                )
-                              : null,
-                          icon: Icon(
-                            Icons.open_with_rounded,
-                            size: 18,
-                            color: isIos ? v.iconStroke : context.themeAccent,
+                        marketingCasePinCorrectionEligible(marketingCase))
+                      SheetActionGroup(
+                        padding: const EdgeInsets.only(top: 12),
+                        color: v.cardBackground,
+                        radius: v.cardRadius,
+                        children: [
+                          SheetActionRow(
+                            icon: Icons.open_with_rounded,
+                            label: 'Corrigir posição',
+                            onTap: () => _startPinCorrection(context, ref),
                           ),
-                          label: const Text('Corrigir posição'),
-                        ),
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                    ],
-                    MarketingCaseStoryEntryButton(
-                      marketingCase: marketingCase,
-                      isIos: isIos,
-                    ),
+                    const SizedBox(height: 16),
+                    MarketingCaseStoryEntryButton(marketingCase: marketingCase),
                     const SizedBox(height: 80),
                   ],
                 ),

@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -222,7 +223,9 @@ Future<void> exportMarketingCaseReportHtml(
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Só quem publicou este case pode exportar o relatório.'),
+          content: Text(
+            'Só quem publicou este case pode exportar o relatório.',
+          ),
         ),
       );
     }
@@ -260,29 +263,17 @@ Future<void> exportMarketingCaseReportHtml(
 /// Botões Abrir relatório / Exportar HTML no sheet do pin (mapa).
 class MarketingCaseReportActionsRow extends ConsumerWidget {
   final MarketingCase marketingCase;
-  final bool isIos;
   final bool closeParentSheetOnAction;
 
   const MarketingCaseReportActionsRow({
     super.key,
     required this.marketingCase,
-    required this.isIos,
     this.closeParentSheetOnAction = true,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final v = SoloForteSheetVisuals.of(context);
-    final iosButtonStyle = isIos
-        ? OutlinedButton.styleFrom(
-            foregroundColor: v.ghostText,
-            side: BorderSide(color: v.ghostBorder),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(v.ghostRadius),
-            ),
-          )
-        : null;
-
     final role = ref.watch(currentUserRoleProvider);
     final currentUserId = LocalSessionIdentity.resolveUserId();
     final allCases = ref.watch(marketingCasesProvider).valueOrNull ?? const [];
@@ -330,54 +321,40 @@ class MarketingCaseReportActionsRow extends ConsumerWidget {
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (showRepublicar) ...[
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: onRepublicar,
-                style: iosButtonStyle,
-                child: const Text('Republicar com meu plano'),
-              ),
+    if (!showRepublicar && !canOpenReport) return const SizedBox.shrink();
+
+    return SheetActionGroup(
+      padding: const EdgeInsets.only(top: 12),
+      color: v.cardBackground,
+      radius: v.cardRadius,
+      children: [
+        if (showRepublicar)
+          SheetActionRow(
+            icon: Icons.publish_outlined,
+            label: 'Republicar com meu plano',
+            onTap: onRepublicar,
+          ),
+        if (canOpenReport) ...[
+          SheetActionRow(
+            icon: Icons.description_outlined,
+            label: 'Abrir relatório',
+            chevron: true,
+            onTap: () => openMarketingCaseReportHtml(
+              context,
+              ref,
+              marketingCase,
+              closeParentSheetOnAction: closeParentSheetOnAction,
+              parentSheetContext: context,
             ),
-            const SizedBox(height: 12),
-          ],
-          if (canOpenReport)
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => openMarketingCaseReportHtml(
-                      context,
-                      ref,
-                      marketingCase,
-                      closeParentSheetOnAction: closeParentSheetOnAction,
-                      parentSheetContext: context,
-                    ),
-                    style: iosButtonStyle,
-                    child: const Text('Abrir relatório'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => exportMarketingCaseReportHtml(
-                      context,
-                      ref,
-                      marketingCase,
-                    ),
-                    style: iosButtonStyle,
-                    child: const Text('Exportar HTML'),
-                  ),
-                ),
-              ],
-            ),
+          ),
+          SheetActionRow(
+            icon: Icons.ios_share_outlined,
+            label: 'Exportar HTML',
+            onTap: () =>
+                exportMarketingCaseReportHtml(context, ref, marketingCase),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

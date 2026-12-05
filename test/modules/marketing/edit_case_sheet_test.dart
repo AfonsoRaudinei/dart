@@ -75,13 +75,13 @@ void main() {
       await tester.pump();
 
       await tester.scrollUntilVisible(
-        find.text('FOTOS DO RESULTADO'),
+        find.text('FOTOS DO RESULTADO *'),
         500,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump();
 
-      expect(find.text('FOTOS DO RESULTADO'), findsOneWidget);
+      expect(find.text('FOTOS DO RESULTADO *'), findsOneWidget);
       expect(find.byType(FotosResultadoPickerWidget), findsOneWidget);
       expect(find.byType(FotoPickerWidget), findsNothing);
       final picker = tester.widget<FotosResultadoPickerWidget>(
@@ -884,7 +884,7 @@ void main() {
               data: const MediaQueryData(size: Size(800, 1400)),
               child: Scaffold(
                 body: EditCaseSheet(
-                  caso: _caseResultadoCompleto(),
+                  caso: _caseAvaliacao(),
                   onClose: () {},
                   onSalvar: (_) async {},
                 ),
@@ -943,6 +943,89 @@ void main() {
         expect(savedCase!.produtorFazenda, 'Cliente Teste');
       },
     );
+
+    testWidgets('resultado mostra os campos da criação já preenchidos', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          EditCaseSheet(
+            caso: _caseResultadoCompleto(),
+            onClose: () {},
+            onSalvar: (_) async {},
+          ),
+        ),
+      );
+
+      for (final valor in ['Fazenda Central', '60', '68', '95', '120']) {
+        expect(find.widgetWithText(TextFormField, valor), findsOneWidget);
+      }
+      expect(find.text('DATA DO CASE'), findsOneWidget);
+      expect(find.text('ROI Calculado'), findsOneWidget);
+      expect(find.text('Descrição (opcional)'), findsOneWidget);
+      expect(find.text('Valor da produtividade'), findsNothing);
+      expect(find.text('TALHÃO'), findsNothing);
+      expect(find.text('CONCLUSÃO'), findsNothing);
+    });
+
+    testWidgets('editar os números do resultado recalcula o ROI salvo', (
+      tester,
+    ) async {
+      MarketingCase? savedCase;
+      await tester.pumpWidget(
+        _wrap(
+          EditCaseSheet(
+            caso: _caseResultadoCompleto(),
+            onClose: () {},
+            onSalvar: (c) async => savedCase = c,
+          ),
+        ),
+      );
+
+      Future<void> digitar(String atual, String novo) async {
+        final campo = find.widgetWithText(TextFormField, atual);
+        await tester.ensureVisible(campo);
+        await tester.enterText(campo, novo);
+        await tester.pump();
+      }
+
+      await digitar('68', '66');
+      await digitar('95', '75');
+      await digitar('120', '110');
+      await tester.ensureVisible(find.text('Salvar'));
+      await tester.tap(find.text('Salvar'));
+      await tester.pump();
+
+      expect(savedCase!.prodSemProduto, 60);
+      expect(savedCase!.prodComProduto, 66);
+      expect(savedCase!.computeRoi()!.roiLiquidoRsHa, 585);
+      // Campos que saíram da tela continuam gravados.
+      expect(savedCase!.produtividadeValor, 65);
+    });
+
+    testWidgets('não salva resultado se apagar um número do ROI', (
+      tester,
+    ) async {
+      MarketingCase? savedCase;
+      await tester.pumpWidget(
+        _wrap(
+          EditCaseSheet(
+            caso: _caseResultadoCompleto(),
+            onClose: () {},
+            onSalvar: (c) async => savedCase = c,
+          ),
+        ),
+      );
+
+      final campo = find.widgetWithText(TextFormField, '95');
+      await tester.ensureVisible(campo);
+      await tester.enterText(campo, '');
+      await tester.ensureVisible(find.text('Salvar'));
+      await tester.tap(find.text('Salvar'));
+      await tester.pump();
+
+      expect(savedCase, isNull);
+    });
 
     testWidgets('mantém loading até o save terminar e mostra erro em falha', (
       tester,

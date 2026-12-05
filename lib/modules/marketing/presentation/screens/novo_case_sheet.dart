@@ -23,6 +23,7 @@ import '../providers/marketing_providers.dart';
 import '../widgets/case_selectors_widget.dart';
 import '../models/novo_case_comparacao.dart';
 import '../widgets/novo_case_antes_depois_section.dart';
+import '../widgets/novo_case_data_picker.dart';
 import '../widgets/novo_case_form_helpers.dart';
 import '../widgets/marketing_client_selector.dart';
 import '../widgets/novo_case_header.dart';
@@ -568,23 +569,23 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   @override
   Widget build(BuildContext context) {
     final planAsync = ref.watch(planoAtivoProvider);
-    final plan =
-        planAsync.valueOrNull ?? UserPlan.free(userId: '');
+    final plan = planAsync.valueOrNull ?? UserPlan.free(userId: '');
     if (planAsync.hasValue && !_visibilidadeInicializada) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _visibilidadeInicializada) return;
         setState(() {
           _visibilidadeInicializada = true;
-          _visibilidade =
-              MarketingVisibilityPolicy.metalInicialNovoCase(plan);
+          _visibilidade = MarketingVisibilityPolicy.metalInicialNovoCase(plan);
         });
       });
     }
     final enabledMetals = MarketingVisibilityPolicy.metaisSelecionaveis(plan);
-    final seletorTravado =
-        MarketingVisibilityPolicy.seletorTotalmenteTravado(plan);
-    final PlanoMarketing? selectedVisibilidadeUi =
-        seletorTravado ? null : _visibilidade;
+    final seletorTravado = MarketingVisibilityPolicy.seletorTotalmenteTravado(
+      plan,
+    );
+    final PlanoMarketing? selectedVisibilidadeUi = seletorTravado
+        ? null
+        : _visibilidade;
 
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
     final fabClearance = MediaQuery.paddingOf(context).bottom + kFabSafeArea;
@@ -700,7 +701,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               const SizedBox(height: 14),
               novoCaseSectionLabel('Data do Case'),
               const SizedBox(height: 8),
-              _buildDataCasePicker(),
+              NovoCaseDataPicker(
+                data: _dataCase,
+                onChanged: (data) => setState(() => _dataCase = data),
+              ),
               const SizedBox(height: 14),
               if (_tipo == CaseTipo.antesDepois) ...[
                 novoCaseSectionLabel('Produtividade'),
@@ -836,62 +840,5 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
         iconEnabledColor: v.subtitleColor,
       ),
     );
-  }
-
-  Widget _buildDataCasePicker() {
-    final selected = _dataCase;
-    final v = SoloForteSheetVisuals.of(context);
-    final dateColor = v.titleColor;
-    final hintColor = v.subtitleColor;
-    return GestureDetector(
-      onTap: _selectDataCase,
-      child: novoCaseFieldBox(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                Icons.calendar_today_outlined,
-                size: 18,
-                color: context.themeAccent,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  selected == null
-                      ? 'Selecionar data'
-                      : _formatDatePtBr(selected),
-                  style: TextStyle(
-                    color: selected == null ? hintColor : dateColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Icon(Icons.keyboard_arrow_down_rounded, color: hintColor),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _selectDataCase() async {
-    final now = DateTime.now();
-    final initial = _dataCase ?? now;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5),
-    );
-    if (picked == null) return;
-    setState(() => _dataCase = picked);
-  }
-
-  static String _formatDatePtBr(DateTime date) {
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    return '$day/$month/${date.year}';
   }
 }

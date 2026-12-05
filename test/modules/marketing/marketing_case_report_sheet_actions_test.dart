@@ -49,10 +49,7 @@ void main() {
             extensions: const [SoloForteThemeExtension(themeId: 'blue')],
           ),
           home: Scaffold(
-            body: MarketingCaseReportActionsRow(
-              marketingCase: marketingCase,
-              isIos: true,
-            ),
+            body: MarketingCaseReportActionsRow(marketingCase: marketingCase),
           ),
         ),
       ),
@@ -127,7 +124,6 @@ void main() {
           home: Scaffold(
             body: MarketingCaseReportActionsRow(
               marketingCase: _sampleCase(ownerUserId: 'outra-pessoa'),
-              isIos: true,
             ),
           ),
         ),

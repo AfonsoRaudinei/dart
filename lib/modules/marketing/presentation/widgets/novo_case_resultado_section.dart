@@ -21,6 +21,13 @@ class NovoCaseResultadoSection extends StatelessWidget {
   final ValueChanged<ProdutividadeUnidade> onUnidadeChanged;
   final VoidCallback onRoiChanged;
 
+  /// Na criação os quatro números são obrigatórios; na edição de um case
+  /// antigo sem ROI eles podem ficar vazios.
+  final bool obrigatorio;
+
+  /// Mantém o nome de cada campo visível quando ele já vem preenchido.
+  final bool rotulosFixos;
+
   const NovoCaseResultadoSection({
     super.key,
     required this.fotosResultado,
@@ -34,6 +41,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
     required this.areaTotal,
     required this.onUnidadeChanged,
     required this.onRoiChanged,
+    this.obrigatorio = true,
+    this.rotulosFixos = false,
   });
 
   @override
@@ -52,6 +61,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 unidade: unidade,
                 onUnidadeChanged: onUnidadeChanged,
                 onChanged: onRoiChanged,
+                obrigatorio: obrigatorio,
+                rotuloFixo: rotulosFixos,
               ),
               const NovoCaseFDivider(),
               _RoiInputRow(
@@ -60,6 +71,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 unidade: unidade,
                 onUnidadeChanged: onUnidadeChanged,
                 onChanged: onRoiChanged,
+                obrigatorio: obrigatorio,
+                rotuloFixo: rotulosFixos,
               ),
             ],
           ),
@@ -74,7 +87,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 custoProdutoPorHaCtrl,
                 'Custo do produto (R\$/ha) *',
                 keyboardType: TextInputType.number,
-                required: true,
+                required: obrigatorio,
+                rotuloFixo: rotulosFixos,
                 onChanged: (_) => onRoiChanged(),
               ),
               const NovoCaseFDivider(),
@@ -82,7 +96,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 valorGraoCtrl,
                 'Valor do grão (R\$/sc) *',
                 keyboardType: TextInputType.number,
-                required: true,
+                required: obrigatorio,
+                rotuloFixo: rotulosFixos,
                 onChanged: (_) => onRoiChanged(),
               ),
             ],
@@ -116,6 +131,8 @@ class _RoiInputRow extends StatelessWidget {
   final ProdutividadeUnidade unidade;
   final ValueChanged<ProdutividadeUnidade> onUnidadeChanged;
   final VoidCallback onChanged;
+  final bool obrigatorio;
+  final bool rotuloFixo;
 
   const _RoiInputRow({
     required this.controller,
@@ -123,6 +140,8 @@ class _RoiInputRow extends StatelessWidget {
     required this.unidade,
     required this.onUnidadeChanged,
     required this.onChanged,
+    required this.obrigatorio,
+    required this.rotuloFixo,
   });
 
   @override
@@ -138,7 +157,8 @@ class _RoiInputRow extends StatelessWidget {
             controller,
             label,
             keyboardType: TextInputType.number,
-            required: true,
+            required: obrigatorio,
+            rotuloFixo: rotuloFixo,
             onChanged: (_) => onChanged(),
           ),
         ),
@@ -199,12 +219,9 @@ class _RoiPreviewCard extends StatelessWidget {
     if (input == null || !input.isComplete) return const SizedBox.shrink();
     final roi = MarketingRoiCalculation(input);
     final isIos = v.isIos;
-    final cardBg = isIos
-        ? v.cardBackground
-        : const Color(0xFF123D2A);
+    final cardBg = isIos ? v.cardBackground : const Color(0xFF123D2A);
     final titleColor = isIos ? v.titleColor : _roiOnDarkPrimary;
-    final lineLabelColor =
-        isIos ? v.subtitleColor : _roiOnDarkLabel;
+    final lineLabelColor = isIos ? v.subtitleColor : _roiOnDarkLabel;
     final lineValueColor = isIos ? v.titleColor : _roiOnDarkPrimary;
     final radius = v.cardRadius;
 
@@ -215,9 +232,7 @@ class _RoiPreviewCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardBg,
           borderRadius: BorderRadius.circular(radius),
-          border: isIos
-              ? Border.all(color: v.cardBorder)
-              : null,
+          border: isIos ? Border.all(color: v.cardBorder) : null,
           boxShadow: isIos
               ? null
               : const [
@@ -262,8 +277,7 @@ class _RoiPreviewCard extends StatelessWidget {
               ),
             if (roi.roiSacasTotal != null && roi.roiReaisTotal != null) ...[
               _RoiLine(
-                label:
-                    'Estimativa área total (${formatHectares(areaTotal!)})',
+                label: 'Estimativa área total (${formatHectares(areaTotal!)})',
                 value:
                     '${_number(roi.roiSacasTotal!)} sc · ${_money(roi.roiReaisTotal!)}',
                 labelColor: lineLabelColor,
