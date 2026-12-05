@@ -24,11 +24,10 @@ class MarketingCaseStoryEntryButton extends StatelessWidget {
         HapticFeedback.lightImpact();
         final caseData = marketingCase;
         final router = GoRouter.of(context);
+        final container = ProviderScope.containerOf(context, listen: false);
+        container.read(storyReturnCaseIdProvider.notifier).state = caseData.id;
         if (caseData.lat != 0 || caseData.lng != 0) {
-          ProviderScope.containerOf(
-            context,
-            listen: false,
-          ).read(storyReturnPointProvider.notifier).state = LatLng(
+          container.read(storyReturnPointProvider.notifier).state = LatLng(
             caseData.lat,
             caseData.lng,
           );

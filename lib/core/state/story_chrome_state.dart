@@ -10,3 +10,7 @@ final storyChromeHiddenProvider = StateProvider<bool>((ref) => false);
 /// Ponto do case aberto em story. O mapa é recriado na volta e usa este ponto
 /// para enquadrar o case em vez do GPS; consome e limpa o valor.
 final storyReturnPointProvider = StateProvider<LatLng?>((ref) => null);
+
+/// Case cujo sheet estava aberto antes da story. O mapa reabre o sheet na volta
+/// e limpa o valor.
+final storyReturnCaseIdProvider = StateProvider<String?>((ref) => null);
