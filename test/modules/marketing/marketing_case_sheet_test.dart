@@ -43,7 +43,7 @@ void main() {
       expect(find.text('Testemunha (sem produto)'), findsOneWidget);
       expect(find.text('Com coach'), findsOneWidget);
       expect(find.text('Ganho'), findsOneWidget);
-      expect(find.text('ROI/ha'), findsOneWidget);
+      expect(find.text('ROI/ha'), findsNothing);
     });
 
     testWidgets('Antes/Depois exibe a conclusão técnica após os blocos', (
