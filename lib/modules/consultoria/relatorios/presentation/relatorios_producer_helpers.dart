@@ -1,6 +1,7 @@
 part of 'relatorios_page.dart';
 
-/// Dropdown de produtor — obrigatório quando há mais de um clientId.
+/// Busca de produtor — visível sempre que há produtor; a escolha só é
+/// obrigatória quando há mais de um clientId.
 class _RelatoriosProducerSelector extends ConsumerWidget {
   final List<String> producerIds;
   final Map<String, int> itemCounts;
@@ -26,60 +27,31 @@ class _RelatoriosProducerSelector extends ConsumerWidget {
         child: LinearProgressIndicator(minHeight: 2),
       ),
       error: (_, __) =>
-          _producerDropdown(context, {for (final id in producerIds) id: id}),
-      data: (labels) => _producerDropdown(context, labels),
+          _producerSearch(context, {for (final id in producerIds) id: id}),
+      data: (labels) => _producerSearch(context, labels),
     );
   }
 
-  Widget _producerDropdown(BuildContext context, Map<String, String> labels) {
-    final effectiveValue =
-        selectedClientId != null && producerIds.contains(selectedClientId)
-        ? selectedClientId
-        : null;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      decoration: BoxDecoration(
-        color: context.premiumSurface,
-        borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusSm),
-        border: Border.all(color: context.premiumHairline),
-        boxShadow: PremiumTokens.premiumShadow,
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: effectiveValue,
-          hint: Text(
-            'Selecione um produtor',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: context.premiumTextSecondary,
-            ),
-          ),
-          icon: Icon(
-            SFIcons.chevronDown,
-            color: context.premiumTextSecondary,
-          ),
-          borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusSm),
-          dropdownColor: context.premiumSurface,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: context.premiumTextPrimary,
-          ),
-          items: producerIds.map((id) {
-            final label = labels[id] ?? id;
-            final count = itemCounts[id] ?? 0;
-            return DropdownMenuItem<String>(
-              value: id,
-              child: Text('$label · $count', overflow: TextOverflow.ellipsis),
-            );
-          }).toList(),
-          onChanged: (id) {
-            if (id != null) onSelected(id);
-          },
+  Widget _producerSearch(BuildContext context, Map<String, String> labels) {
+    final options = [
+      for (final id in producerIds)
+        ClientSummary(
+          id: id,
+          name: '${labels[id] ?? id} · ${itemCounts[id] ?? 0}',
+          active: true,
         ),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+    return Material(
+      type: MaterialType.transparency,
+      child: SheetClientSearchField(
+        clients: options,
+        selectedClientId: selectedClientId,
+        hintText: 'Buscar produtor',
+        // Apagar o texto não desfaz a escolha: a lista só muda ao tocar outro.
+        onChanged: (client) {
+          if (client != null) onSelected(client.id);
+        },
       ),
     );
   }
@@ -213,7 +185,7 @@ Widget _relatoriosProducerSelectorBlock({
   required ValueChanged<String> onSelected,
   String label = 'Produtor',
 }) {
-  if (producerIds.length <= 1) return const SizedBox.shrink();
+  if (producerIds.isEmpty) return const SizedBox.shrink();
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
