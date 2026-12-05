@@ -655,12 +655,7 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
       bar: (occurrence.category ?? '').trim().isEmpty
           ? null
           : _UrgencyBar(urgency: _occurrenceUrgencyLabel(occurrence.type)),
-      onTapAsync: OccurrenceVisibility.isEditableByCurrentUser(
-        occurrence,
-        LocalSessionIdentity.resolveUserId(),
-      )
-          ? () => _openHtml(context)
-          : null,
+      onTapAsync: () => _openHtml(context),
     );
   }
 

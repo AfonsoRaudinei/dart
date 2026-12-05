@@ -100,7 +100,10 @@ class OccurrenceDetailSheet extends ConsumerWidget {
   });
 
   static bool occurrencePinCorrectionEligible(Occurrence occurrence) {
-    return occurrence.cachedByUserId == null &&
+    return OccurrenceVisibility.isEditableByCurrentUser(
+          occurrence,
+          LocalSessionIdentity.resolveUserId(),
+        ) &&
         occurrence.getCoordinates() != null;
   }
 

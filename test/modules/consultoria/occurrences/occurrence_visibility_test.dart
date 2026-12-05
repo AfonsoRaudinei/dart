@@ -31,7 +31,7 @@ void main() {
     );
   });
 
-  test('cópia de vínculo não edita nem abre relatório', () {
+  test('cópia de vínculo não edita', () {
     expect(
       OccurrenceVisibility.isEditableByCurrentUser(
         base(ownerUserId: 'consultor', cachedByUserId: 'produtor'),

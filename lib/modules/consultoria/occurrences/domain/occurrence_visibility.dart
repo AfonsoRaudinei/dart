@@ -1,10 +1,11 @@
 import 'occurrence.dart';
 
-/// Quem pode editar ou abrir o relatório HTML da ocorrência.
+/// Quem pode alterar a ocorrência. Abrir e enviar o relatório não passa por
+/// aqui: qualquer conta que enxerga a ocorrência pode.
 class OccurrenceVisibility {
   const OccurrenceVisibility._();
 
-  /// Cópia do vínculo/outra conta, ou `user_id` de outro autor → só ficha no sheet.
+  /// Cópia do vínculo/outra conta, ou `user_id` de outro autor → só ver e enviar.
   static bool isEditableByCurrentUser(
     Occurrence occurrence,
     String currentUserId,
