@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/infra/preferences_service.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/state/map_ui_providers.dart';
+import '../../core/state/story_chrome_state.dart';
 import '../../core/state/map_state.dart';
 import '../../core/config/map_config.dart';
 import '../../core/providers/connectivity_provider.dart';
@@ -95,7 +96,10 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
 
       ref.read(marketingCasesProvider.notifier).load();
       ref.read(locationStateProvider.notifier).init();
-      _requestLocationPermission();
+      // Volta da story: a câmera é do case, o GPS não pode passar por cima.
+      if (ref.read(storyReturnPointProvider) == null) {
+        _requestLocationPermission();
+      }
       _tryShowLongPressHint();
 
       // Bootstrap silencioso: garantir perfil completo.
@@ -242,12 +246,22 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     if (_handledMapFirstUri == key) return;
     _handledMapFirstUri = key;
     final drawingId = uri.queryParameters['drawingId'];
+    final storyReturn = ref.read(storyReturnPointProvider);
     final explicit =
+        storyReturn != null ||
         (drawingId != null && drawingId.isNotEmpty) ||
         uri.queryParameters['modo'] == 'foco';
     ref.read(explicitMapCameraIntentProvider).armed = explicit;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (storyReturn != null) {
+        ref.read(storyReturnPointProvider.notifier).state = null;
+        // Rota com destino próprio vence a volta da story.
+        if (uri.queryParameters.isEmpty) {
+          _focusCoordinateFromQuery(storyReturn, showMarker: false);
+          return;
+        }
+      }
       MapFirstQueryHandler.handle(
         uri: uri,
         ref: ref,
@@ -392,7 +406,11 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     _setSheetState(null, 'query_param_vinculo');
   }
 
-  void _focusCoordinateFromQuery(LatLng point, {int attempt = 0}) {
+  void _focusCoordinateFromQuery(
+    LatLng point, {
+    int attempt = 0,
+    bool showMarker = true,
+  }) {
     if (!ref.read(mapReadyStateProvider)) {
       if (attempt >= 20) {
         AppLogger.warning(
@@ -404,13 +422,19 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       }
       Future<void>.delayed(const Duration(milliseconds: 50), () {
         if (!mounted) return;
-        _focusCoordinateFromQuery(point, attempt: attempt + 1);
+        _focusCoordinateFromQuery(
+          point,
+          attempt: attempt + 1,
+          showMarker: showMarker,
+        );
       });
       return;
     }
 
     unawaited(MapCameraEase.move(_mapController, to: point, zoom: 17.0));
-    ref.read(destinationCoordinateMarkerProvider.notifier).state = point;
+    if (showMarker) {
+      ref.read(destinationCoordinateMarkerProvider.notifier).state = point;
+    }
     HapticFeedback.lightImpact();
     ref.read(viewportStateProvider.notifier).state =
         InitialViewportState.applied;
