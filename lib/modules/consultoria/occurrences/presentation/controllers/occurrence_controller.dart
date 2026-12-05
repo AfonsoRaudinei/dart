@@ -22,9 +22,10 @@ final occurrencesListProvider = FutureProvider.autoDispose<List<Occurrence>>((
     ref.watch(sessionControllerProvider);
   } catch (_) {}
   final repo = ref.watch(occurrenceRepositoryProvider);
-  final activeClientIds = await ref
-      .watch(occurrenceAccessReaderProvider)
-      .loadActiveClientIds();
+  // Vínculos em cache: recarregar a lista não espera o servidor.
+  final activeClientIds = await ref.watch(
+    occurrenceShareClientIdsProvider.future,
+  );
   if (activeClientIds.isEmpty) return repo.getAllOccurrences();
   return repo.getAllAuthorizedOccurrences(authorizedClientIds: activeClientIds);
 });

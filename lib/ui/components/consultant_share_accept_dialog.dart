@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,6 +114,7 @@ class _ConsultantReceiveCodeCardState
       _tokenController.clear();
       if (!mounted) return;
       ref.invalidate(linkedConsultantMapClientsProvider);
+      ref.invalidate(occurrenceShareClientIdsProvider);
       setState(() {
         _success = true;
         _message =

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../session/session_controller.dart';
+
 import 'i_occurrence_access_reader.dart';
 
 final occurrenceAccessReaderProvider = Provider<IOccurrenceAccessReader>((ref) {
@@ -12,9 +14,14 @@ final authorizedClientIdsProvider = FutureProvider<Set<String>>((ref) async {
 });
 
 /// Ocorrências compartilhadas: Bronze+ do consultor e do produtor.
+/// Fica em memória: invalidar após sync ou mudança de vínculo.
 final occurrenceShareClientIdsProvider = FutureProvider<Set<String>>((
   ref,
 ) async {
+  // Troca de conta recarrega. Sem Supabase (teste) o watch falha.
+  try {
+    ref.watch(sessionControllerProvider);
+  } catch (_) {}
   return ref.watch(occurrenceAccessReaderProvider).loadActiveClientIds();
 });
 
