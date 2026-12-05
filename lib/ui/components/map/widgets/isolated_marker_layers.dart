@@ -75,6 +75,7 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     ref.listen(syncOrchestratorProvider, (previous, next) {
       if (previous?.isSyncing == true && !next.isSyncing) {
         ref.invalidate(authorizedClientIdsProvider);
+        ref.invalidate(occurrenceShareClientIdsProvider);
         ref.invalidate(occurrencesListProvider);
         ref.invalidate(linkedConsultantMapClientsProvider);
       }
@@ -165,9 +166,7 @@ List<Marker> _linkedOccurrenceMarkers({
     if (!client.link.share.occurrences) continue;
     for (final occurrence in client.occurrences) {
       if (!occurrence.hasLocation || !seen.add(occurrence.id)) continue;
-      if (alreadyShown.contains(
-        'occ_${occurrenceSourceId(occurrence.id)}',
-      )) {
+      if (alreadyShown.contains('occ_${occurrenceSourceId(occurrence.id)}')) {
         continue;
       }
       occurrences.add(

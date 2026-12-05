@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,6 +44,7 @@ Future<String?> leaveSharedClient(
         .read(drawingControllerProvider)
         .dropLinkedMirrorsForClient(client.link.clientId);
     ref.invalidate(linkedConsultantMapClientsProvider);
+    ref.invalidate(occurrenceShareClientIdsProvider);
     ref.invalidate(producerPropertyDashboardProvider);
     return null;
   } catch (error) {
