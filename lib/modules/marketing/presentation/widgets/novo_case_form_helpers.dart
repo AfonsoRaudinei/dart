@@ -156,7 +156,10 @@ Widget novoCaseTextInput(
 
       return TextFormField(
         controller: controller,
-        keyboardType: keyboardType,
+        // O teclado numérico do iOS não tem vírgula sem `decimal: true`.
+        keyboardType: keyboardType == TextInputType.number
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : keyboardType,
         maxLines: maxLines,
         onChanged: onChanged,
         style: TextStyle(color: textColor, fontSize: 14),

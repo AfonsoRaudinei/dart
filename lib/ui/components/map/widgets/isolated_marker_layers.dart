@@ -12,6 +12,7 @@ import '../../../../core/session/user_role.dart';
 import '../../../../core/state/map_ndvi_overlay.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/state/map_ui_providers.dart';
+import '../../../../core/state/story_chrome_state.dart';
 import '../../../../core/domain/publicacao.dart';
 import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
@@ -235,13 +236,49 @@ class IsolatedLocalPublicationMarkersLayer extends ConsumerWidget {
 /// ✅ Não rebuilda o mapa inteiro quando cases mudam
 /// ✅ Filtra e ordena dentro do widget isolado
 /// ✅ Rebuild apenas se a lista filtrada mudar
-class IsolatedMarketingMarkersLayer extends ConsumerWidget {
+class IsolatedMarketingMarkersLayer extends ConsumerStatefulWidget {
   final String? excludedMarkerId;
 
   const IsolatedMarketingMarkersLayer({super.key, this.excludedMarkerId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<IsolatedMarketingMarkersLayer> createState() =>
+      _IsolatedMarketingMarkersLayerState();
+}
+
+class _IsolatedMarketingMarkersLayerState
+    extends ConsumerState<IsolatedMarketingMarkersLayer> {
+  /// Lido só na criação: o mapa que está saindo para a story não reabre nada,
+  /// apenas o mapa recriado na volta.
+  String? _sheetDaStory;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetDaStory = ref.read(storyReturnCaseIdProvider);
+  }
+
+  /// Volta da story: reabre o sheet do case assim que a lista o tiver.
+  void _reabrirSheetDaStory() {
+    final id = _sheetDaStory;
+    if (id == null) return;
+    final mCase = ref
+        .watch(publishedCasesProvider)
+        .where((c) => c.id == id)
+        .firstOrNull;
+    if (mCase == null) return;
+    _sheetDaStory = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(storyReturnCaseIdProvider.notifier).state = null;
+      MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _reabrirSheetDaStory();
+
     final showCases = ref.watch(showMarketingCasesProvider);
     if (!showCases) return const SizedBox.shrink();
 
@@ -263,7 +300,11 @@ class IsolatedMarketingMarkersLayer extends ConsumerWidget {
 
     final publishedCases = ref
         .watch(publishedCasesProvider)
-        .where((c) => excludedMarkerId == null || c.id != excludedMarkerId)
+        .where(
+          (c) =>
+              widget.excludedMarkerId == null ||
+              c.id != widget.excludedMarkerId,
+        )
         .where((c) {
           if (MarketingVisibilityPolicy.somenteAutorNoMapa(c, currentUserId)) {
             final owner = c.ownerUserId;
