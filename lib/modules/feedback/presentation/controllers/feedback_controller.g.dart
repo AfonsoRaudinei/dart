@@ -43,7 +43,7 @@ final feedbackStatsProvider = AutoDisposeFutureProvider<FeedbackStats>.internal(
 // ignore: unused_element
 typedef FeedbackStatsRef = AutoDisposeFutureProviderRef<FeedbackStats>;
 String _$feedbackControllerHash() =>
-    r'bad868b56deb1232f1d50e7ffebef6751c1ed049';
+    r'5bab422c145067f4ef1a67f846d3798a46f8d6de';
 
 /// See also [FeedbackController].
 @ProviderFor(FeedbackController)

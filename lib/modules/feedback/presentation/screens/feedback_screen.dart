@@ -33,6 +33,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   final _formKey = GlobalKey<FormState>();
   int _messageLength = 0;
 
+  /// Depois da primeira tentativa inválida, os erros acompanham a correção.
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
+
   static const _bugBackground = Color(0xFFFFEBEB);
   static const _suggestionBackground = Color(0xFFFFF3CD);
   static const _praiseBackground = Color(0xFFD1FAE5);
@@ -65,6 +68,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
             impact: _selectedImpact!,
             message: _messageController.text,
           );
+    } else {
+      setState(() => _autovalidateMode = AutovalidateMode.always);
     }
   }
 
@@ -302,9 +307,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     const SizedBox(height: 12),
                     Text(
                       'Toque em um cartão ou selecione abaixo o tipo do feedback.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: textSecondary,
-                      ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: textSecondary),
                     ),
 
                     const SizedBox(height: 24),
@@ -343,6 +348,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                       ),
                       child: Form(
                         key: _formKey,
+                        autovalidateMode: _autovalidateMode,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -604,7 +610,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       icon: const Icon(Icons.keyboard_arrow_down),
       decoration: _dropdownDecoration(context),
       validator: (value) => value == null ? 'Selecione o módulo' : null,
-      items: FeedbackModule.values.map((module) {
+      items: FeedbackModule.selectable.map((module) {
         return DropdownMenuItem(
           value: module,
           child: Row(
@@ -791,6 +797,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
               onPressed: () {
                 ref.read(feedbackControllerProvider.notifier).reset();
                 setState(() {
+                  _autovalidateMode = AutovalidateMode.disabled;
                   _selectedType = null;
                   _selectedModule = null;
                   _selectedImpact = null;
