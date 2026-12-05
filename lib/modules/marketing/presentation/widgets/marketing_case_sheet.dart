@@ -331,7 +331,6 @@ class MarketingCaseSheet extends ConsumerWidget {
 
                     // ── Métricas destaque ──────────────────────
                     _buildMetricasRow(context, isIos: isIos),
-                    const SizedBox(height: 20),
 
                     // ── Produtor / Fazenda ─────────────────────
                     _buildInfoSection(
@@ -513,14 +512,17 @@ class MarketingCaseSheet extends ConsumerWidget {
 
     final resultadoRoi = marketingCase.computeRoi();
     if (resultadoRoi != null) {
-      items.add(
-        _MetricaItem(
-          label: 'ROI/ha',
-          value: _formatMoney(resultadoRoi.roiLiquidoRsHa),
-          icon: Icons.trending_up_rounded,
-          color: roiAccent,
-        ),
-      );
+      // No Resultado o ROI já aparece no destaque "ROI líquido".
+      if (marketingCase.tipo != CaseTipo.resultado) {
+        items.add(
+          _MetricaItem(
+            label: 'ROI/ha',
+            value: _formatMoney(resultadoRoi.roiLiquidoRsHa),
+            icon: Icons.trending_up_rounded,
+            color: roiAccent,
+          ),
+        );
+      }
     } else if (marketingCase.produtividadeValor != null) {
       items.add(
         _MetricaItem(
@@ -545,7 +547,7 @@ class MarketingCaseSheet extends ConsumerWidget {
 
     if (items.isEmpty) return const SizedBox.shrink();
 
-    return Row(
+    final row = Row(
       children: items.map((item) {
         final chipBg = isIos
             ? v.cardBackground
@@ -596,6 +598,7 @@ class MarketingCaseSheet extends ConsumerWidget {
         );
       }).toList(),
     );
+    return Padding(padding: const EdgeInsets.only(bottom: 20), child: row);
   }
 
   Widget _buildInfoSection(
