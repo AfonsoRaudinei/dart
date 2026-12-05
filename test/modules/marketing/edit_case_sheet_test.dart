@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
@@ -861,7 +862,10 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       final viewportBottom = tester.getRect(scroll).bottom;
-      final salvarBottom = tester.getRect(find.byType(FilledButton)).bottom;
+      // Cancelar fica empilhado abaixo de Salvar: é ele o último do scroll.
+      final salvarBottom = tester
+          .getRect(find.widgetWithText(SheetActionButton, 'Cancelar'))
+          .bottom;
       expect(viewportBottom - salvarBottom, greaterThanOrEqualTo(kFabSafeArea));
     });
 
