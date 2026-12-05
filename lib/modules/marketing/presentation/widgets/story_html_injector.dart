@@ -100,6 +100,13 @@ String injectStoryData(
   final showRoiSacas = _present(roiSacas);
   final showArea = _present(areaRaw);
 
+  // Unidade e frases só quando o ganho vem do cálculo em sc/ha; ganho digitado
+  // à mão ou percentual aparece como está no cadastro.
+  final ganhoCalculado =
+      roi != null && (marketingCase.ganhoProdutividade?.trim().isEmpty ?? true);
+  final ganhoNegativo = ganho.startsWith('-');
+  final aMais = ganhoCalculado && roi.ganhoScHa > 0;
+
   final flags = <String, bool>{
     'PRODUTO': produtoRaw.isNotEmpty,
     'CULTURA': cultura != null,
@@ -113,6 +120,13 @@ String injectStoryData(
     'AREA': showArea,
     'TESTEMUNHA': marketingCase.prodSemProduto != null,
     'COM_PRODUTO': marketingCase.prodComProduto != null,
+    'UNIDADE': ganhoCalculado,
+    'A_MAIS': aMais,
+    'SEM_A_MAIS': !aMais,
+    'DE_PARA':
+        ganhoCalculado &&
+        marketingCase.prodSemProduto != null &&
+        marketingCase.prodComProduto != null,
   };
 
   var out = _stripFalseIfs(html, flags);
@@ -146,6 +160,8 @@ String injectStoryData(
     'CULTURA': cultura == null ? '' : _escapeText(cultura),
     'TESTEMUNHA': testemunha,
     'COM_PRODUTO': comProduto,
+    'UNIDADE': 'sc/ha',
+    'SINAL': ganhoNegativo ? '' : '+',
   };
 
   // Um único passe — evita que um valor injetado seja engolido pelo próximo.
@@ -211,7 +227,7 @@ String injectStoryData(
 String _withSingleComparePhoto(String html) {
   const style = '''
 <style id="sf-story-single-photo">
-.compare-photos { grid-template-columns: 1fr; }
+.compare-photos { grid-template-rows: 1fr; }
 .compare-side.after, .compare-divider { display: none; }
 .compare-side.before .compare-side-label,
 .compare-side.before .compare-side-value,
@@ -271,9 +287,15 @@ String _replacePhotoPlaceholder(
     '<div class="$escapedClass"[\\s\\S]*?</div>',
     multiLine: true,
   );
-  final img =
-      '<img src="$src" alt="$alt" style="width:100%;height:100%;object-fit:cover;display:block;">';
-  return html.replaceFirst(pattern, img);
+  // Atrás, a foto desfocada preenche a tela; na frente, um <img> com a foto
+  // inteira, cuja caixa acompanha a proporção dela para esfumar só as bordas.
+  final cssSrc = src.replaceAll("'", '%27').replaceAll('"', '%22');
+  final photo =
+      '<div class="ph" role="img" aria-label="$alt" '
+      'style="--foto:url(\'$cssSrc\')">'
+      '<span class="ph-fill"></span>'
+      '<img class="ph-full" src="$cssSrc" alt=""></div>';
+  return html.replaceFirst(pattern, photo);
 }
 
 String _ganhoText(MarketingCase c, MarketingRoiCalculation? roi) {

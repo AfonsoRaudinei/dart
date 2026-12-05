@@ -93,7 +93,7 @@ void main() {
       logoSrc: 'data:image/png;base64,logo',
     );
 
-    expect(out, contains('src="data:image/jpeg;base64,abc"'));
+    expect(out, contains("url('data:image/jpeg;base64,abc')"));
     expect(out, contains('data:image/png;base64,logo'));
     expect(out, isNot(contains('hero-photo-placeholder')));
   });
@@ -241,6 +241,28 @@ void main() {
     expect(out, isNot(contains('—')));
   });
 
+  test('resultado calculado fala em sc/ha com dados do cadastro', () {
+    final out = injectStoryData(storyHtml, baseCase());
+    // Texto como aparece na tela: sem os comentários e sem as tags.
+    final texto = out
+        .substring(out.indexOf('<body>'))
+        .replaceAll(RegExp(r'<!--[\s\S]*?-->|<[^>]+>'), '')
+        .replaceAll(RegExp(r'\s+'), ' ');
+
+    expect(texto, contains('+10,0sc/ha'));
+    expect(texto, contains('a mais por hectare'));
+    expect(texto, contains('A produtividade foi de 60,0 para 70,0 sc/ha'));
+  });
+
+  test('ganho digitado aparece sem unidade nem frase calculada', () {
+    final out = injectStoryData(storyHtml, baseCase(ganho: '12%'));
+
+    expect(out, contains('<span>12%</span>'));
+    expect(out, isNot(contains('<small>')));
+    expect(out, isNot(contains('a mais por hectare')));
+    expect(out, isNot(contains('A produtividade foi')));
+  });
+
   group('story Antes/Depois a partir da Comparação 1', () {
     String comparacao1({String? a, String? b, String? c}) => jsonEncode([
       {
@@ -355,7 +377,7 @@ void main() {
         fotoAntesSrc: 'data:image/jpeg;base64,AAA',
       );
 
-      expect(out, contains('src="data:image/jpeg;base64,AAA"'));
+      expect(out, contains("url('data:image/jpeg;base64,AAA')"));
       expect(out, contains('sf-story-single-photo'));
       expect(
         out,
@@ -380,8 +402,8 @@ void main() {
         fotoDepoisSrc: 'data:image/jpeg;base64,BBB',
       );
 
-      expect(out, contains('src="data:image/jpeg;base64,AAA"'));
-      expect(out, contains('src="data:image/jpeg;base64,BBB"'));
+      expect(out, contains("url('data:image/jpeg;base64,AAA')"));
+      expect(out, contains("url('data:image/jpeg;base64,BBB')"));
       expect(out, isNot(contains('sf-story-single-photo')));
     });
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
