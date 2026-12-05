@@ -109,16 +109,22 @@ void main() {
       await tester.tap(find.text('abrir-mapa'));
       await tester.pumpAndSettle();
 
-      final scrollable = find.byType(Scrollable);
-      await tester.scrollUntilVisible(
-        find.text('Editar'),
-        120,
-        scrollable: scrollable,
-      );
-
+      // Editar fica no cabeçalho; Excluir no fim da lista.
       expect(find.text('Editar'), findsOneWidget);
-      expect(find.text('Excluir'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Ferrugem no talhão 3'),
+        120,
+        scrollable: find.byType(Scrollable),
+      );
       expect(find.text('Ferrugem no talhão 3'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Excluir ocorrência'),
+        120,
+        scrollable: find.byType(Scrollable),
+      );
+      expect(find.text('Excluir ocorrência'), findsOneWidget);
       expect(find.text('Status'), findsNothing);
     });
 
