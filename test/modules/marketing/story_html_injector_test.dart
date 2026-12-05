@@ -154,6 +154,13 @@ void main() {
     expect(out, isNot(contains('5,0')));
   });
 
+  test('moldura da foto segue o plano do case', () {
+    final out = injectStoryData(storyHtml, baseCase());
+
+    expect(out, contains('class="story split plano-ouro"'));
+    expect(out, isNot(contains('{{PLANO}}')));
+  });
+
   test('case antesDepois fica so com o card comparativo', () {
     final out = injectStoryData(
       storyHtml,
