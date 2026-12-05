@@ -725,12 +725,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (OccurrenceDetailExportLocationButton.eligible(
-                    live,
-                    onExportLocation,
-                  ) ||
-                  OccurrenceDetailReportActionsRow.eligible(live))
-                OccurrenceActionGroup(
+              OccurrenceActionGroup(
                   color: cardBg,
                   radius: cardRadius,
                   children: [
@@ -742,8 +737,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                         occurrence: live,
                         onExportLocation: onExportLocation!,
                       ),
-                    if (OccurrenceDetailReportActionsRow.eligible(live))
-                      OccurrenceDetailReportActionsRow(occurrence: live),
+                    OccurrenceDetailReportActionsRow(occurrence: live),
                   ],
                 ),
               if (hasMapPin)
