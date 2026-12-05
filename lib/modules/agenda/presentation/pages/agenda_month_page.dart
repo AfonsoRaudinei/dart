@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soloforte_app/core/extensions/context_extensions.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
+import 'package:soloforte_app/core/contracts/calendar_marks.dart';
 import 'package:soloforte_app/core/contracts/i_agenda_ai_launcher_provider.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
@@ -14,6 +15,7 @@ import '../../domain/entities/event.dart';
 import '../../domain/enums/agenda_view.dart';
 import '../../domain/visit_history.dart';
 import '../providers/agenda_provider.dart';
+import '../providers/agenda_calendar_marks_provider.dart';
 import '../providers/agenda_filters_provider.dart';
 import '../views/agenda_planejamento_view.dart';
 import '../views/agenda_indicadores_view.dart';
@@ -21,6 +23,7 @@ import '../widgets/agenda_segmented_control.dart';
 import '../widgets/month_calendar_grid.dart';
 import '../widgets/agenda_filters_sheet.dart';
 import '../widgets/agenda_visit_history_section.dart';
+import '../widgets/calendar_mark_visuals.dart';
 import '../widgets/visit_form_dialog.dart';
 
 class AgendaMonthPage extends ConsumerStatefulWidget {
@@ -65,6 +68,23 @@ class _AgendaMonthPageState extends ConsumerState<AgendaMonthPage> {
         .getEventsByDateRange(firstDay, lastDay);
     final filteredEvents = _applyFilters(monthEvents, filters);
     final eventsByDay = _groupEventsByDay(filteredEvents);
+    final monthMarks =
+        filterCalendarMarks(
+          ref.watch(agendaCalendarMarksProvider),
+          eventOnlyFilter:
+              filters.types.isNotEmpty ||
+              filters.statuses.isNotEmpty ||
+              filters.fazendaId != null,
+          clientId: filters.clienteId,
+        ).where(
+          (mark) =>
+              mark.date.year == _currentMonth.year &&
+              mark.date.month == _currentMonth.month,
+        );
+    final marksByDay = <int, Set<CalendarMarkKind>>{};
+    for (final mark in monthMarks) {
+      marksByDay.putIfAbsent(mark.date.day, () => {}).add(mark.kind);
+    }
     final visitasRealizadas = visitasRealizadasNoMes(
       filteredEvents,
       _currentMonth,
@@ -168,9 +188,11 @@ class _AgendaMonthPageState extends ConsumerState<AgendaMonthPage> {
                         MonthCalendarGrid(
                           month: _currentMonth,
                           eventsByDay: eventsByDay,
+                          marksByDay: marksByDay,
                           onDayTap: (day) {
                             final dayEvents = eventsByDay[day.day] ?? [];
-                            if (dayEvents.isNotEmpty) {
+                            if (dayEvents.isNotEmpty ||
+                                marksByDay.containsKey(day.day)) {
                               context.push(AppRoutes.agendaDay(day));
                               return;
                             }
@@ -180,6 +202,10 @@ class _AgendaMonthPageState extends ConsumerState<AgendaMonthPage> {
                             );
                           },
                         ),
+                        if (marksByDay.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          const CalendarMarksLegend(),
+                        ],
                         if (visitasRealizadas.isNotEmpty) ...[
                           const SizedBox(height: 24),
                           AgendaVisitHistorySection(events: visitasRealizadas),
