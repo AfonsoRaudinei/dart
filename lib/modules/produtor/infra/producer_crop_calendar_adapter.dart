@@ -3,8 +3,10 @@ import 'package:sqflite/sqflite.dart';
 import '../../../core/contracts/i_drawing_field_writer.dart';
 import '../../../core/contracts/i_producer_crop_calendar.dart';
 import '../../../core/session/local_session_identity.dart';
+import '../data/producer_field_planting_store.dart';
 
-/// Lê e, na propriedade própria, grava o plantio do talhão do mapa.
+/// Lê o plantio do talhão do mapa. Grava no desenho quando o talhão é próprio
+/// e no registro do produtor quando é do consultor (ADR-074).
 ///
 /// Não importa `drawing/` nem `consultoria/`. A escrita passa por
 /// [IDrawingFieldWriter]. ADR-062.
@@ -15,11 +17,13 @@ class ProducerCropCalendarAdapter implements IProducerCropCalendar {
     String Function()? resolveUserId,
   }) : _openDatabase = openDatabase,
        _fieldWriter = fieldWriter,
+       _producerStore = ProducerFieldPlantingStore(openDatabase),
        _resolveUserId = resolveUserId ?? LocalSessionIdentity.resolveUserId;
 
   final Future<Database> Function() _openDatabase;
   final IDrawingFieldWriter _fieldWriter;
   final String Function() _resolveUserId;
+  final ProducerFieldPlantingStore _producerStore;
 
   @override
   Future<List<ProducerCropPlanting>> listForProducer() async {
@@ -52,28 +56,43 @@ class ProducerCropCalendarAdapter implements IProducerCropCalendar {
     );
     final ownClientIds = await _ownClientIds(db, userId);
 
+    final informed = await _producerStore.forUser(userId);
+
     return rows
         .map((row) {
           final fieldId = row['id'] as String?;
           if (fieldId == null || fieldId.isEmpty) return null;
           final farmId = _blankToNull(row['fazenda_id'] as String?);
           final name = (row['nome'] as String?)?.trim();
+          final own = plantingIsOwn(
+            userId: userId,
+            clienteId: row['cliente_id'] as String?,
+            ownClientIds: ownClientIds,
+          );
+          final mine = own ? null : informed[producerPlantingFieldKey(fieldId)];
+          // O que o consultor preencheu vale; o produtor completa o resto.
+          final material = _blankToNull(row['material'] as String?);
+          final dataPlantio = _blankToNull(row['data_plantio'] as String?);
+          final ciclo = _cicloDias(row['ciclo_dias']);
           return ProducerCropPlanting(
             fieldId: fieldId,
             fieldName: name == null || name.isEmpty ? 'Talhão' : name,
             farmId: farmId,
             farmName: farmId == null ? '' : (farmNames[farmId] ?? ''),
-            material: _blankToNull(row['material'] as String?),
+            material: material ?? mine?.cultivar,
             cultura: _blankToNull(row['cultura'] as String?),
             safra: _blankToNull(row['safra'] as String?),
-            dataPlantio: _blankToNull(row['data_plantio'] as String?),
+            dataPlantio: dataPlantio ?? mine?.dataPlantio,
             dataEmergencia: _blankToNull(row['data_emergencia'] as String?),
-            cicloDias: _cicloDias(row['ciclo_dias']),
-            canEdit: plantingIsOwn(
-              userId: userId,
-              clienteId: row['cliente_id'] as String?,
-              ownClientIds: ownClientIds,
-            ),
+            cicloDias: ciclo ?? mine?.cicloDias,
+            canEdit: own,
+            plantioEditable: own || dataPlantio == null,
+            cicloEditable: own || ciclo == null,
+            cultivarEditable: own || material == null,
+            informedByProducer:
+                (material == null && mine?.cultivar != null) ||
+                (dataPlantio == null && mine?.dataPlantio != null) ||
+                (ciclo == null && mine?.cicloDias != null),
           );
         })
         .whereType<ProducerCropPlanting>()
@@ -81,11 +100,12 @@ class ProducerCropCalendarAdapter implements IProducerCropCalendar {
   }
 
   @override
-  Future<void> saveOwnPlanting({
+  Future<void> savePlanting({
     required String fieldId,
     String? dataPlantio,
     String? dataEmergencia,
     String? cicloDias,
+    String? material,
   }) async {
     final userId = _resolveUserId().trim();
     if (userId.isEmpty) {
@@ -96,10 +116,23 @@ class ProducerCropCalendarAdapter implements IProducerCropCalendar {
       throw StateError('Talhão não informado.');
     }
 
+    final ciclo = cicloDias?.trim() ?? '';
+    if (ciclo.isNotEmpty) {
+      final days = int.tryParse(ciclo);
+      if (days == null ||
+          days < producerCicloMinDias ||
+          days > producerCicloMaxDias) {
+        throw StateError(
+          'Ciclo deve ficar entre $producerCicloMinDias e '
+          '$producerCicloMaxDias dias.',
+        );
+      }
+    }
+
     final db = await _openDatabase();
     final rows = await db.query(
       'drawings',
-      columns: const ['cliente_id'],
+      columns: const ['cliente_id', 'data_plantio', 'ciclo_dias', 'material'],
       where: 'id = ? AND user_id = ? AND deleted_at IS NULL AND ativo = 1',
       whereArgs: [id, userId],
       limit: 1,
@@ -113,14 +146,32 @@ class ProducerCropCalendarAdapter implements IProducerCropCalendar {
       clienteId: rows.first['cliente_id'] as String?,
       ownClientIds: ownClientIds,
     )) {
-      throw StateError('Plantio do consultor é somente leitura.');
+      final row = rows.first;
+      final filledByConsultant =
+          (dataPlantio != null &&
+              _blankToNull(row['data_plantio'] as String?) != null) ||
+          (cicloDias != null && _cicloDias(row['ciclo_dias']) != null) ||
+          (material != null &&
+              _blankToNull(row['material'] as String?) != null);
+      if (filledByConsultant || dataEmergencia != null) {
+        throw StateError('Esse dado foi preenchido pelo seu consultor.');
+      }
+      await _producerStore.save(
+        userId: userId,
+        fieldId: producerPlantingFieldKey(id),
+        dataPlantio: dataPlantio,
+        cultivar: material,
+        cicloDias: cicloDias,
+      );
+      return;
     }
 
     await _fieldWriter.updateFieldMetadata(
       fieldId: id,
-      dataPlantio: _blankToNull(dataPlantio),
-      dataEmergencia: _blankToNull(dataEmergencia),
-      cicloDias: _blankToNull(cicloDias),
+      dataPlantio: dataPlantio?.trim(),
+      dataEmergencia: dataEmergencia?.trim(),
+      cicloDias: cicloDias?.trim(),
+      material: material?.trim(),
     );
   }
 

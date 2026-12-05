@@ -1,18 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/contracts/i_producer_crop_calendar.dart';
-import '../../../../core/contracts/i_producer_crop_calendar_provider.dart';
 import '../../../../core/contracts/i_soy_manejo_confirmations_provider.dart';
 import '../../../../core/domain/soy_manejo_confirmation.dart';
 import '../../../../core/domain/soy_manejo_schedule.dart';
-import '../../../../core/domain/soy_phenology.dart';
-import '../../../../ui/theme/premium/design_tokens.dart';
+import '../plantios/producer_planting_card.dart';
 import '../plantios/producer_plantios_activities.dart';
 import '../plantios/producer_plantios_legend.dart';
 import '../plantios/producer_plantios_month_calendar.dart';
@@ -21,11 +15,6 @@ import '../plantios/producer_plantios_providers.dart';
 import '../plantios/producer_plantios_schedule_sheet.dart';
 import '../../../../ui/components/premium/premium_card.dart';
 import '../../../../ui/components/premium/premium_segmented_bar.dart';
-
-final producerCropPlantingsProvider =
-    FutureProvider.autoDispose<List<ProducerCropPlanting>>((ref) {
-      return ref.read(producerCropCalendarProvider).listForProducer();
-    });
 
 class ProducerCalendarPlantios extends ConsumerStatefulWidget {
   const ProducerCalendarPlantios({super.key});
@@ -89,8 +78,8 @@ class _PlantiosBody extends ConsumerWidget {
       );
     }
 
-    final farmFilter = ref.watch(plantiosFarmFilterProvider);
-    final cultivarFilter = ref.watch(plantiosCultivarFilterProvider);
+    final chosenFarm = ref.watch(plantiosFarmFilterProvider);
+    final chosenCultivar = ref.watch(plantiosCultivarFilterProvider);
     final viewMode = ref.watch(plantiosViewModeProvider);
 
     // Talhão vindo do vínculo guarda só o id da fazenda no aparelho.
@@ -100,7 +89,12 @@ class _PlantiosBody extends ConsumerWidget {
     );
 
     final farms = _farmOptions(named);
+    // Escolha que sumiu da lista volta para "Todas".
+    final farmFilter = farms.any((f) => f.id == chosenFarm) ? chosenFarm : null;
     final cultivars = _cultivarOptions(named, farmFilter);
+    final cultivarFilter = cultivars.contains(chosenCultivar)
+        ? chosenCultivar
+        : null;
     final filtered = _filtered(named, farmFilter, cultivarFilter);
     final paramsByFarm = _paramsByFarm(ref, filtered);
     final selectedFarmName = farmFilter == null
@@ -213,7 +207,7 @@ class _PlantiosBody extends ConsumerWidget {
           ...filtered.map(
             (planting) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _PlantingCard(
+              child: ProducerPlantingCard(
                 planting: planting,
                 params: _paramsForPlanting(paramsByFarm, planting),
               ),
@@ -235,19 +229,7 @@ List<ProducerCropPlanting> _withFarmNames(
         if (entry.farmName.trim().isNotEmpty) return entry;
         final name = linkedNames[entry.farmId?.trim() ?? ''];
         if (name == null) return entry;
-        return ProducerCropPlanting(
-          fieldId: entry.fieldId,
-          fieldName: entry.fieldName,
-          farmId: entry.farmId,
-          farmName: name,
-          material: entry.material,
-          cultura: entry.cultura,
-          safra: entry.safra,
-          dataPlantio: entry.dataPlantio,
-          dataEmergencia: entry.dataEmergencia,
-          cicloDias: entry.cicloDias,
-          canEdit: entry.canEdit,
-        );
+        return entry.withFarmName(name);
       })
       .toList(growable: false);
 }
@@ -403,397 +385,4 @@ class _ViewToggle extends ConsumerWidget {
       },
     );
   }
-}
-
-class _PlantingCard extends ConsumerStatefulWidget {
-  const _PlantingCard({required this.planting, required this.params});
-
-  final ProducerCropPlanting planting;
-  final SoyManejoParams params;
-
-  @override
-  ConsumerState<_PlantingCard> createState() => _PlantingCardState();
-}
-
-class _PlantingCardState extends ConsumerState<_PlantingCard> {
-  bool _busy = false;
-
-  ProducerCropPlanting get planting => widget.planting;
-
-  @override
-  Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd/MM/yyyy');
-    final subtitle = _subtitle(planting);
-    final plantio = _calendarDate(planting.dataPlantio);
-    final cronograma = culturaUsaManejoSoja(planting.cultura)
-        ? calcularCronogramaSoja(
-            dataPlantioIso: planting.dataPlantio,
-            cicloDias: planting.cicloDias,
-            params: widget.params,
-          )
-        : null;
-
-    return DecoratedBox(
-      key: ValueKey(planting.fieldId),
-      decoration: premiumCardDecoration(context),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusMd),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => showProducerPlantiosScheduleSheet(
-            context: context,
-            planting: planting,
-            cronograma: cronograma,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  planting.fieldName,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.4,
-                    color: context.premiumTextPrimary,
-                    height: 1.2,
-                  ),
-                ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.premiumTextSecondary,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                _PlantingLine(
-                  fieldKey: Key(
-                    'producer-planting-plantio-${planting.fieldId}',
-                  ),
-                  label: 'Plantio',
-                  value: plantio == null
-                      ? _emptyValue(planting.canEdit)
-                      : dateFormat.format(plantio),
-                  filled: plantio != null,
-                  enabled: planting.canEdit && !_busy,
-                  onTap: _editPlantio,
-                ),
-                const _InsetHairline(),
-                if (cronograma != null) ...[
-                  _PlantingLine(
-                    fieldKey: Key(
-                      'producer-planting-emergencia-calc-${planting.fieldId}',
-                    ),
-                    label: 'Emergência (calc.)',
-                    value: dateFormat.format(cronograma.emergencia),
-                    filled: true,
-                    enabled: false,
-                    onTap: () {},
-                  ),
-                  const _InsetHairline(),
-                ],
-                _PlantingLine(
-                  fieldKey: Key('producer-planting-ciclo-${planting.fieldId}'),
-                  label: 'Ciclo',
-                  value: planting.cicloDias == null
-                      ? _emptyValue(planting.canEdit)
-                      : '${planting.cicloDias} dias',
-                  filled: planting.cicloDias != null,
-                  enabled: planting.canEdit && !_busy,
-                  onTap: _editCiclo,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  _footer(planting, dateFormat, cronograma),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: context.premiumTextSecondary,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _editPlantio() async {
-    if (!planting.canEdit || _busy) return;
-    _busy = true;
-    unawaited(HapticFeedback.selectionClick());
-    try {
-      final current = _calendarDate(planting.dataPlantio);
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: current ?? DateTime.now(),
-        firstDate: DateTime(2000),
-        lastDate: DateTime(2100),
-      );
-      if (!mounted || picked == null) return;
-      await _save(dataPlantio: _isoDate(picked));
-    } finally {
-      _release();
-    }
-  }
-
-  Future<void> _editCiclo() async {
-    if (!planting.canEdit || _busy) return;
-    _busy = true;
-    unawaited(HapticFeedback.selectionClick());
-    try {
-      final days = await showDialog<int>(
-        context: context,
-        builder: (context) => _CicloDialog(initial: planting.cicloDias),
-      );
-      if (!mounted || days == null) return;
-      await _save(cicloDias: '$days');
-    } finally {
-      _release();
-    }
-  }
-
-  Future<void> _save({String? dataPlantio, String? cicloDias}) async {
-    try {
-      await ref
-          .read(producerCropCalendarProvider)
-          .saveOwnPlanting(
-            fieldId: planting.fieldId,
-            dataPlantio: dataPlantio,
-            cicloDias: cicloDias,
-          );
-      if (!mounted) return;
-      ref.invalidate(producerCropPlantingsProvider);
-    } catch (error) {
-      if (!mounted) return;
-      final message = error is StateError
-          ? error.message
-          : 'Não foi possível salvar o plantio.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
-
-  void _release() {
-    if (!mounted) {
-      _busy = false;
-      return;
-    }
-    setState(() => _busy = false);
-  }
-}
-
-class _PlantingLine extends StatelessWidget {
-  const _PlantingLine({
-    required this.fieldKey,
-    required this.label,
-    required this.value,
-    required this.filled,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final Key fieldKey;
-  final String label;
-  final String value;
-  final bool filled;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      key: fieldKey,
-      onTap: enabled ? onTap : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: context.premiumTextSecondary,
-                  height: 1.2,
-                ),
-              ),
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: filled ? FontWeight.w600 : FontWeight.w400,
-                color: filled
-                    ? context.themeAccent
-                    : context.premiumTextTertiary,
-                height: 1.2,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InsetHairline extends StatelessWidget {
-  const _InsetHairline();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: PremiumTokens.hairlineThickness,
-      color: context.premiumHairline,
-    );
-  }
-}
-
-class _CicloDialog extends StatefulWidget {
-  const _CicloDialog({required this.initial});
-
-  final int? initial;
-
-  @override
-  State<_CicloDialog> createState() => _CicloDialogState();
-}
-
-class _CicloDialogState extends State<_CicloDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final text = widget.initial?.toString() ?? '';
-    _controller = TextEditingController(text: text)
-      ..selection = TextSelection(baseOffset: 0, extentOffset: text.length);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit(String raw) {
-    final days = int.tryParse(raw.trim());
-    Navigator.pop(context, days != null && days > 0 ? days : null);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: context.premiumSurface,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 72, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusMd),
-        side: BorderSide(
-          color: context.premiumHairline,
-          width: PremiumTokens.hairlineThickness,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const Key('producer-planting-ciclo-input'),
-              controller: _controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.4,
-                color: context.premiumTextPrimary,
-              ),
-              cursorColor: context.themeAccent,
-              decoration: InputDecoration(
-                hintText: 'Dias',
-                hintStyle: TextStyle(color: context.premiumTextTertiary),
-                border: InputBorder.none,
-              ),
-              onSubmitted: _submit,
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: const Key('producer-planting-ciclo-ok'),
-                onPressed: () => _submit(_controller.text),
-                child: Text(
-                  'OK',
-                  style: TextStyle(
-                    color: context.themeAccent,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _emptyValue(bool canEdit) => canEdit ? 'Adicionar' : '—';
-
-String _subtitle(ProducerCropPlanting planting) {
-  return [
-    planting.farmName,
-    planting.material ?? '',
-    planting.cultura ?? '',
-    planting.safra ?? '',
-  ].map((value) => value.trim()).where((value) => value.isNotEmpty).join(' · ');
-}
-
-String _footer(
-  ProducerCropPlanting planting,
-  DateFormat format,
-  SoyManejoCronograma? cronograma,
-) {
-  final today = DateTime.now();
-  final emergenciaIso = cronograma == null
-      ? planting.dataEmergencia
-      : _isoDate(cronograma.emergencia);
-  final emergencia = parseSoyIsoDate(emergenciaIso);
-  final dae = soyCalendarAgeDays(emergencia, today);
-  final estadio = suggestedEstadioForDae(dae: dae, cultura: planting.cultura);
-  if (estadio != null && dae != null) {
-    return '${estadio.name} · $dae dias após a emergência';
-  }
-  final harvest = cronograma?.stages
-      .where((s) => s.kind == SoyManejoStageKind.colheita)
-      .map((s) => s.date)
-      .firstOrNull;
-  if (harvest != null) {
-    return 'Colheita prevista: ${format.format(harvest)}';
-  }
-  return producerPlantingPendingMessage(planting);
-}
-
-DateTime? _calendarDate(String? iso) {
-  final parsed = parseSoyIsoDate(iso);
-  if (parsed == null) return null;
-  return DateTime(parsed.year, parsed.month, parsed.day);
-}
-
-String _isoDate(DateTime date) {
-  final month = date.month.toString().padLeft(2, '0');
-  final day = date.day.toString().padLeft(2, '0');
-  return '${date.year}-$month-$day';
 }

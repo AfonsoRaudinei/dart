@@ -1,9 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/contracts/i_producer_crop_calendar.dart';
+import '../../../../core/contracts/i_producer_crop_calendar_provider.dart';
 import '../../../../core/domain/soy_manejo_schedule.dart';
 import '../../../../core/session/local_session_identity.dart';
 import '../../data/farm_soy_manejo_params_store.dart';
 import '../../data/producer_link_repository.dart';
+
+final producerCropPlantingsProvider =
+    FutureProvider.autoDispose<List<ProducerCropPlanting>>((ref) {
+      return ref.read(producerCropCalendarProvider).listForProducer();
+    });
 
 final farmSoyManejoParamsStoreProvider = Provider<FarmSoyManejoParamsStore>(
   (ref) => FarmSoyManejoParamsStore(),

@@ -13,7 +13,7 @@ Arquitetura > Rapidez | Contrato > UI | Zero Improviso.
 |---|---|
 | App | Mobile-only (iOS + Android) |
 | Baseline doc | v1.1 · Release v1.2 |
-| DB schema | **v38** (`lib/core/database/database_helper.dart`) |
+| DB schema | **v62** (`lib/core/database/database_helper.dart`) |
 | Estado | Riverpod `@riverpod` (ADR-008) |
 | Navegação | `context.go()` — nunca `pop()` |
 | Mapa | `flutter_map` |

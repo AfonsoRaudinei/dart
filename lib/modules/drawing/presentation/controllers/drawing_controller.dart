@@ -1349,9 +1349,12 @@ class DrawingController extends ChangeNotifier {
         clienteId: clienteId,
         fazendaId: fazendaId,
         updatedAt: DateTime.now(),
+        // Já enviado vira pendente: `local_only` seria apagado de vez.
         syncStatus: old.isLinkedMirror
             ? SyncStatus.synced
-            : SyncStatus.local_only,
+            : old.properties.syncStatus == SyncStatus.synced
+            ? SyncStatus.pending_sync
+            : old.properties.syncStatus,
       ),
     );
 
