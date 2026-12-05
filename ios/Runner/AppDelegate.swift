@@ -9,7 +9,24 @@ import webview_flutter_wkwebview
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(adoptSceneWindow(_:)),
+      name: UIScene.didActivateNotification, object: nil)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Com UIScene a janela é da cena e `delegate.window` fica nil. O
+  /// `Printing.convertHtml` (printing 5.14) faz force unwrap dela e fecha o app.
+  ///
+  /// Só depois da cena ativa: se `window` já tiver rootViewController no
+  /// `willConnectTo`, o `FlutterSceneDelegate` recria a janela.
+  @objc private func adoptSceneWindow(_ notification: Notification) {
+    guard let scene = notification.object as? UIWindowScene,
+      let sceneWindow = scene.windows.first(where: {
+        $0.rootViewController is FlutterViewController
+      })
+    else { return }
+    window = sceneWindow
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
