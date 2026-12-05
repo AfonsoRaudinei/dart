@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +9,7 @@ import 'package:soloforte_app/core/contracts/i_visit_client_lookup_provider.dart
 import 'package:soloforte_app/core/ui/sheets/sheet_tokens.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/modules/map/presentation/widgets/visit_sheet_inline_picker.dart';
 
 final _visitClientsProvider =
@@ -159,11 +158,6 @@ class _VisitSheetState extends ConsumerState<VisitSheet> {
     final sheetBg = v.sheetBackground;
     final handleColor = v.handleColor;
     final titleColor = v.titleColor;
-    // CTA na cor do tema (o azul fixo do skin iOS destoava do verde).
-    final ctaBg = Theme.of(context).colorScheme.primary;
-    // Desabilitado bem apagado (antes igual ao fundo do card: parecia ativo).
-    final ctaDisabled = v.subtitleColor.withValues(alpha: 0.16);
-    final ctaRadius = v.ctaRadius;
 
     _schedulePreselectedClient(clientsAsync.valueOrNull);
 
@@ -277,7 +271,7 @@ class _VisitSheetState extends ConsumerState<VisitSheet> {
                             ),
                           ),
                   ),
-                  const SizedBox(height: kFabSafeArea),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
@@ -287,102 +281,42 @@ class _VisitSheetState extends ConsumerState<VisitSheet> {
               20,
               8,
               20,
-              math.max(20, MediaQuery.of(context).padding.bottom + 20),
+              // Os botões ficam acima do SmartButton, sem serem cobertos.
+              MediaQuery.paddingOf(context).bottom + kFabSafeArea,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: OutlinedButton(
-                    onPressed: _selectedClient != null
-                        ? () {
-                            if (!isNavigateEnabled) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text(
-                                    'Selecione um produtor.',
-                                    style: TextStyle(color: Colors.white),
-                                  ),
-                                  backgroundColor: Colors.black.withValues(
-                                    alpha: 0.82,
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-                            widget.onNavigateToArea(
-                              _selectedClient!.id,
-                              _selectedClient!.name,
-                              _selectedFarm?.id,
-                              _selectedFarm?.name,
-                              _selectedTalhao?.id,
-                              _selectedTalhao?.name,
-                            );
-                          }
-                        : null,
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: isNavigateEnabled
-                          ? v.iconStroke.withValues(alpha: 0.07)
-                          : null,
-                      side: BorderSide(
-                        color: isNavigateEnabled
-                            ? v.iconStroke.withValues(alpha: 0.45)
-                            : v.cardBorder,
-                        width: 0.8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(ctaRadius),
-                      ),
-                      foregroundColor: v.titleColor,
-                    ),
-                    child: Text(
-                      'IR ATÉ A ÁREA OU FAZENDA',
-                      style: TextStyle(
-                        color: isNavigateEnabled
-                            ? v.titleColor
-                            : v.subtitleColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
+                SheetActionButton(
+                  label: 'Confirmar chegada',
+                  onPressed: isConfirmEnabled
+                      ? () {
+                          widget.onConfirm(
+                            _selectedClient!.id,
+                            _selectedFarm?.id,
+                            _selectedTalhao?.id,
+                            _selectedActivity,
+                          );
+                        }
+                      : null,
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: isConfirmEnabled
-                        ? () {
-                            widget.onConfirm(
-                              _selectedClient!.id,
-                              _selectedFarm?.id,
-                              _selectedTalhao?.id,
-                              _selectedActivity,
-                            );
-                          }
-                        : null,
-                    style: ElevatedButton.styleFrom(
-                      elevation: 0,
-                      backgroundColor: ctaBg,
-                      disabledBackgroundColor: ctaDisabled,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(ctaRadius),
-                      ),
-                    ),
-                    child: Text(
-                      'CONFIRMAR CHEGADA',
-                      style: TextStyle(
-                        color: isConfirmEnabled ? v.ctaText : v.subtitleColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ),
+                SheetActionButton(
+                  label: 'Ir até a área',
+                  icon: Icons.near_me_outlined,
+                  role: SheetActionRole.secondary,
+                  onPressed: isNavigateEnabled
+                      ? () {
+                          widget.onNavigateToArea(
+                            _selectedClient!.id,
+                            _selectedClient!.name,
+                            _selectedFarm?.id,
+                            _selectedFarm?.name,
+                            _selectedTalhao?.id,
+                            _selectedTalhao?.name,
+                          );
+                        }
+                      : null,
                 ),
               ],
             ),
