@@ -5,6 +5,22 @@ import webview_flutter_wkwebview
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  /// Com `UIApplicationSceneManifest` a janela é da cena e `delegate.window`
+  /// fica nil. O plugin `printing` 5.14 faz force-unwrap dela em
+  /// `convertHtml` ("Enviar PDF") e fecha o app. Remover ao subir para
+  /// printing >= 5.15 (exige Dart 3.12).
+  override var window: UIWindow? {
+    get { super.window ?? sceneWindow }
+    set { super.window = newValue }
+  }
+
+  private var sceneWindow: UIWindow? {
+    let windows = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+    return windows.first { $0.isKeyWindow } ?? windows.first
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
