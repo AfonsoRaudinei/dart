@@ -175,6 +175,8 @@ String injectStoryData(
   // Evita "R$ R$" quando o template já prefixa a moeda.
   out = out.replaceAll('R\$ R\$', 'R\$ ');
 
+  out = out.replaceAll('{{PLANO}}', marketingCase.visibilidade.toValue());
+
   final logo = logoSrc?.trim() ?? '';
   out = out.replaceAll('{{LOGO_URL}}', logo);
 
