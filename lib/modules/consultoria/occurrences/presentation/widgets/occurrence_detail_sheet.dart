@@ -29,7 +29,7 @@ import '../occurrence_detail_report_actions.dart';
 import '../occurrence_form_apply.dart';
 import '../providers/occurrence_location_provider.dart';
 import 'occurrence_andamento_section.dart';
-import 'occurrence_detail_action_list.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
 import 'occurrence_hide_from_map_button.dart';
 import 'occurrence_creation_sheet.dart';
 import 'occurrence_detail_amostra_section.dart';
@@ -92,7 +92,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
   final String? backRoute;
   final bool allowPinCorrection;
   final Future<void> Function(BuildContext context, Occurrence occurrence)?
-      onExportLocation;
+  onExportLocation;
 
   const OccurrenceDetailSheet({
     super.key,
@@ -118,7 +118,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     String? backRoute,
     bool allowPinCorrection = false,
     Future<void> Function(BuildContext context, Occurrence occurrence)?
-        onExportLocation,
+    onExportLocation,
   }) {
     HapticFeedback.lightImpact();
     return showSoloForteSheet(
@@ -298,15 +298,13 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
-    await ref
-        .read(occurrenceRepositoryProvider)
-        .softDeleteOccurrence(live.id);
+    await ref.read(occurrenceRepositoryProvider).softDeleteOccurrence(live.id);
     ref.invalidate(occurrencesListProvider);
     if (!context.mounted) return;
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Ocorrência excluída.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Ocorrência excluída.')));
   }
 
   /// Ficha local primeiro; no produtor o cliente é do consultor e só o
@@ -340,8 +338,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
       LocalSessionIdentity.resolveUserId(),
     );
     final isIos = v.isIos;
-    final isDark =
-        !isIos && Theme.of(context).brightness == Brightness.dark;
+    final isDark = !isIos && Theme.of(context).brightness == Brightness.dark;
     final categoryColor = _colorForCategory(live.category);
     final urgencyColor = _colorForUrgency(live.type);
     final categoryLabel = _labelForCategory(live.category);
@@ -352,40 +349,34 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     final location = coords == null && (live.fieldId?.isEmpty ?? true)
         ? null
         : ref
-            .watch(
-              occurrenceLocationProvider((
-                fieldId: live.fieldId,
-                fazendaId: null,
-                talhaoNome: null,
-                lat: coords?['lat'] ?? 0,
-                lng: coords?['long'] ?? 0,
-              )),
-            )
-            .valueOrNull;
+              .watch(
+                occurrenceLocationProvider((
+                  fieldId: live.fieldId,
+                  fazendaId: null,
+                  talhaoNome: null,
+                  lat: coords?['lat'] ?? 0,
+                  lng: coords?['long'] ?? 0,
+                )),
+              )
+              .valueOrNull;
 
     final sheetBg = isIos
         ? v.sheetBackground
         : (isDark ? PremiumTokens.surfaceDark : context.premiumSurface);
-    final sheetRadius = isIos
-        ? v.sheetRadius
-        : PremiumTokens.borderRadiusLg;
+    final sheetRadius = isIos ? v.sheetRadius : PremiumTokens.borderRadiusLg;
     final handleColor = isIos
         ? v.handleColor
         : (isDark ? const Color(0xFF545458) : const Color(0xFFC5C5C7));
     final titleColor = isIos
         ? v.titleColor
-        : (isDark
-            ? PremiumTokens.textPrimaryDark
-            : context.premiumTextPrimary);
+        : (isDark ? PremiumTokens.textPrimaryDark : context.premiumTextPrimary);
     final dividerColor = isIos
         ? v.rowDivider
         : (isDark ? PremiumTokens.hairlineDark : context.premiumHairline);
     final cardBg = isIos
         ? v.cardBackground
         : (isDark ? const Color(0xFF2C2C2E) : context.premiumBackground);
-    final cardRadius = isIos
-        ? v.cardRadius
-        : PremiumTokens.borderRadiusSm;
+    final cardRadius = isIos ? v.cardRadius : PremiumTokens.borderRadiusSm;
 
     final formattedDate = DateFormat(
       "dd 'de' MMMM 'de' yyyy 'às' HH:mm",
@@ -472,8 +463,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
           label: 'Safra',
           value: live.safra!.trim(),
         ),
-      if (live.dataPlantio != null &&
-          live.dataPlantio!.isNotEmpty)
+      if (live.dataPlantio != null && live.dataPlantio!.isNotEmpty)
         _DetailRowData(
           icon: SFIcons.calendar,
           label: live.dataFimPlantio?.isNotEmpty == true
@@ -501,8 +491,10 @@ class OccurrenceDetailSheet extends ConsumerWidget {
         ),
       if (live.dataEmergencia?.isNotEmpty == true)
         _DetailRowData(
-          icon: SFIcons.calendar, label: 'Data de emergência',
-          value: live.dataEmergencia!),
+          icon: SFIcons.calendar,
+          label: 'Data de emergência',
+          value: live.dataEmergencia!,
+        ),
       if (live.avaliacaoEmergencia == 'boa' ||
           live.avaliacaoEmergencia == 'ruim')
         _DetailRowData(
@@ -512,21 +504,28 @@ class OccurrenceDetailSheet extends ConsumerWidget {
         ),
       if (live.sementesPorMetro != null)
         _DetailRowData(
-          icon: SFIcons.agriculture, label: 'Sementes por metro',
-          value: '${live.sementesPorMetro}'),
+          icon: SFIcons.agriculture,
+          label: 'Sementes por metro',
+          value: '${live.sementesPorMetro}',
+        ),
       if (live.estandePlantas != null)
         _DetailRowData(
-          icon: SFIcons.agriculture, label: 'Estande de plantas',
-          value: '${live.estandePlantas}'),
-      if (live.avaliacaoPlantio == 'boa' ||
-          live.avaliacaoPlantio == 'ruim')
+          icon: SFIcons.agriculture,
+          label: 'Estande de plantas',
+          value: '${live.estandePlantas}',
+        ),
+      if (live.avaliacaoPlantio == 'boa' || live.avaliacaoPlantio == 'ruim')
         _DetailRowData(
-          icon: SFIcons.agriculture, label: 'Avaliação do plantio',
-          value: live.avaliacaoPlantio == 'boa' ? 'Boa' : 'Ruim'),
+          icon: SFIcons.agriculture,
+          label: 'Avaliação do plantio',
+          value: live.avaliacaoPlantio == 'boa' ? 'Boa' : 'Ruim',
+        ),
       if (live.objetivoPlantio?.isNotEmpty == true)
         _DetailRowData(
-          icon: SFIcons.agriculture, label: 'Objetivo',
-          value: live.objetivoPlantio!),
+          icon: SFIcons.agriculture,
+          label: 'Objetivo',
+          value: live.objetivoPlantio!,
+        ),
       if (live.externalSource != null)
         _DetailRowData(
           icon: SFIcons.science,
@@ -565,167 +564,160 @@ class OccurrenceDetailSheet extends ConsumerWidget {
             decoration: BoxDecoration(
               // Modal já pinta prata iOS — evitar segundo painel opaco (“dois sheets”).
               color: isIos ? Colors.transparent : sheetBg,
-              borderRadius:
-                  BorderRadius.vertical(top: Radius.circular(sheetRadius)),
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(sheetRadius),
+              ),
               boxShadow: isIos ? null : PremiumTokens.premiumShadow,
             ),
             child: ListView(
               controller: scrollController,
               children: [
-              const SizedBox(height: 12),
-              Center(
-                child: Container(
-                  width: v.handleSize.width,
-                  height: v.handleSize.height,
-                  decoration: BoxDecoration(
-                    color: handleColor,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Row(
-                  children: [
-                    if (backRoute != null) ...[
-                      IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new,
-                          color: isIos
-                              ? v.arrowColor
-                              : null,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 40,
-                          minHeight: 40,
-                        ),
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          final router = GoRouter.of(context);
-                          final route = backRoute!;
-                          Navigator.of(context).pop();
-                          router.go(route);
-                        },
-                        tooltip: 'Voltar',
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            categoryLabel,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.4,
-                              color: titleColor,
-                            ),
-                          ),
-                          if (!isAreaVisitadaCategory(
-                            live.category,
-                          )) ...[
-                            const SizedBox(height: 4),
-                            _HeaderChip(
-                              label: 'Urgência $urgencyLabel',
-                              color: urgencyColor,
-                            ),
-                          ],
-                        ],
-                      ),
+                const SizedBox(height: 12),
+                Center(
+                  child: Container(
+                    width: v.handleSize.width,
+                    height: v.handleSize.height,
+                    decoration: BoxDecoration(
+                      color: handleColor,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    if (hasMapPin)
-                      IconButton(
-                        tooltip: 'Ver no mapa',
-                        icon: Icon(
-                          SFIcons.pinFill,
-                          color: isIos
-                              ? v.iconStroke
-                              : categoryColor,
-                          size: 22,
-                        ),
-                        onPressed: () => _goToMapPin(context, ref),
-                      ),
-                    if (!isReadOnly)
-                      CupertinoButton(
-                        padding: const EdgeInsets.only(left: 8),
-                        onPressed: () => _openEditSheet(context, ref, live),
-                        child: Text(
-                          'Editar',
-                          style: TextStyle(fontSize: 17, color: v.iconStroke),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Divider(
-                  thickness: PremiumTokens.hairlineThickness,
-                  color: dividerColor,
-                  height: 1,
-                ),
-              ),
-              const SizedBox(height: 12),
-              OccurrenceDetailPhotoSection(
-                downloadMissing: downloadPhotosOfOccurrence,
-                occurrence: live,
-                cardBg: cardBg,
-                cardRadius: cardRadius,
-                isIos: isIos,
-                isDark: isDark,
-              ),
-              OccurrenceDetailAudioSection(
-                occurrence: live,
-                cardBg: cardBg,
-                cardRadius: cardRadius,
-                isIos: isIos,
-                isDark: isDark,
-                downloadMissing: _downloadOccurrenceDetailAudio,
-              ),
-              OccurrenceDetailAmostraSection(
-                occurrence: live,
-                cardBg: cardBg,
-                cardRadius: cardRadius,
-                isIos: isIos,
-                isDark: isDark,
-              ),
-              OccurrenceAndamentoSection(
-                occurrence: live,
-                readOnly: isReadOnly,
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(cardRadius),
-                    border: isIos
-                        ? Border.all(color: v.cardBorder)
-                        : null,
                   ),
-                  child: Column(
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
                     children: [
-                      for (var i = 0; i < detailRows.length; i++)
-                        _DetailRow(
-                          isDark: isDark,
-                          isIos: isIos,
-                          icon: detailRows[i].icon,
-                          label: detailRows[i].label,
-                          value: detailRows[i].value,
-                          valueBuilder: detailRows[i].valueBuilder,
-                          selectable: detailRows[i].selectable,
-                          showDivider: i < detailRows.length - 1,
+                      if (backRoute != null) ...[
+                        IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_new,
+                            color: isIos ? v.arrowColor : null,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 40,
+                            minHeight: 40,
+                          ),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            final router = GoRouter.of(context);
+                            final route = backRoute!;
+                            Navigator.of(context).pop();
+                            router.go(route);
+                          },
+                          tooltip: 'Voltar',
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              categoryLabel,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.4,
+                                color: titleColor,
+                              ),
+                            ),
+                            if (!isAreaVisitadaCategory(live.category)) ...[
+                              const SizedBox(height: 4),
+                              _HeaderChip(
+                                label: 'Urgência $urgencyLabel',
+                                color: urgencyColor,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (hasMapPin)
+                        IconButton(
+                          tooltip: 'Ver no mapa',
+                          icon: Icon(
+                            SFIcons.pinFill,
+                            color: isIos ? v.iconStroke : categoryColor,
+                            size: 22,
+                          ),
+                          onPressed: () => _goToMapPin(context, ref),
+                        ),
+                      if (!isReadOnly)
+                        CupertinoButton(
+                          padding: const EdgeInsets.only(left: 8),
+                          onPressed: () => _openEditSheet(context, ref, live),
+                          child: Text(
+                            'Editar',
+                            style: TextStyle(fontSize: 17, color: v.iconStroke),
+                          ),
                         ),
                     ],
                   ),
                 ),
-              ),
-              OccurrenceActionGroup(
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Divider(
+                    thickness: PremiumTokens.hairlineThickness,
+                    color: dividerColor,
+                    height: 1,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OccurrenceDetailPhotoSection(
+                  downloadMissing: downloadPhotosOfOccurrence,
+                  occurrence: live,
+                  cardBg: cardBg,
+                  cardRadius: cardRadius,
+                  isIos: isIos,
+                  isDark: isDark,
+                ),
+                OccurrenceDetailAudioSection(
+                  occurrence: live,
+                  cardBg: cardBg,
+                  cardRadius: cardRadius,
+                  isIos: isIos,
+                  isDark: isDark,
+                  downloadMissing: _downloadOccurrenceDetailAudio,
+                ),
+                OccurrenceDetailAmostraSection(
+                  occurrence: live,
+                  cardBg: cardBg,
+                  cardRadius: cardRadius,
+                  isIos: isIos,
+                  isDark: isDark,
+                ),
+                OccurrenceAndamentoSection(
+                  occurrence: live,
+                  readOnly: isReadOnly,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(cardRadius),
+                      border: isIos ? Border.all(color: v.cardBorder) : null,
+                    ),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < detailRows.length; i++)
+                          _DetailRow(
+                            isDark: isDark,
+                            isIos: isIos,
+                            icon: detailRows[i].icon,
+                            label: detailRows[i].label,
+                            value: detailRows[i].value,
+                            valueBuilder: detailRows[i].valueBuilder,
+                            selectable: detailRows[i].selectable,
+                            showDivider: i < detailRows.length - 1,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                SheetActionGroup(
                   color: cardBg,
                   radius: cardRadius,
                   children: [
@@ -740,40 +732,40 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                     OccurrenceDetailReportActionsRow(occurrence: live),
                   ],
                 ),
-              if (hasMapPin)
-                OccurrenceActionGroup(
-                  color: cardBg,
-                  radius: cardRadius,
-                  children: [
-                    if (allowPinCorrection &&
-                        occurrencePinCorrectionEligible(live))
-                      OccurrenceActionRow(
-                        icon: Icons.open_with_rounded,
-                        label: 'Corrigir posição',
-                        onTap: () => launchOccurrencePinCorrectionSession(
-                          context,
-                          ref,
-                          live,
+                if (hasMapPin)
+                  SheetActionGroup(
+                    color: cardBg,
+                    radius: cardRadius,
+                    children: [
+                      if (allowPinCorrection &&
+                          occurrencePinCorrectionEligible(live))
+                        SheetActionRow(
+                          icon: Icons.open_with_rounded,
+                          label: 'Corrigir posição',
+                          onTap: () => launchOccurrencePinCorrectionSession(
+                            context,
+                            ref,
+                            live,
+                          ),
                         ),
+                      OccurrenceHideFromMapButton(occurrenceId: live.id),
+                    ],
+                  ),
+                if (!isReadOnly)
+                  SheetActionGroup(
+                    color: cardBg,
+                    radius: cardRadius,
+                    children: [
+                      SheetActionRow(
+                        label: 'Excluir ocorrência',
+                        destructive: true,
+                        onTap: () => _confirmDelete(context, ref, live),
                       ),
-                    OccurrenceHideFromMapButton(occurrenceId: live.id),
-                  ],
-                ),
-              if (!isReadOnly)
-                OccurrenceActionGroup(
-                  color: cardBg,
-                  radius: cardRadius,
-                  children: [
-                    OccurrenceActionRow(
-                      label: 'Excluir ocorrência',
-                      destructive: true,
-                      onTap: () => _confirmDelete(context, ref, live),
-                    ),
-                  ],
-                ),
-              // Folga para o botão flutuante não cobrir a última ação.
-              const SizedBox(height: 96),
-            ],
+                    ],
+                  ),
+                // Folga para o botão flutuante não cobrir a última ação.
+                const SizedBox(height: 96),
+              ],
             ),
           );
         },

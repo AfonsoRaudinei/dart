@@ -1,15 +1,19 @@
 import 'package:flutter/cupertino.dart';
 
-import '../../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
+import '../solo_forte_sheet_visuals.dart';
 
-/// Grupo de ações da ficha no formato de lista agrupada do iOS.
-class OccurrenceActionGroup extends StatelessWidget {
-  const OccurrenceActionGroup({
+/// Grupo de ações de sheet no formato de lista agrupada do iOS.
+class SheetActionGroup extends StatelessWidget {
+  const SheetActionGroup({
     super.key,
     required this.children,
     required this.color,
     required this.radius,
+    this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 0),
   });
+
+  /// Margem externa; zere os lados quando o sheet já tiver a sua.
+  final EdgeInsetsGeometry padding;
 
   final List<Widget> children;
 
@@ -21,7 +25,7 @@ class OccurrenceActionGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: padding,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: color,
@@ -31,7 +35,7 @@ class OccurrenceActionGroup extends StatelessWidget {
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const OccurrenceActionDivider(),
+              if (i > 0) const SheetActionDivider(),
               children[i],
             ],
           ],
@@ -41,8 +45,8 @@ class OccurrenceActionGroup extends StatelessWidget {
   }
 }
 
-class OccurrenceActionDivider extends StatelessWidget {
-  const OccurrenceActionDivider({super.key});
+class SheetActionDivider extends StatelessWidget {
+  const SheetActionDivider({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -53,8 +57,8 @@ class OccurrenceActionDivider extends StatelessWidget {
 }
 
 /// Linha de ação. [destructive] centraliza o texto em vermelho, sem ícone.
-class OccurrenceActionRow extends StatelessWidget {
-  const OccurrenceActionRow({
+class SheetActionRow extends StatelessWidget {
+  const SheetActionRow({
     super.key,
     required this.label,
     required this.onTap,

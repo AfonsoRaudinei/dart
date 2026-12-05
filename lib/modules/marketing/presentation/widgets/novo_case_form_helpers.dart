@@ -143,6 +143,7 @@ Widget novoCaseTextInput(
   bool required = false,
   int maxLines = 1,
   void Function(String)? onChanged,
+  bool rotuloFixo = false,
 }) {
   return Builder(
     builder: (context) {
@@ -160,7 +161,10 @@ Widget novoCaseTextInput(
         onChanged: onChanged,
         style: TextStyle(color: textColor, fontSize: 14),
         decoration: InputDecoration(
-          hintText: hint,
+          // Com valor já preenchido (edição) o hint some; o rótulo fica.
+          labelText: rotuloFixo ? hint : null,
+          labelStyle: TextStyle(color: hintColor, fontSize: 14),
+          hintText: rotuloFixo ? null : hint,
           hintStyle: TextStyle(color: hintColor, fontSize: 14),
           filled: true,
           fillColor: fill,
