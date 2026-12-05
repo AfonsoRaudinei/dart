@@ -55,11 +55,11 @@ html, body {
 }
 
 .hero-photo, .compare-photos { position: absolute; inset: 0; }
-.hero-photo .ph { align-items: flex-start; }
-/* Foto única encosta no topo: a sobra fica embaixo, atrás do texto. */
+/* Foto única começa logo abaixo da câmera: a sobra fica atrás do texto. */
+.hero-photo .ph { align-items: flex-start; padding-top: env(safe-area-inset-top, 0px); }
 .hero-photo .ph-full {
-  -webkit-mask-image: linear-gradient(to bottom, #000 90%, transparent);
-  mask-image: linear-gradient(to bottom, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 4%, #000 90%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 4%, #000 90%, transparent);
   transform-origin: top;
 }
 .hero-photo-placeholder, .compare-placeholder { width: 100%; height: 100%; }
