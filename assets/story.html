@@ -152,6 +152,60 @@ html, body {
 .compare-side.after .compare-side-value { top: 38px; bottom: auto; }
 .compare-divider { display: none; }
 
+/* Resultado: foto em tela cheia e, abaixo, o rodapé. Nada fica em cima da foto. */
+.split { display: flex; flex-direction: column; }
+.split .hero-photo { position: relative; flex: 1; min-height: 0; margin-top: env(safe-area-inset-top, 0px); }
+.split .hero-photo .ph { align-items: center; padding-top: 0; }
+.split .hero-photo .ph-fill {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 80%, transparent);
+}
+/* Moldura fina na cor do plano; a caixa acompanha a proporção da foto. */
+.split .hero-photo .ph-full {
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 8px);
+  max-height: 100%;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transform-origin: center;
+}
+.split.plano-ouro .hero-photo .ph-full {
+  background: linear-gradient(135deg, #8a6a14, #ffd700 25%, #fff3b0 45%, #d4a514 65%, #ffe45c 85%, #8a6a14) border-box;
+  box-shadow: 0 0 10px rgb(255 215 0 / .35);
+}
+.split.plano-prata .hero-photo .ph-full {
+  background: linear-gradient(135deg, #7d7d7d, #c0c0c0 30%, #f4f4f4 50%, #c0c0c0 70%, #7d7d7d) border-box;
+}
+.split.plano-bronze .hero-photo .ph-full {
+  background: linear-gradient(135deg, #7a4a1c, #cd7f32 30%, #efb57a 50%, #cd7f32 70%, #7a4a1c) border-box;
+}
+.split .copy { position: static; flex: none; padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 4px); }
+/* Última linha do rodapé: marca e, em seguida, cidade e safra. */
+.split .footer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-top: 10px; margin-top: 10px; border-top: 1px solid rgb(255 255 255 / .2); }
+.split .brand { position: static; padding: 0; }
+.split .brand img { width: 26px; height: 26px; }
+.split .meta { margin: 0; padding: 0; border: 0; }
+.split .product { font-size: 24px; margin-bottom: 2px; }
+.split .figure { font-size: 48px; }
+.split .line { font-size: 17px; }
+.split .soft { margin-top: 6px; }
+
+/* Movimento suave. Tudo em CSS (a WebView não roda JavaScript) e nada some
+   depois da entrada, para o compartilhamento sair sempre completo. */
+.split .hero-photo .ph-fill { animation: drift 14s ease-in-out infinite alternate; }
+.split .hero-photo .ph-full {
+  background-size: 250% 250%;
+  animation: settle 1.6s cubic-bezier(.22,.9,.24,1) both, breathe 7s ease-in-out 1.6s infinite alternate, shine 6s ease-in-out infinite alternate;
+}
+.split.plano-ouro .hero-photo .ph-full {
+  animation: settle 1.6s cubic-bezier(.22,.9,.24,1) both, breathe 7s ease-in-out 1.6s infinite alternate, shine 6s ease-in-out infinite alternate, halo 3.5s ease-in-out infinite alternate;
+}
+.split .figure span { display: inline-block; animation: pop .8s cubic-bezier(.3,1.6,.5,1) .7s both; }
+.split .brand img { animation: sway 4s ease-in-out 1.2s infinite alternate; }
+
 /* Card sem foto: só o texto do cadastro. */
 .plain { background: linear-gradient(165deg, #2b3a2a 0%, #14170f 70%); }
 .quote { font-size: 24px; line-height: 1.35; font-weight: 600; margin-bottom: 18px; overflow-wrap: anywhere; }
@@ -160,6 +214,12 @@ html, body {
   from { opacity: 0; transform: translateY(22px); filter: blur(6px); }
   to { opacity: 1; transform: none; filter: none; }
 }
+@keyframes drift { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(.985); } }
+@keyframes shine { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+@keyframes halo { from { box-shadow: 0 0 6px rgb(255 215 0 / .25); } to { box-shadow: 0 0 18px rgb(255 215 0 / .6); } }
+@keyframes pop { from { transform: scale(.7); } to { transform: none; } }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes settle { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
 
@@ -167,6 +227,10 @@ html, body {
   .product { font-size: 28px; }
   .figure { font-size: 62px; }
   .line { font-size: 19px; }
+  .split .product { font-size: 22px; }
+  .split .figure { font-size: 48px; }
+  .split .line { font-size: 16px; }
+  .split .soft { font-size: 15px; margin-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 
@@ -175,14 +239,9 @@ html, body {
 <body>
 
 <!--STORY:resultado-->
-<main class="story">
+<main class="story split plano-{{PLANO}}">
   <div class="hero-photo">
     <div class="hero-photo-placeholder"></div>
-  </div>
-  <div class="scrim"></div>
-  <div class="brand">
-    <img src="{{LOGO_URL}}" alt="">
-    <span>SoloForte</span>
   </div>
   <div class="copy">
     <!--IF:PRODUTO--><div class="product"><!--PRODUTO-->FertMax</div><!--/IF:PRODUTO-->
@@ -195,10 +254,16 @@ html, body {
     <!--/IF:GANHO-->
     <!--IF:DE_PARA--><div class="soft">A produtividade foi de <b><!--TESTEMUNHA-->60,0</b> para <b><!--COM_PRODUTO-->70,0</b> <!--UNIDADE-->sc/ha</div><!--/IF:DE_PARA-->
     <!--IF:ROI_VALOR--><div class="soft">Retorno de <b><!--ROI_VALOR-->R$ 1.040,00/ha</b></div><!--/IF:ROI_VALOR-->
-    <div class="meta">
-      <!--IF:MUNICIPIO--><span><!--MUNICIPIO-->Sorriso/MT</span><!--/IF:MUNICIPIO-->
-      <!--IF:CULTURA--><span><!--CULTURA-->Soja</span><!--/IF:CULTURA-->
-      <span>Safra <!--SAFRA-->2025/26</span>
+    <div class="footer-head">
+      <div class="brand">
+        <img src="{{LOGO_URL}}" alt="">
+        <span>SoloForte</span>
+      </div>
+      <div class="meta">
+        <!--IF:MUNICIPIO--><span><!--MUNICIPIO-->Sorriso/MT</span><!--/IF:MUNICIPIO-->
+        <!--IF:CULTURA--><span><!--CULTURA-->Soja</span><!--/IF:CULTURA-->
+        <span>Safra <!--SAFRA-->2025/26</span>
+      </div>
     </div>
   </div>
 </main>
