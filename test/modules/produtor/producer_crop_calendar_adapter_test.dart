@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/contracts/i_drawing_field_writer.dart';
+import 'package:soloforte_app/core/database/database_migrations_v62.dart';
 import 'package:soloforte_app/core/domain/talhao_condicao.dart';
 import 'package:soloforte_app/modules/produtor/infra/producer_crop_calendar_adapter.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -33,6 +34,7 @@ void main() {
         ativo INTEGER
       )
     ''');
+    await DatabaseMigrationsV62.migrateToV62(db);
     await db.execute('''
       CREATE TABLE clients (
         id TEXT PRIMARY KEY,
@@ -140,7 +142,7 @@ void main() {
   });
 
   test('grava plantio só no talhão próprio', () async {
-    await adapter.saveOwnPlanting(
+    await adapter.savePlanting(
       fieldId: 'own-empty',
       dataPlantio: '2026-03-01',
       dataEmergencia: '2026-03-08',
@@ -151,20 +153,56 @@ void main() {
     expect(writer.dataEmergencia, '2026-03-08');
     expect(writer.cicloDias, '110');
 
-    await adapter.saveOwnPlanting(
+    await adapter.savePlanting(
       fieldId: 'property-1',
       dataPlantio: '2026-04-02',
     );
     expect(writer.fieldId, 'property-1');
 
-    expect(
-      () => adapter.saveOwnPlanting(
-        fieldId: 'linked-1',
-        dataPlantio: '2026-04-02',
-      ),
+    await expectLater(
+      adapter.savePlanting(fieldId: 'linked-1', dataPlantio: '2026-04-02'),
       throwsStateError,
     );
     expect(writer.fieldId, 'property-1');
+  });
+
+  test('talhão do consultor: produtor completa só o que está vazio', () async {
+    await adapter.savePlanting(
+      fieldId: 'linked-1',
+      material: 'TMG 2381',
+      cicloDias: '115',
+    );
+    expect(writer.fieldId, isNull);
+
+    var linked = (await adapter.listForProducer()).last;
+    expect(linked.material, 'TMG 2381');
+    expect(linked.cicloDias, 115);
+    expect(linked.dataPlantio, '2026-02-01');
+    expect(linked.plantioEditable, isFalse);
+    expect(linked.cultivarEditable, isTrue);
+    expect(linked.informedByProducer, isTrue);
+
+    // O consultor preenche depois: o valor dele passa a valer.
+    await db.update(
+      'drawings',
+      {'material': 'Olimpo'},
+      where: 'id = ?',
+      whereArgs: ['linked-1'],
+    );
+    linked = (await adapter.listForProducer()).last;
+    expect(linked.material, 'Olimpo');
+    expect(linked.cultivarEditable, isFalse);
+
+    await adapter.savePlanting(fieldId: 'linked-1', cicloDias: '');
+    expect((await adapter.listForProducer()).last.cicloDias, isNull);
+  });
+
+  test('ciclo fora da faixa não grava', () async {
+    await expectLater(
+      adapter.savePlanting(fieldId: 'own-empty', cicloDias: '1'),
+      throwsStateError,
+    );
+    expect(writer.fieldId, isNull);
   });
 
   test('sem usuário não lista plantio', () async {
@@ -182,6 +220,7 @@ class _FakeFieldWriter implements IDrawingFieldWriter {
   String? dataPlantio;
   String? dataEmergencia;
   String? cicloDias;
+  String? material;
 
   @override
   Future<void> updateFieldMetadata({
@@ -193,6 +232,7 @@ class _FakeFieldWriter implements IDrawingFieldWriter {
     String? dataEmergencia,
     String? cicloDias,
   }) async {
+    this.material = material;
     this.fieldId = fieldId;
     this.dataPlantio = dataPlantio;
     this.dataEmergencia = dataEmergencia;

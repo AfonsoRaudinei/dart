@@ -12,7 +12,13 @@ class ProducerCropPlanting {
     required this.dataEmergencia,
     required this.cicloDias,
     required this.canEdit,
-  });
+    bool? plantioEditable,
+    bool? cicloEditable,
+    bool? cultivarEditable,
+    this.informedByProducer = false,
+  }) : plantioEditable = plantioEditable ?? canEdit,
+       cicloEditable = cicloEditable ?? canEdit,
+       cultivarEditable = cultivarEditable ?? canEdit;
 
   final String fieldId;
   final String fieldName;
@@ -33,8 +39,34 @@ class ProducerCropPlanting {
   final String? dataEmergencia;
   final int? cicloDias;
 
-  /// Talhão da propriedade própria. Vínculo do consultor fica somente leitura.
+  /// Talhão da propriedade própria.
   final bool canEdit;
+
+  /// No talhão do consultor, o produtor preenche só o que veio vazio.
+  final bool plantioEditable;
+  final bool cicloEditable;
+  final bool cultivarEditable;
+
+  /// Algum valor exibido veio do registro do produtor. ADR-074.
+  final bool informedByProducer;
+
+  ProducerCropPlanting withFarmName(String name) => ProducerCropPlanting(
+    fieldId: fieldId,
+    fieldName: fieldName,
+    farmId: farmId,
+    farmName: name,
+    material: material,
+    cultura: cultura,
+    safra: safra,
+    dataPlantio: dataPlantio,
+    dataEmergencia: dataEmergencia,
+    cicloDias: cicloDias,
+    canEdit: canEdit,
+    plantioEditable: plantioEditable,
+    cicloEditable: cicloEditable,
+    cultivarEditable: cultivarEditable,
+    informedByProducer: informedByProducer,
+  );
 }
 
 /// Calendário de plantio do produtor. Lê o talhão do mapa (`drawings`).
@@ -42,14 +74,22 @@ class ProducerCropPlanting {
 abstract interface class IProducerCropCalendar {
   Future<List<ProducerCropPlanting>> listForProducer();
 
-  /// Grava início, emergência e ciclo nas colunas que o talhão já tem.
+  /// Grava plantio, cultivar e ciclo.
   ///
-  /// Null mantém o valor atual. String vazia em data não grava. [cicloDias]
-  /// aceita dígitos; vazio não altera. Vínculo do consultor lança [StateError].
-  Future<void> saveOwnPlanting({
+  /// Talhão próprio grava no desenho. Talhão do consultor grava no registro do
+  /// produtor, sem tocar no desenho, e só nos campos que o consultor deixou
+  /// vazios; campo preenchido por ele lança [StateError]. ADR-074.
+  ///
+  /// Null mantém o valor atual. String vazia limpa. [cicloDias] aceita dígitos
+  /// entre [producerCicloMinDias] e [producerCicloMaxDias].
+  Future<void> savePlanting({
     required String fieldId,
     String? dataPlantio,
     String? dataEmergencia,
     String? cicloDias,
+    String? material,
   });
 }
+
+const producerCicloMinDias = 30;
+const producerCicloMaxDias = 365;

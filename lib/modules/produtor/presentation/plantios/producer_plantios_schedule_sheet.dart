@@ -5,14 +5,14 @@ import '../../../../core/domain/soy_manejo_confirmation.dart';
 import '../../../../core/domain/soy_manejo_schedule.dart';
 import '../../../../core/ui/soy_manejo/soy_manejo_sheet.dart';
 
-/// Texto do talhão que ainda não tem datas de manejo. Talhão do consultor é
-/// somente leitura, então o próximo passo é falar com ele.
+/// Texto do talhão que ainda não tem datas de manejo. Sem nada que o produtor
+/// possa preencher, o próximo passo é falar com o consultor.
 String producerPlantingPendingMessage(ProducerCropPlanting planting) {
   final missing =
       (planting.dataPlantio?.trim() ?? '').isEmpty ||
       planting.cicloDias == null;
   if (!missing) return 'Ainda não há datas de manejo para este talhão.';
-  return planting.canEdit
+  return planting.plantioEditable || planting.cicloEditable
       ? 'Preencha o plantio e o ciclo para ver as datas deste talhão.'
       : 'Este talhão ainda está sem plantio ou ciclo. Fale com seu consultor.';
 }
