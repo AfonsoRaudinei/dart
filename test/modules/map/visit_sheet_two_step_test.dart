@@ -5,6 +5,7 @@ import 'package:soloforte_app/core/contracts/i_visit_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_visit_client_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/visit_client_hierarchy.dart';
 import 'package:soloforte_app/core/domain/talhao_condicao.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/modules/map/presentation/widgets/visit_sheet.dart';
 
 class _FakeVisitClientLookup implements IVisitClientLookup {
@@ -138,8 +139,8 @@ void main() {
         'Produtor Alfa',
       );
 
-      ElevatedButton confirm() => tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'CONFIRMAR CHEGADA'),
+      SheetActionButton confirm() => tester.widget<SheetActionButton>(
+        find.widgetWithText(SheetActionButton, 'Confirmar chegada'),
       );
       expect(confirm().onPressed, isNotNull);
 
