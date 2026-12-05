@@ -194,7 +194,7 @@ void main() {
         expect(find.text('Abrir relatório'), findsOneWidget);
         expect(find.text('Exportar HTML'), findsOneWidget);
         expect(find.text('Editar'), findsNothing);
-        expect(find.text('Excluir'), findsNothing);
+        expect(find.text('Excluir ocorrência'), findsNothing);
         expect(
           OccurrenceDetailSheet.occurrencePinCorrectionEligible(entry.value),
           isFalse,
@@ -214,9 +214,9 @@ void main() {
 
       expect(find.text('Abrir relatório'), findsOneWidget);
       expect(find.text('Exportar HTML'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Editar'), 200);
       expect(find.text('Editar'), findsOneWidget);
-      expect(find.text('Excluir'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Excluir ocorrência'), 200);
+      expect(find.text('Excluir ocorrência'), findsOneWidget);
       expect(OccurrenceDetailSheet.occurrencePinCorrectionEligible(mine), isTrue);
 
       final actions = actionsFor(mine);
