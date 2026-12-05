@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_tipo_produto.dart';
+import 'package:soloforte_app/modules/carteira/domain/entities/categoria_global.dart';
 import 'package:soloforte_app/modules/carteira/presentation/providers/carteira_providers.dart';
 import 'package:soloforte_app/modules/carteira/presentation/widgets/categoria_form_dialog.dart';
 
@@ -69,88 +70,49 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('custo/referência fica em Mais opções', (tester) async {
-    await pumpDialog(tester);
-
-    expect(find.text('Mais opções'), findsOneWidget);
-    expect(find.text('Custo / Referência (opcional)'), findsNothing);
-
-    await tester.tap(find.text('Mais opções'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Custo / Referência (opcional)'), findsOneWidget);
-    expect(
-      find.textContaining('não é meta de venda', findRichText: true),
-      findsWidgets,
-    );
-  });
-
-  testWidgets('validator de custo/referência rejeita valor inválido', (
+  testWidgets('valor por hectare aparece sem precisar abrir nada', (
     tester,
   ) async {
     await pumpDialog(tester);
 
-    await tester.enterText(find.byType(TextFormField).first, 'Categoria teste');
-    await tester.tap(find.text('Mais opções'));
-    await tester.pumpAndSettle();
+    expect(find.text('Mais opções'), findsNothing);
+    expect(find.text('Valor por hectare (opcional)'), findsOneWidget);
+  });
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(1), 'abc');
+  testWidgets('valor inválido não salva e exibe erro', (tester) async {
+    await pumpDialog(tester, viaSheet: true);
+
+    await tester.enterText(find.byType(TextFormField).first, 'Categoria teste');
+    await tester.enterText(find.byType(TextFormField).at(1), 'abc');
+    await tester.ensureVisible(find.text('Salvar'));
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(CategoriaFormDialog), findsOneWidget);
+    expect(lastCategoriaFormSaveResult, isNull);
     expect(find.text('Valor inválido'), findsOneWidget);
   });
 
-  testWidgets(
-    'salvar com Mais opções fechado preserva initialValorReal ao editar',
-    (tester) async {
-      const initialValor = 99.5;
-      await pumpDialog(
-        tester,
-        initialNome: 'Categoria existente',
-        initialValorReal: initialValor,
-        title: 'Editar categoria',
-        viaSheet: true,
-      );
+  testWidgets('salvar preserva o valor ao editar', (tester) async {
+    await pumpDialog(
+      tester,
+      initialNome: 'Categoria existente',
+      initialValorReal: 99.5,
+      title: 'Editar categoria',
+      viaSheet: true,
+    );
 
-      expect(find.text('Mais opções'), findsOneWidget);
-      expect(find.text('Custo / Referência (opcional)'), findsNothing);
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Salvar'));
-      await tester.pumpAndSettle();
+    expect(lastCategoriaFormSaveResult!.valorReferencia, 99.5);
+  });
 
-      expect(find.byType(CategoriaFormDialog), findsNothing);
-      expect(lastCategoriaFormSaveResult, isNotNull);
-      expect(
-        lastCategoriaFormSaveResult!.valorReferencia,
-        initialValor,
-      );
-    },
-  );
-
-  testWidgets(
-    'valor inválido com seção recolhida não salva e exibe erro',
-    (tester) async {
-      await pumpDialog(tester, viaSheet: true);
-
-      await tester.enterText(find.byType(TextFormField).first, 'Categoria teste');
-      await tester.tap(find.text('Mais opções'));
-      await tester.pumpAndSettle();
-
-      final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(1), 'abc');
-      await tester.tap(find.text('Mais opções'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Custo / Referência (opcional)'), findsNothing);
-
-      await tester.tap(find.text('Salvar'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(CategoriaFormDialog), findsOneWidget);
-      expect(lastCategoriaFormSaveResult, isNull);
-      expect(find.text('Valor inválido'), findsOneWidget);
-    },
-  );
+  test('parseValorBr entende milhar e decimal em pt-BR', () {
+    expect(CategoriaGlobal.parseValorBr('1.500'), 1500);
+    expect(CategoriaGlobal.parseValorBr('1.500,50'), 1500.5);
+    expect(CategoriaGlobal.parseValorBr('99,5'), 99.5);
+    expect(CategoriaGlobal.parseValorBr('99.5'), 99.5);
+    expect(CategoriaGlobal.parseValorBr('abc'), isNull);
+  });
 }

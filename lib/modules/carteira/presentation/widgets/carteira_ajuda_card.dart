@@ -30,8 +30,9 @@ class CarteiraAjudaTextos {
     CarteiraSegment.categorias => const [
       'Exemplos: Nutrição, Sementes de soja, Defensivos.',
       'Cada categoria tem uma unidade (R\$/ha, Big Bag, Sacas 60k, '
-          'Sacas 500 mil sementes, R\$ total…). Em Mais opções, o custo/'
-          'referência alimenta Oportunidades — não é meta de venda.',
+          'Sacas 500 mil sementes, R\$ total…). O valor por hectare '
+          'aparece em cada categoria e alimenta Oportunidades — não é meta '
+          'de venda.',
       'Só categorias em R\$/ha entram no total em reais das Oportunidades. '
           'R\$ total é para metas em valor fechado, como adjuvantes.',
       'Desativar esconde a categoria das telas. Os lançamentos já feitos '
@@ -45,8 +46,8 @@ class CarteiraAjudaTextos {
           'sacas por hectare.',
     ],
     CarteiraSegment.oportunidades => const [
-      'Oportunidade = o que falta fechar × área do produtor × valor de '
-          'referência da categoria.',
+      'Oportunidade = o que falta fechar × área do produtor × valor por '
+          'hectare da categoria.',
       'O total em R\$ soma só categorias em R\$/ha. Sacas, Big Bag e ton/ha '
           'não entram nesse total: aparecem no produtor, na unidade delas.',
       'Toque em um produtor para ver o detalhe por categoria.',

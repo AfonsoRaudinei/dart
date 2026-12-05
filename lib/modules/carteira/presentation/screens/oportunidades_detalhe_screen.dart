@@ -6,6 +6,7 @@ import 'package:soloforte_app/modules/carteira/presentation/providers/carteira_p
 import 'package:soloforte_app/modules/carteira/presentation/widgets/carteira_module_scaffold.dart';
 import 'package:soloforte_app/modules/carteira/presentation/widgets/carteira_segment_bar.dart';
 import 'package:soloforte_app/modules/carteira/presentation/widgets/oportunidades_chart_card.dart';
+import 'package:soloforte_app/modules/carteira/presentation/widgets/valor_hectare_dialog.dart';
 
 /// Detalhe de oportunidades em aberto por cliente (ADR-029).
 /// Somente leitura — registro de lançamento fica na aba Clientes.
@@ -53,6 +54,7 @@ class OportunidadesDetalheScreen extends ConsumerWidget {
               context.fabSafeBottomPadding,
             ),
             children: [
+              OportunidadesPendencias(oportunidades: oportunidades),
               if (slices.isNotEmpty) ...[
                 OportunidadesChartCard(
                   slices: slices,

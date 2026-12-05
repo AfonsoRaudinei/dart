@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_tipo_produto.dart';
+import 'package:soloforte_app/modules/carteira/domain/entities/categoria_global.dart';
 import 'package:soloforte_app/modules/carteira/domain/enums/unidade_categoria.dart';
 import 'package:soloforte_app/modules/carteira/presentation/providers/carteira_providers.dart';
 import 'package:soloforte_app/modules/carteira/presentation/widgets/tipo_produto_form_dialog.dart';
@@ -72,7 +73,6 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
   late bool _converteSacasHa;
 
   final _formKey = GlobalKey<FormState>();
-  final _maisOpcoesController = ExpansibleController();
   static const List<Color> _palette = [
     Color(0xFF4ADE80),
     Color(0xFFFBBF24),
@@ -108,7 +108,6 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
   void dispose() {
     _nomeController.dispose();
     _valorReferenciaController.dispose();
-    _maisOpcoesController.dispose();
     super.dispose();
   }
 
@@ -128,7 +127,7 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
   double? _parseNullableDouble(String raw) {
     final text = raw.trim();
     if (text.isEmpty) return null;
-    return double.tryParse(text.replaceAll(',', '.'));
+    return CategoriaGlobal.parseValorBr(text);
   }
 
   void _selectTipo(CarteiraTipoProduto tipo) {
@@ -352,64 +351,48 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
                           );
                         },
                       ),
-                      const SizedBox(height: 8),
-                      ExpansionTile(
-                        controller: _maisOpcoesController,
-                        maintainState: true,
-                        tilePadding: EdgeInsets.zero,
-                        childrenPadding: const EdgeInsets.only(bottom: 8),
-                        title: Text(
-                          'Mais opções',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: titleColor,
-                          ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _valorReferenciaController,
+                        style: TextStyle(color: titleColor),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
-                        subtitle: Text(
-                          'Custo ou referência para Oportunidades (não é meta de venda).',
-                          style: TextStyle(fontSize: 12, color: labelColor),
-                        ),
-                        children: [
-                          TextFormField(
-                            controller: _valorReferenciaController,
-                            style: TextStyle(color: titleColor),
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: 'Custo / Referência (opcional)',
-                              helperText:
-                                  'Em R\$/ha, entra no cálculo das Oportunidades. '
-                                  'Não define meta de venda. Nas outras unidades '
-                                  'é só referência.',
-                              helperMaxLines: 4,
-                              labelStyle: TextStyle(color: labelColor),
-                              suffixText: _unidadeLabel,
-                              suffixStyle: TextStyle(color: labelColor),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: isIos
-                                    ? BorderSide(color: v.cardBorder)
-                                    : const BorderSide(),
-                              ),
-                              enabledBorder: isIos
-                                  ? OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(color: v.cardBorder),
-                                    )
-                                  : null,
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return null;
-                              }
-                              if (_parseNullableDouble(value) == null) {
-                                return 'Valor inválido';
-                              }
-                              return null;
-                            },
+                        decoration: InputDecoration(
+                          labelText: _converteSacasHa
+                              ? 'Valor por hectare (opcional)'
+                              : 'Referência (opcional)',
+                          helperText: _converteSacasHa
+                              ? 'Usado no gráfico de Oportunidades. '
+                                    'Não é meta de venda.'
+                              : 'Esta unidade não entra no gráfico de '
+                                    'Oportunidades.',
+                          helperMaxLines: 4,
+                          labelStyle: TextStyle(color: labelColor),
+                          suffixText: _unidadeLabel,
+                          suffixStyle: TextStyle(color: labelColor),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: isIos
+                                ? BorderSide(color: v.cardBorder)
+                                : const BorderSide(),
                           ),
-                        ],
+                          enabledBorder: isIos
+                              ? OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: v.cardBorder),
+                                )
+                              : null,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return null;
+                          }
+                          if (_parseNullableDouble(value) == null) {
+                            return 'Valor inválido';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 24),
                     ],
@@ -436,15 +419,6 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
                           : () {
                               if (!(_formKey.currentState?.validate() ??
                                   false)) {
-                                final rawRef =
-                                    _valorReferenciaController.text.trim();
-                                if (rawRef.isNotEmpty &&
-                                    _parseNullableDouble(
-                                      _valorReferenciaController.text,
-                                    ) ==
-                                        null) {
-                                  _maisOpcoesController.expand();
-                                }
                                 return;
                               }
                               final valorRef = _parseNullableDouble(

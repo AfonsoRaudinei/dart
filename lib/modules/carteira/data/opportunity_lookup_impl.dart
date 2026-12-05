@@ -67,7 +67,9 @@ class OpportunityLookupImpl implements IOpportunityLookup {
           'SELECT COALESCE(SUM(closed_percent), 0.0) AS total '
           'FROM carteira_lancamentos '
           'WHERE cliente_id = ? AND categoria_id = ? AND user_id = ? '
-          'AND safra_id = ? AND deleted_at IS NULL',
+          'AND safra_id = ? AND deleted_at IS NULL '
+          // Perdido p/ concorrência não é venda: continua em aberto.
+          "AND COALESCE(tipo_fechamento, '') <> 'perdido'",
           [clientId, categoria.id, userId, safra.id],
         );
         final rawPct = (result.first['total'] as num?)?.toDouble() ?? 0.0;

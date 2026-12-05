@@ -14,6 +14,7 @@ import 'package:soloforte_app/modules/carteira/presentation/widgets/carteira_seg
 import 'package:soloforte_app/modules/carteira/presentation/widgets/cliente_carteira_card.dart';
 import 'package:soloforte_app/modules/carteira/presentation/widgets/oportunidades_chart_card.dart';
 import 'package:soloforte_app/modules/carteira/presentation/widgets/oportunidades_chart_mode_toggle.dart';
+import 'package:soloforte_app/modules/carteira/presentation/widgets/valor_hectare_dialog.dart';
 
 class CarteiraScreen extends ConsumerStatefulWidget {
   const CarteiraScreen({super.key});
@@ -178,6 +179,11 @@ class _OportunidadesTab extends ConsumerWidget {
             const CarteiraAjudaCard(
               segment: CarteiraSegment.oportunidades,
               margin: EdgeInsets.only(bottom: 12),
+            ),
+            OportunidadesPendencias(
+              oportunidades: [
+                for (final r in overview.porCliente) ...r.oportunidades,
+              ],
             ),
             OportunidadesChartModeToggle(
               value: chartMode,

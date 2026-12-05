@@ -32,29 +32,63 @@ void main() {
       );
     });
 
-    test('exige 0% e concorrente quando perdido para concorrência', () {
+    test('perdido exige percentual maior que 0 e concorrente', () {
+      String? validar(double pct, [String? nome]) =>
+          CarteiraLancamento.validarRegrasFechamento(
+            closedPercent: pct,
+            tipoFechamento: TipoFechamento.perdido,
+            nomeConcorrente: nome,
+          );
+      expect(validar(60, 'Concorrente A'), isNull);
+      expect(validar(0, 'Concorrente A'), isNotNull);
+      expect(validar(60), isNotNull);
+    });
+  });
+
+  group('perdido 60% + vendido 40%', () {
+    CarteiraLancamento item(String id, double pct, TipoFechamento tipo) =>
+        CarteiraLancamento(
+          id: id,
+          userId: 'u1',
+          safraId: 's1',
+          categoriaId: 'c1',
+          clienteId: 'cl1',
+          quantidade: pct,
+          closedPercent: pct,
+          tipoFechamento: tipo,
+          dataLancamento: DateTime(2026, 3, 21),
+          createdAt: DateTime(2026, 3, 21),
+        );
+
+    test('sobra 40% após perder 60% e 0% após vender o resto', () {
+      final perdido = item('p', 60, TipoFechamento.perdido);
+      final vendido = item('v', 40, TipoFechamento.vendido);
+
+      expect(CarteiraLancamento.percentualDisponivel([perdido]), 40);
+      expect(CarteiraLancamento.percentualDisponivel([perdido, vendido]), 0);
       expect(
-        CarteiraLancamento.validarRegrasFechamento(
-          closedPercent: 0,
-          tipoFechamento: TipoFechamento.perdido,
-          nomeConcorrente: 'Concorrente A',
-        ),
-        isNull,
+        CarteiraLancamento.percentualDisponivel([
+          perdido,
+          vendido,
+        ], ignorarId: 'v'),
+        40,
       );
       expect(
-        CarteiraLancamento.validarRegrasFechamento(
-          closedPercent: 0,
-          tipoFechamento: TipoFechamento.perdido,
-        ),
-        isNotNull,
+        CarteiraLancamento.somarPercentualVendido([perdido, vendido]),
+        40,
       );
       expect(
-        CarteiraLancamento.validarRegrasFechamento(
-          closedPercent: 10,
-          tipoFechamento: TipoFechamento.perdido,
-        ),
-        isNotNull,
+        CarteiraLancamento.somarPercentualPerdido([perdido, vendido]),
+        60,
       );
+    });
+
+    test('perdido não soma volume realizado', () {
+      final salvo = CarteiraLancamento.sanitizarCamposConcorrente(
+        item('p', 60, TipoFechamento.perdido),
+      );
+      expect(salvo.quantidade, 0);
+      expect(salvo.closedPercent, 60);
     });
   });
 

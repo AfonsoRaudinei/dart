@@ -15,6 +15,7 @@ import 'carteira_segment_bar.dart';
 import 'categoria_form_dialog.dart';
 import 'meta_form_dialog.dart';
 import 'safra_selector_sheet.dart';
+import 'valor_hectare_dialog.dart';
 
 /// Aba unificada "Categorias" da tela Carteira (metas + gestão de categorias).
 ///
@@ -579,7 +580,8 @@ class _MetaCategoriaItem extends ConsumerWidget {
     final metaQtd = meta?.quantidade;
     final metaLabel = metaQtd == null
         ? 'Sem meta definida'
-        : 'Meta da safra: ${NumberFormat('#,##0.#', 'pt_BR').format(metaQtd)} $unidade';
+        : 'Meta total da safra: '
+              '${categoria.rotuloTotal(NumberFormat('#,##0.#', 'pt_BR').format(metaQtd))}';
     final refLabel = categoria.rotuloReferencia();
     final equivLabel = categoria.rotuloEquivalenteSacasHa(valorGrao);
 
@@ -610,7 +612,17 @@ class _MetaCategoriaItem extends ConsumerWidget {
                   metaLabel,
                   style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                 ),
-                if (refLabel != null)
+                if (categoria.converteSacasHa)
+                  ValorHectareLinha(categoria: categoria)
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Unidade $unidade: não entra no gráfico de Oportunidades',
+                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                    ),
+                  ),
+                if (!categoria.converteSacasHa && refLabel != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(

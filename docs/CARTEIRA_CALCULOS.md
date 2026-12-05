@@ -14,6 +14,7 @@
 | `valorGrao` | `carteira_config.valor_grao` | Preço do grão em R$ por saca (ex: R$ 112,00) |
 | `valorReferencia` | `categoria.valorReferencia` | Custo/meta de referência na unidade da categoria |
 | `metaQuantidade` | `carteira_metas.quantidade` | Alvo numérico total na unidade da categoria |
+| `tipoFechamento` | `carteira_lancamentos.tipo_fechamento` | `perdido`: `closedPercent` é a fatia levada pelo concorrente — não conta como vendido nem como realizado, e continua no "em aberto" (oportunidade de reconquistar). Vendido + perdido ≤ 100 |
 | `closedPercent` | `carteira_lancamentos.closed_percent` | Percentual fechado pelo agrônomo (0–100) |
 
 ---
