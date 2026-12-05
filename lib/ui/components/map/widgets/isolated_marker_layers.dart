@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/state/hidden_occurrences_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,17 +92,17 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
       onTap: onOccurrenceTap,
     );
     final combined = [...markers, ...linked];
-    final filtered = excludedMarkerId == null
-        ? combined
-        : combined
-              .where((marker) {
-                final key = marker.key;
-                if (key is ValueKey<String>) {
-                  return key.value != 'occ_$excludedMarkerId';
-                }
-                return true;
-              })
-              .toList(growable: false);
+    final hidden = ref.watch(hiddenOccurrencesProvider);
+    final filtered = combined
+        .where((marker) {
+          final key = marker.key;
+          if (key is! ValueKey<String>) return true;
+          if (key.value == 'occ_$excludedMarkerId') return false;
+          return !hidden.contains(
+            occurrenceSourceId(key.value.substring('occ_'.length)),
+          );
+        })
+        .toList(growable: false);
 
     final showMarkers = ref.watch(showMarkersProvider);
     if (!showMarkers) {
@@ -142,22 +143,13 @@ Occurrence linkedOccurrenceForMap(
   return Occurrence.fromMap(row);
 }
 
-/// Cópia local `${remoteId}_cache_$userId` colapsa para o id remoto.
-@visibleForTesting
-String occurrencePinSourceId(String id) {
-  const marker = '_cache_';
-  final index = id.indexOf(marker);
-  if (index <= 0) return id;
-  return id.substring(0, index);
-}
-
 /// `occ_<id>` e `occ_<id>_cache_<user>` viram a mesma chave `occ_<id-fonte>`.
 @visibleForTesting
 Set<String> occurrencePinAlreadyShownKeys(Iterable<String> markerKeys) {
   const prefix = 'occ_';
   return {
     for (final key in markerKeys)
-      '$prefix${occurrencePinSourceId(key.startsWith(prefix) ? key.substring(prefix.length) : key)}',
+      '$prefix${occurrenceSourceId(key.startsWith(prefix) ? key.substring(prefix.length) : key)}',
   };
 }
 
@@ -174,7 +166,7 @@ List<Marker> _linkedOccurrenceMarkers({
     for (final occurrence in client.occurrences) {
       if (!occurrence.hasLocation || !seen.add(occurrence.id)) continue;
       if (alreadyShown.contains(
-        'occ_${occurrencePinSourceId(occurrence.id)}',
+        'occ_${occurrenceSourceId(occurrence.id)}',
       )) {
         continue;
       }

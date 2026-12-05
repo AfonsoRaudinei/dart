@@ -519,6 +519,7 @@ class _AsyncDataCard extends StatefulWidget {
   final String statusLabel;
   final Color statusColor;
   final Widget? bar;
+  final Widget? trailing;
   final Future<void> Function()? onTapAsync;
 
   const _AsyncDataCard({
@@ -530,6 +531,7 @@ class _AsyncDataCard extends StatefulWidget {
     required this.statusLabel,
     required this.statusColor,
     this.bar,
+    this.trailing,
     this.onTapAsync,
   });
 
@@ -571,7 +573,7 @@ class _AsyncDataCardState extends State<_AsyncDataCard> {
                 ),
               ),
             )
-          : null,
+          : widget.trailing,
       onTap: widget.onTapAsync == null || _busy ? null : _handleTap,
     );
   }

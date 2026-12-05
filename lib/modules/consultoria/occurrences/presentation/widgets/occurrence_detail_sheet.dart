@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +19,7 @@ import '../../../../../../ui/theme/premium/design_tokens.dart';
 import 'package:soloforte_app/core/domain/occurrence_recomendacao_ordem.dart';
 import 'package:soloforte_app/core/domain/soy_nodulos.dart';
 
+import '../../../../../core/state/hidden_occurrences_state.dart';
 import '../../data/occurrence_photo_download.dart';
 import '../../domain/occurrence.dart';
 import '../../domain/occurrence_soy_age.dart';
@@ -27,7 +29,8 @@ import '../occurrence_detail_report_actions.dart';
 import '../occurrence_form_apply.dart';
 import '../providers/occurrence_location_provider.dart';
 import 'occurrence_andamento_section.dart';
-import 'occurrence_detail_close_button.dart';
+import 'occurrence_detail_action_list.dart';
+import 'occurrence_hide_from_map_button.dart';
 import 'occurrence_creation_sheet.dart';
 import 'occurrence_detail_amostra_section.dart';
 import 'occurrence_detail_pin_correction.dart';
@@ -139,7 +142,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     return OccurrenceCategory.fromString(category).label;
   }
 
-  void _goToMapPin(BuildContext context) {
+  void _goToMapPin(BuildContext context, WidgetRef ref) {
     final coords = occurrence.getCoordinates();
     if (coords == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -150,6 +153,8 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     final lat = coords['lat']!;
     final lng = coords['long']!;
     HapticFeedback.selectionClick();
+    // Sem isto o mapa abriria num ponto vazio.
+    ref.read(hiddenOccurrencesProvider.notifier).show(occurrence.id);
     Navigator.of(context).pop();
     context.go(
       '${AppRoutes.map}?modo=foco&lat=${lat.toStringAsFixed(6)}'
@@ -426,6 +431,8 @@ class OccurrenceDetailSheet extends ConsumerWidget {
         label: 'Descrição',
         value: live.description.isNotEmpty
             ? live.description
+            : isReadOnly
+            ? 'Sem descrição'
             : 'Sem descrição — toque em Editar para preencher',
       ),
       for (final row in ordem.rows)
@@ -640,7 +647,16 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                               : categoryColor,
                           size: 22,
                         ),
-                        onPressed: () => _goToMapPin(context),
+                        onPressed: () => _goToMapPin(context, ref),
+                      ),
+                    if (!isReadOnly)
+                      CupertinoButton(
+                        padding: const EdgeInsets.only(left: 8),
+                        onPressed: () => _openEditSheet(context, ref, live),
+                        child: Text(
+                          'Editar',
+                          style: TextStyle(fontSize: 17, color: v.iconStroke),
+                        ),
                       ),
                   ],
                 ),
@@ -709,115 +725,54 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (OccurrenceDetailExportLocationButton.eligible(
-                live,
-                onExportLocation,
-              )) ...[
-                const SizedBox(height: 12),
-                OccurrenceDetailExportLocationButton(
-                  occurrence: live,
-                  isIos: isIos,
-                  accentColor: categoryColor,
-                  onExportLocation: onExportLocation!,
-                ),
-              ],
-              const SizedBox(height: 12),
-              OccurrenceDetailReportActionsRow(
-                occurrence: live,
-                isIos: isIos,
-              ),
-              if (allowPinCorrection &&
-                  occurrencePinCorrectionEligible(live)) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: () => launchOccurrencePinCorrectionSession(
-                        context,
-                        ref,
-                        live,
+              OccurrenceActionGroup(
+                  color: cardBg,
+                  radius: cardRadius,
+                  children: [
+                    if (OccurrenceDetailExportLocationButton.eligible(
+                      live,
+                      onExportLocation,
+                    ))
+                      OccurrenceDetailExportLocationButton(
+                        occurrence: live,
+                        onExportLocation: onExportLocation!,
                       ),
-                      style: isIos
-                          ? OutlinedButton.styleFrom(
-                              foregroundColor: v.ghostText,
-                              side: BorderSide(color: v.ghostBorder,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  v.ghostRadius,
-                                ),
-                              ),
-                            )
-                          : null,
-                      icon: Icon(
-                        Icons.open_with_rounded,
-                        size: 18,
-                        color: isIos
-                            ? v.iconStroke
-                            : categoryColor,
-                      ),
-                      label: const Text('Corrigir posição'),
-                    ),
-                  ),
+                    OccurrenceDetailReportActionsRow(occurrence: live),
+                  ],
                 ),
-              ],
-              const SizedBox(height: 20),
+              if (hasMapPin)
+                OccurrenceActionGroup(
+                  color: cardBg,
+                  radius: cardRadius,
+                  children: [
+                    if (allowPinCorrection &&
+                        occurrencePinCorrectionEligible(live))
+                      OccurrenceActionRow(
+                        icon: Icons.open_with_rounded,
+                        label: 'Corrigir posição',
+                        onTap: () => launchOccurrencePinCorrectionSession(
+                          context,
+                          ref,
+                          live,
+                        ),
+                      ),
+                    OccurrenceHideFromMapButton(occurrenceId: live.id),
+                  ],
+                ),
               if (!isReadOnly)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openEditSheet(context, ref, live),
-                          style: isIos
-                              ? OutlinedButton.styleFrom(
-                                  foregroundColor:
-                                      v.ghostText,
-                                  side: BorderSide(color: v.ghostBorder,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      v.ghostRadius,
-                                    ),
-                                  ),
-                                )
-                              : null,
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const Text('Editar'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.red.shade700,
-                          ),
-                          onPressed: () => _confirmDelete(context, ref, live),
-                          icon: const Icon(Icons.delete_outline, size: 18),
-                          label: const Text('Excluir'),
-                        ),
-                      ),
-                    ],
-                  ),
+                OccurrenceActionGroup(
+                  color: cardBg,
+                  radius: cardRadius,
+                  children: [
+                    OccurrenceActionRow(
+                      label: 'Excluir ocorrência',
+                      destructive: true,
+                      onTap: () => _confirmDelete(context, ref, live),
+                    ),
+                  ],
                 ),
-              if (!isReadOnly) const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OccurrenceDetailCloseButton(
-                    isDark: isDark,
-                    isIos: isIos,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
+              // Folga para o botão flutuante não cobrir a última ação.
+              const SizedBox(height: 96),
             ],
             ),
           );

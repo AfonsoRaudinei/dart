@@ -30,6 +30,7 @@ import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/html_templates/report_export_service.dart';
 import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/session/user_role.dart';
+import '../../../../core/state/hidden_occurrences_state.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
@@ -78,6 +79,7 @@ part 'relatorios_shared_widgets.dart';
 part 'relatorios_visit_photos_section.dart';
 part 'relatorios_report_visuals.dart';
 part 'relatorios_occurrence_filters.dart';
+part 'relatorios_hidden_occurrences.dart';
 
 String? _relatoriosRouteClienteId(BuildContext context) {
   return GoRouter.maybeOf(context)?.state.uri.queryParameters['clienteId'];
@@ -510,6 +512,9 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
 
     final onViewLocation = hasLocation
         ? (BuildContext viewerContext) async {
+            container
+                .read(hiddenOccurrencesProvider.notifier)
+                .show(occurrence.id);
             Navigator.of(viewerContext).pop();
             viewerContext.go(
               '${AppRoutes.map}?modo=foco&lat=${lat.toStringAsFixed(6)}'
@@ -656,6 +661,9 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
       bar: (occurrence.category ?? '').trim().isEmpty
           ? null
           : _UrgencyBar(urgency: _occurrenceUrgencyLabel(occurrence.type)),
+      trailing: occurrence.getCoordinates() == null
+          ? null
+          : _OccurrenceMapEyeButton(occurrenceId: occurrence.id),
       onTapAsync: () => _openHtml(context),
     );
   }

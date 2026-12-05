@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,6 +12,7 @@ import '../../../../core/html_templates/html_report_viewer.dart';
 import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/html_templates/report_export_service.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/state/hidden_occurrences_state.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/utils/share_position.dart';
 import '../../../../core/utils/user_facing_error.dart';
@@ -23,6 +23,7 @@ import 'controllers/occurrence_controller.dart';
 import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
 import '../domain/occurrence_visibility.dart';
+import 'widgets/occurrence_detail_action_list.dart';
 import 'occurrence_form_apply.dart';
 import 'widgets/occurrence_creation_sheet.dart';
 
@@ -61,6 +62,9 @@ HtmlReportViewerActions occurrenceReportHtmlViewerActions(
 
   final onViewLocation = hasLocation
       ? (BuildContext viewerContext) async {
+          container
+              .read(hiddenOccurrencesProvider.notifier)
+              .show(occurrence.id);
           Navigator.of(viewerContext).pop();
           if (closeParentSheetOnAction && parentSheetContext != null) {
             popParentSheet();
@@ -339,16 +343,12 @@ Future<void> exportOccurrenceReportHtml(
 /// por callback — o módulo não importa `lib/ui/`.
 class OccurrenceDetailExportLocationButton extends StatelessWidget {
   final Occurrence occurrence;
-  final bool isIos;
-  final Color accentColor;
   final Future<void> Function(BuildContext context, Occurrence occurrence)
   onExportLocation;
 
   const OccurrenceDetailExportLocationButton({
     super.key,
     required this.occurrence,
-    required this.isIos,
-    required this.accentColor,
     required this.onExportLocation,
   });
 
@@ -363,31 +363,10 @@ class OccurrenceDetailExportLocationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final v = SoloForteSheetVisuals.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: SizedBox(
-        width: double.infinity,
-        height: 48,
-        child: OutlinedButton.icon(
-          onPressed: () => onExportLocation(context, occurrence),
-          style: isIos
-              ? OutlinedButton.styleFrom(
-                  foregroundColor: v.ghostText,
-                  side: BorderSide(color: v.ghostBorder),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(v.ghostRadius),
-                  ),
-                )
-              : null,
-          icon: Icon(
-            Icons.ios_share_outlined,
-            size: 18,
-            color: isIos ? v.iconStroke : accentColor,
-          ),
-          label: const Text('Exportar localização'),
-        ),
-      ),
+    return OccurrenceActionRow(
+      icon: Icons.ios_share_outlined,
+      label: 'Exportar localização',
+      onTap: () => onExportLocation(context, occurrence),
     );
   }
 }
@@ -398,56 +377,36 @@ class OccurrenceDetailExportLocationButton extends StatelessWidget {
 /// editar, confirmar e excluir ficam em [occurrenceReportHtmlViewerActions].
 class OccurrenceDetailReportActionsRow extends ConsumerWidget {
   final Occurrence occurrence;
-  final bool isIos;
   final bool closeParentSheetOnAction;
 
   const OccurrenceDetailReportActionsRow({
     super.key,
     required this.occurrence,
-    required this.isIos,
     this.closeParentSheetOnAction = true,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final v = SoloForteSheetVisuals.of(context);
-    final iosButtonStyle = isIos
-        ? OutlinedButton.styleFrom(
-            foregroundColor: v.ghostText,
-            side: BorderSide(color: v.ghostBorder),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(v.ghostRadius),
-            ),
-          )
-        : null;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => openOccurrenceReportHtml(
-                context,
-                ref,
-                occurrence,
-                closeParentSheetOnAction: closeParentSheetOnAction,
-              ),
-              style: iosButtonStyle,
-              child: const Text('Abrir relatório'),
-            ),
+    return Column(
+      children: [
+        OccurrenceActionRow(
+          icon: Icons.description_outlined,
+          label: 'Abrir relatório',
+          chevron: true,
+          onTap: () => openOccurrenceReportHtml(
+            context,
+            ref,
+            occurrence,
+            closeParentSheetOnAction: closeParentSheetOnAction,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () =>
-                  exportOccurrenceReportHtml(context, ref, occurrence),
-              style: iosButtonStyle,
-              child: const Text('Exportar HTML'),
-            ),
-          ),
-        ],
-      ),
+        ),
+        const OccurrenceActionDivider(),
+        OccurrenceActionRow(
+          icon: Icons.ios_share_outlined,
+          label: 'Exportar HTML',
+          onTap: () => exportOccurrenceReportHtml(context, ref, occurrence),
+        ),
+      ],
     );
   }
 }
