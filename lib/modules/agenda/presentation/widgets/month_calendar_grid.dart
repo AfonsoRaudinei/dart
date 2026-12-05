@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import '../../../../core/contracts/calendar_marks.dart';
 import '../../domain/entities/event.dart';
+import 'calendar_mark_visuals.dart';
 
 /// Grid do calendário mensal
 class MonthCalendarGrid extends StatelessWidget {
   final DateTime month;
   final Map<int, List<Event>> eventsByDay;
   final Function(DateTime) onDayTap;
+  final Map<int, Set<CalendarMarkKind>> marksByDay;
 
   const MonthCalendarGrid({
     super.key,
     required this.month,
     required this.eventsByDay,
     required this.onDayTap,
+    this.marksByDay = const {},
   });
 
   @override
@@ -88,6 +92,7 @@ class MonthCalendarGrid extends StatelessWidget {
     List<Event> events,
     bool isToday,
   ) {
+    final marks = marksByDay[day] ?? const <CalendarMarkKind>{};
     return InkWell(
       onTap: () => onDayTap(date),
       borderRadius: BorderRadius.circular(8),
@@ -101,57 +106,72 @@ class MonthCalendarGrid extends StatelessWidget {
               ? Border.all(color: theme.primaryColor, width: 2)
               : null,
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Número do dia
-            Text(
-              day.toString(),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
-                color: isToday ? theme.primaryColor : null,
-              ),
-            ),
-
-            // Badge de quantidade
-            if (events.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: theme.primaryColor,
-                  borderRadius: BorderRadius.circular(10),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Número do dia
+              Text(
+                day.toString(),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
+                  color: isToday ? theme.primaryColor : null,
                 ),
-                child: Text(
-                  events.length.toString(),
-                  style: TextStyle(
-                    color: theme.colorScheme.onPrimary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+              ),
+
+              // Badge de quantidade
+              if (events.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.primaryColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    events.length.toString(),
+                    style: TextStyle(
+                      color: theme.colorScheme.onPrimary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
 
-            // Indicadores coloridos por tipo (máx 3)
-            if (events.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: events.take(3).map((event) {
-                  return Container(
-                    width: 4,
-                    height: 4,
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    decoration: BoxDecoration(
-                      color: _getEventColor(event),
-                      shape: BoxShape.circle,
-                    ),
-                  );
-                }).toList(),
-              ),
+              // Indicadores coloridos por tipo (máx 3)
+              if (events.isNotEmpty || marks.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final event in events.take(3))
+                      Container(
+                        width: 4,
+                        height: 4,
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        decoration: BoxDecoration(
+                          color: _getEventColor(event),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    for (final kind in CalendarMarkKind.values)
+                      if (marks.contains(kind))
+                        Icon(
+                          calendarMarkIcon(kind),
+                          key: Key('calendar-mark-$day-${kind.name}'),
+                          size: 11,
+                          color: calendarMarkColor(kind),
+                        ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

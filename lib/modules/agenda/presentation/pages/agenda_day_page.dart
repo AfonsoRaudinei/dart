@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../core/contracts/calendar_marks.dart';
 import '../../domain/entities/event.dart';
+import '../providers/agenda_calendar_marks_provider.dart';
 import '../providers/agenda_export_provider.dart';
 import '../providers/agenda_provider.dart';
 import '../services/agenda_visit_share.dart';
+import '../widgets/calendar_mark_visuals.dart';
 import '../widgets/day_event_card.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/utils/share_position.dart';
@@ -36,6 +39,15 @@ class _AgendaDayPageState extends ConsumerState<AgendaDayPage> {
     // Ordena por horário
     final sortedEvents = [...events]
       ..sort((a, b) => a.dataInicioPlanejada.compareTo(b.dataInicioPlanejada));
+
+    final marks =
+        ref
+            .watch(agendaCalendarMarksProvider)
+            .where(
+              (mark) => DateUtils.isSameDay(mark.date, widget.selectedDate),
+            )
+            .toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
 
     return Scaffold(
       appBar: AppBar(
@@ -72,9 +84,9 @@ class _AgendaDayPageState extends ConsumerState<AgendaDayPage> {
       ),
       body: agendaState.isLoading
           ? const Center(child: CircularProgressIndicator())
-          : sortedEvents.isEmpty
+          : sortedEvents.isEmpty && marks.isEmpty
           ? _buildEmptyState(context)
-          : _buildEventList(sortedEvents),
+          : _buildEventList(sortedEvents, marks),
     );
   }
 
@@ -123,9 +135,11 @@ class _AgendaDayPageState extends ConsumerState<AgendaDayPage> {
       );
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Não deu para exportar a agenda. Tente de novo.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não deu para exportar a agenda. Tente de novo.'),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() => _isExporting = false);
@@ -160,11 +174,14 @@ class _AgendaDayPageState extends ConsumerState<AgendaDayPage> {
     );
   }
 
-  Widget _buildEventList(List<Event> events) {
+  Widget _buildEventList(List<Event> events, List<CalendarMark> marks) {
     return ListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: kFabSafeArea),
-      itemCount: events.length,
+      itemCount: events.length + marks.length,
       itemBuilder: (context, index) {
+        if (index >= events.length) {
+          return CalendarMarkTile(mark: marks[index - events.length]);
+        }
         final event = events[index];
         return DayEventCard(
           event: event,
