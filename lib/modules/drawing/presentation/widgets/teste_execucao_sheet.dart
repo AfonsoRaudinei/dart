@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'dart:io' show File;
 
 import 'package:flutter/material.dart';
@@ -103,8 +104,7 @@ class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
       String? uploadedUrl = _fotoUrl;
       if (_localPhotoPath != null && _localPhotoPath!.isNotEmpty) {
         setState(() => _isUploadingPhoto = true);
-        final service =
-            widget.photoService ?? TesteExecucaoPhotoService.live();
+        final service = widget.photoService ?? TesteExecucaoPhotoService.live();
         uploadedUrl = await service.uploadPickedPath(
           context: context,
           path: _localPhotoPath!,
@@ -167,27 +167,24 @@ class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
         (_fotoUrl != null && _fotoUrl!.isNotEmpty);
 
     InputDecoration fieldDecoration(String hint) => InputDecoration(
-          hintText: hint,
-          hintStyle: TextStyle(color: inputHint),
-          filled: true,
-          fillColor: inputFill,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: isIos ? BorderSide(color: v.cardBorder) : BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: isIos ? BorderSide(color: v.cardBorder) : BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: focusBorder),
-          ),
-        );
+      hintText: hint,
+      hintStyle: TextStyle(color: inputHint),
+      filled: true,
+      fillColor: inputFill,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: isIos ? BorderSide(color: v.cardBorder) : BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: isIos ? BorderSide(color: v.cardBorder) : BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: focusBorder),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -220,10 +217,7 @@ class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
             const SizedBox(height: 20),
             Text(
               'Talhão',
-              style: TextStyle(
-                color: titleColor,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: titleColor, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             TextFormField(
@@ -234,10 +228,7 @@ class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
             const SizedBox(height: 16),
             Text(
               'Implementação',
-              style: TextStyle(
-                color: titleColor,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: titleColor, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             TextFormField(
@@ -250,10 +241,7 @@ class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
             const SizedBox(height: 16),
             Text(
               'Foto (opcional)',
-              style: TextStyle(
-                color: titleColor,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: titleColor, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Row(
@@ -271,10 +259,11 @@ class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
                   const SizedBox(width: 12),
                 ],
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: SheetActionButton(
+                    label: hasPhoto ? 'Trocar foto' : 'Adicionar foto',
+                    role: SheetActionRole.secondary,
+                    icon: hasPhoto ? Icons.swap_horiz : Icons.add_a_photo,
                     onPressed: busy ? null : _pickPhoto,
-                    icon: Icon(hasPhoto ? Icons.swap_horiz : Icons.add_a_photo),
-                    label: Text(hasPhoto ? 'Trocar foto' : 'Adicionar foto'),
                   ),
                 ),
               ],
@@ -283,19 +272,17 @@ class _TesteExecucaoSheetState extends ConsumerState<TesteExecucaoSheet> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: SheetActionButton(
+                    label: 'CANCELAR',
+                    role: SheetActionRole.secondary,
                     onPressed: busy ? null : widget.onClose,
-                    child: const Text('CANCELAR'),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: ElevatedButton(
+                  child: SheetActionButton(
+                    label: busy ? 'SALVANDO...' : 'CONFIRMAR',
                     onPressed: busy ? null : _confirm,
-                    child: Text(
-                      busy ? 'SALVANDO...' : 'CONFIRMAR',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
                   ),
                 ),
               ],
