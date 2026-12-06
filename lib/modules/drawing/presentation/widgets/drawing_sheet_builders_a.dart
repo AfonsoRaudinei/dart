@@ -25,9 +25,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
       decoration: BoxDecoration(
         color: panelBg,
         borderRadius: BorderRadius.circular(
-          isIos
-              ? v.cardRadius
-              : PremiumTokens.borderRadiusSm,
+          isIos ? v.cardRadius : PremiumTokens.borderRadiusSm,
         ),
         border: Border.all(
           color: panelBorder,
@@ -83,9 +81,9 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
             style: TextStyle(color: v.sectionLabel),
           ),
           const SizedBox(height: 16),
-          ElevatedButton(
+          SheetActionButton(
+            label: 'OK',
             onPressed: widget.controller.clearError,
-            child: const Text('OK'),
           ),
         ],
       ),
@@ -105,11 +103,9 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
   // Métodos de construção de modo
 
   Widget _buildImportingMode(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final titleColor = isIos
-        ? v.titleColor
-        : v.sectionLabel;
+    final titleColor = isIos ? v.titleColor : v.sectionLabel;
     final hintColor = v.subtitleColor;
 
     return Padding(
@@ -139,35 +135,11 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
             onTap: () => widget.controller.pickImportFile(),
           ),
           const SizedBox(height: 16),
-          OutlinedButton(
+          SheetActionButton(
+            label: 'Cancelar',
+            role: SheetActionRole.secondary,
             onPressed: () =>
                 _requestClose(DrawingCloseIntent.cancelFlowAndClose),
-            style: isIos
-                ? OutlinedButton.styleFrom(
-                    foregroundColor: v.ghostText,
-                    side: BorderSide(color: v.ghostBorder,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        v.ghostRadius,
-                      ),
-                    ),
-                  )
-                : OutlinedButton.styleFrom(
-                    foregroundColor: context.themeAccent,
-                    side: BorderSide(
-                      color: context.themeAccent.withValues(alpha: 0.4),
-                    ),
-                  ),
-            child: Text(
-              'Cancelar',
-              style: TextStyle(
-                color: isIos
-                    ? v.ghostText
-                    : context.themeAccent,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
         ],
       ),
@@ -207,11 +179,9 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
     String instructions,
     VoidCallback onConfirm,
   ) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final titleColor = isIos
-        ? v.titleColor
-        : v.sectionLabel;
+    final titleColor = isIos ? v.titleColor : v.sectionLabel;
     final hintColor = v.subtitleColor;
 
     return Padding(
@@ -247,64 +217,21 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
+                child: SheetActionButton(
+                  label: 'Cancelar',
+                  role: SheetActionRole.secondary,
                   onPressed: () =>
                       _requestClose(DrawingCloseIntent.cancelFlowAndClose),
-                  style: isIos
-                      ? OutlinedButton.styleFrom(
-                          foregroundColor: v.ghostText,
-                          side: BorderSide(color: v.ghostBorder,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              v.ghostRadius,
-                            ),
-                          ),
-                        )
-                      : OutlinedButton.styleFrom(
-                          foregroundColor: context.themeAccent,
-                          side: BorderSide(
-                            color: context.themeAccent.withValues(alpha: 0.4),
-                          ),
-                        ),
-                  child: Text(
-                    'Cancelar',
-                    style: TextStyle(
-                      color: isIos
-                          ? v.ghostText
-                          : context.themeAccent,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: ElevatedButton(
+                child: SheetActionButton(
+                  label: 'Confirmar',
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     onConfirm();
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isIos
-                        ? v.ctaBackground
-                        : context.themeAccent,
-                    foregroundColor: Colors.white,
-                    shape: isIos
-                        ? RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              v.ctaRadius,
-                            ),
-                          )
-                        : null,
-                  ),
-                  child: const Text(
-                    'Confirmar',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -353,10 +280,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
                 '$detectedParts talhões detectados no arquivo. '
                 'Cada um será salvo separadamente.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: v.sectionLabel,
-                ),
+                style: TextStyle(fontSize: 13.5, color: v.sectionLabel),
               ),
             ),
             const SizedBox(height: 16),
@@ -382,21 +306,14 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: ElevatedButton(
+                child: SheetActionButton(
+                  label: hasImportWarning
+                      ? 'Importar assim mesmo'
+                      : 'Confirmar',
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     widget.controller.confirmImport();
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.themeAccent, // Keep import green
-                  ),
-                  child: Text(
-                    hasImportWarning ? 'Importar assim mesmo' : 'Confirmar',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                 ),
               ),
             ],
