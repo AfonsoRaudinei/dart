@@ -11,6 +11,7 @@ import '../../ui/components/app_shell.dart';
 import '../../ui/screens/public_map_entry_screen.dart';
 import '../../ui/screens/private_map_bootstrap_screen.dart';
 import '../../ui/screens/login_screen.dart';
+import '../../ui/screens/estadios_screen.dart';
 import '../../modules/auth/pages/register_page.dart';
 import '../../modules/auth/pages/recover_password_page.dart';
 import '../../modules/auth/pages/reset_password_page.dart';
@@ -277,6 +278,10 @@ GoRouter router(Ref ref) {
           GoRoute(
             path: AppRoutes.painel,
             builder: (_, __) => const PainelScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.estadios,
+            builder: (_, __) => const EstadiosScreen(),
           ),
           // ════════════════════════════════════════════════════════════════
           // MÓDULO PLANOS — ADR-012
