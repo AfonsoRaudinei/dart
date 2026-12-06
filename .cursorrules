@@ -11,7 +11,7 @@ Cadeado: `docs/03_ENFORCEMENT/supervisor-merge-gate.md`.
 ## Verdade rápida (sincronizada com AGENTS.md)
 
 - Mobile-only (iOS/Android) · Map-First · Riverpod ADR-008
-- DB schema **v41** · Baseline doc v1.1 · Release v1.2
+- DB schema **v62** · Baseline doc v1.1 · Release v1.2
 - `./tool/arch_check.sh` → Exit 0 obrigatório
 - Nunca `pop()` · nunca sub-rotas em `/map` · nunca `google_maps_flutter`
 - Nunca `git push origin main` — PR + rebase auto-merge
