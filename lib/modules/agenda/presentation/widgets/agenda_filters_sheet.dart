@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,20 +15,13 @@ class AgendaFiltersSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final filters = ref.watch(agendaFiltersProvider);
     final bottomPad = MediaQuery.of(context).viewPadding.bottom;
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     // Modal já pinta prata iOS — evitar segundo painel opaco (“dois sheets”).
     final sheetBg = v.sheetBackground;
     final handleColor = v.handleColor;
     final titleColor = v.titleColor;
-    final clearColor = isIos
-        ? v.ghostText
-        : v.chipBorderActive;
-    final ctaBg = isIos
-        ? v.ctaBackground
-        : v.chipBorderActive;
-    final ctaFg = v.ctaText;
-    final ctaRadius = v.ctaRadius;
+    final clearColor = isIos ? v.ghostText : v.chipBorderActive;
     final sheetRadius = v.sheetRadius;
 
     return Container(
@@ -90,9 +84,7 @@ class AgendaFiltersSheet extends ConsumerWidget {
                   return _AgendaFilterChip(
                     label: type.label,
                     isSelected: isSelected,
-                    accentColor: isIos
-                        ? v.iconStroke
-                        : _typeAccentColor(type),
+                    accentColor: isIos ? v.iconStroke : _typeAccentColor(type),
                     onTap: () {
                       ref.read(agendaFiltersProvider.notifier).toggleType(type);
                     },
@@ -124,21 +116,9 @@ class AgendaFiltersSheet extends ConsumerWidget {
 
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: SheetActionButton(
+                  label: 'Aplicar Filtros',
                   onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ctaBg,
-                    foregroundColor: ctaFg,
-                    elevation: 0,
-                    minimumSize: const Size(double.infinity, 54),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(ctaRadius),
-                    ),
-                  ),
-                  child: const Text(
-                    'Aplicar Filtros',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                  ),
                 ),
               ),
             ],
@@ -200,9 +180,7 @@ class _SectionTitle extends StatelessWidget {
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.8,
-        color: isIos
-            ? v.subtitleColor
-            : v.inputHint,
+        color: isIos ? v.subtitleColor : v.inputHint,
       ),
     );
   }
@@ -221,15 +199,9 @@ class _FilterGroup extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isIos
-            ? v.cardBackground
-            : v.inputFill,
-        borderRadius: BorderRadius.circular(
-          v.cardRadius,
-        ),
-        border: isIos
-            ? Border.all(color: v.cardBorder)
-            : null,
+        color: isIos ? v.cardBackground : v.inputFill,
+        borderRadius: BorderRadius.circular(v.cardRadius),
+        border: isIos ? Border.all(color: v.cardBorder) : null,
       ),
       child: Wrap(spacing: 10, runSpacing: 10, children: children),
     );
@@ -253,15 +225,9 @@ class _AgendaFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final unselectedFill = isIos
-        ? v.sheetBackground
-        : context.premiumSurface;
-    final unselectedBorder = isIos
-        ? v.cardBorder
-        : context.premiumHairline;
-    final unselectedText = isIos
-        ? v.titleColor
-        : context.premiumTextPrimary;
+    final unselectedFill = isIos ? v.sheetBackground : context.premiumSurface;
+    final unselectedBorder = isIos ? v.cardBorder : context.premiumHairline;
+    final unselectedText = isIos ? v.titleColor : context.premiumTextPrimary;
 
     return Material(
       color: Colors.transparent,
