@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -134,16 +135,10 @@ class _ParamsSheetBodyState extends ConsumerState<_ParamsSheetBody> {
             onChanged: (v) => setState(() => _antecipacao = v),
           ),
           const SizedBox(height: 12),
-          FilledButton(
+          SheetActionButton(
             key: const Key('producer-plantios-params-save'),
+            label: _saving ? 'Salvando...' : 'Salvar',
             onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Salvar'),
           ),
         ],
       ),
