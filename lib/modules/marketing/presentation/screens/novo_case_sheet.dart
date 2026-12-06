@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 
 import 'package:flutter/material.dart';
@@ -792,13 +793,13 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                 onPressed: _handlePublicar,
               ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(
+              SheetActionButton(
+                label: _isLoading
+                    ? 'Salvando...'
+                    : 'Salvar rascunho (Relatórios)',
+                role: SheetActionRole.secondary,
+                icon: Icons.save_outlined,
                 onPressed: _isLoading ? null : _handleSalvarRascunho,
-                icon: const Icon(Icons.save_outlined, size: 20),
-                label: Text(
-                  _isLoading ? 'Salvando...' : 'Salvar rascunho (Relatórios)',
-                ),
-                style: novoCaseGhostOutlinedButtonStyle(context),
               ),
               const SizedBox(height: 8),
               TextButton(
