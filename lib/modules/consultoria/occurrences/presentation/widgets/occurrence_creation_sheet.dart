@@ -1,4 +1,5 @@
 // ignore_for_file: use_build_context_synchronously
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'dart:async';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:soloforte_app/core/ui/sheets/sheet_close_button.dart';
@@ -638,34 +639,11 @@ class _OccurrenceCreationSheetState
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: ElevatedButton(
+                    child: SheetActionButton(
+                      label: _isSaving
+                          ? 'Salvando...'
+                          : _primarySaveButtonLabel,
                       onPressed: _isSaving ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: v.ctaBackground,
-                        foregroundColor: v.ctaText,
-                        minimumSize: const Size(48, 40),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(v.ctaRadius),
-                        ),
-                      ),
-                      child: _isSaving
-                          ? SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: v.ctaText,
-                              ),
-                            )
-                          : Text(
-                              _primarySaveButtonLabel,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
                     ),
                   ),
                 ],
