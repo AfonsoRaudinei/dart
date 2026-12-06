@@ -61,7 +61,7 @@ IPA 355 · versão `1.36.0` · ID `2BXTVYS4SIQXX2AH3XWJPNIHT4` · 26/nov/2026 13
 | 1.38.0 | train fechada + versão já aprovada | IPA 370, 1/dez/2026 | ASC **90186** + **90062**, ID `VL67FHNEY4EB34L4OIJFVOC33A` |
 | 1.39.0 | train fechada + versão já aprovada | IPA 375, 4/dez/2026 | ASC **90186** + **90062**, ID `NUGPS6AX3XT5YAOT4G743R7KBA` |
 
-**Candidato ASC:** train **1.40.0** · build **384** (`1.40.0+384`, **enviar este** após `./build_testflight.sh` concluir). Inclui **Painel analítico** (menu consultor → `/painel`). Não reenviar **383**, **382**, **381**, **380**, **379**, **378**, **377** nem **376**. Não reenviar **375** nem **373**. Versões **1.34.0**–**1.39.0** fechadas.
+**Candidato ASC:** train **1.40.0** · build **384** (`1.40.0+384`, gerado 6/dez/2026 11:37 −03, **enviar este**). Inclui **Painel analítico** (menu consultor → `/painel`). Não reenviar **383**, **382**, **381**, **380**, **379**, **378**, **377** nem **376**. Não reenviar **375** nem **373**. Versões **1.34.0**–**1.39.0** fechadas.
 
 **Último IPA válido (build number):** **384** (`1.40.0+384`, gerado 6/dez/2026 11:37 −03). Próximo archive: train **1.40.0** com `CFBundleVersion` **> 384**.
 
