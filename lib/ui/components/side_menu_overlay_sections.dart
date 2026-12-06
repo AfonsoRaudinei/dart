@@ -23,6 +23,12 @@ class _SideMenuContent extends StatelessWidget {
                     route: AppRoutes.agenda,
                   ),
                   _MenuItem(
+                    icon: Icons.spa_outlined,
+                    label: 'Estádios',
+                    subtitle: 'Fases da soja',
+                    route: AppRoutes.estadios,
+                  ),
+                  _MenuItem(
                     icon: Icons.people_outline_rounded,
                     label: 'Clientes',
                     route: AppRoutes.clients,
@@ -65,7 +71,7 @@ class _SideMenuContent extends StatelessWidget {
                   _MenuItem(
                     icon: Icons.calendar_today_outlined,
                     label: 'Calendário',
-                    subtitle: 'Plantio, estádios e visitas',
+                    subtitle: 'Plantio e visitas',
                     route: AppRoutes.producerCalendar,
                   ),
                   _MenuItem(
