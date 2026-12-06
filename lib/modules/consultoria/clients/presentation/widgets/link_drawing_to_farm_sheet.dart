@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:soloforte_app/core/contracts/i_drawing_field_writer_provider.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
@@ -99,7 +100,9 @@ class _LinkDrawingToFarmSheetState
   }
 
   Future<void> _linkToFarm(Farm farm) async {
-    await ref.read(iDrawingFieldWriterProvider).linkFieldToFarm(
+    await ref
+        .read(iDrawingFieldWriterProvider)
+        .linkFieldToFarm(
           fieldId: widget.field.id,
           clientId: widget.client.id,
           farmId: farm.id,
@@ -113,9 +116,7 @@ class _LinkDrawingToFarmSheetState
       if (_formKey.currentState?.validate() != true) return;
     } else if (_selectedFarm == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecione uma fazenda para vincular.'),
-        ),
+        const SnackBar(content: Text('Selecione uma fazenda para vincular.')),
       );
       return;
     }
@@ -156,27 +157,14 @@ class _LinkDrawingToFarmSheetState
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final titleColor =
-        v.isIos ? v.titleColor : null;
-    final subtitleColor =
-        v.isIos ? v.subtitleColor : v.inputHint;
-    final accent =
-        isIos ? v.iconStroke : context.themeAccent;
-    final ctaBg = isIos
-        ? v.ctaBackground
-        : context.themeAccent;
-    final ctaFg =
-        v.ctaText;
-    final ctaRadius =
-        v.ctaRadius;
+    final titleColor = v.isIos ? v.titleColor : null;
+    final subtitleColor = v.isIos ? v.subtitleColor : v.inputHint;
+    final accent = isIos ? v.iconStroke : context.themeAccent;
+    final ctaBg = isIos ? v.ctaBackground : context.themeAccent;
     // Modal já pinta prata iOS — evitar segundo painel opaco (“dois sheets”).
-    final sheetBg =
-        v.isIos ? Colors.transparent : v.sheetBackground;
-    final sheetRadius =
-        v.sheetRadius;
-    final handleColor = isIos
-        ? v.handleColor
-        : const Color(0xFFC5C5C7);
+    final sheetBg = v.isIos ? Colors.transparent : v.sheetBackground;
+    final sheetRadius = v.sheetRadius;
+    final handleColor = isIos ? v.handleColor : const Color(0xFFC5C5C7);
 
     return Container(
       decoration: BoxDecoration(
@@ -254,23 +242,13 @@ class _LinkDrawingToFarmSheetState
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ctaBg,
-                      foregroundColor: ctaFg,
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(ctaRadius),
-                      ),
-                    ),
-                    onPressed: (_isLoading || _isSaving) ? null : _submit,
-                    child: Text(
-                      _isSaving
-                          ? 'Vinculando...'
-                          : (_showCreateForm
+                  child: SheetActionButton(
+                    label: _isSaving
+                        ? 'Vinculando...'
+                        : (_showCreateForm
                               ? 'Criar fazenda e vincular'
                               : 'Vincular talhão'),
-                    ),
+                    onPressed: (_isLoading || _isSaving) ? null : _submit,
                   ),
                 ),
               ],
@@ -283,20 +261,12 @@ class _LinkDrawingToFarmSheetState
 
   Widget _buildFarmList(bool isIos) {
     final v = SoloForteSheetVisuals.of(context);
-    final accent =
-        isIos ? v.iconStroke : context.themeAccent;
-    final selectedBg = isIos
-        ? v.cardBackground
-        : const Color(0xFFEFFAF2);
-    final unselectedBg =
-        isIos ? v.sheetBackground : v.cardBackground;
-    final unselectedBorder = isIos
-        ? v.cardBorder
-        : const Color(0xFFE2E2E8);
-    final titleColor =
-        v.isIos ? v.titleColor : null;
-    final unchecked =
-        v.isIos ? v.subtitleColor : v.inputHint;
+    final accent = isIos ? v.iconStroke : context.themeAccent;
+    final selectedBg = isIos ? v.cardBackground : const Color(0xFFEFFAF2);
+    final unselectedBg = isIos ? v.sheetBackground : v.cardBackground;
+    final unselectedBorder = isIos ? v.cardBorder : const Color(0xFFE2E2E8);
+    final titleColor = v.isIos ? v.titleColor : null;
+    final unchecked = v.isIos ? v.subtitleColor : v.inputHint;
     final radius = v.cardRadius;
 
     return Column(
@@ -321,9 +291,7 @@ class _LinkDrawingToFarmSheetState
               decoration: BoxDecoration(
                 color: selected ? selectedBg : unselectedBg,
                 borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: selected ? accent : unselectedBorder,
-                ),
+                border: Border.all(color: selected ? accent : unselectedBorder),
               ),
               child: Row(
                 children: [
