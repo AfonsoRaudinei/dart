@@ -1,0 +1,204 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
+import 'package:soloforte_app/core/contracts/i_farm_lookup.dart';
+import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
+import 'package:soloforte_app/core/contracts/i_visit_session_lookup.dart';
+import 'package:soloforte_app/modules/dashboard/analytics/painel_loader.dart';
+
+void main() {
+  final now = DateTime.utc(2026, 6, 1, 12);
+
+  test('fakes entregam praga e talhão sem visita', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _FakeOccurrences(),
+      fields: _FakeFields(),
+      farms: _FakeFarms(),
+      visits: _FakeVisits(now),
+      now: now,
+    );
+
+    expect(snapshot.pests.single.label, 'Doença');
+    expect(snapshot.pests.single.total, 1);
+    expect(snapshot.comDano.single.name, 'Talhão A');
+    expect(snapshot.comDano.single.farmName, 'Fazenda Norte');
+    expect(snapshot.semVisita.single.name, 'Talhão B');
+    expect(snapshot.visits.single.total, 1);
+    expect(snapshot.occurrenceError, isNull);
+  });
+
+  test('sem fazenda no lookup não inventa nome na linha do talhão', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _FakeOccurrences(),
+      fields: _FakeFields(),
+      farms: _FakeFarms(empty: true),
+      visits: _FakeVisits(now),
+      now: now,
+    );
+
+    expect(snapshot.comDano.single.name, 'Talhão A');
+    expect(snapshot.comDano.single.farmName, isNull);
+  });
+
+  test('falha de ocorrência não zera o que as visitas já entregaram', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _FakeOccurrences(throwOnRead: true),
+      fields: _FakeFields(),
+      farms: _FakeFarms(),
+      visits: _FakeVisits(now),
+      now: now,
+    );
+
+    expect(snapshot.occurrenceError, isNotNull);
+    expect(snapshot.pests, isEmpty);
+    expect(snapshot.comDano, isEmpty);
+    expect(snapshot.visits, isNotEmpty);
+    expect(snapshot.semVisita, isNotEmpty);
+  });
+
+  test('falha de clientes impede a leitura de ocorrências', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(throwOnRead: true),
+      occurrences: _FakeOccurrences(),
+      fields: _FakeFields(),
+      farms: _FakeFarms(),
+      visits: _FakeVisits(now),
+      now: now,
+    );
+
+    expect(snapshot.occurrenceError, isNotNull);
+    expect(snapshot.pests, isEmpty);
+    expect(snapshot.fieldError, isNull);
+  });
+}
+
+class _FakeClients implements IClientLookup {
+  _FakeClients({this.throwOnRead = false});
+
+  final bool throwOnRead;
+
+  @override
+  Future<ClientSummary?> findById(String id) async => null;
+
+  @override
+  Future<List<ClientSummary>> listAtivos() async {
+    if (throwOnRead) throw Exception('clientes indisponíveis');
+    return const [ClientSummary(id: 'c1', name: 'Ana', active: true)];
+  }
+}
+
+class _FakeOccurrences implements IOccurrenceRead {
+  _FakeOccurrences({this.throwOnRead = false});
+
+  final bool throwOnRead;
+
+  @override
+  Future<List<OccurrenceSummary>> getAuthorizedBySessionId(
+    String sessionId,
+    Set<String> authorizedClientIds,
+  ) async {
+    return const [];
+  }
+
+  @override
+  Future<List<OccurrenceSummary>> getByClientId(String clientId) async {
+    if (throwOnRead) throw Exception('ocorrências indisponíveis');
+    return [
+      OccurrenceSummary(
+        id: 'o1',
+        type: 'doenca',
+        description: '',
+        registradaEm: DateTime.utc(2026, 5, 20),
+        fieldId: 'a',
+        categoria: 'doenca',
+        metricasJson: '{"folha":{"severidade":2}}',
+      ),
+      OccurrenceSummary(
+        id: 'o1',
+        type: 'doenca',
+        description: '',
+        registradaEm: DateTime.utc(2026, 5, 20),
+        fieldId: 'a',
+        categoria: 'doenca',
+        metricasJson: '{"folha":{"severidade":2}}',
+      ),
+    ];
+  }
+
+  @override
+  Future<List<OccurrenceSummary>> getBySessionId(String sessionId) async {
+    return const [];
+  }
+}
+
+class _FakeFields implements IFieldLookup {
+  @override
+  Future<FieldSummary?> findById(String fieldId) async => null;
+
+  @override
+  Future<List<FieldSummary>> listAll() async {
+    return const [
+      FieldSummary(id: 'a', name: 'Talhão A', farmId: 'f1'),
+      FieldSummary(id: 'b', name: 'Talhão B', farmId: 'f1'),
+    ];
+  }
+
+  @override
+  Future<List<FieldSummary>> listByFarmId(String farmId) async => const [];
+}
+
+class _FakeFarms implements IFarmLookup {
+  _FakeFarms({this.empty = false, this.throwOnRead = false});
+
+  final bool empty;
+  final bool throwOnRead;
+
+  @override
+  Future<FarmSummary?> findById(String farmId) async => null;
+
+  @override
+  Future<List<FarmSummary>> getFarmsByClient(String clientId) async {
+    if (throwOnRead) throw Exception('fazendas indisponíveis');
+    if (empty) return const [];
+    return const [FarmSummary(id: 'f1', clientId: 'c1', name: 'Fazenda Norte')];
+  }
+
+  @override
+  Future<void> saveFarm({
+    required String clientId,
+    required String farmId,
+    required String name,
+    required String city,
+    required String state,
+    required double areaHa,
+  }) async {}
+}
+
+class _FakeVisits implements IVisitSessionLookup {
+  _FakeVisits(this.now);
+
+  final DateTime now;
+
+  @override
+  Future<VisitSessionSummary?> findById(String sessionId) async => null;
+
+  @override
+  Future<VisitSessionSummary?> getActiveSession() async => null;
+
+  @override
+  Future<List<VisitSessionSummary>> listFinished() async {
+    return [
+      VisitSessionSummary(
+        id: 'v1',
+        producerId: 'c1',
+        status: 'finished',
+        startTime: now.subtract(const Duration(days: 1)),
+        areaId: 'a',
+        activityType: 'visitaTecnica',
+      ),
+    ];
+  }
+}
