@@ -9,10 +9,9 @@ import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../../../ui/components/premium/premium_card.dart';
 import '../widgets/producer_page_title.dart';
 import '../../../../ui/components/premium/premium_segmented_bar.dart';
-import 'producer_calendar_estadios.dart';
 import 'producer_calendar_plantios.dart';
 
-enum ProducerCalendarSegment { visitas, plantios, estadios }
+enum ProducerCalendarSegment { visitas, plantios }
 
 final producerCalendarProvider =
     FutureProvider.autoDispose<List<ProducerVisitCalendarEntry>>((ref) {
@@ -47,7 +46,6 @@ class _ProducerCalendarScreenState
                 segments: const [
                   (value: ProducerCalendarSegment.visitas, label: 'Visitas'),
                   (value: ProducerCalendarSegment.plantios, label: 'Plantios'),
-                  (value: ProducerCalendarSegment.estadios, label: 'Estádios'),
                 ],
                 selected: _segment,
                 onChanged: (next) => setState(() => _segment = next),
@@ -66,8 +64,6 @@ class _ProducerCalendarScreenState
         return const _ProducerVisitsBody();
       case ProducerCalendarSegment.plantios:
         return const ProducerCalendarPlantios();
-      case ProducerCalendarSegment.estadios:
-        return const ProducerCalendarEstadios();
     }
   }
 }
