@@ -44,6 +44,12 @@ void main() {
       expect(AppAccess.canAccessPath(null, AppRoutes.marketingStory), true);
     });
 
+    test('estádios é L1 do consultor e o produtor não abre', () {
+      expect(AppAccess.canAccessPath('produtor', AppRoutes.estadios), false);
+      expect(AppAccess.canAccessPath('consultor', AppRoutes.estadios), true);
+      expect(AppRoutes.getLevel(AppRoutes.estadios), RouteLevel.l1);
+    });
+
     test('consultor acessa toda a área privada', () {
       expect(AppAccess.canAccessPath('consultor', AppRoutes.agenda), true);
       expect(AppAccess.canAccessPath('consultor', AppRoutes.clients), true);
