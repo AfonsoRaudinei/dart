@@ -151,17 +151,15 @@ class _FakeFields implements IFieldLookup {
 }
 
 class _FakeFarms implements IFarmLookup {
-  _FakeFarms({this.empty = false, this.throwOnRead = false});
+  _FakeFarms({this.empty = false});
 
   final bool empty;
-  final bool throwOnRead;
 
   @override
   Future<FarmSummary?> findById(String farmId) async => null;
 
   @override
   Future<List<FarmSummary>> getFarmsByClient(String clientId) async {
-    if (throwOnRead) throw Exception('fazendas indisponíveis');
     if (empty) return const [];
     return const [FarmSummary(id: 'f1', clientId: 'c1', name: 'Fazenda Norte')];
   }
