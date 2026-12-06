@@ -1,4 +1,5 @@
 import 'package:soloforte_app/core/utils/area_display_format.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:go_router/go_router.dart';
@@ -190,25 +191,13 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final titleColor =
-        v.isIos ? v.titleColor : null;
-    final subtitleColor =
-        v.isIos ? v.subtitleColor : v.inputHint;
-    final ctaBg = isIos
-        ? v.ctaBackground
-        : context.themeAccent;
-    final ctaFg =
-        v.ctaText;
-    final ctaRadius =
-        v.ctaRadius;
+    final titleColor = v.isIos ? v.titleColor : null;
+    final subtitleColor = v.isIos ? v.subtitleColor : v.inputHint;
+    final ctaBg = isIos ? v.ctaBackground : context.themeAccent;
     // Modal já pinta prata iOS — evitar segundo painel opaco (“dois sheets”).
-    final sheetBg =
-        v.isIos ? Colors.transparent : v.sheetBackground;
-    final sheetRadius =
-        v.sheetRadius;
-    final handleColor = isIos
-        ? v.handleColor
-        : const Color(0xFFC5C5C7);
+    final sheetBg = v.isIos ? Colors.transparent : v.sheetBackground;
+    final sheetRadius = v.sheetRadius;
+    final handleColor = isIos ? v.handleColor : const Color(0xFFC5C5C7);
 
     return Container(
       decoration: BoxDecoration(
@@ -268,19 +257,11 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ctaBg,
-                      foregroundColor: ctaFg,
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(ctaRadius),
-                      ),
-                    ),
+                  child: SheetActionButton(
+                    label: _isSaving
+                        ? 'Salvando...'
+                        : widget.mode.continueLabel,
                     onPressed: (_isLoading || _isSaving) ? null : _submit,
-                    child: Text(
-                      _isSaving ? 'Salvando...' : widget.mode.continueLabel,
-                    ),
                   ),
                 ),
               ],
@@ -297,15 +278,9 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isIos
-            ? v.cardBackground
-            : const Color(0xFFF7F7FA),
-        borderRadius: BorderRadius.circular(
-          v.cardRadius,
-        ),
-        border: isIos
-            ? Border.all(color: v.cardBorder)
-            : null,
+        color: isIos ? v.cardBackground : const Color(0xFFF7F7FA),
+        borderRadius: BorderRadius.circular(v.cardRadius),
+        border: isIos ? Border.all(color: v.cardBorder) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,9 +290,7 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: isIos
-                  ? v.subtitleColor
-                  : v.inputHint,
+              color: isIos ? v.subtitleColor : v.inputHint,
             ),
           ),
           const SizedBox(height: 4),
@@ -336,22 +309,13 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
 
   Widget _buildFarmList(bool isIos) {
     final v = SoloForteSheetVisuals.of(context);
-    final accent =
-        isIos ? v.iconStroke : context.themeAccent;
-    final selectedBg = isIos
-        ? v.cardBackground
-        : const Color(0xFFEFFAF2);
-    final unselectedBg =
-        isIos ? v.sheetBackground : v.cardBackground;
-    final unselectedBorder = isIos
-        ? v.cardBorder
-        : const Color(0xFFE2E2E8);
-    final titleColor =
-        v.isIos ? v.titleColor : null;
-    final mutedColor =
-        v.isIos ? v.subtitleColor : v.inputHint;
-    final unchecked =
-        v.isIos ? v.subtitleColor : v.inputHint;
+    final accent = isIos ? v.iconStroke : context.themeAccent;
+    final selectedBg = isIos ? v.cardBackground : const Color(0xFFEFFAF2);
+    final unselectedBg = isIos ? v.sheetBackground : v.cardBackground;
+    final unselectedBorder = isIos ? v.cardBorder : const Color(0xFFE2E2E8);
+    final titleColor = v.isIos ? v.titleColor : null;
+    final mutedColor = v.isIos ? v.subtitleColor : v.inputHint;
+    final unchecked = v.isIos ? v.subtitleColor : v.inputHint;
     final radius = v.cardRadius;
 
     return Column(
@@ -385,9 +349,7 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
               decoration: BoxDecoration(
                 color: selected ? selectedBg : unselectedBg,
                 borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: selected ? accent : unselectedBorder,
-                ),
+                border: Border.all(color: selected ? accent : unselectedBorder),
               ),
               child: Row(
                 children: [
@@ -407,10 +369,7 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
                           const SizedBox(height: 4),
                           Text(
                             location,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: mutedColor,
-                            ),
+                            style: TextStyle(fontSize: 13, color: mutedColor),
                           ),
                         ],
                       ],
@@ -450,8 +409,7 @@ class _FarmMapEntrySheetState extends State<FarmMapEntrySheet> {
   Widget _buildToggleAction(bool isIos) {
     final v = SoloForteSheetVisuals.of(context);
     final hasFarms = _farms.isNotEmpty;
-    final accent =
-        isIos ? v.iconStroke : context.themeAccent;
+    final accent = isIos ? v.iconStroke : context.themeAccent;
     return TextButton.icon(
       onPressed: () {
         setState(() {
