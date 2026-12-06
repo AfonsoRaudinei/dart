@@ -1,4 +1,5 @@
 // ignore_for_file: use_build_context_synchronously
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -271,7 +272,11 @@ class _ClientEditFormState extends State<ClientEditForm> {
       decoration: BoxDecoration(
         color: Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.isPremiumDark ? context.premiumHairline : Colors.grey[200]!),
+        border: Border.all(
+          color: context.isPremiumDark
+              ? context.premiumHairline
+              : Colors.grey[200]!,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,7 +308,11 @@ class _ClientEditFormState extends State<ClientEditForm> {
       decoration: BoxDecoration(
         color: Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.isPremiumDark ? context.premiumHairline : Colors.grey[200]!),
+        border: Border.all(
+          color: context.isPremiumDark
+              ? context.premiumHairline
+              : Colors.grey[200]!,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,10 +367,13 @@ class _ClientEditFormState extends State<ClientEditForm> {
                 const Spacer(),
                 TextButton(
                   onPressed: _salvar,
-                  child: Text('Salvar', style: TextStyle(
+                  child: Text(
+                    'Salvar',
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: context.themeAccent,
-                    )),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -512,11 +524,11 @@ class _ClientEditFormState extends State<ClientEditForm> {
                   ],
                   TextButton.icon(
                     onPressed: _abrirBottomSheetArea,
-                    icon: Icon(
-                      Icons.add,
-                      color: context.themeAccent,
+                    icon: Icon(Icons.add, color: context.themeAccent),
+                    label: Text(
+                      'Adicionar Área',
+                      style: TextStyle(color: context.themeAccent),
                     ),
-                    label: Text('Adicionar Área', style: TextStyle(color: context.themeAccent)),
                   ),
                   const SizedBox(height: 16),
                   _chipRow(
@@ -565,7 +577,11 @@ class _ClientEditFormState extends State<ClientEditForm> {
                       decoration: BoxDecoration(
                         color: Colors.grey[50],
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: context.isPremiumDark ? context.premiumHairline : Colors.grey[200]!),
+                        border: Border.all(
+                          color: context.isPremiumDark
+                              ? context.premiumHairline
+                              : Colors.grey[200]!,
+                        ),
                       ),
                       child: Column(
                         children: [
