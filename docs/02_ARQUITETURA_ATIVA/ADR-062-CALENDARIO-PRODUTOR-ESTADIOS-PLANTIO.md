@@ -4,6 +4,14 @@
 **Data:** Nov/2026  
 **Relacionados:** ADR-014 · ADR-038 · ADR-059 · ADR-061
 
+## Revisão — Dez/2026
+
+O catálogo de estádios saiu do calendário do produtor. A tela é a rota L1
+`/estadios`, item Estádios do menu do consultor (subtítulo “Fases da soja”).
+O calendário do produtor fica com Visitas e Plantios. O produtor não abre
+`/estadios`. `kEstadios` continua em `lib/core/domain/soy_phenology.dart`.
+Sem schema e sem contrato novo. A decisão 1 abaixo não vale mais para Estádios.
+
 ## Contexto
 
 O calendário do produtor (`/produtor/calendario`) só lista visitas
@@ -15,8 +23,8 @@ de Plantio (ADR-059). O produtor não pode importar `consultoria/` nem
 
 ## Decisão
 
-1. O calendário do produtor ganha três segmentos na mesma tela, sem rota
-   nova e sem item novo no menu: Visitas, Plantios, Estádios.
+1. O calendário do produtor tem dois segmentos na mesma tela, sem rota
+   nova: Visitas e Plantios. Estádios é a rota do consultor descrita na revisão.
 2. O catálogo `EstadioData` / `kEstadios` e a regra `suggestedEstadioForDae`
    ficam em `lib/core/domain/soy_phenology.dart`. A ocorrência importa de lá.
    O texto de cada estádio é a lista `attention` já existente. Não se
