@@ -265,21 +265,35 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 
 ## dashboard
 
-**Responsabilidade**: Consolidação de métricas e KPIs do usuário
+**Responsabilidade**: Visões **derivadas** somente leitura (Painel analítico) e adaptadores de localização legados. Map-First: não há dashboard central fora do mapa.
+
+**Painel** (`/painel`, `PainelScreen`):
+- Snapshot `PainelSnapshot` calculado na hora; janela **30 dias**; **não persiste** agregados.
+- Seis visões: pragas, estádio, visitas, rótulos de camada, talhões com dano (slider ≥ 2), talhões sem visita.
+- Menu: só **consultor**; rota **L1** (SmartButton → mapa). Foco no talhão → `/map?modo=foco`.
 
 **Camada de Apresentação**:
-- `dashboard_screen.dart` e widgets de KPI
+- `presentation/painel_screen.dart`
+- `providers/location_providers.dart` (localização legada)
 
-**Camada de Domínio**:
-- Entidades de métricas agregadas
-- Providers de resumo
+**Camada de Domínio / analytics**:
+- `analytics/painel_models.dart`, `painel_aggregate.dart`, `painel_loader.dart`, `painel_providers.dart`
+- `domain/location_*` (legado)
 
-**Dependências Permitidas**:
-- ✅ `core/contracts/IVisitSessionLookup`
-- ✅ `core/contracts/IClientLookup`
+**Dependências Permitidas (Painel, via contratos)**:
+- ✅ `IClientLookup`
+- ✅ `IOccurrenceRead`
+- ✅ `IFieldLookup`
+- ✅ `IFarmLookup`
+- ✅ `IVisitSessionLookup`
+- ❌ Imports diretos de `consultoria/`, `visitas/`, `drawing/`, `agenda/`
+
+**Fora de escopo do Painel** (sem ADR): clima/NDVI, estoque, escrita em ocorrência/visita, SQLite novo, chrome/sheets do mapa.
 
 **Contratos Expostos**:
 - Nenhum
+
+**Entrega em fases (IPA Painel)**: PRs `cursor/painel-*-0625`, revisor DIFF; escopo proibido cruzar `drawing/`, `agenda/`, `core/database/`, `core/ui/sheets/`, `ui/screens/map/`, `ui/components/map/`. Detalhe: `lib/modules/dashboard/AGENTS.md`.
 
 **Dívidas Técnicas Conhecidas**:
 - Nenhuma específica registrada nesta auditoria
@@ -401,7 +415,7 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 | carteira | - | `IClientLookup`, `IOpportunityLookup` |
 | clima | `IUserLocationLookup` | - |
 | consultoria | `IClientLookup`, `IFarmLookup`, `IFieldLookup`, `IVisitSessionLookup` | `IReportWriter` |
-| dashboard | `IVisitSessionLookup`, `IClientLookup` | - |
+| dashboard | `IClientLookup`, `IOccurrenceRead`, `IFieldLookup`, `IFarmLookup`, `IVisitSessionLookup` (Painel) | - |
 | drawing | `IFarmLookup` | - |
 | estoque | - | - |
 | feedback | - | - |
