@@ -17,12 +17,14 @@
 | Arquitetura | Map-First + Clean Architecture + Bounded Contexts |
 | Estado | Riverpod `@riverpod` / `AsyncNotifier` (ADR-008) |
 | Navegação | `context.go()` / `context.push()` — **nunca** `pop()` |
-| Persistência | SQLite offline-first — schema **v59** (`database_helper.dart`) |
+| Persistência | SQLite offline-first — schema **v62** (`database_helper.dart`) |
 | Mapa | `flutter_map` — nunca `google_maps_flutter` |
 | CI gate | `./tool/arch_check.sh` → Exit 0 |
 | Coverage mínimo CI | 36.46% |
 
 **Bounded contexts ativos:** `core` · `ui` · `map` · `drawing` · `agenda` · `agenda_ai` · `operacao` · `consultoria` · `visitas` · `settings` · `auth` · `planos` · `produtor` · `carteira` · `ndvi` · `marketing` · `feedback` · `dashboard` · `public` · `estoque`
+
+O schema vigente é o `version:` de `lib/core/database/database_helper.dart` (hoje **62**). v60 confirmação do manejo (ADR-068), v61 identidade do vínculo (ADR-071), v62 plantio do produtor (ADR-074). Ao subir `version:`, atualizar esta tabela, `.cursorrules`, `.cursor/rules/soloforte-engineer.mdc`, o revisor e `.cursor/skills/soloforte-task/SKILL.md` no mesmo PR.
 
 -----
 
@@ -198,7 +200,7 @@ Se precisar cruzar fronteira → contrato em `core/contracts/` + ADR novo.
 lib/
 ├── core/
 │   ├── contracts/         ← contratos inter-módulos
-│   ├── database/          ← database_helper.dart (schema v59)
+│   ├── database/          ← database_helper.dart (schema v62)
 │   ├── domain/            ← FieldMapEntity (canônico — Etapa 3)
 │   ├── router/            ← app_router.dart (única exceção core→modules)
 │   └── state/
@@ -300,7 +302,7 @@ lib/
 
 -----
 
-## ADRs ATIVOS (008–067)
+## ADRs ATIVOS (008–074)
 
 | ADR | Decisão |
 |---|---|
@@ -355,7 +357,13 @@ lib/
 | 065 | Resultado: múltiplas fotos (1–5) com capa legada + carrossel |
 | 066 | Cota de talhões sincronizados (Desenho) + isenções case/produtor + enforcement servidor |
 | 067 | Estoque do produtor: item, entrada, saída e saldo (SQLite v59 + sync tier 1) |
+| 068 | Confirmação do manejo da soja: feita ou não feita, sem concluir só pela data (SQLite v60, `soy_manejo_confirmations`) |
+| 069 | Leitura do cadastro vinculado só com campos de contato (`get_linked_client`) |
+| 070 | Fotos e áudio da ocorrência para o produtor vinculado (Storage, sem SQLite) |
+| 071 | Cliente compartilhado entre consultores; retrato em `producer_client_links.identity_json` (SQLite v61) |
 | 072 | Política de versão da loja: aviso leve e bloqueio obrigatório (Supabase, sem SQLite) |
+| 073 | Ocorrências e cases no calendário da agenda (somente leitura, sem schema) |
+| 074 | Plantio informado pelo produtor no talhão do consultor (SQLite v62, `producer_field_plantings`) |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 
