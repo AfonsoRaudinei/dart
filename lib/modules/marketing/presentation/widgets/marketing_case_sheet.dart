@@ -1,7 +1,9 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
@@ -731,6 +733,7 @@ class MarketingCaseSheet extends ConsumerWidget {
             borderRadius: BorderRadius.circular(radius),
             child: MarketingCaseNetworkPhoto(
               url: url,
+              fit: BoxFit.contain,
               errorWidget: errorWidget,
             ),
           ),
