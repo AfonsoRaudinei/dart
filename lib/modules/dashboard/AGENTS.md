@@ -2,23 +2,79 @@
 
 ## Bounded context
 
-`dashboard/` consolida metricas, KPIs e adaptadores de localizacao para visao operacional.
+`dashboard/` consolida visões **derivadas** (somente leitura) e adaptadores de localização legados (`location_*`). O produto Map-First não tem “tela dashboard” separada do mapa.
 
-## Contratos e dependencias
+O **Painel analítico** (`/painel`, `PainelScreen`) é um snapshot calculado na hora — **não é fonte de verdade** e **não persiste** agregados.
 
-- Pode consumir `core/contracts/IVisitSessionLookup`.
-- Pode consumir `core/contracts/IClientLookup`.
-- Nao deve virar fonte primaria de dados de outros dominios.
+## Painel — regra de ouro
+
+- **Derivado**: `PainelSnapshot` vem de `buildPainelSnapshot` + `loadPainelSnapshot`; janela móvel `kPainelWindowDays` (30 dias), ancorada em `DateTime.now()` no provider.
+- **Somente leitura**: nenhum write, sync push, SQLite novo nem Supabase.
+- **Sem dados inventados**: estado vazio e erro usam copy de próximo passo / `userFacingError`; zero KPI fictício.
+- **Público**: item de menu só para **consultor**; rota **L1** (`AppRoutes.painel` → SmartButton volta ao mapa).
+
+### Camadas do código (painel)
+
+| Camada | Arquivos |
+|--------|----------|
+| Modelos | `analytics/painel_models.dart` |
+| Agregação pura | `analytics/painel_aggregate.dart` |
+| Loader (contratos) | `analytics/painel_loader.dart` |
+| Estado | `analytics/painel_providers.dart` (`painelSnapshotProvider`) |
+| UI | `presentation/painel_screen.dart` |
+
+Testes: `test/modules/dashboard/painel_*`.
+
+### Contratos que o painel **lê** (via `core/contracts/`)
+
+| Contrato | Uso |
+|----------|-----|
+| `IClientLookup` | Lista clientes ativos; falha **bloqueia** leitura de ocorrências |
+| `IOccurrenceRead` | Ocorrências por cliente (pragas, estádio, dano) |
+| `IFieldLookup` | Talhões (listas com/sem visita, foco no mapa) |
+| `IFarmLookup` | Nome da fazenda nas linhas de talhão (falha ignorada → `farmName` null) |
+| `IVisitSessionLookup` | Visitas ativas + encerradas no período |
+
+Wire dos providers de contrato: app/bootstrap existente — **não** importar `modules/consultoria`, `visitas`, `drawing` etc.
+
+### Seis visões (escopo fechado)
+
+1. Pressão de pragas (doença / insetos / daninhas)
+2. Estádio fenológico (das ocorrências)
+3. Visitas (tipos da agenda espelhados na sessão)
+4. Camadas do mapa (**rótulos** de basemap em `core/domain` — não altera layer ativa)
+5. Áreas com dano (`severidade` / `incidência` no JSON, slider **≥ 2**)
+6. Áreas sem visita no período
+
+Deep link: talhão com bbox → `context.go` em `/map?modo=foco&lat=…&lng=…`.
+
+### Fora de escopo (não implementar no painel sem ADR)
+
+- Clima, radar, NDVI, previsão, “sem aplicação”, estoque, carteira comercial, relatórios HTML/PDF
+- Persistência, migrations, `core/database/`
+- Chrome do mapa, sheets globais, `ui/screens/map/`, `ui/components/map/`
+- `drawing/`, `agenda/` (domínio direto), alteração de ocorrência ou visita
+- Rotas além de `/painel` já registrada; sub-rotas sob `/map`
+
+## Localização (legado no mesmo módulo)
+
+- `domain/location_*`, `services/location_service.dart`, `providers/location_providers.dart`
+- Pode consumir `IUserLocationLookup` quando aplicável
+- Não misturar KPI de localização com agregação do Painel
 
 ## Proibido
 
-- Importar diretamente modulos de dominio para calcular KPI.
-- Persistir dados derivados como se fossem fonte de verdade.
-- Criar regras de negocio que pertencem a agenda, visitas ou carteira.
+- Importar outros `modules/*` para montar o painel (só contratos em `core/contracts/`).
+- Persistir snapshot ou cache de painel como se fosse entidade sincronizável.
+- Criar regras de negócio que pertencem a consultoria, visitas ou agenda.
 
-## Qualidade obrigatoria
+## Entrega (agentes)
 
-- Metricas devem ser derivadas de contratos ou repositorios claros.
-- Testes esperados: `test/modules/dashboard/`.
-- Rodar `flutter analyze lib/modules/dashboard/` e `./tool/arch_check.sh`.
+O Painel foi entregue em **fases**, cada uma com branch `cursor/painel-<fase>-0625` e **PR próprio** (revisor em **DIFF**, `arch_check` Exit 0). Nenhuma fase deve tocar `drawing/`, `agenda/`, `core/database/`, `core/ui/sheets/`, `ui/screens/map/` nem `ui/components/map/`.
 
+## Qualidade obrigatória
+
+- Métricas derivadas em `analytics/`; UI só apresenta `PainelSnapshot`.
+- `flutter analyze lib/modules/dashboard/`
+- `./tool/arch_check.sh`
+- `flutter test test/modules/dashboard/`
