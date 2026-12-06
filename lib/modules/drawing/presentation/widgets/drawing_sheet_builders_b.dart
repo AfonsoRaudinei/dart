@@ -135,27 +135,22 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
+                child: SheetActionButton(
                   key: const Key('drawing_edit_cancel_button'),
+                  label: 'Cancelar',
+                  role: SheetActionRole.secondary,
                   onPressed: () => _requestClose(
                     DrawingCloseIntent.cancelEditAndStaySelected,
                   ),
-                  child: const Text('Cancelar'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: ElevatedButton(
+                child: SheetActionButton(
                   key: const Key('drawing_edit_save_button'),
+                  label: 'Salvar e sair',
                   onPressed: () =>
                       _requestClose(DrawingCloseIntent.saveEditAndClose),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.themeAccent,
-                  ),
-                  child: const Text(
-                    'Salvar e sair',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
                 ),
               ),
             ],
@@ -276,7 +271,9 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: SheetActionButton(
+                    label: 'CANCELAR',
+                    role: SheetActionRole.secondary,
                     onPressed: () {
                       _resetReviewForm();
                       _requestClose(
@@ -284,28 +281,14 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
                         preferSavedCallback: true,
                       );
                     },
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: const Text(
-                      'CANCELAR',
-                      style: TextStyle(color: Colors.grey),
-                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: ElevatedButton(
+                  child: SheetActionButton(
                     key: const Key('drawing_review_save_cta_bottom'),
+                    label: _isSaving ? 'SALVANDO...' : 'SALVAR',
                     onPressed: _isSaving ? null : _submitReview,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: context.themeAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: Text(
-                      _isSaving ? 'SALVANDO...' : 'SALVAR',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
                   ),
                 ),
               ],
