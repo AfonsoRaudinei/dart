@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter/services.dart';
 
@@ -79,18 +80,13 @@ class _MapOfflineDownloadSheetState extends State<MapOfflineDownloadSheet> {
 
   @override
   Widget build(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
-    final isIos = v.isIos;
+    final v = SoloForteSheetVisuals.of(context);
     final bottom = sheetFormKeyboardBottomPadding(
       safeBottom: MediaQuery.paddingOf(context).bottom,
       keyboard: MediaQuery.viewInsetsOf(context).bottom,
     );
     final titleColor = v.titleColor;
     final bodyColor = v.subtitleColor;
-    final ctaBg = v.ctaBackground;
-    final ctaFg = v.ctaText;
-    final ghostBorder = v.ghostBorder;
-    final ghostText = v.ghostText;
 
     return SafeArea(
       top: false,
@@ -130,39 +126,15 @@ class _MapOfflineDownloadSheetState extends State<MapOfflineDownloadSheet> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ghostText,
-                      side: BorderSide(color: ghostBorder),
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          v.ghostRadius,
-                        ),
-                      ),
-                    ),
+                  child: SheetActionButton(
+                    label: 'Cancelar',
+                    role: SheetActionRole.secondary,
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancelar'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ctaBg,
-                      foregroundColor: ctaFg,
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          isIos
-                              ? v.ctaRadius
-                              : v.chipRadius,
-                        ),
-                      ),
-                    ),
-                    onPressed: _submit,
-                    child: const Text('Baixar'),
-                  ),
+                  child: SheetActionButton(label: 'Baixar', onPressed: _submit),
                 ),
               ],
             ),
