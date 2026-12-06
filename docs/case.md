@@ -114,7 +114,12 @@ O vínculo leva fazenda, talhões, mapa e desenhos no mapa (sem plano do produto
 
 Pin Bronze do consultor no mapa: produtor com vínculo ativo vê se o **consultor** que gerou o convite tem Bronze+ ativo; consultor sem plano pago ou expirado não compartilha pin Bronze com o produtor.
 
-Ocorrência entra no vínculo só com plano Bronze ou superior ativo em **consultor e produtor**. O consultor cria ocorrência sem plano pago; **compartilhar** no convite exige Bronze+ do consultor. O produtor **vê** ocorrências compartilhadas só com Bronze+ próprio — vínculo com `share_occurrences` não basta sem plano do produtor.
+Ocorrência no vínculo: o consultor cria sem plano pago; **compartilhar** no convite exige Bronze ou superior ativo de quem compartilha. Quem recebe depende do papel:
+
+- **Consultor que recebe:** vê sem precisar de plano.
+- **Produtor que recebe:** só vê com Bronze ou superior ativo próprio.
+
+Quem recebe tem uma cópia só de leitura, atualizada ao sincronizar. O original não muda e nada é duplicado em quem compartilha.
 
 ---
 
@@ -156,8 +161,8 @@ Parcial em relação à regra acima (atualizado 03/12/2026).
 - Ocorrência (`OccurrenceVisibility.isEditableByCurrentUser`): mesmo critério com `occurrences.user_id` e cópia de vínculo (`cached_by_user_id` preenchido = outra conta). Sem **Editar**, **Abrir relatório** nem **Exportar HTML** na ficha nem na aba Ocorrências dos Relatórios; a ficha do pin e localização no mapa permanecem.
 - Mapa sem login: `isVisibleOnMapForAnonymous` (Ouro liberado, janela ativa). Prata exige login.
 - O convite oferece Fazendas, Talhões e mapa, Ocorrências e Relatórios; Fazendas/Talhões/Relatórios ligados por padrão. **Ocorrências** só pode ser marcada com plano Bronze+ ativo (checkbox desligado e desabilitado sem plano; `createInvite` valida no app; RLS + RPC no Supabase).
-- Produtor lê ocorrências compartilhadas quando consultor **e** produtor passam `consultor_pode_compartilhar_ocorrencias` (Bronze+/admin ativo) — app checa plano do produtor antes do RPC; Supabase repete no RPC e na policy `occurrences_select_authorized`.
-- `ProducerLinkOccurrencePolicy.usuarioPodeAcessarOcorrenciasNoVinculo` / `assertProdutorPodeVerOcorrenciasCompartilhadas` no app; consultor usa o mesmo gate ao compartilhar. A ficha só cita o plano Bronze quando o vínculo não está elegível; com plano ok e lista vazia, pede sincronizar. Ocorrência de outra conta abre só em visão.
+- Leitura de ocorrência compartilhada: decidida só no servidor (RPC `list_occurrence_share_client_ids_for_producer` e policy `occurrences_select_authorized`, migration `20261205230000`, **ainda não aplicada em produção**). Quem compartilha passa `consultor_pode_compartilhar_ocorrencias`; quem recebe passa `vinculo_destinatario_pode_ver_ocorrencias` (consultor, ou Bronze+/admin). O app não repete a regra. `perfis.role` não muda por chamada direta do app.
+- `ProducerLinkOccurrencePolicy.consultorPodeCompartilharOcorrencia` é o gate do app ao compartilhar. A ficha só cita o plano Bronze quando o vínculo não está elegível; com vínculo elegível e lista vazia, pede sincronizar. Ocorrência de outra conta abre só em visão.
 - NDVI refinado já segue o Ouro pago da conta logada. O plano do consultor não libera o refinado no talhão compartilhado.
 - **Talhões sincronizados na nuvem (ADR-066):** grátis/expirado = **0** (só local); Bronze **150**; Prata **500**; Ouro e admin = ilimitado. O app corta push de **ids novos** por ordem `created_at`, com isenção para case **publicado** (`marketing_cases.drawing_id`) e talhões em cliente com vínculo ativo `share_fields`. Upsert de id já na nuvem não consome vaga. Servidor: trigger `drawings_enforce_sync_quota` em `public.drawings` (migration `20261128130000`, deploy SoloForte Dart `pyoejhhkjlrjijiviryq`, 28/11/2026). No teto: SnackBar no mapa + CTA **Ver planos** → `/planos/meu-plano`.
 - **Plano desconhecido:** `PlanoTipo.fromString` lança `ArgumentError` para um valor fora de bronze/prata/ouro, e `UserPlan.fromJson` herda isso. É intencional: não vira “sem plano pago”. O `planoAtivoProvider` serve o plano em cache (TTL 24h) e, sem cache válido, lança `PlanoCacheUnavailableException` com log de “falha de parse”.
