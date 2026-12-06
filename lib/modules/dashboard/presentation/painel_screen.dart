@@ -122,7 +122,7 @@ Widget _pests(PainelSnapshot snapshot) {
     );
   }
   if (snapshot.pests.isEmpty) {
-    return _EmptyLine(
+    return const _EmptyLine(
       message:
           'Nenhuma praga, doença ou daninha nestes $kPainelWindowDays dias.',
     );
