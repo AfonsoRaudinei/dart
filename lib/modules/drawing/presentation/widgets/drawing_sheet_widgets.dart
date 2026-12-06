@@ -38,30 +38,19 @@ class _SelectedModeFooter extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: OutlinedButton(
+            child: SheetActionButton(
               key: const Key('drawing_selected_edit_button'),
+              label: 'Editar',
+              role: SheetActionRole.secondary,
               onPressed: onEdit,
-              style: isIos
-                  ? OutlinedButton.styleFrom(
-                      foregroundColor: v.ghostText,
-                      side: BorderSide(color: v.ghostBorder),
-                    )
-                  : null,
-              child: const Text('Editar'),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: ElevatedButton(
+            child: SheetActionButton(
               key: const Key('drawing_selected_exit_button'),
+              label: 'Sair da seleção',
               onPressed: onExit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isIos ? v.ctaBackground : context.themeAccent,
-              ),
-              child: const Text(
-                'Sair da seleção',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
             ),
           ),
         ],
