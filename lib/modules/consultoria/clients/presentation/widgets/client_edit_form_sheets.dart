@@ -19,8 +19,9 @@ extension _ClientEditFormSheets on _ClientEditFormState {
                 title: Text('Câmera', style: TextStyle(color: title)),
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  final picked =
-                      await ImagePicker().pickImage(source: ImageSource.camera);
+                  final picked = await ImagePicker().pickImage(
+                    source: ImageSource.camera,
+                  );
                   if (!mounted) return;
                   if (picked != null) {
                     _patch(() => _fotoPathEdit = picked.path);
@@ -32,8 +33,9 @@ extension _ClientEditFormSheets on _ClientEditFormState {
                 title: Text('Galeria', style: TextStyle(color: title)),
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  final picked = await ImagePicker()
-                      .pickImage(source: ImageSource.gallery);
+                  final picked = await ImagePicker().pickImage(
+                    source: ImageSource.gallery,
+                  );
                   if (!mounted) return;
                   if (picked != null) {
                     _patch(() => _fotoPathEdit = picked.path);
@@ -52,17 +54,6 @@ extension _ClientEditFormSheets on _ClientEditFormState {
     return ThemeData.light().copyWith(
       colorScheme: ColorScheme.light(
         primary: isIos ? v.ctaBackground : context.themeAccent,
-      ),
-    );
-  }
-
-  ButtonStyle _sheetCtaStyle(bool isIos) {
-    final v = SoloForteSheetVisuals.of(context);
-    return ElevatedButton.styleFrom(
-      backgroundColor: isIos ? v.ctaBackground : context.themeAccent,
-      foregroundColor: v.ctaText,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(v.ctaRadius),
       ),
     );
   }
@@ -138,8 +129,8 @@ extension _ClientEditFormSheets on _ClientEditFormState {
                       const SizedBox(height: 20),
                       SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton(
-                          style: _sheetCtaStyle(v.isIos),
+                        child: SheetActionButton(
+                          label: 'Adicionar',
                           onPressed: () {
                             if (formKey.currentState?.validate() != true) {
                               return;
@@ -155,7 +146,6 @@ extension _ClientEditFormSheets on _ClientEditFormState {
                             });
                             Navigator.of(ctx).pop();
                           },
-                          child: const Text('Adicionar'),
                         ),
                       ),
                     ],
