@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
@@ -183,16 +184,8 @@ class _ClientListFiltersSheetState
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              backgroundColor: visual.ctaBackground,
-              foregroundColor: visual.ctaText,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(visual.ctaRadius),
-              ),
-            ),
-            // Sem filtro ligado, o botão continua valendo para limpar.
+          SheetActionButton(
+            label: clientListFilterResultLabel(results),
             onPressed: _draft.hasAny && results == 0
                 ? null
                 : () {
@@ -200,7 +193,6 @@ class _ClientListFiltersSheetState
                         _draft;
                     Navigator.of(context).pop();
                   },
-            child: Text(clientListFilterResultLabel(results)),
           ),
         ],
       ),
