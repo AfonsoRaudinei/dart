@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
@@ -122,7 +123,10 @@ void main() {
   ) async {
     final container = await _abrir(
       tester,
-      clients: [_client('a', city: 'Pium'), _client('b', city: 'Palmas')],
+      clients: [
+        _client('a', city: 'Pium'),
+        _client('b', city: 'Palmas'),
+      ],
     );
     expect(find.text('Ver 2 clientes'), findsOneWidget);
     expect(find.text('Limpar'), findsNothing);
@@ -134,15 +138,13 @@ void main() {
 
     // O botão flutuante do app ocupa esta faixa na base da tela.
     expect(
-      tester.getRect(find.byType(FilledButton)).bottom,
+      tester.getRect(find.byType(SheetActionButton)).bottom,
       lessThanOrEqualTo(844 - kFabSafeArea),
     );
 
     await tester.tap(find.text('Ver 1 cliente'));
     await tester.pumpAndSettle();
-    expect(container.read(clientAdvancedFiltersProvider).cityKeys, {
-      'Pium|TO',
-    });
+    expect(container.read(clientAdvancedFiltersProvider).cityKeys, {'Pium|TO'});
     expect(find.text('Filtrar clientes'), findsNothing);
   });
 }
