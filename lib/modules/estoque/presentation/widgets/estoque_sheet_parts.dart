@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/layout_constants.dart';
@@ -190,18 +191,6 @@ class EstoqueBotaoPrincipal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visual = SoloForteSheetVisuals.of(context);
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(50),
-        backgroundColor: visual.ctaBackground,
-        foregroundColor: visual.ctaText,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(visual.ctaRadius),
-        ),
-      ),
-      child: Text(texto),
-    );
+    return SheetActionButton(label: texto, onPressed: onPressed);
   }
 }
