@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 
 import 'package:flutter/material.dart';
@@ -70,9 +71,7 @@ class _MapMunicipalitySearchSheetState
   InputDecoration _fieldDecoration(SoloForteSheetVisuals v) {
     final isIos = v.isIos;
     final fill = v.inputFill;
-    final radius = isIos
-        ? v.cardRadius
-        : v.inputRadius;
+    final radius = isIos ? v.cardRadius : v.inputRadius;
     final hint = v.inputHint;
     final focus = v.focusBorder;
     final side = v.isDark ? BorderSide.none : BorderSide(color: v.inputBorder);
@@ -214,7 +213,7 @@ class _MapMunicipalitySearchSheetState
       safeBottom: MediaQuery.paddingOf(context).bottom,
       keyboard: MediaQuery.viewInsetsOf(context).bottom,
     );
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     final titleColor = v.titleColor;
     final inputText = v.inputText;
@@ -222,16 +221,10 @@ class _MapMunicipalitySearchSheetState
     final accent = v.chipTextActive;
     final muted = v.subtitleColor;
     final listBg = v.inputFill;
-    final listRadius = isIos
-        ? v.cardRadius
-        : v.inputRadius;
+    final listRadius = isIos ? v.cardRadius : v.inputRadius;
     final divider = v.dividerColor;
     final dropdownBg = v.inputFill;
     final iconColor = v.subtitleColor;
-    final ctaBg = v.ctaBackground;
-    final ctaFg = v.ctaText;
-    final ghostBorder = v.ghostBorder;
-    final ghostText = v.ghostText;
     final canSubmit = !_geocoding && !_loadingMunicipios;
 
     return SingleChildScrollView(
@@ -371,40 +364,19 @@ class _MapMunicipalitySearchSheetState
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ghostText,
-                      side: BorderSide(color: ghostBorder),
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          v.ghostRadius,
-                        ),
-                      ),
-                    ),
+                  child: SheetActionButton(
+                    label: 'Cancelar',
+                    role: SheetActionRole.secondary,
                     onPressed: _geocoding
                         ? null
                         : () => Navigator.of(context).pop(),
-                    child: const Text('Cancelar'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ctaBg,
-                      foregroundColor: ctaFg,
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          isIos
-                              ? v.ctaRadius
-                              : v.chipRadius,
-                        ),
-                      ),
-                    ),
+                  child: SheetActionButton(
+                    label: 'Ir',
                     onPressed: canSubmit ? _submitSearch : null,
-                    child: const Text('Ir'),
                   ),
                 ),
               ],
