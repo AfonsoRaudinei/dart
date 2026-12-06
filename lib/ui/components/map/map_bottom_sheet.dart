@@ -481,8 +481,6 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
         final v = SoloForteSheetVisuals.of(context);
         final titleColor = v.titleColor;
         final bodyColor = v.subtitleColor;
-        final buttonFg = v.ghostText;
-        final buttonSide = v.ghostBorder;
 
         return SingleChildScrollView(
           controller: _scrollController,
@@ -516,17 +514,10 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
-                  OutlinedButton(
+                  SheetActionButton(
+                    label: 'Voltar ao mapa',
+                    role: SheetActionRole.secondary,
                     onPressed: widget.onClose,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: buttonFg,
-                      side: BorderSide(color: buttonSide),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 14,
-                      ),
-                    ),
-                    child: const Text('Voltar ao mapa'),
                   ),
                 ],
               ),
@@ -669,7 +660,9 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
         if (fix == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
+              content: Text(
+                'Não achamos sua posição. Confira se o GPS está ligado.',
+              ),
               backgroundColor: PremiumTokens.alertError,
             ),
           );
