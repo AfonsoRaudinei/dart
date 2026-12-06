@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -170,29 +171,16 @@ class _VisitSuggestedRouteSheetState
             ),
           ],
           const SizedBox(height: 12),
-          FilledButton(
+          SheetActionButton(
+            label: _busy ? 'Gerando…' : 'Gerar',
             onPressed: _busy ? null : _generate,
-            style: FilledButton.styleFrom(
-              backgroundColor: visuals.ctaBackground,
-              foregroundColor: visuals.ctaText,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(visuals.ctaRadius),
-              ),
-            ),
-            child: Text(_busy ? 'Gerando…' : 'Gerar'),
           ),
           if (hasRoute) ...[
             const SizedBox(height: 8),
-            OutlinedButton(
+            SheetActionButton(
+              label: 'Cancelar rota',
+              role: SheetActionRole.destructive,
               onPressed: _busy ? null : _cancelRoute,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: visuals.ghostText,
-                side: BorderSide(color: visuals.ghostBorder),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(visuals.ghostRadius),
-                ),
-              ),
-              child: const Text('Cancelar rota'),
             ),
           ],
         ],
