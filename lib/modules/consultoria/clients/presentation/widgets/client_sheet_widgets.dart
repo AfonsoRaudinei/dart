@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter/services.dart';
 import 'package:soloforte_app/core/ui/sheets/sheet_tokens.dart';
@@ -27,58 +28,45 @@ class ClientSheetVisuals {
 
   double get sheetRadius => v.sheetRadius;
 
-  Color? get titleColor =>
-      v.isIos ? v.titleColor : null;
+  Color? get titleColor => v.isIos ? v.titleColor : null;
 
-  Color get muted =>
-      isIos ? v.subtitleColor : v.inputHint;
+  Color get muted => isIos ? v.subtitleColor : v.inputHint;
 
   Color get accent => Theme.of(context).colorScheme.primary;
 
-  Color get cardBg =>
-      isIos ? v.cardBackground : const Color(0xFFEFFAF2);
+  Color get cardBg => isIos ? v.cardBackground : const Color(0xFFEFFAF2);
 
-  Color get cardBorder =>
-      isIos ? v.cardBorder : const Color(0xFFE2E2E8);
+  Color get cardBorder => isIos ? v.cardBorder : const Color(0xFFE2E2E8);
 
   double get cardRadius => v.cardRadius;
 
-  double get inputRadius =>
-      isIos ? v.inputRadius : visualsCardRadiusFallback;
+  double get inputRadius => isIos ? v.inputRadius : visualsCardRadiusFallback;
 
   static const double visualsCardRadiusFallback = 12.0;
 
-  Color get arrowColor =>
-      isIos ? v.arrowColor : const Color(0xFFC7C7CC);
+  Color get arrowColor => isIos ? v.arrowColor : const Color(0xFFC7C7CC);
 
-  Color get dividerColor =>
-      isIos ? v.rowDivider : const Color(0xFFE5E5EA);
+  Color get dividerColor => isIos ? v.rowDivider : const Color(0xFFE5E5EA);
 
-  Color get ctaBg =>
-      isIos ? v.ctaBackground : accent;
+  Color get ctaBg => isIos ? v.ctaBackground : accent;
 
   Color get ctaFg => v.ctaText;
 
   double get ctaRadius => v.ctaRadius;
 
-  Color get ghostBorder =>
-      isIos ? v.ghostBorder : const Color(0xFFE2E2E8);
+  Color get ghostBorder => isIos ? v.ghostBorder : const Color(0xFFE2E2E8);
 
-  Color get ghostText =>
-      isIos ? v.ghostText : accent;
+  Color get ghostText => isIos ? v.ghostText : accent;
 
   double get ghostRadius => isIos ? v.ghostRadius : 13.0;
 
   /// Sheets de cliente usam fundo claro — inputs seguem estilo iOS agrupado,
   /// não o painel escuro de [SoloForteSheetTokens] (mapa/ocorrências).
-  Color get inputFill =>
-      isIos ? v.cardBackground : const Color(0xFFF2F2F7);
+  Color get inputFill => isIos ? v.cardBackground : const Color(0xFFF2F2F7);
 
-  Color get inputText =>
-      isIos ? v.titleColor : const Color(0xFF1C1C1E);
+  Color get inputText => isIos ? v.titleColor : const Color(0xFF1C1C1E);
 
-  Color get inputHint =>
-      isIos ? v.subtitleColor : const Color(0xFF8E8E93);
+  Color get inputHint => isIos ? v.subtitleColor : const Color(0xFF8E8E93);
 }
 
 /// Scaffold padrão: handle, título, subtítulo opcional e corpo.
@@ -157,10 +145,7 @@ class ClientSheetScaffold extends StatelessWidget {
                 style: TextStyle(fontSize: 13, color: visuals.muted),
               ),
             ],
-            if (banner != null) ...[
-              const SizedBox(height: 12),
-              banner!,
-            ],
+            if (banner != null) ...[const SizedBox(height: 12), banner!],
             const SizedBox(height: 16),
             child,
           ],
@@ -172,10 +157,7 @@ class ClientSheetScaffold extends StatelessWidget {
 
 /// Banner suave de sucesso/feedback dentro do sheet (substitui SnackBar pós-ação).
 class ClientSheetInlineBanner extends StatelessWidget {
-  const ClientSheetInlineBanner({
-    super.key,
-    required this.message,
-  });
+  const ClientSheetInlineBanner({super.key, required this.message});
 
   final String message;
 
@@ -278,9 +260,7 @@ class ClientSheetActionRow extends StatelessWidget {
                           ? v.iconBackground
                           : visuals.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(
-                        visuals.isIos
-                            ? v.iconRadius
-                            : 12,
+                        visuals.isIos ? v.iconRadius : 12,
                       ),
                     ),
                     child: Icon(icon, color: visuals.accent, size: 22),
@@ -301,15 +281,16 @@ class ClientSheetActionRow extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           description,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: visuals.muted,
-                          ),
+                          style: TextStyle(fontSize: 13, color: visuals.muted),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: visuals.arrowColor, size: 18),
+                  Icon(
+                    Icons.chevron_right,
+                    color: visuals.arrowColor,
+                    size: 18,
+                  ),
                 ],
               ),
             ),
@@ -432,48 +413,22 @@ class ClientSheetButtonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visuals = ClientSheetVisuals.of(context);
     final enabled = confirmEnabled && !isSaving;
 
     return Row(
       children: [
         Expanded(
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              foregroundColor: visuals.ghostText,
-              side: BorderSide(color: visuals.ghostBorder),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(visuals.ghostRadius),
-              ),
-            ),
+          child: SheetActionButton(
+            label: 'Cancelar',
+            role: SheetActionRole.secondary,
             onPressed: isSaving ? null : onCancel,
-            child: const Text('Cancelar'),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              backgroundColor: visuals.ctaBg,
-              foregroundColor: visuals.ctaFg,
-              disabledBackgroundColor: visuals.ctaBg.withValues(alpha: 0.4),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(visuals.ctaRadius),
-              ),
-            ),
+          child: SheetActionButton(
+            label: isSaving ? 'Salvando...' : confirmLabel,
             onPressed: enabled ? onConfirm : null,
-            child: isSaving
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: visuals.ctaFg,
-                    ),
-                  )
-                : Text(confirmLabel),
           ),
         ),
       ],
@@ -495,30 +450,11 @@ class ClientSheetPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visuals = ClientSheetVisuals.of(context);
-
     return SizedBox(
       width: double.infinity,
-      child: FilledButton(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          backgroundColor: visuals.ctaBg,
-          foregroundColor: visuals.ctaFg,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(visuals.ctaRadius),
-          ),
-        ),
+      child: SheetActionButton(
+        label: isSaving ? 'Salvando...' : label,
         onPressed: isSaving ? null : onPressed,
-        child: isSaving
-            ? SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: visuals.ctaFg,
-                ),
-              )
-            : Text(label),
       ),
     );
   }
