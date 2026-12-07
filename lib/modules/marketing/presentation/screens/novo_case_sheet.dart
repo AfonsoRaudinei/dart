@@ -17,6 +17,7 @@ import '../../domain/enums/marketing_case_status.dart';
 import '../../domain/enums/plano_marketing.dart';
 import '../../domain/enums/produtividade_unidade.dart';
 import '../../domain/marketing_visibility_policy.dart';
+import '../../domain/story_linhas_publicacao.dart';
 import '../../../planos/domain/entities/user_plan.dart';
 import '../../../planos/presentation/providers/plano_providers.dart';
 import '../providers/marketing_providers.dart';
@@ -88,6 +89,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   final _prodComProdutoCtrl = TextEditingController();
   final _custoProdutoPorHaCtrl = TextEditingController();
   final _valorGraoCtrl = TextEditingController();
+  StoryLinhasPublicacao _storyLinhas = StoryLinhasPublicacao.todas;
 
   // ── Antes/Depois unificado (N comparações) ─────────────────────
   late final List<NovoCaseComparacao> _comparacoes;
@@ -323,6 +325,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       valorGrao: _tipo == CaseTipo.resultado
           ? _parseDouble(_valorGraoCtrl.text)
           : null,
+      storyLinhas: _tipo == CaseTipo.resultado
+          ? _storyLinhas
+          : StoryLinhasPublicacao.todas,
       clientId: _clientId,
       fotoAntesUrl: fotosLegadas.isNotEmpty ? fotosLegadas.first : null,
       fotoDepoisUrl: fotosLegadas.length > 1 ? fotosLegadas[1] : null,
@@ -742,6 +747,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                   onUnidadeChanged: (unidade) =>
                       setState(() => _produtividadeUnidade = unidade),
                   onRoiChanged: () => setState(() {}),
+                  storyLinhas: _storyLinhas,
+                  onStoryLinhasChanged: (linhas) =>
+                      setState(() => _storyLinhas = linhas),
                 ),
               if (_tipo == CaseTipo.antesDepois)
                 NovoCaseAntesDepoisSection(
