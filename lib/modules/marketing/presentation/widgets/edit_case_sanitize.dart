@@ -33,6 +33,7 @@ MarketingCase sanitizeCaseParaTipo(MarketingCase marketingCase) {
       json['roi_investimento'] = null;
       json['roi_retorno'] = null;
       json['roi_calculado'] = null;
+      json['story_linhas_json'] = null;
       json['avaliacoes'] = <Map<String, dynamic>>[];
       break;
     case CaseTipo.avaliacao:
@@ -52,6 +53,7 @@ MarketingCase sanitizeCaseParaTipo(MarketingCase marketingCase) {
       json['ganho_produtividade'] = null;
       json['economia_gerada'] = null;
       json['parametros_json'] = null;
+      json['story_linhas_json'] = null;
       break;
   }
 
