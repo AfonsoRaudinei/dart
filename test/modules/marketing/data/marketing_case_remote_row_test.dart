@@ -4,6 +4,7 @@ import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.d
 import 'package:soloforte_app/modules/marketing/domain/entities/roi_bloco.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
+import 'package:soloforte_app/modules/marketing/domain/story_linhas_publicacao.dart';
 
 const _forbiddenRemoteKeys = <String>{
   'avaliacoes',
@@ -41,11 +42,7 @@ MarketingCase _filledCase({
     clientId: withNullClientId ? null : (clientId ?? 'client-abc'),
     avaliacoesJson: '[{"id":"av-1"}]',
     conclusaoTecnica: 'Ganho consistente',
-    roi: const RoiBloco(
-      investimento: 100,
-      retorno: 250,
-      roiCalculado: 150,
-    ),
+    roi: const RoiBloco(investimento: 100, retorno: 250, roiCalculado: 150),
     criadoEm: now,
     atualizadoEm: now,
     deletadoEm: deletadoEm,
@@ -53,38 +50,41 @@ MarketingCase _filledCase({
 }
 
 void main() {
-  test('toRemoteRow envia só colunas do live, sem aliases EN nem nested avaliacoes', () {
-    final row = MarketingCaseRepositoryImpl.toRemoteRow(
-      _filledCase(),
-      userId: 'user-1',
-      syncStatus: 'synced',
-    );
+  test(
+    'toRemoteRow envia só colunas do live, sem aliases EN nem nested avaliacoes',
+    () {
+      final row = MarketingCaseRepositoryImpl.toRemoteRow(
+        _filledCase(),
+        userId: 'user-1',
+        syncStatus: 'synced',
+      );
 
-    expect(row['tipo'], 'resultado');
-    expect(row['lat'], -15.78);
-    expect(row['user_id'], 'user-1');
-    expect(row['data_case'], isNotNull);
-    expect(row['prod_sem_produto'], 40.0);
-    expect(row['conclusao_tecnica'], 'Ganho consistente');
-    expect(row['client_id'], 'client-abc');
-    expect(row['roi_investimento'], 100);
-    expect(row['avaliacoes_json'], '[{"id":"av-1"}]');
-    expect(row['title'], 'Produto Y');
-    expect(row['visibility'], 'ouro');
+      expect(row['tipo'], 'resultado');
+      expect(row['lat'], -15.78);
+      expect(row['user_id'], 'user-1');
+      expect(row['data_case'], isNotNull);
+      expect(row['prod_sem_produto'], 40.0);
+      expect(row['conclusao_tecnica'], 'Ganho consistente');
+      expect(row['client_id'], 'client-abc');
+      expect(row['roi_investimento'], 100);
+      expect(row['avaliacoes_json'], '[{"id":"av-1"}]');
+      expect(row['title'], 'Produto Y');
+      expect(row['visibility'], 'ouro');
 
-    for (final key in _forbiddenRemoteKeys) {
-      expect(row.containsKey(key), isFalse, reason: 'chave proibida: $key');
-    }
+      for (final key in _forbiddenRemoteKeys) {
+        expect(row.containsKey(key), isFalse, reason: 'chave proibida: $key');
+      }
 
-    expect(
-      row.keys.every(MarketingCaseRepositoryImpl.remoteColumns.contains),
-      isTrue,
-    );
+      expect(
+        row.keys.every(MarketingCaseRepositoryImpl.remoteColumns.contains),
+        isTrue,
+      );
 
-    expect(row.containsKey('deletado_em'), isTrue);
-    expect(row['deletado_em'], isNull);
-    expect(row.containsKey('drawing_id'), isFalse);
-  });
+      expect(row.containsKey('deletado_em'), isTrue);
+      expect(row['deletado_em'], isNull);
+      expect(row.containsKey('drawing_id'), isFalse);
+    },
+  );
 
   test('toRemoteRow envia drawing_id do campo de teste', () {
     final row = MarketingCaseRepositoryImpl.toRemoteRow(
@@ -128,15 +128,18 @@ void main() {
     expect(whitespace.containsKey('client_id'), isFalse);
   });
 
-  test('toRemoteRow usa produtor_fazenda como title se produto_utilizado vazio', () {
-    final row = MarketingCaseRepositoryImpl.toRemoteRow(
-      _filledCase(produtoUtilizado: ''),
-      userId: 'user-1',
-      syncStatus: 'synced',
-    );
-    expect(row['title'], 'Fazenda Teste');
-    expect(row['visibility'], 'ouro');
-  });
+  test(
+    'toRemoteRow usa produtor_fazenda como title se produto_utilizado vazio',
+    () {
+      final row = MarketingCaseRepositoryImpl.toRemoteRow(
+        _filledCase(produtoUtilizado: ''),
+        userId: 'user-1',
+        syncStatus: 'synced',
+      );
+      expect(row['title'], 'Fazenda Teste');
+      expect(row['visibility'], 'ouro');
+    },
+  );
 
   test('toRemoteRow preserva liberado_em e publico_ate em ISO8601', () {
     final liberado = DateTime.utc(2026, 6, 1, 14, 30);
@@ -154,6 +157,8 @@ void main() {
 
     expect(row['liberado_em'], liberado.toIso8601String());
     expect(row['publico_ate'], publicoAte.toIso8601String());
+    expect(row.containsKey('story_linhas_json'), isTrue);
+    expect(row['story_linhas_json'], isNull);
     expect(
       MarketingCaseRepositoryImpl.remoteColumns.contains('liberado_em'),
       isTrue,
@@ -162,5 +167,35 @@ void main() {
       MarketingCaseRepositoryImpl.remoteColumns.contains('publico_ate'),
       isTrue,
     );
+  });
+
+  test(
+    'toRemoteRow de resultado com linhas padrão envia story_linhas_json null',
+    () {
+      final row = MarketingCaseRepositoryImpl.toRemoteRow(
+        _filledCase(),
+        userId: 'user-1',
+        syncStatus: 'synced',
+      );
+
+      expect(
+        MarketingCaseRepositoryImpl.remoteColumns.contains('story_linhas_json'),
+        isTrue,
+      );
+      expect(row.containsKey('story_linhas_json'), isTrue);
+      expect(row['story_linhas_json'], isNull);
+    },
+  );
+
+  test('toRemoteRow com ganho desligado envia só essa chave no JSON', () {
+    final row = MarketingCaseRepositoryImpl.toRemoteRow(
+      _filledCase().copyWith(
+        storyLinhas: const StoryLinhasPublicacao(ganho: false),
+      ),
+      userId: 'user-1',
+      syncStatus: 'synced',
+    );
+
+    expect(row['story_linhas_json'], '{"ganho":false}');
   });
 }
