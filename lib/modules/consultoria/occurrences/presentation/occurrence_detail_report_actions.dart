@@ -23,7 +23,7 @@ import 'controllers/occurrence_controller.dart';
 import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
 import '../domain/occurrence_visibility.dart';
-import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'occurrence_form_apply.dart';
 import 'widgets/occurrence_creation_sheet.dart';
 
@@ -363,10 +363,11 @@ class OccurrenceDetailExportLocationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SheetActionRow(
+    return SheetActionButton(
+      role: SheetActionRole.secondary,
       icon: Icons.ios_share_outlined,
       label: 'Exportar localização',
-      onTap: () => onExportLocation(context, occurrence),
+      onPressed: () => onExportLocation(context, occurrence),
     );
   }
 }
@@ -388,23 +389,25 @@ class OccurrenceDetailReportActionsRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SheetActionRow(
+        SheetActionButton(
           icon: Icons.description_outlined,
           label: 'Abrir relatório',
-          chevron: true,
-          onTap: () => openOccurrenceReportHtml(
+          onPressed: () => openOccurrenceReportHtml(
             context,
             ref,
             occurrence,
             closeParentSheetOnAction: closeParentSheetOnAction,
           ),
         ),
-        const SheetActionDivider(),
-        SheetActionRow(
+        const SizedBox(height: 8),
+        SheetActionButton(
+          role: SheetActionRole.secondary,
           icon: Icons.ios_share_outlined,
           label: 'Exportar HTML',
-          onTap: () => exportOccurrenceReportHtml(context, ref, occurrence),
+          onPressed: () =>
+              exportOccurrenceReportHtml(context, ref, occurrence),
         ),
       ],
     );
