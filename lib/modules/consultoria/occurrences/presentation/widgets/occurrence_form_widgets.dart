@@ -699,7 +699,7 @@ class OccurrencePhotoOriginToolbar extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         _OccurrencePhotoOriginButton(
-          tooltip: 'Galeria',
+          tooltip: 'Escolher fotos',
           icon: SFIcons.photoLibrary,
           accent: accent,
           onTap: () => onOriginSelected(SoloFortePhotoPickerOrigin.gallery),

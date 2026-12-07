@@ -56,6 +56,7 @@ void main() {
       'P0: foto usa picker compartilhado com inversão vegetal (sem sheet duplicado)',
       () {
         expect(uiHelpersSource, contains('resolveSoloFortePhotoPath'));
+        expect(uiHelpersSource, contains('resolveSoloForteGalleryPhotoPaths'));
         expect(uiHelpersSource, contains('OccurrencePhotoOriginToolbar'));
         expect(uiHelpersSource, isNot(contains('OccurrencePhotoSourceSheet')));
         expect(uiHelpersSource, isNot(contains('Adicionar foto')));
