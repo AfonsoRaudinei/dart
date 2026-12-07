@@ -105,8 +105,7 @@ class _OccurrenceCreationSheetState
   final _estandePlantasCtrl = TextEditingController();
   String? _avaliacaoPlantio;
   String? _avaliacaoEmergencia;
-  bool _plantioExecucaoExpanded = true;
-  bool _plantioEmergenciaExpanded = false;
+  final _plantioEmergenciaAnchorKey = GlobalKey();
   final _objetivoPlantioCtrl = TextEditingController();
   final _amostraCodigoCtrl = TextEditingController();
   final _amostraColetorCtrl = TextEditingController();
@@ -244,11 +243,6 @@ class _OccurrenceCreationSheetState
     _avaliacaoPlantio = occurrence.avaliacaoPlantio;
     _avaliacaoEmergencia = occurrence.avaliacaoEmergencia;
     _objetivoPlantioCtrl.text = occurrence.objetivoPlantio ?? '';
-    _plantioExecucaoExpanded = occurrence.dataPlantio != null;
-    _plantioEmergenciaExpanded =
-        occurrence.dataEmergencia != null ||
-        occurrence.dataValidacao != null ||
-        occurrence.avaliacaoEmergencia != null;
     _amostraCodigoCtrl.text = occurrence.amostraCodigo ?? '';
     _amostraColetorCtrl.text = occurrence.amostraColetor ?? '';
     _amostraLaudoCtrl.text = occurrence.amostraLaudoTexto ?? '';
