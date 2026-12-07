@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/produtividade_unidade.dart';
+import '../../domain/story_linhas_publicacao.dart';
 import 'novo_case_data_picker.dart';
 import 'novo_case_form_helpers.dart';
 import 'novo_case_resultado_section.dart';
@@ -18,6 +19,7 @@ class EditCaseResultadoForm {
   DateTime? dataCase;
   ProdutividadeUnidade unidade = ProdutividadeUnidade.scHa;
   bool unidadeAlterada = false;
+  StoryLinhasPublicacao storyLinhas = StoryLinhasPublicacao.todas;
 
   EditCaseResultadoForm(this.caso) {
     localizacaoCtrl.text = caso.localizacaoTexto;
@@ -30,6 +32,7 @@ class EditCaseResultadoForm {
     for (final item in ProdutividadeUnidade.values) {
       if (item.toValue() == caso.unidadeProdutividade) unidade = item;
     }
+    storyLinhas = caso.storyLinhas;
   }
 
   List<TextEditingController> get _roiCtrls => [
@@ -77,6 +80,7 @@ class EditCaseResultadoForm {
           : caso.unidadeProdutividade,
       'custo_produto_por_ha': _numero(custoProdutoPorHaCtrl),
       'valor_grao': _numero(valorGraoCtrl),
+      'story_linhas_json': storyLinhas.toJsonString(),
     });
   }
 
@@ -151,6 +155,11 @@ class EditCaseResultadoFields extends StatelessWidget {
             onChanged();
           },
           onRoiChanged: onChanged,
+          storyLinhas: form.storyLinhas,
+          onStoryLinhasChanged: (linhas) {
+            form.storyLinhas = linhas;
+            onChanged();
+          },
           obrigatorio: form.roiObrigatorio,
           rotulosFixos: true,
         ),
