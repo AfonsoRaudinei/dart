@@ -59,42 +59,33 @@ extension _OccurrenceCreationSheetPlantioPhases
     _PlantioPhaseChip.completo => 'Completo',
   };
 
-  String _plantioSummaryLine(Color muted) {
-    final cultivar = _cultivarCtrl.text.trim();
-    final safra = _safraCtrl.text.trim();
-    if (_dataPlantio != null) {
-      final parts = <String>[
-        if (cultivar.isNotEmpty) cultivar,
-        if (safra.isNotEmpty) safra,
-        if (occurrenceDapLabel(_dataPlantio) case final dap?) dap,
-      ];
-      if (parts.isNotEmpty) return parts.join(' · ');
-    }
-    if (_dataEmergencia != null) {
-      final dae = occurrenceSoyAgeLabel(_dataEmergencia);
-      final parts = <String>[
-        'Emergência',
-        if (dae != null) dae,
-        if (cultivar.isNotEmpty) cultivar,
-      ];
-      return parts.join(' · ');
-    }
-    if (cultivar.isNotEmpty) return cultivar;
-    if (safra.isNotEmpty) return safra;
-    return 'Plantio';
-  }
-
   void _focusEmergenciaPhase() {
     final today = DateTime.now();
     final normalized = DateTime(today.year, today.month, today.day);
     // A data de validação deixou de ser pedida: o produtor só informa a data
-    // de emergência (sugerida como hoje ao abrir a fase).
-    _patchForm(() {
-      _plantioExecucaoExpanded = false;
-      _plantioEmergenciaExpanded = true;
-      _dataEmergencia ??= normalized;
+    // de emergência (sugerida como hoje ao focar a fase).
+    _patchForm(() => _dataEmergencia ??= normalized);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final anchor = _plantioEmergenciaAnchorKey.currentContext;
+      if (anchor == null) return;
+      Scrollable.ensureVisible(
+        anchor,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        alignment: 0.15,
+      );
     });
   }
+
+  /// Um estande só. Planejado enquanto há plantio e a emergência ainda não
+  /// começou; observado a partir daí. O texto do estande não conta como
+  /// emergência — senão digitar no campo planejado o moveria de seção.
+  bool _showEstandePlanejado() =>
+      _dataPlantio != null &&
+      _dataEmergencia == null &&
+      _dataValidacao == null &&
+      _avaliacaoEmergencia == null;
 
   bool _showAvaliacaoPlantioRow() {
     final exec = _hasPlantioExecucaoContent();
@@ -166,9 +157,9 @@ extension _OccurrenceCreationSheetPlantioPhases
     final muted = isIos ? v.subtitleColor : const Color(0xFF8E8E93);
     final idleSurface = v.cardBackground;
     final idleBorder = v.cardBorder;
-    final idleText = v.onSheetSecondary;
     const avaliacoes = [('Boa', 'boa'), ('Ruim', 'ruim')];
     final chip = _plantioPhaseChip();
+    final estandePlanejado = _showEstandePlanejado();
 
     return OccurrenceFlatFields(
       child: Padding(
@@ -176,18 +167,6 @@ extension _OccurrenceCreationSheetPlantioPhases
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_plantioSummaryLine(muted) != 'Plantio')
-              Text(
-                _plantioSummaryLine(muted),
-                style: TextStyle(
-                  color: idleText,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  height: 1.35,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
             if (chip != null) ...[
               const SizedBox(height: 8),
               Align(
@@ -234,173 +213,106 @@ extension _OccurrenceCreationSheetPlantioPhases
                 ),
               ),
             ),
-            const SizedBox(height: 4),
-            Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: idleBorder)),
-                ),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  key: ValueKey(
-                    'occurrence_plantio_execucao_tile_$_plantioExecucaoExpanded',
-                  ),
-                  initiallyExpanded: _plantioExecucaoExpanded,
-                  onExpansionChanged: (expanded) =>
-                      _patchForm(() => _plantioExecucaoExpanded = expanded),
-                  title: Text(
-                    'Execução',
-                    style: TextStyle(
-                      color: idleText,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  childrenPadding: const EdgeInsets.only(bottom: 12),
-                  children: [
-                    OccurrenceDarkField(
-                      controller: _cultivarCtrl,
-                      label: 'Cultivar',
-                      hint: 'ex.: Intacta 2 IPRO, M6410 IPRO…',
-                    ),
-                    ..._buildCulturaSafraFields(),
-                    const SizedBox(height: 10),
-                    OccurrenceDateField(
-                      key: const Key('occurrence_plantio_inicio_field'),
-                      label: 'Início do plantio',
-                      value: _dataPlantio,
-                      helperText: occurrenceDapLabel(_dataPlantio),
-                      onChanged: _setDataPlantio,
-                    ),
-                    const SizedBox(height: 10),
-                    OccurrenceDateField(
-                      key: const Key('occurrence_plantio_termino_field'),
-                      label: 'Término do plantio',
-                      value: _dataFimPlantio,
-                      firstDate: _dataPlantio,
-                      onChanged: (d) => _patchForm(() => _dataFimPlantio = d),
-                    ),
-                    const SizedBox(height: 10),
-                    OccurrenceDarkField(
-                      controller: _cicloDiasCtrl,
-                      label: 'Ciclo (dias)',
-                      hint: 'ex.: 115',
-                    ),
-                    if (occurrenceCicloLabel(
-                          parseOccurrenceCicloDias(_cicloDiasCtrl.text),
-                        )
-                        case final cicloLabel?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          cicloLabel,
-                          style: TextStyle(color: muted, fontSize: 12),
-                        ),
-                      ),
-                    const SizedBox(height: 10),
-                    OccurrenceDarkField(
-                      controller: _sementesPorMetroCtrl,
-                      label: 'Sementes por metro',
-                      hint: 'ex.: 14.5',
-                    ),
-                    if (_dataPlantio != null &&
-                        !_plantioEmergenciaExpanded) ...[
-                      const SizedBox(height: 10),
-                      OccurrenceDarkField(
-                        controller: _estandePlantasCtrl,
-                        label: 'Estande (planejado)',
-                        hint: 'ex.: 12',
-                      ),
-                    ],
-                    if (_showAvaliacaoPlantioRow()) ...[
-                      const SizedBox(height: 12),
-                      _buildPlantioAvaliacaoRow(
-                        color,
-                        idleSurface,
-                        idleBorder,
-                        muted,
-                        avaliacoes,
-                        selected: _avaliacaoPlantio,
-                        onChanged: (value) =>
-                            _patchForm(() => _avaliacaoPlantio = value),
-                        title: 'Avaliação do plantio',
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    OccurrenceDarkField(
-                      controller: _objetivoPlantioCtrl,
-                      label: 'Objetivo',
-                      hint: 'Objetivo do plantio…',
-                      maxLines: 2,
-                    ),
-                  ],
-                ),
-              ),
-            ),
             const SizedBox(height: 8),
-            Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: idleBorder)),
-                ),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  key: ValueKey(
-                    'occurrence_plantio_emergencia_tile_$_plantioEmergenciaExpanded',
-                  ),
-                  initiallyExpanded: _plantioEmergenciaExpanded,
-                  onExpansionChanged: (expanded) =>
-                      _patchForm(() => _plantioEmergenciaExpanded = expanded),
-                  title: Text(
-                    'Emergência',
-                    style: TextStyle(
-                      color: idleText,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  childrenPadding: const EdgeInsets.only(bottom: 12),
-                  children: [
-                    OccurrenceDateField(
-                      key: const Key('occurrence_plantio_emergencia_field'),
-                      label: 'Data de emergência',
-                      value: _dataEmergencia,
-                      helperText: occurrenceSoyAgeLabel(_dataEmergencia),
-                      onChanged: (d) => _patchForm(() => _dataEmergencia = d),
-                    ),
-                    if (!_plantioExecucaoExpanded || _dataPlantio == null) ...[
-                      const SizedBox(height: 10),
-                      OccurrenceDarkField(
-                        controller: _estandePlantasCtrl,
-                        label: 'Estande observado',
-                        hint: 'ex.: 12',
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    _buildPlantioAvaliacaoRow(
-                      color,
-                      idleSurface,
-                      idleBorder,
-                      muted,
-                      avaliacoes,
-                      selected: _avaliacaoEmergencia,
-                      onChanged: (value) =>
-                          _patchForm(() => _avaliacaoEmergencia = value),
-                      title: 'Avaliação da emergência',
-                    ),
-                  ],
-                ),
+            const OccurrenceSectionHeader(title: 'Execução'),
+            const SizedBox(height: 10),
+            OccurrenceDarkField(
+              controller: _cultivarCtrl,
+              label: 'Cultivar',
+              hint: 'ex.: Intacta 2 IPRO, M6410 IPRO…',
+            ),
+            ..._buildCulturaSafraFields(),
+            const SizedBox(height: 10),
+            OccurrenceDateField(
+              key: const Key('occurrence_plantio_inicio_field'),
+              label: 'Início do plantio',
+              value: _dataPlantio,
+              helperText: occurrenceDapLabel(_dataPlantio),
+              onChanged: _setDataPlantio,
+            ),
+            const SizedBox(height: 10),
+            OccurrenceDateField(
+              key: const Key('occurrence_plantio_termino_field'),
+              label: 'Término do plantio',
+              value: _dataFimPlantio,
+              firstDate: _dataPlantio,
+              onChanged: (d) => _patchForm(() => _dataFimPlantio = d),
+            ),
+            const SizedBox(height: 10),
+            OccurrenceDarkField(
+              key: const Key('occurrence_plantio_ciclo_field'),
+              controller: _cicloDiasCtrl,
+              label: 'Ciclo (dias)',
+              hint: 'ex.: 115',
+            ),
+            const SizedBox(height: 10),
+            OccurrenceDarkField(
+              controller: _sementesPorMetroCtrl,
+              label: 'Sementes por metro',
+              hint: 'ex.: 14.5',
+            ),
+            if (estandePlanejado) ...[
+              const SizedBox(height: 10),
+              OccurrenceDarkField(
+                controller: _estandePlantasCtrl,
+                label: 'Estande (planejado)',
+                hint: 'ex.: 12',
               ),
+            ],
+            if (_showAvaliacaoPlantioRow()) ...[
+              const SizedBox(height: 12),
+              _buildPlantioAvaliacaoRow(
+                color,
+                idleSurface,
+                idleBorder,
+                muted,
+                avaliacoes,
+                selected: _avaliacaoPlantio,
+                onChanged: (value) =>
+                    _patchForm(() => _avaliacaoPlantio = value),
+                title: 'Avaliação do plantio',
+              ),
+            ],
+            const SizedBox(height: 10),
+            OccurrenceDarkField(
+              controller: _objetivoPlantioCtrl,
+              label: 'Objetivo',
+              hint: 'Objetivo do plantio…',
+              maxLines: 2,
+            ),
+            const SizedBox(height: 16),
+            KeyedSubtree(
+              key: _plantioEmergenciaAnchorKey,
+              child: const OccurrenceSectionHeader(title: 'Emergência'),
+            ),
+            const SizedBox(height: 10),
+            OccurrenceDateField(
+              key: const Key('occurrence_plantio_emergencia_field'),
+              label: 'Data de emergência',
+              value: _dataEmergencia,
+              helperText: occurrenceSoyAgeLabel(_dataEmergencia),
+              onChanged: (d) => _patchForm(() => _dataEmergencia = d),
+            ),
+            if (!estandePlanejado) ...[
+              const SizedBox(height: 10),
+              OccurrenceDarkField(
+                key: const Key('occurrence_plantio_estande_observado'),
+                controller: _estandePlantasCtrl,
+                label: 'Estande observado',
+                hint: 'ex.: 12',
+              ),
+            ],
+            const SizedBox(height: 12),
+            _buildPlantioAvaliacaoRow(
+              color,
+              idleSurface,
+              idleBorder,
+              muted,
+              avaliacoes,
+              selected: _avaliacaoEmergencia,
+              onChanged: (value) =>
+                  _patchForm(() => _avaliacaoEmergencia = value),
+              title: 'Avaliação da emergência',
             ),
           ],
         ),
