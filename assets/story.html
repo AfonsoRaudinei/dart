@@ -154,6 +154,7 @@ html, body {
 
 /* Resultado: foto em tela cheia e, abaixo, o rodapé. Nada fica em cima da foto. */
 .split { display: flex; flex-direction: column; }
+.split.so-foto .copy { display: none; }
 .split .hero-photo { position: relative; flex: 1; min-height: 0; margin-top: env(safe-area-inset-top, 0px); }
 .split .hero-photo .ph { align-items: center; padding-top: 0; }
 .split .hero-photo .ph-fill {
@@ -254,6 +255,7 @@ html, body {
     <!--/IF:GANHO-->
     <!--IF:DE_PARA--><div class="soft">A produtividade foi de <b><!--TESTEMUNHA-->60,0</b> para <b><!--COM_PRODUTO-->70,0</b> <!--UNIDADE-->sc/ha</div><!--/IF:DE_PARA-->
     <!--IF:ROI_VALOR--><div class="soft">Retorno de <b><!--ROI_VALOR-->R$ 1.040,00/ha</b></div><!--/IF:ROI_VALOR-->
+    <!--IF:MARCA-->
     <div class="footer-head">
       <div class="brand">
         <img src="{{LOGO_URL}}" alt="">
@@ -265,6 +267,7 @@ html, body {
         <span>Safra <!--SAFRA-->2025/26</span>
       </div>
     </div>
+    <!--/IF:MARCA-->
   </div>
 </main>
 <!--/STORY:resultado-->
