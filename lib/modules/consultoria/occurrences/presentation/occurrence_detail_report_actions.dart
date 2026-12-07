@@ -13,6 +13,7 @@ import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/html_templates/report_export_service.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/state/hidden_occurrences_state.dart';
+import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/utils/share_position.dart';
 import '../../../../core/utils/user_facing_error.dart';
@@ -378,16 +379,28 @@ class OccurrenceDetailExportLocationButton extends StatelessWidget {
 class OccurrenceDetailReportActionsRow extends ConsumerWidget {
   final Occurrence occurrence;
   final bool closeParentSheetOnAction;
+  final Future<void> Function(BuildContext context, Occurrence occurrence)?
+      onExportLocation;
 
   const OccurrenceDetailReportActionsRow({
     super.key,
     required this.occurrence,
     this.closeParentSheetOnAction = true,
+    this.onExportLocation,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
+    final v = SoloForteSheetVisuals.of(context);
+    final showExportLocation = OccurrenceDetailExportLocationButton.eligible(
+      occurrence,
+      onExportLocation,
+    );
+
+    return SheetActionGroup(
+      padding: const EdgeInsets.only(top: 12),
+      color: v.cardBackground,
+      radius: v.cardRadius,
       children: [
         SheetActionRow(
           icon: Icons.description_outlined,
@@ -400,12 +413,17 @@ class OccurrenceDetailReportActionsRow extends ConsumerWidget {
             closeParentSheetOnAction: closeParentSheetOnAction,
           ),
         ),
-        const SheetActionDivider(),
         SheetActionRow(
           icon: Icons.ios_share_outlined,
           label: 'Exportar HTML',
           onTap: () => exportOccurrenceReportHtml(context, ref, occurrence),
         ),
+        if (showExportLocation)
+          SheetActionRow(
+            icon: Icons.ios_share_outlined,
+            label: 'Exportar localização',
+            onTap: () => onExportLocation!(context, occurrence),
+          ),
       ],
     );
   }
