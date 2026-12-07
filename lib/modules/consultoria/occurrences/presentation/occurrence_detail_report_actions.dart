@@ -13,7 +13,6 @@ import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/html_templates/report_export_service.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/state/hidden_occurrences_state.dart';
-import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/utils/share_position.dart';
 import '../../../../core/utils/user_facing_error.dart';
@@ -378,6 +377,8 @@ class OccurrenceDetailExportLocationButton extends StatelessWidget {
 /// editar, confirmar e excluir ficam em [occurrenceReportHtmlViewerActions].
 class OccurrenceDetailReportActionsRow extends ConsumerWidget {
   final Occurrence occurrence;
+  final Color cardBg;
+  final double cardRadius;
   final bool closeParentSheetOnAction;
   final Future<void> Function(BuildContext context, Occurrence occurrence)?
       onExportLocation;
@@ -385,13 +386,14 @@ class OccurrenceDetailReportActionsRow extends ConsumerWidget {
   const OccurrenceDetailReportActionsRow({
     super.key,
     required this.occurrence,
+    required this.cardBg,
+    required this.cardRadius,
     this.closeParentSheetOnAction = true,
     this.onExportLocation,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final v = SoloForteSheetVisuals.of(context);
     final showExportLocation = OccurrenceDetailExportLocationButton.eligible(
       occurrence,
       onExportLocation,
@@ -399,8 +401,8 @@ class OccurrenceDetailReportActionsRow extends ConsumerWidget {
 
     return SheetActionGroup(
       padding: const EdgeInsets.only(top: 12),
-      color: v.cardBackground,
-      radius: v.cardRadius,
+      color: cardBg,
+      radius: cardRadius,
       children: [
         SheetActionRow(
           icon: Icons.description_outlined,
