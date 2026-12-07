@@ -15,8 +15,14 @@ O formulário único e longo misturava execução e emergência e sugeria
 
 ## Decisão
 
-1. **Duas fases no UX** — resumo compacto + sanfonas Execução e Emergência no
-   card Plantio. Atalho “Acompanhar emergência” foca a fase Emergência.
+1. **Duas fases no UX** — seções Execução e Emergência sempre abertas no card
+   Plantio, sem sanfona e sem linha de resumo que repita cultivar, safra ou
+   DAP. O chip de status permanece. Atalho “Acompanhar emergência” sugere a
+   data de hoje e leva o scroll até a data de emergência, sem esconder a
+   Execução. DAP e DAE ficam dentro do cartão da data a que pertencem. O campo
+   Ciclo não repete “N dias” embaixo. Estande continua um só: “planejado” na
+   Execução enquanto houver data de plantio e a emergência ainda não tiver
+   começado; “observado” na Emergência nos demais casos.
 2. **Estados derivados (não persistidos)** — chip de status:
    `Validação pendente` | `Execução não acompanhada` | `Completo`, calculado
    dos campos preenchidos.
@@ -45,3 +51,5 @@ O formulário único e longo misturava execução e emergência e sugeria
 - Ocorrências legadas sem validação ficam com `data_validacao` e
   `avaliacao_emergencia` nulos até nova edição.
 - Migration Supabase deve estar aplicada antes do push dos novos campos.
+- Emenda 07/12/2026: a decisão 1 deixa o resumo e as sanfonas. As duas fases
+  ficam sempre visíveis. Schema, chip, salvar e o estande único não mudam.
