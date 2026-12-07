@@ -3,6 +3,7 @@ import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/entities/marketing_roi_calculation.dart';
 import '../../domain/enums/case_tipo.dart';
+import '../../domain/story_linhas_publicacao.dart';
 
 /// Par de fotos do slide Antes/Depois da story.
 typedef StoryFotosAntesDepois = ({String? antes, String? depois});
@@ -45,7 +46,7 @@ List<String?> _urlsDoBloco(AvaliacaoItem bloco) => [
 /// Injeta dados do [MarketingCase] nos marcadores do `assets/story.html`.
 ///
 /// Ordem:
-/// 1. Visibilidade a partir do case.
+/// 1. Visibilidade a partir do case. No Resultado, faz E com as linhas da story.
 /// 2. Remove `<!--IF:CHAVE-->...<!--/IF:CHAVE-->` quando a chave é falsa.
 /// 3. Mantém só o `<!--STORY:tipo-->` do case. Sem sentinela, o HTML fica.
 /// 4. Substitui `<!--MARCADOR-->`.
@@ -107,15 +108,21 @@ String injectStoryData(
   final ganhoNegativo = ganho.startsWith('-');
   final aMais = ganhoCalculado && roi.ganhoScHa > 0;
 
+  // Antes/Depois e Avaliação ignoram a escolha: um JSON velho não esconde
+  // o card deles. Só o Resultado cruza a flag com o interruptor.
+  final linhas = marketingCase.tipo == CaseTipo.resultado
+      ? marketingCase.storyLinhas
+      : StoryLinhasPublicacao.todas;
+
   final flags = <String, bool>{
-    'PRODUTO': produtoRaw.isNotEmpty,
+    'PRODUTO': produtoRaw.isNotEmpty && linhas.produto,
     'CULTURA': cultura != null,
     'DEPOIMENTO': depoimentoRaw != null,
     'MUNICIPIO': municipioRaw.isNotEmpty,
     'PRODUTOR': produtorRaw.isNotEmpty,
     'CONSULTOR': consultorRaw.isNotEmpty,
-    'GANHO': showGanho,
-    'ROI_VALOR': showRoiValor,
+    'GANHO': showGanho && linhas.ganho,
+    'ROI_VALOR': showRoiValor && linhas.retorno,
     'ROI_SACAS': showRoiSacas,
     'AREA': showArea,
     'TESTEMUNHA': marketingCase.prodSemProduto != null,
@@ -126,11 +133,16 @@ String injectStoryData(
     'DE_PARA':
         ganhoCalculado &&
         marketingCase.prodSemProduto != null &&
-        marketingCase.prodComProduto != null,
+        marketingCase.prodComProduto != null &&
+        linhas.dePara,
+    'MARCA': linhas.marca,
   };
 
   var out = _stripFalseIfs(html, flags);
   out = _keepStoryBlock(out, marketingCase.tipo);
+  if (marketingCase.tipo == CaseTipo.resultado && linhas.todasDesligadas) {
+    out = _marcarStorySoFoto(out);
+  }
 
   final municipio = municipioRaw.isEmpty ? '—' : _escapeText(municipioRaw);
   final produtor = produtorRaw.isEmpty ? '—' : _escapeText(produtorRaw);
@@ -241,6 +253,14 @@ String _withSingleComparePhoto(String html) {
     return html.replaceFirst('</head>', '$style</head>');
   }
   return html;
+}
+
+/// As cinco linhas desligadas: a foto fica só, com a moldura do plano.
+/// Não usar quando o texto sumiu só por falta de dado.
+String _marcarStorySoFoto(String html) {
+  const ja = '<main class="story split so-foto ';
+  if (html.contains(ja)) return html;
+  return html.replaceFirst('<main class="story split ', ja);
 }
 
 String _stripFalseIfs(String html, Map<String, bool> flags) {
