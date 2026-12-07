@@ -717,52 +717,52 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                     ),
                   ),
                 ),
-                SheetActionGroup(
-                  color: cardBg,
-                  radius: cardRadius,
-                  children: [
-                    if (OccurrenceDetailExportLocationButton.eligible(
-                      live,
-                      onExportLocation,
-                    ))
-                      OccurrenceDetailExportLocationButton(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OccurrenceDetailReportActionsRow(
                         occurrence: live,
-                        onExportLocation: onExportLocation!,
+                        onExportLocation: onExportLocation,
                       ),
-                    OccurrenceDetailReportActionsRow(occurrence: live),
-                  ],
-                ),
-                if (hasMapPin)
-                  SheetActionGroup(
-                    color: cardBg,
-                    radius: cardRadius,
-                    children: [
-                      if (allowPinCorrection &&
-                          occurrencePinCorrectionEligible(live))
-                        SheetActionRow(
-                          icon: Icons.open_with_rounded,
-                          label: 'Corrigir posição',
-                          onTap: () => launchOccurrencePinCorrectionSession(
-                            context,
-                            ref,
-                            live,
-                          ),
+                      if (hasMapPin)
+                        SheetActionGroup(
+                          padding: const EdgeInsets.only(top: 12),
+                          color: v.cardBackground,
+                          radius: v.cardRadius,
+                          children: [
+                            if (allowPinCorrection &&
+                                occurrencePinCorrectionEligible(live))
+                              SheetActionRow(
+                                icon: Icons.open_with_rounded,
+                                label: 'Corrigir posição',
+                                onTap: () =>
+                                    launchOccurrencePinCorrectionSession(
+                                  context,
+                                  ref,
+                                  live,
+                                ),
+                              ),
+                            OccurrenceHideFromMapButton(occurrenceId: live.id),
+                          ],
                         ),
-                      OccurrenceHideFromMapButton(occurrenceId: live.id),
+                      if (!isReadOnly)
+                        SheetActionGroup(
+                          padding: const EdgeInsets.only(top: 12),
+                          color: v.cardBackground,
+                          radius: v.cardRadius,
+                          children: [
+                            SheetActionRow(
+                              label: 'Excluir ocorrência',
+                              destructive: true,
+                              onTap: () => _confirmDelete(context, ref, live),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
-                if (!isReadOnly)
-                  SheetActionGroup(
-                    color: cardBg,
-                    radius: cardRadius,
-                    children: [
-                      SheetActionRow(
-                        label: 'Excluir ocorrência',
-                        destructive: true,
-                        onTap: () => _confirmDelete(context, ref, live),
-                      ),
-                    ],
-                  ),
+                ),
                 // Folga para o botão flutuante não cobrir a última ação.
                 const SizedBox(height: 96),
               ],
