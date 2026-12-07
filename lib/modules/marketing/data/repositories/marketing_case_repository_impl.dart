@@ -17,22 +17,57 @@ class MarketingCaseRepositoryImpl implements IMarketingCaseRepository {
 
   @visibleForTesting
   static const remoteColumns = <String>{
-    'id', 'user_id', 'tipo', 'visibilidade', 'lat', 'lng',
-    'localizacao_texto', 'produtor_fazenda', 'produto_utilizado',
-    'data_case', 'produtividade_valor', 'produtividade_unidade',
-    'nome_vendedor', 'telefone_vendedor', 'descricao',
-    'foto_principal_url', 'fotos_resultado_json', 'quantidade_produzida',
-    'prod_sem_produto', 'prod_com_produto', 'unidade_produtividade',
-    'custo_produto_por_ha', 'valor_grao', 'client_id',
-    'foto_antes_url', 'foto_depois_url', 'ganho_produtividade',
-    'economia_gerada', 'parametros_json', 'avaliacoes_json',
-    'nome_talhao', 'tamanho_ha',
-    'roi_investimento', 'roi_retorno', 'roi_calculado',
-    'conclusao', 'conclusao_tecnica', 'ativo', 'status',
-    'criado_em', 'atualizado_em', 'sync_status', 'deletado_em',
-    'liberado_em', 'publico_ate', 'source_case_id', 'drawing_id',
+    'id',
+    'user_id',
+    'tipo',
+    'visibilidade',
+    'lat',
+    'lng',
+    'localizacao_texto',
+    'produtor_fazenda',
+    'produto_utilizado',
+    'data_case',
+    'produtividade_valor',
+    'produtividade_unidade',
+    'nome_vendedor',
+    'telefone_vendedor',
+    'descricao',
+    'foto_principal_url',
+    'fotos_resultado_json',
+    'story_linhas_json',
+    'quantidade_produzida',
+    'prod_sem_produto',
+    'prod_com_produto',
+    'unidade_produtividade',
+    'custo_produto_por_ha',
+    'valor_grao',
+    'client_id',
+    'foto_antes_url',
+    'foto_depois_url',
+    'ganho_produtividade',
+    'economia_gerada',
+    'parametros_json',
+    'avaliacoes_json',
+    'nome_talhao',
+    'tamanho_ha',
+    'roi_investimento',
+    'roi_retorno',
+    'roi_calculado',
+    'conclusao',
+    'conclusao_tecnica',
+    'ativo',
+    'status',
+    'criado_em',
+    'atualizado_em',
+    'sync_status',
+    'deletado_em',
+    'liberado_em',
+    'publico_ate',
+    'source_case_id',
+    'drawing_id',
     'teste_execucao_id',
-    'title', 'visibility',
+    'title',
+    'visibility',
   };
 
   @visibleForTesting
@@ -60,6 +95,8 @@ class MarketingCaseRepositoryImpl implements IMarketingCaseRepository {
     json.removeWhere((key, value) {
       if (key == 'deletado_em') return false; // pode ser null (não-tombstone)
       if (key == 'client_id' && value == null) return false; // limpar cliente
+      // Religar todas as linhas apaga o JSON antigo no upsert.
+      if (key == 'story_linhas_json' && value == null) return false;
       if (value == null) return true;
       if (key == 'client_id' && value is String && value.trim().isEmpty) {
         return true;
