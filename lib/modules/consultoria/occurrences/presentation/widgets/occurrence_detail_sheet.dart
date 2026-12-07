@@ -724,13 +724,15 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                     children: [
                       OccurrenceDetailReportActionsRow(
                         occurrence: live,
+                        cardBg: cardBg,
+                        cardRadius: cardRadius,
                         onExportLocation: onExportLocation,
                       ),
                       if (hasMapPin)
                         SheetActionGroup(
                           padding: const EdgeInsets.only(top: 12),
-                          color: v.cardBackground,
-                          radius: v.cardRadius,
+                          color: cardBg,
+                          radius: cardRadius,
                           children: [
                             if (allowPinCorrection &&
                                 occurrencePinCorrectionEligible(live))
@@ -750,8 +752,8 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                       if (!isReadOnly)
                         SheetActionGroup(
                           padding: const EdgeInsets.only(top: 12),
-                          color: v.cardBackground,
-                          radius: v.cardRadius,
+                          color: cardBg,
+                          radius: cardRadius,
                           children: [
                             SheetActionRow(
                               label: 'Excluir ocorrência',
