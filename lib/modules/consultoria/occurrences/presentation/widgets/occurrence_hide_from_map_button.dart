@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/state/hidden_occurrences_state.dart';
-import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 
 /// Linha da ficha: tira a ocorrência do mapa (com desfazer) ou a devolve.
 class OccurrenceHideFromMapButton extends ConsumerWidget {
@@ -17,11 +17,12 @@ class OccurrenceHideFromMapButton extends ConsumerWidget {
         .watch(hiddenOccurrencesProvider)
         .contains(occurrenceSourceId(occurrenceId));
 
-    return SheetActionRow(
+    return SheetActionButton(
       key: const Key('occurrence_hide_from_map_btn'),
+      role: SheetActionRole.secondary,
       icon: hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
       label: hidden ? 'Mostrar no mapa' : 'Ocultar do mapa',
-      onTap: () => _toggle(context, ref, hidden),
+      onPressed: () => _toggle(context, ref, hidden),
     );
   }
 
