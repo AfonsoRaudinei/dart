@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../domain/entities/marketing_roi_calculation.dart';
 import '../../domain/enums/produtividade_unidade.dart';
+import '../../domain/story_linhas_publicacao.dart';
 import '../widgets/fotos_resultado_picker_widget.dart';
 import 'novo_case_form_helpers.dart';
 
@@ -20,6 +21,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
   final double? areaTotal;
   final ValueChanged<ProdutividadeUnidade> onUnidadeChanged;
   final VoidCallback onRoiChanged;
+  final StoryLinhasPublicacao storyLinhas;
+  final ValueChanged<StoryLinhasPublicacao> onStoryLinhasChanged;
 
   /// Na criação os quatro números são obrigatórios; na edição de um case
   /// antigo sem ROI eles podem ficar vazios.
@@ -41,12 +44,16 @@ class NovoCaseResultadoSection extends StatelessWidget {
     required this.areaTotal,
     required this.onUnidadeChanged,
     required this.onRoiChanged,
+    required this.storyLinhas,
+    required this.onStoryLinhasChanged,
     this.obrigatorio = true,
     this.rotulosFixos = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    final linhas = storyLinhas;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -113,6 +120,54 @@ class NovoCaseResultadoSection extends StatelessWidget {
           areaTotal: areaTotal,
         ),
         const SizedBox(height: 16),
+        novoCaseSectionLabel('Na publicação'),
+        const SizedBox(height: 8),
+        Text(
+          'A foto entra sempre. Desligue o que não quer na imagem.',
+          style: TextStyle(color: v.subtitleColor, fontSize: 13, height: 1.35),
+        ),
+        const SizedBox(height: 8),
+        novoCaseFieldBox(
+          child: Column(
+            children: [
+              _LinhaPublicacao(
+                rotulo: 'Produto',
+                ligada: linhas.produto,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(produto: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'Ganho por hectare',
+                ligada: linhas.ganho,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(ganho: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'De quanto para quanto',
+                ligada: linhas.dePara,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(dePara: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'Retorno',
+                ligada: linhas.retorno,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(retorno: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'Marca, cidade e safra',
+                ligada: linhas.marca,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(marca: ligada)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         novoCaseSectionLabel('Fotos do Resultado *'),
         const SizedBox(height: 8),
         FotosResultadoPickerWidget(
@@ -121,6 +176,38 @@ class NovoCaseResultadoSection extends StatelessWidget {
         ),
         const SizedBox(height: 20),
       ],
+    );
+  }
+}
+
+class _LinhaPublicacao extends StatelessWidget {
+  final String rotulo;
+  final bool ligada;
+  final ValueChanged<bool> onChanged;
+
+  const _LinhaPublicacao({
+    required this.rotulo,
+    required this.ligada,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    return SwitchListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        rotulo,
+        style: TextStyle(
+          color: v.titleColor,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      value: ligada,
+      activeTrackColor: v.accent,
+      onChanged: onChanged,
     );
   }
 }
