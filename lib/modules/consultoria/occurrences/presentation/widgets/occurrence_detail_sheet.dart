@@ -29,7 +29,7 @@ import '../occurrence_detail_report_actions.dart';
 import '../occurrence_form_apply.dart';
 import '../providers/occurrence_location_provider.dart';
 import 'occurrence_andamento_section.dart';
-import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'occurrence_hide_from_map_button.dart';
 import 'occurrence_creation_sheet.dart';
 import 'occurrence_detail_amostra_section.dart';
@@ -717,52 +717,51 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                     ),
                   ),
                 ),
-                SheetActionGroup(
-                  color: cardBg,
-                  radius: cardRadius,
-                  children: [
-                    if (OccurrenceDetailExportLocationButton.eligible(
-                      live,
-                      onExportLocation,
-                    ))
-                      OccurrenceDetailExportLocationButton(
-                        occurrence: live,
-                        onExportLocation: onExportLocation!,
-                      ),
-                    OccurrenceDetailReportActionsRow(occurrence: live),
-                  ],
-                ),
-                if (hasMapPin)
-                  SheetActionGroup(
-                    color: cardBg,
-                    radius: cardRadius,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (OccurrenceDetailExportLocationButton.eligible(
+                        live,
+                        onExportLocation,
+                      )) ...[
+                        OccurrenceDetailExportLocationButton(
+                          occurrence: live,
+                          onExportLocation: onExportLocation!,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      OccurrenceDetailReportActionsRow(occurrence: live),
                       if (allowPinCorrection &&
-                          occurrencePinCorrectionEligible(live))
-                        SheetActionRow(
+                          occurrencePinCorrectionEligible(live)) ...[
+                        const SizedBox(height: 8),
+                        SheetActionButton(
+                          role: SheetActionRole.secondary,
                           icon: Icons.open_with_rounded,
                           label: 'Corrigir posição',
-                          onTap: () => launchOccurrencePinCorrectionSession(
+                          onPressed: () => launchOccurrencePinCorrectionSession(
                             context,
                             ref,
                             live,
                           ),
                         ),
-                      OccurrenceHideFromMapButton(occurrenceId: live.id),
+                      ],
+                      if (hasMapPin) ...[
+                        const SizedBox(height: 8),
+                        OccurrenceHideFromMapButton(occurrenceId: live.id),
+                      ],
+                      if (!isReadOnly) ...[
+                        const SizedBox(height: 8),
+                        SheetActionButton(
+                          role: SheetActionRole.destructive,
+                          label: 'Excluir ocorrência',
+                          onPressed: () => _confirmDelete(context, ref, live),
+                        ),
+                      ],
                     ],
                   ),
-                if (!isReadOnly)
-                  SheetActionGroup(
-                    color: cardBg,
-                    radius: cardRadius,
-                    children: [
-                      SheetActionRow(
-                        label: 'Excluir ocorrência',
-                        destructive: true,
-                        onTap: () => _confirmDelete(context, ref, live),
-                      ),
-                    ],
-                  ),
+                ),
                 // Folga para o botão flutuante não cobrir a última ação.
                 const SizedBox(height: 96),
               ],
