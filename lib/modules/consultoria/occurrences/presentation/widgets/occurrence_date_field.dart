@@ -50,61 +50,69 @@ class OccurrenceDateField extends StatelessWidget {
     final selected = value;
     final helper = helperText;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkWell(
-          borderRadius: radius,
-          onTap: () => _pick(context),
-          child: InputDecorator(
-            isEmpty: selected == null,
-            decoration: InputDecoration(
-              labelText: label,
-              labelStyle: TextStyle(color: v.inputHint, fontSize: 13),
-              filled: true,
-              fillColor: v.inputFill,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
-              prefixIcon: Icon(
-                Icons.calendar_today_outlined,
-                size: 18,
-                color: v.inputHint,
-              ),
-              suffixIcon: selected == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'Limpar $label',
-                      icon: Icon(Icons.clear, size: 16, color: v.inputHint),
-                      onPressed: () => onChanged(null),
-                    ),
-              border: OutlineInputBorder(
-                borderRadius: radius,
-                borderSide: BorderSide(color: v.cardBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: radius,
-                borderSide: BorderSide(color: v.cardBorder),
-              ),
+    // Rótulo flutuante pinta um pouco acima da borda. O respiro evita o corte
+    // que a sanfona fazia em "Data de emergência".
+    return Padding(
+      padding: EdgeInsets.only(top: selected == null ? 0 : 6),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: () => _pick(context),
+        child: InputDecorator(
+          isEmpty: selected == null,
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: TextStyle(color: v.inputHint, fontSize: 13),
+            filled: true,
+            fillColor: v.inputFill,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
             ),
-            child: Text(
-              selected == null ? '' : format(selected),
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: v.inputText, fontSize: 14),
+            prefixIcon: Icon(
+              Icons.calendar_today_outlined,
+              size: 18,
+              color: v.inputHint,
             ),
+            suffixIcon: selected == null
+                ? null
+                : IconButton(
+                    tooltip: 'Limpar $label',
+                    icon: Icon(Icons.clear, size: 16, color: v.inputHint),
+                    onPressed: () => onChanged(null),
+                  ),
+            border: OutlineInputBorder(
+              borderRadius: radius,
+              borderSide: BorderSide(color: v.cardBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: radius,
+              borderSide: BorderSide(color: v.cardBorder),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                selected == null ? '' : format(selected),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: v.inputText, fontSize: 14),
+              ),
+              if (helper != null && selected != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  helper,
+                  style: TextStyle(
+                    color: v.subtitleColor,
+                    fontSize: 12,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        if (helper != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(
-              helper,
-              style: TextStyle(color: v.subtitleColor, fontSize: 12),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
