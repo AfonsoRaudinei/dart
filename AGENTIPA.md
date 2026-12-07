@@ -61,9 +61,9 @@ IPA 355 · versão `1.36.0` · ID `2BXTVYS4SIQXX2AH3XWJPNIHT4` · 26/nov/2026 13
 | 1.38.0 | train fechada + versão já aprovada | IPA 370, 1/dez/2026 | ASC **90186** + **90062**, ID `VL67FHNEY4EB34L4OIJFVOC33A` |
 | 1.39.0 | train fechada + versão já aprovada | IPA 375, 4/dez/2026 | ASC **90186** + **90062**, ID `NUGPS6AX3XT5YAOT4G743R7KBA` |
 
-**Candidato ASC:** train **1.40.0** · build **383** (`1.40.0+383`, **enviar este** após archive na `main` @ `514a28dd` + bump). Inclui **Painel analítico** (menu consultor → `/painel`). Não reenviar **382**, **381**, **380**, **379**, **378**, **377** nem **376**. Não reenviar **375** nem **373**. Versões **1.34.0**–**1.39.0** fechadas.
+**Candidato ASC:** train **1.40.0** · build **384** (`1.40.0+384`, **enviar este** após archive na `main` @ `c3ab2bbc` + bump). Destaque: **Resultado — cinco linhas opcionais na story (ADR-075)**; migration Supabase `story_linhas_json` já aplicada no projeto live. Inclui também **Painel analítico** (menu consultor → `/painel`) e demais commits da `main` até `c3ab2bbc`. O build **383** (`main` @ `514a28dd`) **não** inclui ADR-075. Não reenviar **383**, **382**, **381**, **380**, **379**, **378**, **377** nem **376**. Não reenviar **375** nem **373**. Versões **1.34.0**–**1.39.0** fechadas.
 
-**Último IPA válido (build number):** **383** (`1.40.0+383`, candidato Painel). Próximo archive: train **1.40.0** com `CFBundleVersion` **> 383**.
+**Último IPA válido (build number):** **384** (`1.40.0+384`, candidato Resultado story ADR-075). Próximo archive: train **1.40.0** com `CFBundleVersion` **> 384**.
 
 ### Bloqueio de conta Apple (não é o binário)
 
