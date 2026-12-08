@@ -179,6 +179,13 @@ class SettingsScreen extends ConsumerWidget {
                   icon: SFIcons.privacy,
                   onTap: () => _openUrl(ExternalLinks.privacyPolicy),
                 ),
+                if (Platform.isIOS)
+                  _buildTile(
+                    context,
+                    title: 'Avaliar o SoloForte',
+                    icon: SFIcons.starOutline,
+                    onTap: () => _openUrl(ExternalLinks.appStoreWriteReview),
+                  ),
               ]),
 
               // Sessão
