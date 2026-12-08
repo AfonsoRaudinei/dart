@@ -57,14 +57,15 @@ HtmlReportViewerActions _marketingReportViewerActions(
             );
             if (published && viewerContext.mounted) {
               ScaffoldMessenger.of(viewerContext).showSnackBar(
-                const SnackBar(content: Text('Case publicado com sucesso!')),
+                const SnackBar(content: Text('O pin ficou no seu mapa.')),
               );
             }
             return published;
           }
         : null,
-    publishDialogTitle: 'Publicar case?',
-    publishDialogMessage: 'O case será publicado no mapa conforme seu plano.',
+    publishDialogTitle: 'Colocar no seu mapa?',
+    publishDialogMessage:
+        'O pin fica só no seu mapa. Bronze, Prata ou Ouro você escolhe ao editar.',
     onDelete: canEdit
         ? (viewerContext) async {
             await lookup.deleteCase(item.id);
