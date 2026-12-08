@@ -109,25 +109,28 @@ bool marketingPublishBlockedByPlan({
 
 /// Grava `liberado_em` / `publico_ate` ao publicar com plano pago e gate ok.
 ///
-/// Sem plano pago (seletor travado) o case segue `published` e a janela
-/// pública é apagada: cota 0 não libera o pin para outros usuários.
+/// Sem metal escolhido (`publicarParaOutros` falso) ou sem plano pago
+/// (seletor travado) o case segue `published` e a janela pública é apagada:
+/// o pin fica só no mapa do autor e não gasta cota.
 MarketingCase marketingCaseComLiberacaoSeElegivel({
   required MarketingCase marketingCase,
   required UserPlan plano,
   required bool skipPlanLimit,
+  bool publicarParaOutros = true,
 }) {
+  if (!publicarParaOutros) {
+    return marketingCase.copyWith(clearLiberadoEm: true, clearPublicoAte: true);
+  }
   if (skipPlanLimit) return marketingCase;
   if (marketingCase.status != MarketingCaseStatus.published) {
     return marketingCase;
   }
   if (MarketingVisibilityPolicy.seletorTotalmenteTravado(plano)) {
-    return marketingCase.copyWith(
-      clearLiberadoEm: true,
-      clearPublicoAte: true,
-    );
+    return marketingCase.copyWith(clearLiberadoEm: true, clearPublicoAte: true);
   }
-  if (!MarketingVisibilityPolicy.metaisSelecionaveis(plano)
-      .contains(marketingCase.visibilidade)) {
+  if (!MarketingVisibilityPolicy.metaisSelecionaveis(
+    plano,
+  ).contains(marketingCase.visibilidade)) {
     return marketingCase;
   }
   if (marketingCase.liberadoEm != null) {
@@ -139,18 +142,107 @@ MarketingCase marketingCaseComLiberacaoSeElegivel({
     marketingCase.visibilidade,
     liberadoEm,
   );
-  return marketingCase.copyWith(
-    liberadoEm: liberadoEm,
-    publicoAte: publicoAte,
+  return marketingCase.copyWith(liberadoEm: liberadoEm, publicoAte: publicoAte);
+}
+
+/// Liga ou desliga o metal ao salvar a edição.
+///
+/// Seletor travado não mexe na janela. Sem metal, o pin volta a ser só do autor.
+/// O mesmo metal já publicado mantém a janela. Metal novo abre janela nova
+/// e respeita a cota.
+class EdicaoMetalResultado {
+  const EdicaoMetalResultado.ok(this.caso)
+    : bloqueado = false,
+      limite = null,
+      metal = null;
+
+  const EdicaoMetalResultado.bloqueado({
+    required this.caso,
+    required this.limite,
+    required this.metal,
+  }) : bloqueado = true;
+
+  final MarketingCase caso;
+  final bool bloqueado;
+  final int? limite;
+  final String? metal;
+}
+
+EdicaoMetalResultado resolverMetalNaEdicao({
+  required MarketingCase editado,
+  required PlanoMarketing? metalEscolhido,
+  required MarketingCase original,
+  required UserPlan plano,
+  required List<MarketingCase> cases,
+  required bool seletorTravado,
+  DateTime? agora,
+}) {
+  if (seletorTravado) {
+    return EdicaoMetalResultado.ok(
+      editado.copyWith(
+        visibilidade: original.visibilidade,
+        liberadoEm: original.liberadoEm,
+        publicoAte: original.publicoAte,
+        clearLiberadoEm: original.liberadoEm == null,
+        clearPublicoAte: original.publicoAte == null,
+      ),
+    );
+  }
+
+  if (metalEscolhido == null) {
+    return EdicaoMetalResultado.ok(
+      editado.copyWith(
+        visibilidade: MarketingVisibilityPolicy.valorTecnicoSemSelecaoUi(),
+        clearLiberadoEm: true,
+        clearPublicoAte: true,
+      ),
+    );
+  }
+
+  final mesmaJanela =
+      original.liberadoEm != null && metalEscolhido == original.visibilidade;
+  if (mesmaJanela) {
+    return EdicaoMetalResultado.ok(
+      editado.copyWith(
+        visibilidade: metalEscolhido,
+        liberadoEm: original.liberadoEm,
+        publicoAte: original.publicoAte,
+      ),
+    );
+  }
+
+  if (marketingPublishBlockedByPlan(
+    plano: plano,
+    cases: cases,
+    publishingCaseId: original.id,
+    visibilidade: metalEscolhido,
+  )) {
+    return EdicaoMetalResultado.bloqueado(
+      caso: editado,
+      limite: plano.cotaPublicacaoPorMetal(metalEscolhido.name),
+      metal: metalEscolhido.name,
+    );
+  }
+
+  final liberadoEm = (agora ?? DateTime.now()).toUtc();
+  return EdicaoMetalResultado.ok(
+    editado.copyWith(
+      visibilidade: metalEscolhido,
+      liberadoEm: liberadoEm,
+      publicoAte: MarketingVisibilityPolicy.publicoAteParaMetal(
+        metalEscolhido,
+        liberadoEm,
+      ),
+    ),
   );
 }
 
 /// Resultado detalhado de [MarketingCasesNotifier.publishCaseDetailed].
 class PublishOutcome {
   const PublishOutcome.success(this.publishedCase)
-      : error = null,
-        savedForOfflineSync = false,
-        revertedToDraft = false;
+    : error = null,
+      savedForOfflineSync = false,
+      revertedToDraft = false;
 
   const PublishOutcome.failure(
     this.error, {
@@ -243,7 +335,15 @@ class MarketingCasesNotifier
 
   /// Envia o case ao Supabase, atualiza a lista imediatamente (optimistic).
   /// Em falha, preserva o erro original para a UI classificar a causa.
-  Future<PublishOutcome> publishCaseDetailed(MarketingCase newCase) async {
+  ///
+  /// [publicarParaOutros] nulo usa [MarketingCase.publicarParaOutros].
+  /// Os dois nulos publicam para outros quando o plano permitir (chamadas antigas).
+  Future<PublishOutcome> publishCaseDetailed(
+    MarketingCase newCase, {
+    bool? publicarParaOutros,
+  }) async {
+    final querPublicar =
+        publicarParaOutros ?? newCase.publicarParaOutros ?? true;
     var skipPlanLimit = false;
     UserPlan plano = UserPlan.free(userId: '');
     if (newCase.status == MarketingCaseStatus.published && _ref != null) {
@@ -263,10 +363,11 @@ class MarketingCasesNotifier
       final cases = state.valueOrNull ?? [];
       final metal = newCase.visibilidade.name;
       // Cota 0 continua bloqueando publicação para outros (`marketingPublishBlockedByPlan`).
-      // Criação privada (seletor travado) segue para saveCase, sem janela pública.
+      // Sem metal escolhido, ou seletor travado, segue para saveCase sem janela pública.
       final criacaoPrivadaSemCotaPublica =
-          !skipPlanLimit &&
-          MarketingVisibilityPolicy.seletorTotalmenteTravado(plano);
+          !querPublicar ||
+          (!skipPlanLimit &&
+              MarketingVisibilityPolicy.seletorTotalmenteTravado(plano));
       if (!skipPlanLimit &&
           !criacaoPrivadaSemCotaPublica &&
           marketingPublishBlockedByPlan(
@@ -294,12 +395,14 @@ class MarketingCasesNotifier
       marketingCase: newCase,
       plano: plano,
       skipPlanLimit: skipPlanLimit,
+      publicarParaOutros: querPublicar,
     );
 
     // 1. Optimistic update idempotente por id (retry não duplica)
     final previousCases = state.valueOrNull ?? [];
-    final withoutDuplicate =
-        previousCases.where((c) => c.id != caseToPublish.id).toList(growable: false);
+    final withoutDuplicate = previousCases
+        .where((c) => c.id != caseToPublish.id)
+        .toList(growable: false);
     state = AsyncData([...withoutDuplicate, caseToPublish]);
 
     try {
@@ -309,7 +412,9 @@ class MarketingCasesNotifier
       // 3. Substituir o case temporário pelo definitivo (syncStatus=synced)
       final updatedCases = state.valueOrNull ?? [];
       state = AsyncData(
-        updatedCases.map((c) => c.id == caseToPublish.id ? savedCase : c).toList(),
+        updatedCases
+            .map((c) => c.id == caseToPublish.id ? savedCase : c)
+            .toList(),
       );
 
       return PublishOutcome.success(savedCase);
@@ -366,8 +471,14 @@ class MarketingCasesNotifier
   }
 
   /// Wrapper de compatibilidade — retorna `null` em qualquer falha.
-  Future<MarketingCase?> publishCase(MarketingCase newCase) async {
-    final outcome = await publishCaseDetailed(newCase);
+  Future<MarketingCase?> publishCase(
+    MarketingCase newCase, {
+    bool? publicarParaOutros,
+  }) async {
+    final outcome = await publishCaseDetailed(
+      newCase,
+      publicarParaOutros: publicarParaOutros,
+    );
     return outcome.publishedCase;
   }
 
@@ -471,7 +582,9 @@ class MarketingCasesNotifier
   /// - Acima da cota do metal pago: demote os `pending_sync` com `liberado_em`
   ///   mais novos até caber. Case privado e os já `synced` ficam.
   Future<void> reconcileOfflinePublishes(UserPlan plano) async {
-    final currentCases = List<MarketingCase>.from(state.valueOrNull ?? const []);
+    final currentCases = List<MarketingCase>.from(
+      state.valueOrNull ?? const [],
+    );
     if (currentCases.isEmpty) return;
 
     bool isPendingPublished(MarketingCase c) =>
@@ -569,7 +682,7 @@ class MarketingCasesNotifier
       'atualizado_em': DateTime.now().toIso8601String(),
     });
 
-    return publishCase(publishedCase);
+    return publishCase(publishedCase, publicarParaOutros: false);
   }
 
   /// Exclusão lógica offline-first: remove da lista visível e enfileira sync.
@@ -589,9 +702,7 @@ class MarketingCasesNotifier
     });
 
     state = AsyncData(
-      previousCases
-          .map((c) => c.id == id ? optimisticDeleted : c)
-          .toList(),
+      previousCases.map((c) => c.id == id ? optimisticDeleted : c).toList(),
     );
 
     try {
