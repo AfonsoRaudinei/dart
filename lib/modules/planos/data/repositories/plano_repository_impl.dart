@@ -4,6 +4,7 @@ import '../../domain/entities/user_plan.dart';
 import '../../domain/entities/referral.dart';
 import '../../domain/entities/referral_code.dart';
 import 'i_plano_repository.dart';
+import 'plano_active_plan_picker.dart';
 
 /// Implementação do repositório de planos via Supabase.
 ///
@@ -21,13 +22,12 @@ class PlanoRepositoryImpl implements IPlanoRepository {
         .from('user_plans')
         .select()
         .eq('user_id', userId)
-        .eq('ativo', true)
-        .order('criado_em', ascending: false)
-        .limit(1)
-        .maybeSingle();
+        .eq('ativo', true);
 
-    if (response == null) return UserPlan.free(userId: userId);
-    return UserPlan.fromJson(response);
+    final rows = (response as List)
+        .map((row) => UserPlan.fromJson(row as Map<String, dynamic>))
+        .toList();
+    return pickActiveUserPlan(rows, userId);
   }
 
   @override
@@ -50,14 +50,11 @@ class PlanoRepositoryImpl implements IPlanoRepository {
         .stream(primaryKey: ['id'])
         .eq('user_id', userId)
         .map((rows) {
-          final ativos = rows.where((r) => r['ativo'] == true).toList()
-            ..sort(
-              (a, b) => (b['criado_em'] as String).compareTo(
-                a['criado_em'] as String,
-              ),
-            );
-          if (ativos.isEmpty) return UserPlan.free(userId: userId);
-          return UserPlan.fromJson(ativos.first);
+          final plans = rows
+              .where((r) => r['ativo'] == true)
+              .map((r) => UserPlan.fromJson(Map<String, dynamic>.from(r)))
+              .toList();
+          return pickActiveUserPlan(plans, userId);
         });
   }
 
