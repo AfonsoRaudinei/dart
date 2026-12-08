@@ -1024,7 +1024,8 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         planoAtivo: ref.read(planoAtivoProvider).valueOrNull,
         user: Supabase.instance.client.auth.currentUser,
       );
-      if (effectivePlan?.limiteTalhoesSincronizados == null) {
+      if (effectivePlan != null &&
+          effectivePlan.limiteTalhoesSincronizados == null) {
         ref.read(drawingSyncQuotaOmittedProvider.notifier).state = 0;
         return;
       }
