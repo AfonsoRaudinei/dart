@@ -10,6 +10,8 @@ import 'package:soloforte_app/core/domain/occurrence_recomendacao_ordem.dart';
 import 'package:soloforte_app/core/media/occurrence_photo_remote.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/database/database_schema_utils.dart';
+import 'package:soloforte_app/core/infra/preferences_service.dart';
+import 'package:soloforte_app/core/services/notification_service.dart';
 import 'package:soloforte_app/core/services/sync_retry_runner.dart';
 import 'package:soloforte_app/core/services/sync_status_contract.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
@@ -18,6 +20,7 @@ import '../../relatorio_visita/data/occurrence_audio_remote.dart';
 import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
 import 'occurrence_photo_upload.dart';
+import 'shared_pin_notice.dart';
 
 class OccurrenceSyncService {
   OccurrenceSyncService(
@@ -26,8 +29,12 @@ class OccurrenceSyncService {
     OccurrenceAudioRemote? audioRemote,
     this.photoUploadLedger,
     OccurrencePhotoRemote? photoRemote,
+    PreferencesService? preferences,
+    NotificationService? sharedPinNotifier,
   }) : _injectedAudioRemote = audioRemote,
-       _injectedPhotoRemote = photoRemote;
+       _injectedPhotoRemote = photoRemote,
+       _preferences = preferences,
+       _sharedPinNotifier = sharedPinNotifier;
 
   /// Sem registro não há envio de fotos, para não reenviar tudo a cada rodada.
   final OccurrencePhotoUploadLedger? photoUploadLedger;
@@ -39,7 +46,10 @@ class OccurrenceSyncService {
 
   final SupabaseClient _supabase;
   final IOccurrenceAccessReader _accessReader;
+  final PreferencesService? _preferences;
+  final NotificationService? _sharedPinNotifier;
   final OccurrenceAudioRemote? _injectedAudioRemote;
+  List<SharedPinArrival>? _sharedPinNewArrivals;
   OccurrenceAudioRemote? _lazyAudioRemote;
 
   OccurrenceAudioRemote get _audioRemoteClient {
@@ -273,22 +283,29 @@ class OccurrenceSyncService {
     final db = await DatabaseHelper.instance.database;
     final audioDownloads =
         <({String userId, String occurrenceId, String audioPath})>[];
-    await db.transaction((txn) async {
-      await _removeRevokedCache(txn, userId, activeClientIds);
-      for (final remote in rowsById.values) {
-        try {
-          final audio = await _cacheRemote(txn, remote, userId);
-          if (audio != null) audioDownloads.add(audio);
-        } catch (error, stackTrace) {
-          AppLogger.error(
-            'Occurrence pull persist failed [id=${remote['id']}]',
-            tag: 'OccurrenceSync',
-            error: error,
-            stackTrace: stackTrace,
-          );
+    final trackSharedPins = _preferences != null && _sharedPinNotifier != null;
+    _sharedPinNewArrivals = trackSharedPins ? <SharedPinArrival>[] : null;
+    try {
+      await db.transaction((txn) async {
+        await _removeRevokedCache(txn, userId, activeClientIds);
+        for (final remote in rowsById.values) {
+          try {
+            final audio = await _cacheRemote(txn, remote, userId);
+            if (audio != null) audioDownloads.add(audio);
+          } catch (error, stackTrace) {
+            AppLogger.error(
+              'Occurrence pull persist failed [id=${remote['id']}]',
+              tag: 'OccurrenceSync',
+              error: error,
+              stackTrace: stackTrace,
+            );
+          }
         }
-      }
-    });
+      });
+      await _publishSharedPinNotice(rowsById.values, userId);
+    } finally {
+      _sharedPinNewArrivals = null;
+    }
     for (final audio in audioDownloads) {
       await _audioRemoteClient.downloadIfMissing(
         userId: audio.userId,
@@ -377,13 +394,74 @@ class OccurrenceSyncService {
       }
     }
 
+    var newSharedPin = false;
+    if (!isOwned &&
+        remote['deleted_at'] == null &&
+        _sharedPinNewArrivals != null) {
+      final prior = await db.query(
+        'occurrences',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [localId],
+        limit: 1,
+      );
+      newSharedPin = prior.isEmpty;
+    }
+
     final localData = OccurrenceRemoteMapper.fromRemote(
       remote,
       localId: localId,
       cachedByUserId: isOwned ? null : currentUserId,
     );
     await OccurrenceCachePolicy.writePulledRow(db, localData);
+    if (newSharedPin) {
+      _sharedPinNewArrivals!.add(sharedPinArrivalFromRemote(remote));
+    }
     return _audioPullAfterWrite(remote, localData);
+  }
+
+  /// Uma notificação por pull. Sem preferências ou sem notificador, não faz nada.
+  /// Falha aqui não desfaz o que já foi gravado.
+  Future<void> _publishSharedPinNotice(
+    Iterable<Map<String, dynamic>> rows,
+    String currentUserId,
+  ) async {
+    final prefs = _preferences;
+    final notifier = _sharedPinNotifier;
+    final fresh = _sharedPinNewArrivals;
+    if (prefs == null || notifier == null || fresh == null) return;
+
+    try {
+      final ready = prefs.getBool(sharedPinNoticeReadyKey) ?? false;
+      final announced =
+          prefs.getStringList(sharedPinAnnouncedIdsKey) ?? const <String>[];
+      final plan = planSharedPinPull(
+        baselineReady: ready,
+        announcedIds: announced,
+        rows: rows,
+        currentUserId: currentUserId,
+        fresh: fresh,
+      );
+      if (!ready) {
+        await prefs.setStringList(sharedPinAnnouncedIdsKey, plan.idsToStore);
+        await prefs.setBool(sharedPinNoticeReadyKey, true);
+        return;
+      }
+      final message = plan.message;
+      if (message == null) return;
+      await notifier.showSharedPinNotification(
+        title: 'SoloForte',
+        body: message,
+        payload: plan.payload,
+      );
+      await prefs.setStringList(sharedPinAnnouncedIdsKey, plan.idsToStore);
+    } catch (error) {
+      AppLogger.warning(
+        'Aviso de ponto compartilhado não foi publicado',
+        tag: 'OccurrenceSync',
+        error: error,
+      );
+    }
   }
 
   /// Só depois da linha gravada. userId é o dono (`remote.user_id`).

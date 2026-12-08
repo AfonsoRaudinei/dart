@@ -51,3 +51,7 @@ Papel `authenticated` simulado no banco, sem ler valores:
 - A policy antiga `clients_select_linked_producer` ainda libera a linha inteira
   (fase 2 da ADR-069, pendente). Enquanto ela existir, observações e perfil
   não aparecem no app, mas não estão fechados no servidor.
+- Quem recebe o vínculo (produtor ou outro consultor) ganha um aviso local na
+  próxima sincronização quando chega ocorrência nova de outra conta. A primeira
+  sincronização depois desta entrega não avisa o histórico. Com o app fechado
+  não há aviso: o app não tem push remoto.
