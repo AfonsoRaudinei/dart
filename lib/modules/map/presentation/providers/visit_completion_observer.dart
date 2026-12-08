@@ -14,6 +14,8 @@ import '../../../../core/contracts/i_report_writer.dart';
 import '../../../../core/contracts/i_report_writer_provider.dart';
 import '../../../../core/contracts/i_visit_photo_read_provider.dart';
 import '../../../../core/contracts/i_visit_session_lookup_provider.dart';
+import '../../../../core/infra/preferences_service.dart';
+import '../../../../core/release/app_store_review_prompt.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/visit_report_place_name.dart';
 
@@ -106,11 +108,26 @@ class VisitCompletionObserver extends _$VisitCompletionObserver {
       }
 
       _dispatchReportGeneration(event: event, session: session);
+      unawaited(_noteStoreReview());
     }
 
     if (next.ready && !_reconciled) {
       _reconciled = true;
       unawaited(_reconcileUnlinkedFinishedVisits());
+    }
+  }
+
+  Future<void> _noteStoreReview() async {
+    try {
+      await AppStoreReviewPrompt(
+        preferences: ref.read(preferencesServiceProvider),
+      ).noteVisitCompleted();
+    } catch (error) {
+      AppLogger.warning(
+        'Pedido de avaliação não foi registrado',
+        tag: _tag,
+        error: error,
+      );
     }
   }
 
