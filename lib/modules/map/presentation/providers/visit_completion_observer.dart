@@ -117,6 +117,20 @@ class VisitCompletionObserver extends _$VisitCompletionObserver {
     }
   }
 
+  Future<void> _noteStoreReview() async {
+    try {
+      await AppStoreReviewPrompt(
+        preferences: ref.read(preferencesServiceProvider),
+      ).noteVisitCompleted();
+    } catch (error) {
+      AppLogger.warning(
+        'Pedido de avaliação não foi registrado',
+        tag: _tag,
+        error: error,
+      );
+    }
+  }
+
   /// Visitas encerradas no mapa antes desta entrega não têm evento.
   /// Entram na agenda já concluídas e ganham relatório uma vez. ADR-060.
   Future<void> _reconcileUnlinkedFinishedVisits() async {
