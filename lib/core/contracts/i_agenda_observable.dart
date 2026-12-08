@@ -7,7 +7,7 @@
 // PROIBIDO: expor Event, VisitSession ou qualquer tipo interno de agenda/.
 //
 // Expõe apenas os campos necessários ao visit_completion_observer:
-//   • AgendaSessionData — sessão de visita (id, start, end, createdBy)
+//   • AgendaSessionData — sessão de visita (id, start, end, createdBy, cancelada)
 //   • AgendaEventData   — evento de agenda (visitSessionId, clienteId, fazendaId, talhaoId)
 //   • AgendaObservableState — estado observável neutro
 
@@ -21,6 +21,7 @@ class AgendaSessionData {
     required this.startAtReal,
     required this.createdBy,
     this.endAtReal,
+    this.cancelada = false,
   });
 
   /// ID da sessão de visita.
@@ -31,6 +32,10 @@ class AgendaSessionData {
 
   /// Data/hora real de encerramento (null = sessão ainda ativa).
   final DateTime? endAtReal;
+
+  /// true quando esta sessão foi encerrada por cancelamento.
+  /// O pedido de avaliação da loja ignora esse caso. O relatório segue como hoje.
+  final bool cancelada;
 
   /// ID do agrônomo responsável pela sessão.
   final String createdBy;
