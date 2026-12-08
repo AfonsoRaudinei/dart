@@ -50,6 +50,8 @@ void main() {
     expect(prepared, contains('display: inline-table'));
     expect(prepared, contains('max-height: 220mm'));
     expect(prepared, contains('overflow: visible'));
+    expect(prepared, contains('mk-compare.uma-foto'));
+    expect(prepared, contains('grid-column: 1 / -1'));
     expect(prepared, contains('<audio controls'));
     expect(prepared, contains('Duração: 30s'));
     expect(prepared, contains('Ervas Daninhas'));
