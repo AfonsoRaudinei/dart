@@ -429,7 +429,7 @@ void main() {
     await tester.pump();
     expect(find.text('12 meses · preço na loja ao comprar'), findsOneWidget);
     expect(
-      find.text('Pin visível para todos, até sem login, a partir do zoom 8.'),
+      find.text('Pin visível para todos, até sem login, a partir do zoom 10.'),
       findsOneWidget,
     );
     expect(find.text('NDVI com maior nível de detalhe.'), findsOneWidget);
