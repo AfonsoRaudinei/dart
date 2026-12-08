@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/contracts/i_drawing_sync_quota.dart';
 import '../core/infra/preferences_service.dart';
+import '../core/services/notification_service.dart';
 import '../core/services/sync_orchestrator.dart';
 import '../core/database/database_helper.dart';
 import '../modules/consultoria/services/agronomic_sync_service.dart';
@@ -54,6 +55,8 @@ void registerSyncModules(
       photoUploadLedger: preferences == null
           ? null
           : PreferencesOccurrencePhotoUploadLedger(preferences),
+      preferences: preferences,
+      sharedPinNotifier: NotificationService(),
     ),
   );
   orchestrator.registerModule(AgendaSyncModule(supabase));
@@ -130,9 +133,18 @@ class ProducerLinkedDrawingSyncModule implements SyncModule {
 }
 
 class OccurrenceSyncModule implements SyncModule {
+  OccurrenceSyncModule(
+    this.supabase, {
+    this.photoUploadLedger,
+    this.preferences,
+    this.sharedPinNotifier,
+  });
+
   final SupabaseClient supabase;
-  OccurrenceSyncModule(this.supabase, {this.photoUploadLedger});
   final OccurrencePhotoUploadLedger? photoUploadLedger;
+  final PreferencesService? preferences;
+  final NotificationService? sharedPinNotifier;
+
   @override
   String get name => 'Ocorrências';
   @override
@@ -142,6 +154,8 @@ class OccurrenceSyncModule implements SyncModule {
     supabase,
     OccurrenceAccessReaderAdapter(ProducerLinkRepository(supabase)),
     photoUploadLedger: photoUploadLedger,
+    preferences: preferences,
+    sharedPinNotifier: sharedPinNotifier,
   ).syncOccurrences();
 }
 
