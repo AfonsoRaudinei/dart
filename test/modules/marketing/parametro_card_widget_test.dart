@@ -103,6 +103,8 @@ void main() {
                   onSelectParametro: (_, __) {},
                   onAddConclusao: () {},
                   onRemoveConclusao: () {},
+                  modo: ModoComparativoAvaliacao.antesDepois,
+                  onModoChanged: (_) {},
                 ),
               );
             },

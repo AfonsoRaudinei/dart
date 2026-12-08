@@ -42,7 +42,7 @@ void main() {
       expect(find.text('Avaliação'), findsWidgets);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Produção ideal'),
+        find.widgetWithText(TextFormField, 'Valor'),
         '72,5',
       );
       await tester.ensureVisible(find.text('Salvar'));
@@ -187,6 +187,9 @@ void main() {
         ),
       );
 
+      expect(find.text('Avaliação'), findsOneWidget);
+      expect(find.text('Antes/Depois'), findsNothing);
+
       await tester.scrollUntilVisible(
         find.text('FOTOS'),
         500,
@@ -196,6 +199,7 @@ void main() {
 
       expect(find.text('FOTOS'), findsOneWidget);
       expect(find.byType(FotoPickerWidget), findsNWidgets(2));
+      expect(find.text('Antes e depois'), findsOneWidget);
       expect(find.text('Antes'), findsOneWidget);
       expect(find.text('Depois'), findsOneWidget);
     });
