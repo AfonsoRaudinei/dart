@@ -37,7 +37,7 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp(
+        child: const MaterialApp(
           home: Scaffold(
             body: NovoCaseSheet(
               lat: -10,
