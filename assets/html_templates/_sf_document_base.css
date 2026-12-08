@@ -1091,6 +1091,14 @@ body.sf-export-gallery-open { overflow: hidden; }
     margin-right: 0;
   }
 
+  /* Fora do grid, grid-column deixa de valer. Foto única e lado C
+     continuam na largura da folha. */
+  .mk-compare.uma-foto .sf-figure,
+  .sf-figure[style*="grid-column: 1 / -1"] {
+    width: 100%;
+    margin-right: 0;
+  }
+
   .sf-figure > label,
   .sf-figure img,
   img[data-sf-photo] {
