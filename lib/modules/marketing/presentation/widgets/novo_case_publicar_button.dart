@@ -7,7 +7,7 @@ class NovoCasePublicarButton extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onPressed;
 
-  /// Sem plano pago o case é criado só no mapa do autor.
+  /// Sem metal escolhido o pin fica só no mapa do autor.
   final bool criarCasePrivado;
 
   const NovoCasePublicarButton({
@@ -36,8 +36,8 @@ class NovoCasePublicarButton extends StatelessWidget {
           : const Icon(Icons.campaign_rounded, size: 20),
       label: Text(
         isLoading
-            ? (criarCasePrivado ? 'Criando...' : 'Publicando...')
-            : (criarCasePrivado ? 'Criar case' : 'Publicar Case'),
+            ? (criarCasePrivado ? 'Salvando...' : 'Publicando...')
+            : (criarCasePrivado ? 'Deixar no meu mapa' : 'Publicar'),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: bg,

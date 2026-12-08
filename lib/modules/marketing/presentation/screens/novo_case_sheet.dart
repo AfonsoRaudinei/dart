@@ -67,7 +67,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   // ── Campos Comuns ──────────────────────────────────────────────
   late final CaseTipo _tipo;
   PlanoMarketing? _visibilidade;
-  bool _visibilidadeInicializada = false;
   final _produtorCtrl = TextEditingController();
   final _produtoCtrl = TextEditingController();
   final _localizacaoCtrl = TextEditingController();
@@ -91,8 +90,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   final _valorGraoCtrl = TextEditingController();
   StoryLinhasPublicacao _storyLinhas = StoryLinhasPublicacao.todas;
 
-  // ── Antes/Depois unificado (N comparações) ─────────────────────
+  // ── Avaliação: N comparações. O tipo gravado segue o relatório. ─
   late final List<NovoCaseComparacao> _comparacoes;
+  ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
 
   // ── Talhão / cultura (opcional na identificação) ───────────────
   final _nomeTalhaoCtrl = TextEditingController();
@@ -177,9 +177,16 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
 
   void _addComparacao() {
     setState(() {
-      _comparacoes.add(NovoCaseComparacao(id: _uuid.v4()));
+      _comparacoes.add(NovoCaseComparacao(id: _uuid.v4(), modo: _modo));
     });
     HapticFeedback.lightImpact();
+  }
+
+  void _definirModo(ModoComparativoAvaliacao modo) {
+    setState(() {
+      _modo = modo;
+      aplicarModoNasComparacoes(_comparacoes, modo);
+    });
   }
 
   void _removeComparacao(int index) {
@@ -266,6 +273,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
     final now = DateTime.now();
     final primeira = _comparacoes.first;
     final cultura = _culturaCtrl.text.trim();
+    final produtividadeInformada = _tipo == CaseTipo.antesDepois
+        ? _parseDouble(_produtividadeCtrl.text)
+        : null;
     final avaliacoes = _tipo == CaseTipo.antesDepois
         ? [
             for (var i = 0; i < _comparacoes.length; i++)
@@ -281,6 +291,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       tipo: _tipo,
       visibilidade:
           _visibilidade ?? MarketingVisibilityPolicy.valorTecnicoSemSelecaoUi(),
+      publicarParaOutros: _visibilidade != null,
       lat: widget.lat,
       lng: widget.lng,
       localizacaoTexto: _localizacaoCtrl.text.trim(),
@@ -290,12 +301,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       ),
       produtoUtilizado: _produtoCtrl.text.trim(),
       dataCase: _dataCase,
-      produtividadeValor: _tipo == CaseTipo.antesDepois
-          ? _parseDouble(_produtividadeCtrl.text)
-          : null,
-      produtividadeUnidade: _tipo == CaseTipo.antesDepois
-          ? _produtividadeUnidade
-          : null,
+      produtividadeValor: produtividadeInformada,
+      produtividadeUnidade: produtividadeInformada == null
+          ? null
+          : _produtividadeUnidade,
       nomeVendedor: _nomeVendedorCtrl.text.trim().isEmpty
           ? null
           : _nomeVendedorCtrl.text.trim(),
@@ -378,9 +387,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       case CaseTipo.resultado:
         return 'Resultado';
       case CaseTipo.antesDepois:
-        return 'Antes/Depois';
       case CaseTipo.avaliacao:
-        return 'Antes/Depois';
+        return 'Avaliação';
     }
   }
 
@@ -575,15 +583,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   Widget build(BuildContext context) {
     final planAsync = ref.watch(planoAtivoProvider);
     final plan = planAsync.valueOrNull ?? UserPlan.free(userId: '');
-    if (planAsync.hasValue && !_visibilidadeInicializada) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _visibilidadeInicializada) return;
-        setState(() {
-          _visibilidadeInicializada = true;
-          _visibilidade = MarketingVisibilityPolicy.metalInicialNovoCase(plan);
-        });
-      });
-    }
     final enabledMetals = MarketingVisibilityPolicy.metaisSelecionaveis(plan);
     final seletorTravado = MarketingVisibilityPolicy.seletorTotalmenteTravado(
       plan,
@@ -620,16 +619,17 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                 enabledMetals: enabledMetals,
                 onChanged: (p) => setState(() => _visibilidade = p),
               ),
-              if (seletorTravado) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Você pode criar o case. Ele fica só no seu mapa. '
-                  'A visibilidade para outros usuários fica disponível com plano pago.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: SoloForteSheetVisuals.of(context).subtitleColor,
-                  ),
+              const SizedBox(height: 8),
+              Text(
+                seletorTravado
+                    ? 'Você pode criar o case. Ele fica só no seu mapa. '
+                          'A visibilidade para outros usuários fica disponível com plano pago.'
+                    : 'Sem metal, o pin fica só no seu mapa. '
+                          'Toque em Bronze, Prata ou Ouro quando quiser que outras pessoas vejam.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: SoloForteSheetVisuals.of(context).subtitleColor,
                 ),
-              ],
+              ),
               if (_campoTesteDrawingId != null) ...[
                 const SizedBox(height: 14),
                 novoCaseSectionLabel('Campo de teste'),
@@ -712,7 +712,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               ),
               const SizedBox(height: 14),
               if (_tipo == CaseTipo.antesDepois) ...[
-                novoCaseSectionLabel('Produtividade'),
+                novoCaseSectionLabel('Produtividade (opcional)'),
                 const SizedBox(height: 8),
                 novoCaseFieldBox(
                   child: Row(
@@ -720,9 +720,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                       Expanded(
                         child: novoCaseTextInput(
                           _produtividadeCtrl,
-                          'Valor *',
+                          'Valor',
                           keyboardType: TextInputType.number,
-                          required: true,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -754,6 +753,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               if (_tipo == CaseTipo.antesDepois)
                 NovoCaseAntesDepoisSection(
                   comparacoes: _comparacoes,
+                  modo: _modo,
+                  onModoChanged: _definirModo,
                   produtoUtilizado: _produtoCtrl.text,
                   hasConclusao: _hasConclusao,
                   conclusaoCtrl: _conclusaoCtrl,
@@ -796,7 +797,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               const SizedBox(height: 20),
               NovoCasePublicarButton(
                 isLoading: _isLoading,
-                criarCasePrivado: seletorTravado,
+                criarCasePrivado: seletorTravado || _visibilidade == null,
                 onPressed: _handlePublicar,
               ),
               const SizedBox(height: 8),
