@@ -52,6 +52,11 @@ audio,
     width: 100%;
     margin-right: 0;
   }
+  .mk-compare.uma-foto .sf-figure,
+  .sf-figure[style*="grid-column: 1 / -1"] {
+    width: 100%;
+    margin-right: 0;
+  }
   .sf-figure img,
   img[data-sf-photo] {
     max-width: 100%;
