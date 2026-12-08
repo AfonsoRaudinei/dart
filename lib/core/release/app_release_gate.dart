@@ -35,6 +35,7 @@ class _AppReleaseGateState extends ConsumerState<AppReleaseGate>
   bool _sheetOpen = false;
   bool _softScheduled = false;
   bool _closedByButton = false;
+  int _softContextAttempts = 0;
 
   @override
   void initState() {
@@ -117,6 +118,7 @@ class _AppReleaseGateState extends ConsumerState<AppReleaseGate>
     if (_level != AppReleaseLevel.soft) return;
     if (_sheetOpen || _softScheduled) return;
     if (latest == _sessionDismissedLatest) return;
+    _softContextAttempts = 0;
     _softScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _softScheduled = false;
@@ -134,8 +136,10 @@ class _AppReleaseGateState extends ConsumerState<AppReleaseGate>
         .navigatorKey
         .currentContext;
     if (navContext == null || !navContext.mounted) {
+      _retrySoftWhenNavigatorReady(latest, storeUrl);
       return;
     }
+    _softContextAttempts = 0;
     _sheetOpen = true;
     _closedByButton = false;
     try {
@@ -180,6 +184,21 @@ class _AppReleaseGateState extends ConsumerState<AppReleaseGate>
     } finally {
       _sheetOpen = false;
     }
+  }
+
+  /// O navigator do GoRouter pode ainda não ter context. Reagenda o aviso
+  /// leve no próximo frame, no máximo 8 vezes. Não grava dispensa.
+  void _retrySoftWhenNavigatorReady(String latest, String? storeUrl) {
+    if (_softContextAttempts >= 8) return;
+    if (_softScheduled) return;
+    _softContextAttempts++;
+    _softScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _softScheduled = false;
+      if (!mounted || _sheetOpen || _level != AppReleaseLevel.soft) return;
+      if (_latest != latest) return;
+      unawaited(_showSoft(latest, storeUrl));
+    });
   }
 
   Future<void> _closeSoft(
