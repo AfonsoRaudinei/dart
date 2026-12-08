@@ -299,7 +299,8 @@ void main() {
         _bodyText(slide).length,
         lessThanOrEqualTo(kPptxSlideBodyMaxChars),
       );
-      expect(slide, contains('<a:normAutofit/>'));
+      expect(slide, isNot(contains('normAutofit')));
+      expect(slide, contains('sz="1800"'));
     }
     expect(_titleText(textSlides.first), 'Descrição');
     expect(_titleText(textSlides[1]), 'Descrição (2/${textSlides.length})');
@@ -417,6 +418,43 @@ void main() {
       }
     },
   );
+
+  test('ficha sf-row separa rótulo e valor em corridas com tab', () async {
+    final archive = await _build(
+      _htmlWithBody(
+        '<div class="sf-row"><span class="sf-row-label">Cultivar</span>'
+        '<span class="sf-row-value">Olimpo</span></div>',
+      ),
+    );
+    final section = _slideXmls(
+      archive,
+    ).firstWhere((x) => _titleText(x).startsWith('Descrição'));
+    expect(section, contains('<a:t>Cultivar</a:t>'));
+    expect(section, contains('<a:t>Olimpo</a:t>'));
+    expect(section, isNot(contains('<a:t>Cultivar Olimpo</a:t>')));
+    expect(section, contains('&#9;'));
+  });
+
+  test('logo fica no master e fotos continuam p:pic', () async {
+    final archive = await _build(_sampleHtml);
+    final slides = _slideXmls(archive);
+    expect(slides.any((x) => _titleText(x) == 'SoloForte'), isFalse);
+    expect(
+      archive.files.any(
+        (f) => f.name.startsWith('ppt/media/') && f.name.endsWith('.png'),
+      ),
+      isTrue,
+    );
+    final masterRels = _entry(
+      archive,
+      'ppt/slideMasters/_rels/slideMaster1.xml.rels',
+    );
+    expect(masterRels, contains('relationships/image'));
+    expect(masterRels, contains('../media/'));
+    final master = _entry(archive, 'ppt/slideMasters/slideMaster1.xml');
+    expect(master, contains('r:embed'));
+    expect(slides.any((x) => x.contains('<p:pic>')), isTrue);
+  });
 
   test('caracteres de controle ilegais em XML são removidos', () async {
     const html = '''
