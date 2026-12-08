@@ -150,4 +150,32 @@ void main() {
       expect(preferences.getString(appStoreReviewRequestedVersionKey), isNull);
     },
   );
+
+  test(
+    'versão de marketing já gravada incrementa o contador e não pede de novo',
+    () async {
+      await preferences.setInt(appStoreReviewCompletedVisitsKey, 2);
+      await preferences.setString(
+        appStoreReviewRequestedVersionKey,
+        '1.41.0',
+      );
+
+      var reviews = 0;
+      final store = prompt(
+        isIos: true,
+        requestReview: () async {
+          reviews++;
+        },
+      );
+
+      await store.noteVisitCompleted();
+
+      expect(reviews, 0);
+      expect(preferences.getInt(appStoreReviewCompletedVisitsKey), 3);
+      expect(
+        preferences.getString(appStoreReviewRequestedVersionKey),
+        '1.41.0',
+      );
+    },
+  );
 }
