@@ -123,6 +123,9 @@ void main() {
     );
     expect(theme, contains('<a:effectStyleLst>'));
     expect(theme, contains('<a:bgFillStyleLst>'));
+    expect(theme, contains('<a:ea'));
+    expect(theme, contains('<a:cs'));
+    expect(theme, isNot(contains('<a:blip')));
     final doc = XmlDocument.parse(theme);
     expect(
       doc.findAllElements('a:effectStyle').length,
@@ -160,7 +163,48 @@ void main() {
     expect(master, contains('<p:titleStyle>'));
     expect(master, contains('<p:bodyStyle>'));
     expect(master, contains('<p:otherStyle>'));
+    expect(master, contains('FFFFFF'));
+    expect(master, contains('solidFill'));
+    expect(master, contains('1428A0'));
+    expect(master, contains('SoloForte'));
     XmlDocument.parse(master);
+
+    final masterRels = utf8.decode(
+      archive.files
+              .firstWhere(
+                (f) => f.name == 'ppt/slideMasters/_rels/slideMaster1.xml.rels',
+              )
+              .content
+          as List<int>,
+    );
+    expect(masterRels, contains('relationships/image'));
+    XmlDocument.parse(masterRels);
+  });
+
+  test('viewProps, grpSpPr e presentation passam no esquema 16:9', () async {
+    final zipBytes = await _buildMinimalPptx();
+    final archive = ZipDecoder().decodeBytes(zipBytes);
+    String part(String name) => utf8.decode(
+      archive.files.firstWhere((f) => f.name == name).content as List<int>,
+    );
+
+    final view = part('ppt/viewProps.xml');
+    expect(view, contains('<p:scale>'));
+    expect(view, contains('<p:origin'));
+    expect(view, isNot(contains('var="1"')));
+    XmlDocument.parse(view);
+
+    final slide1 = part('ppt/slides/slide1.xml');
+    expect(slide1, contains('<a:xfrm>'));
+    expect(slide1, contains('<a:chOff'));
+    expect(slide1, contains('<a:chExt'));
+    XmlDocument.parse(slide1);
+
+    final presentation = part('ppt/presentation.xml');
+    expect(presentation, isNot(contains('saveSubsetFonts')));
+    expect(presentation, contains('cx="12192000"'));
+    expect(presentation, contains('screen16x9'));
+    XmlDocument.parse(presentation);
   });
 
   test(
