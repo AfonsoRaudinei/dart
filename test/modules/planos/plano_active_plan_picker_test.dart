@@ -49,14 +49,31 @@ void main() {
       expect(picked.id, 'prata-b');
     });
 
-    test('sem vigente retorna free', () {
-      final past = DateTime.now().subtract(const Duration(days: 2));
+    test('sem vigente retorna ativo vencido com maior expira_em', () {
+      final older = DateTime.now().subtract(const Duration(days: 10));
+      final newer = DateTime.now().subtract(const Duration(days: 2));
       final picked = pickActiveUserPlan([
-        _plan(id: 'old', tipo: PlanoTipo.ouro, expiraEm: past),
+        _plan(id: 'old', tipo: PlanoTipo.bronze, expiraEm: older),
+        _plan(id: 'recent-expired', tipo: PlanoTipo.ouro, expiraEm: newer),
+      ], 'u1');
+
+      expect(picked.id, 'recent-expired');
+      expect(picked.expirado, isTrue);
+    });
+
+    test('lista vazia retorna free', () {
+      final picked = pickActiveUserPlan([], 'u1');
+      expect(picked.id, 'free');
+      expect(picked.userId, 'u1');
+    });
+
+    test('sem linha ativo retorna free', () {
+      final future = DateTime.now().add(const Duration(days: 30));
+      final picked = pickActiveUserPlan([
+        _plan(id: 'inactive', tipo: PlanoTipo.ouro, expiraEm: future, ativo: false),
       ], 'u1');
 
       expect(picked.id, 'free');
-      expect(picked.userId, 'u1');
     });
   });
 }
