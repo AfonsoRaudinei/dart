@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/infra/preferences_service.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/state/map_ui_providers.dart';
@@ -20,6 +21,8 @@ import '../../core/utils/app_logger.dart';
 import '../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
 import '../../modules/drawing/presentation/widgets/drawing_sync_quota_snackbar.dart';
+import '../../modules/planos/infra/drawing_sync_quota_adapter.dart';
+import '../../modules/planos/presentation/providers/plano_providers.dart';
 import '../../modules/drawing/domain/drawing_state.dart';
 import '../../modules/drawing/domain/drawing_feature_actions_mode.dart';
 import '../../modules/drawing/domain/models/drawing_models.dart';
@@ -1016,6 +1019,15 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     _listenVisitCheckInMapFocusRequests();
     ref.listen<int>(drawingSyncQuotaOmittedProvider, (previous, next) {
       if (next <= 0 || !context.mounted) return;
+      final effectivePlan = DrawingSyncQuotaAdapter.resolveEffectivePlan(
+        planWithAdmin: ref.read(userPlanWithAdminProvider).valueOrNull,
+        planoAtivo: ref.read(planoAtivoProvider).valueOrNull,
+        user: Supabase.instance.client.auth.currentUser,
+      );
+      if (effectivePlan?.limiteTalhoesSincronizados == null) {
+        ref.read(drawingSyncQuotaOmittedProvider.notifier).state = 0;
+        return;
+      }
       showDrawingSyncQuotaLimitSnackBar(
         context,
         omittedCount: next,
