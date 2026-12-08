@@ -218,11 +218,12 @@ Future<void> main() async {
                 );
               }),
               drawingSyncQuotaProvider.overrideWith((ref) {
-                final plan = ref.watch(userPlanWithAdminProvider).valueOrNull;
-                if (plan == null) {
-                  return DrawingSyncQuotaAdapter.pending();
-                }
-                return DrawingSyncQuotaAdapter(plan);
+                return DrawingSyncQuotaAdapter.fromProviders(
+                  planWithAdmin:
+                      ref.watch(userPlanWithAdminProvider).valueOrNull,
+                  planoAtivo: ref.watch(planoAtivoProvider).valueOrNull,
+                  user: Supabase.instance.client.auth.currentUser,
+                );
               }),
               ndviLatestLookupProvider.overrideWith((ref) {
                 return NdviLatestLookupAdapter(
