@@ -67,7 +67,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   // ── Campos Comuns ──────────────────────────────────────────────
   late final CaseTipo _tipo;
   PlanoMarketing? _visibilidade;
-  bool _visibilidadeInicializada = false;
   final _produtorCtrl = TextEditingController();
   final _produtoCtrl = TextEditingController();
   final _localizacaoCtrl = TextEditingController();
@@ -281,6 +280,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       tipo: _tipo,
       visibilidade:
           _visibilidade ?? MarketingVisibilityPolicy.valorTecnicoSemSelecaoUi(),
+      publicarParaOutros: _visibilidade != null,
       lat: widget.lat,
       lng: widget.lng,
       localizacaoTexto: _localizacaoCtrl.text.trim(),
@@ -575,15 +575,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   Widget build(BuildContext context) {
     final planAsync = ref.watch(planoAtivoProvider);
     final plan = planAsync.valueOrNull ?? UserPlan.free(userId: '');
-    if (planAsync.hasValue && !_visibilidadeInicializada) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _visibilidadeInicializada) return;
-        setState(() {
-          _visibilidadeInicializada = true;
-          _visibilidade = MarketingVisibilityPolicy.metalInicialNovoCase(plan);
-        });
-      });
-    }
     final enabledMetals = MarketingVisibilityPolicy.metaisSelecionaveis(plan);
     final seletorTravado = MarketingVisibilityPolicy.seletorTotalmenteTravado(
       plan,
@@ -620,16 +611,17 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                 enabledMetals: enabledMetals,
                 onChanged: (p) => setState(() => _visibilidade = p),
               ),
-              if (seletorTravado) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Você pode criar o case. Ele fica só no seu mapa. '
-                  'A visibilidade para outros usuários fica disponível com plano pago.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: SoloForteSheetVisuals.of(context).subtitleColor,
-                  ),
+              const SizedBox(height: 8),
+              Text(
+                seletorTravado
+                    ? 'Você pode criar o case. Ele fica só no seu mapa. '
+                          'A visibilidade para outros usuários fica disponível com plano pago.'
+                    : 'Sem metal, o pin fica só no seu mapa. '
+                          'Toque em Bronze, Prata ou Ouro quando quiser que outras pessoas vejam.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: SoloForteSheetVisuals.of(context).subtitleColor,
                 ),
-              ],
+              ),
               if (_campoTesteDrawingId != null) ...[
                 const SizedBox(height: 14),
                 novoCaseSectionLabel('Campo de teste'),
@@ -796,7 +788,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               const SizedBox(height: 20),
               NovoCasePublicarButton(
                 isLoading: _isLoading,
-                criarCasePrivado: seletorTravado,
+                criarCasePrivado: seletorTravado || _visibilidade == null,
                 onPressed: _handlePublicar,
               ),
               const SizedBox(height: 8),
