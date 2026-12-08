@@ -74,6 +74,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Avaliação'), findsOneWidget);
+    expect(find.text('Antes/Depois'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('PRODUTIVIDADE (OPCIONAL)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(_campoComHint('Valor *'), findsNothing);
+    expect(_campoComHint('Valor'), findsOneWidget);
+
     await tester.scrollUntilVisible(
       find.text('Nome do Talhão (opcional)'),
       200,
@@ -125,6 +137,8 @@ void main() {
     );
     expect(antes, findsOneWidget);
     expect(depois, findsOneWidget);
+    expect(find.text('Antes e depois'), findsOneWidget);
+    expect(find.text('No mesmo dia'), findsOneWidget);
     expect(find.text('Texto'), findsOneWidget);
     expect(find.byTooltip('Remover foto'), findsNWidgets(2));
 
@@ -132,6 +146,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(_rotuloComTexto('Concorrente'), findsOneWidget);
     expect(_rotuloComTexto('Antes'), findsNothing);
+
+    await tester.ensureVisible(find.text('No mesmo dia'));
+    await tester.tap(find.text('No mesmo dia'));
+    await tester.pumpAndSettle();
+    expect(_rotuloComTexto('Concorrente'), findsOneWidget);
+    expect(_rotuloComTexto('B'), findsOneWidget);
+    expect(_rotuloComTexto('Depois'), findsNothing);
+    expect(_rotuloComTexto('A'), findsNothing);
 
     await tester.ensureVisible(find.text('Adicionar foto'));
     await tester.tap(find.text('Adicionar foto'));
@@ -157,7 +179,7 @@ void main() {
       _campoComHint('Localização (ex: Jataizinho - PR) *'),
       'Jataizinho - PR',
     );
-    await _preencher(tester, _campoComHint('Valor *'), '60');
+    expect(_campoComHint('Valor *'), findsNothing);
     await tester.ensureVisible(find.text('Deixar no meu mapa'));
     await tester.tap(find.text('Deixar no meu mapa'));
     await tester.pumpAndSettle();
