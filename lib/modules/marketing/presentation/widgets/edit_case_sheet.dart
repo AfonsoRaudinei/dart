@@ -20,6 +20,7 @@ import '../../domain/enums/produtividade_unidade.dart';
 import '../../domain/marketing_visibility_policy.dart';
 import '../../../planos/domain/entities/user_plan.dart';
 import '../../../planos/presentation/providers/plano_providers.dart';
+import '../providers/marketing_providers.dart';
 import 'case_selectors_widget.dart';
 import 'edit_case_resultado_fields.dart';
 import 'edit_case_sanitize.dart';
@@ -58,7 +59,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
 
   late final EditCaseResultadoForm _resultado;
   late final CaseTipo _tipo;
-  late PlanoMarketing _visibilidade;
+  PlanoMarketing? _visibilidade;
   ProdutividadeUnidade? _produtividadeUnidade;
   String? _clientId;
   String? _selectedClientNameForFallback;
@@ -73,7 +74,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     super.initState();
     final caso = widget.caso;
     _tipo = caso.tipo;
-    _visibilidade = caso.visibilidade;
+    _visibilidade = MarketingVisibilityPolicy.metalAtivoNaUi(caso);
     _clientId = caso.clientId;
     _produtividadeUnidade = caso.produtividadeUnidade;
     _produtorCtrl.text = caso.produtorFazenda;
@@ -211,6 +212,11 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     HapticFeedback.mediumImpact();
 
     final casoOriginal = widget.caso;
+    final plan =
+        ref.read(planoAtivoProvider).valueOrNull ?? UserPlan.free(userId: '');
+    final seletorTravado = MarketingVisibilityPolicy.seletorTotalmenteTravado(
+      plan,
+    );
     final antesDepois = _tipo == CaseTipo.antesDepois;
     final avaliacoes = antesDepois
         ? _avaliacoesDasComparacoes(casoOriginal)
@@ -224,7 +230,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     final updatedCase = MarketingCase(
       id: casoOriginal.id,
       tipo: _tipo,
-      visibilidade: _visibilidade,
+      visibilidade:
+          _visibilidade ?? MarketingVisibilityPolicy.valorTecnicoSemSelecaoUi(),
       lat: casoOriginal.lat,
       lng: casoOriginal.lng,
       localizacaoTexto: casoOriginal.localizacaoTexto,
@@ -291,9 +298,33 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     final sanitizedCase = sanitizeCaseParaTipo(
       resultado ? _resultado.aplicar(updatedCase) : updatedCase,
     );
+    final metalEscolhido = seletorTravado ? null : _visibilidade;
+    final mesmaJanela =
+        metalEscolhido != null &&
+        casoOriginal.liberadoEm != null &&
+        metalEscolhido == casoOriginal.visibilidade;
+    final cases = (!seletorTravado && metalEscolhido != null && !mesmaJanela)
+        ? (ref.read(marketingCasesProvider).valueOrNull ??
+              const <MarketingCase>[])
+        : const <MarketingCase>[];
+    final metal = resolverMetalNaEdicao(
+      editado: sanitizedCase,
+      metalEscolhido: metalEscolhido,
+      original: casoOriginal,
+      plano: plan,
+      cases: cases,
+      seletorTravado: seletorTravado,
+    );
+    if (metal.bloqueado) {
+      if (mounted) {
+        _showError(_mensagemCotaMetal(metal));
+        setState(() => _isSaving = false);
+      }
+      return;
+    }
 
     try {
-      await widget.onSalvar(sanitizedCase);
+      await widget.onSalvar(metal.caso);
     } catch (_) {
       if (mounted) {
         _showError('Não foi possível salvar as alterações. Tente novamente.');
@@ -443,6 +474,17 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     final normalized = raw.trim().replaceAll(',', '.');
     if (normalized.isEmpty) return null;
     return double.tryParse(normalized);
+  }
+
+  String _mensagemCotaMetal(EdicaoMetalResultado metal) {
+    final nome = (metal.metal ?? '').toUpperCase();
+    final limite = metal.limite ?? 0;
+    if (limite <= 0) {
+      return 'Seu plano não publica cases $nome. '
+          'Tire o metal para deixar o pin só no seu mapa.';
+    }
+    return 'Você já tem $limite cases $nome publicados. '
+        'Tire o metal ou exclua um case publicado.';
   }
 
   void _showError(String message) {
@@ -638,15 +680,16 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                     enabledMetals: enabledMetals,
                     onChanged: (value) => setState(() => _visibilidade = value),
                   ),
-                  if (seletorTravado) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Disponível com plano pago',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: v.subtitleColor),
-                    ),
-                  ],
+                  const SizedBox(height: 8),
+                  Text(
+                    seletorTravado
+                        ? 'Disponível com plano pago. O pin fica só no seu mapa.'
+                        : 'Sem metal, o pin fica só no seu mapa. '
+                              'Toque em Bronze, Prata ou Ouro quando quiser que outras pessoas vejam.',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: v.subtitleColor),
+                  ),
                   const SizedBox(height: 20),
                   if (resultado && widget.caso.drawingId != null) ...[
                     novoCaseSectionLabel('Campo de teste'),
