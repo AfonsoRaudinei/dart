@@ -17,12 +17,10 @@ class CaseTipoSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final selectedBg =
-        isIos ? v.ctaBackground : context.themeAccent;
-    final selectedBorder =
-        isIos ? v.ctaBackground : context.themeAccent;
+    final selectedBg = isIos ? v.ctaBackground : context.themeAccent;
+    final selectedBorder = isIos ? v.ctaBackground : context.themeAccent;
     final inactiveBorder = v.cardBorder;
     final selectedFg = v.ctaText;
     final inactiveFg = v.subtitleColor;
@@ -47,9 +45,7 @@ class CaseTipoSelector extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: BoxDecoration(
                 color: isSelected ? selectedBg : Colors.transparent,
-                borderRadius: BorderRadius.circular(
-                  v.ctaRadius,
-                ),
+                borderRadius: BorderRadius.circular(v.ctaRadius),
                 border: Border.all(
                   color: isSelected ? selectedBorder : inactiveBorder,
                 ),
@@ -73,7 +69,7 @@ class CaseTipoSelector extends StatelessWidget {
 class PlanoMarketingSelector extends StatelessWidget {
   final PlanoMarketing? selectedPlano;
   final Set<PlanoMarketing> enabledMetals;
-  final ValueChanged<PlanoMarketing> onChanged;
+  final ValueChanged<PlanoMarketing?> onChanged;
 
   const PlanoMarketingSelector({
     super.key,
@@ -84,7 +80,7 @@ class PlanoMarketingSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final inactiveBorder = v.cardBorder;
 
     final colors = {
@@ -107,7 +103,7 @@ class PlanoMarketingSelector extends StatelessWidget {
               onTap: isEnabled
                   ? () {
                       HapticFeedback.selectionClick();
-                      onChanged(p);
+                      onChanged(isSelected ? null : p);
                     }
                   : null,
               child: AnimatedContainer(
@@ -118,9 +114,7 @@ class PlanoMarketingSelector extends StatelessWidget {
                   color: isSelected
                       ? color.withValues(alpha: 0.15)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(
-                    v.ctaRadius,
-                  ),
+                  borderRadius: BorderRadius.circular(v.ctaRadius),
                   border: Border.all(
                     color: isSelected ? color : inactiveBorder,
                     width: isSelected ? 2.0 : 1.0,
