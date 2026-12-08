@@ -8,6 +8,9 @@ import '../rules/event_rules.dart';
 import '../repositories/i_agenda_repository.dart';
 import '../services/i_agenda_notification_service.dart';
 
+/// Nota gravada na sessão quando o encerramento é cancelamento, não conclusão.
+const visitSessionCancelledNote = 'Cancelado';
+
 /// Caso de uso: cancela um evento
 ///
 /// Responsabilidades:
@@ -53,7 +56,7 @@ class CancelEventUseCase {
         updatedSession = session.copyWith(
           endAtReal: now,
           duracaoMin: now.difference(session.startAtReal).inMinutes,
-          notasFinais: 'Cancelado',
+          notasFinais: visitSessionCancelledNote,
           syncStatus: SyncStatusContract.pendingSync,
         );
 

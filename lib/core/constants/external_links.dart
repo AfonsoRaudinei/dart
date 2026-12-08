@@ -18,4 +18,9 @@ class ExternalLinks {
   /// Política de Privacidade (Configurações → Política de Privacidade).
   static const privacyPolicy =
       'https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/';
+
+  /// Escrever avaliação na App Store. Caminho do botão em Configurações.
+  /// Funciona fora do TestFlight e no TestFlight. Não é requestReview.
+  static const appStoreWriteReview =
+      'https://apps.apple.com/br/app/soloforte/id6759268985?action=write-review';
 }
