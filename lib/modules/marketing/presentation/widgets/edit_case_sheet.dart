@@ -66,6 +66,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   List<String> _fotosResultado = const [];
   final _uuid = const Uuid();
   List<NovoCaseComparacao> _comparacoes = [];
+  ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
   bool _hasConclusao = false;
   bool _isSaving = false;
 
@@ -91,6 +92,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     _resultado = EditCaseResultadoForm(caso);
     if (_tipo == CaseTipo.antesDepois) {
       _comparacoes = _comparacoesDoCase(caso);
+      _modo = inferirModoComparativo(_comparacoes);
     }
     _hydrateSelectedClientNameFallback();
   }
@@ -403,8 +405,17 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   }
 
   void _addComparacao() {
-    setState(() => _comparacoes.add(NovoCaseComparacao(id: _uuid.v4())));
+    setState(
+      () => _comparacoes.add(NovoCaseComparacao(id: _uuid.v4(), modo: _modo)),
+    );
     HapticFeedback.lightImpact();
+  }
+
+  void _definirModo(ModoComparativoAvaliacao modo) {
+    setState(() {
+      _modo = modo;
+      aplicarModoNasComparacoes(_comparacoes, modo);
+    });
   }
 
   void _removeComparacao(int index) {
@@ -511,14 +522,10 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       case CaseTipo.resultado:
         return 'Resultado';
       case CaseTipo.antesDepois:
-        return 'Antes/Depois';
       case CaseTipo.avaliacao:
         return 'Avaliação';
     }
   }
-
-  String get _produtividadeLabel =>
-      _tipo == CaseTipo.avaliacao ? 'Produção ideal' : 'Valor da produtividade';
 
   Widget? _buildFotoSection() {
     switch (_tipo) {
@@ -527,6 +534,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       case CaseTipo.antesDepois:
         return NovoCaseAntesDepoisSection(
           comparacoes: _comparacoes,
+          modo: _modo,
+          onModoChanged: _definirModo,
           produtoUtilizado: _produtoCtrl.text,
           hasConclusao: _hasConclusao,
           conclusaoCtrl: _conclusaoTecnicaCtrl,
@@ -759,14 +768,14 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                     ),
                   ] else ...[
                     const SizedBox(height: 20),
-                    novoCaseSectionLabel('Produtividade'),
+                    novoCaseSectionLabel('Produtividade (opcional)'),
                     const SizedBox(height: 10),
                     novoCaseFieldBox(
                       child: Column(
                         children: [
                           novoCaseTextInput(
                             _produtividadeCtrl,
-                            _produtividadeLabel,
+                            'Valor',
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
