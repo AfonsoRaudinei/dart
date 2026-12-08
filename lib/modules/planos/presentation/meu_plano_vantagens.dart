@@ -74,7 +74,7 @@ enum MeuPlanoMenu {
     ouro => const [
       'Máxima visibilidade e precisão.',
       '5 cases Bronze, 5 Prata e 10 Ouro.',
-      'Pin visível para todos, até sem login, a partir do zoom 8.',
+      'Pin visível para todos, até sem login, a partir do zoom 10.',
       'Em caso de duplicidade com o produtor, seu pin aparece em destaque no mapa.',
       'NDVI com maior nível de detalhe.',
       'Compartilhe ocorrências com seu vínculo.',
