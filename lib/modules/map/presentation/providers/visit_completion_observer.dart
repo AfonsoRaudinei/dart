@@ -108,7 +108,9 @@ class VisitCompletionObserver extends _$VisitCompletionObserver {
       }
 
       _dispatchReportGeneration(event: event, session: session);
-      unawaited(_noteStoreReview());
+      if (!session.cancelada) {
+        unawaited(_noteStoreReview());
+      }
     }
 
     if (next.ready && !_reconciled) {
