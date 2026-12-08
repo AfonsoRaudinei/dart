@@ -158,8 +158,8 @@ void main() {
       'Jataizinho - PR',
     );
     await _preencher(tester, _campoComHint('Valor *'), '60');
-    await tester.ensureVisible(find.text('Criar case'));
-    await tester.tap(find.text('Criar case'));
+    await tester.ensureVisible(find.text('Deixar no meu mapa'));
+    await tester.tap(find.text('Deixar no meu mapa'));
     await tester.pumpAndSettle();
 
     expect(publicado, isNull);
