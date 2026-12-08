@@ -65,15 +65,17 @@ Limite de talhões do módulo Desenho que a conta pode manter sincronizados na n
 
 O seletor **Visibilidade** escolhe o metal **daquela publicação**: Ouro, Prata ou Bronze. Não é um filtro “o plano da conta e os inferiores”.
 
-Sem plano pago o usuário cria o case. O seletor continua visível e travado. Nenhum metal é escolhido. O pin fica só no mapa do autor. Outros usuários não veem.
+Nenhum metal começa marcado, com ou sem plano pago. Sem metal, o pin fica só no mapa do autor. Outros usuários não veem. O autor toca Bronze, Prata ou Ouro quando quiser publicar. Tocar de novo no metal marcado tira a seleção e o pin volta a ser só dele.
 
-Com plano pago, o autor escolhe um metal que ainda tenha cota:
+Sem plano pago o seletor continua visível e travado. O pin fica só no mapa do autor.
+
+Com plano pago, o autor escolhe um metal que ainda tenha cota, só quando quiser que outras pessoas vejam:
 
 - Plano Bronze escolhe Bronze.
 - Plano Prata escolhe Bronze ou Prata.
 - Plano Ouro escolhe Bronze, Prata ou Ouro.
 
-Case que já existia sem metal continua privado até alguém escolher o metal. Comprar o plano não escolhe o metal sozinho.
+Case que já estava só no mapa do autor continua assim até alguém escolher o metal. Comprar o plano não escolhe o metal sozinho. Publicar um rascunho «Não gerado» coloca o pin no mapa do autor; o metal se escolhe ao editar.
 
 Tipos de conteúdo do mesmo case: Resultado, Antes/Depois e Avaliação. O lado a lado segue o metal da publicação.
 
@@ -145,8 +147,8 @@ Parcial em relação à regra acima (atualizado 03/12/2026).
 
 - `UserPlan.free` (`id = free`) aparece como “Sem plano pago” e, por dentro, está marcado como Bronze sem expiração. A tela mostra “5 cases” e “0/5 para Prata”.
 - Cota por metal na publicação (Bronze 5 / Prata 5+5 / Ouro 5+5+10 conforme plano pago; free e expirado = 0 em todos; admin ilimitado).
-- Seletor **Visibilidade** travado sem plano pago; com plano, só metais permitidos pela conta são tocáveis; caso novo inicia no primeiro metal permitido.
-- Criar o case privado não exige plano pago. Sem plano pago (e plano expirado/inativo, seletor travado) criar grava `status = published` sem `liberado_em` e sem `publico_ate`. O pin fica só no mapa do autor. Publicar um rascunho «Não gerado» para outros usuários continua bloqueado quando a cota do metal é 0.
+- Seletor **Visibilidade** não começa com metal marcado. Sem plano pago (e plano expirado/inativo) fica travado. Com plano, só metais permitidos pela conta são tocáveis; nenhum vem selecionado. Tocar de novo no metal marcado tira a seleção.
+- Criar o case sem metal não exige plano pago e não gasta cota. Com ou sem plano pago, criar sem metal grava `status = published` sem `liberado_em` e sem `publico_ate`. O pin fica só no mapa do autor. Escolher o metal na criação ou na edição grava a janela e gasta a cota. Publicar um rascunho «Não gerado» coloca o pin no mapa do autor, sem janela; o metal se ativa ao editar. Cota 0 continua bloqueando a escolha do metal.
 - Publicar para outros usuários aplica a cota do metal escolhido (`visibilidade`); cota 0 bloqueia essa publicação. Não há teto único somando metais. Cota paga e admin permanecem como na tabela.
 - **`liberado_em` nulo:** pin só do autor (`ownerUserId`); produtor vinculado e mapa anônimo não veem, mesmo com metal Ouro. Rascunho ou publish bloqueado mantém `liberado_em` nulo. Fail-open de plano no notifier (`skipPlanLimit`) não grava `liberado_em` localmente.
 - Ao publicar com plano pago, metal válido e cota ok: o app grava `liberado_em` (UTC) e `publico_ate` (Ouro 6m, Prata 4m, Bronze 2m), alinhado à migration Supabase.

@@ -89,6 +89,10 @@ class MarketingCase {
   final String syncStatus;
   final DateTime? deletadoEm;
 
+  /// Pedido da tela ao criar. Não entra no banco.
+  /// `false` deixa o pin só no mapa do autor. `null` segue a publicação antiga.
+  final bool? publicarParaOutros;
+
   const MarketingCase({
     required this.id,
     required this.tipo,
@@ -138,6 +142,7 @@ class MarketingCase {
     required this.atualizadoEm,
     this.syncStatus = 'local_only',
     this.deletadoEm,
+    this.publicarParaOutros,
   });
 
   factory MarketingCase.fromJson(Map<String, dynamic> json) {
@@ -372,6 +377,7 @@ class MarketingCase {
     String? syncStatus,
     DateTime? deletadoEm,
     bool clearDeletadoEm = false,
+    bool? publicarParaOutros,
   }) {
     return MarketingCase(
       id: id ?? this.id,
@@ -426,6 +432,7 @@ class MarketingCase {
       atualizadoEm: atualizadoEm ?? this.atualizadoEm,
       syncStatus: syncStatus ?? this.syncStatus,
       deletadoEm: clearDeletadoEm ? null : (deletadoEm ?? this.deletadoEm),
+      publicarParaOutros: publicarParaOutros ?? this.publicarParaOutros,
     );
   }
 

@@ -137,8 +137,85 @@ void main() {
       },
     );
 
+    test('bronze pago grava liberado_em ao publicar com sucesso', () async {
+      final repo = _CaptureRepo();
+      final container = _container(
+        repo: repo,
+        planoOverride: (ref) async => _paidBronze('u1'),
+        seed: const [],
+      );
+      addTearDown(container.dispose);
+
+      final publishing = _publishedCase('mkt-liberado', visibilidade: 'bronze');
+      final outcome = await container
+          .read(marketingCasesProvider.notifier)
+          .publishCaseDetailed(publishing);
+
+      expect(outcome.isSuccess, isTrue);
+      final saved = repo.lastSaved;
+      expect(saved, isNotNull);
+      expect(saved!.liberadoEm, isNotNull);
+      expect(saved.publicoAte, isNotNull);
+      expect(
+        saved.publicoAte,
+        MarketingVisibilityPolicy.publicoAteParaMetal(
+          PlanoMarketing.bronze,
+          saved.liberadoEm!,
+        ),
+      );
+    });
+
+    test('plano free grava case published sem liberado_em', () async {
+      final repo = _CaptureRepo();
+      final container = _container(
+        repo: repo,
+        planoOverride: (ref) async => UserPlan.free(userId: 'u1'),
+        seed: const [],
+      );
+      addTearDown(container.dispose);
+
+      final publishing = _publishedCase('mkt-free', visibilidade: 'ouro')
+          .copyWith(
+            liberadoEm: DateTime.utc(2026, 1, 1),
+            publicoAte: DateTime.utc(2026, 7, 1),
+          );
+      final outcome = await container
+          .read(marketingCasesProvider.notifier)
+          .publishCaseDetailed(publishing);
+
+      expect(outcome.isSuccess, isTrue);
+      expect(repo.saveCalls, 1);
+      final saved = repo.lastSaved;
+      expect(saved, isNotNull);
+      expect(saved!.status, MarketingCaseStatus.published);
+      expect(saved.liberadoEm, isNull);
+      expect(saved.publicoAte, isNull);
+      expect(outcome.publishedCase?.liberadoEm, isNull);
+      expect(outcome.publishedCase?.status, MarketingCaseStatus.published);
+    });
+
+    test('plano pago sem metal não grava liberado_em', () async {
+      final repo = _CaptureRepo();
+      final container = _container(
+        repo: repo,
+        planoOverride: (ref) async => _paidBronze('u1'),
+        seed: const [],
+      );
+      addTearDown(container.dispose);
+
+      final publishing = _publishedCase('mkt-privado', visibilidade: 'bronze');
+      final outcome = await container
+          .read(marketingCasesProvider.notifier)
+          .publishCaseDetailed(publishing, publicarParaOutros: false);
+
+      expect(outcome.isSuccess, isTrue);
+      expect(repo.lastSaved?.liberadoEm, isNull);
+      expect(repo.lastSaved?.publicoAte, isNull);
+      expect(repo.lastSaved?.status, MarketingCaseStatus.published);
+    });
+
     test(
-      'bronze pago grava liberado_em ao publicar com sucesso',
+      'rascunho publicado com plano pago fica só no mapa do autor',
       () async {
         final repo = _CaptureRepo();
         final container = _container(
@@ -148,57 +225,18 @@ void main() {
         );
         addTearDown(container.dispose);
 
-        final publishing = _publishedCase('mkt-liberado', visibilidade: 'bronze');
-        final outcome = await container
+        final draft = _publishedCase(
+          'mkt-draft',
+          visibilidade: 'bronze',
+        ).copyWith(status: MarketingCaseStatus.draft);
+        final saved = await container
             .read(marketingCasesProvider.notifier)
-            .publishCaseDetailed(publishing);
+            .publishDraft(draft);
 
-        expect(outcome.isSuccess, isTrue);
-        final saved = repo.lastSaved;
-        expect(saved, isNotNull);
-        expect(saved!.liberadoEm, isNotNull);
-        expect(saved.publicoAte, isNotNull);
-        expect(
-          saved.publicoAte,
-          MarketingVisibilityPolicy.publicoAteParaMetal(
-            PlanoMarketing.bronze,
-            saved.liberadoEm!,
-          ),
-        );
-      },
-    );
-
-    test(
-      'plano free grava case published sem liberado_em',
-      () async {
-        final repo = _CaptureRepo();
-        final container = _container(
-          repo: repo,
-          planoOverride: (ref) async => UserPlan.free(userId: 'u1'),
-          seed: const [],
-        );
-        addTearDown(container.dispose);
-
-        final publishing = _publishedCase(
-          'mkt-free',
-          visibilidade: 'ouro',
-        ).copyWith(
-          liberadoEm: DateTime.utc(2026, 1, 1),
-          publicoAte: DateTime.utc(2026, 7, 1),
-        );
-        final outcome = await container
-            .read(marketingCasesProvider.notifier)
-            .publishCaseDetailed(publishing);
-
-        expect(outcome.isSuccess, isTrue);
-        expect(repo.saveCalls, 1);
-        final saved = repo.lastSaved;
         expect(saved, isNotNull);
         expect(saved!.status, MarketingCaseStatus.published);
         expect(saved.liberadoEm, isNull);
-        expect(saved.publicoAte, isNull);
-        expect(outcome.publishedCase?.liberadoEm, isNull);
-        expect(outcome.publishedCase?.status, MarketingCaseStatus.published);
+        expect(repo.lastSaved?.liberadoEm, isNull);
       },
     );
 
@@ -324,7 +362,8 @@ class _RecordingRepo implements IMarketingCaseRepository {
   Future<void> updateCase(MarketingCase marketingCase) async {}
 
   @override
-  Future<MarketingCase> softDelete(String id) async => throw UnimplementedError();
+  Future<MarketingCase> softDelete(String id) async =>
+      throw UnimplementedError();
 }
 
 class _CaptureRepo extends _RecordingRepo {
