@@ -69,6 +69,7 @@ import 'modules/consultoria/quick_photo/infra/quick_photo_read_adapter.dart';
 import 'modules/agenda/data/producer_visit_confirmation_store.dart';
 import 'modules/agenda/data/repositories/agenda_repository.dart';
 import 'modules/agenda/data/services/producer_visit_confirmation_sync.dart';
+import 'modules/agenda/domain/use_cases/cancel_event_use_case.dart';
 import 'modules/agenda/infra/producer_visit_calendar_adapter.dart';
 import 'modules/produtor/infra/producer_crop_calendar_adapter.dart';
 import 'modules/produtor/data/soy_manejo_confirmation_store.dart';
@@ -370,6 +371,7 @@ Future<void> main() async {
                           startAtReal: s.startAtReal,
                           endAtReal: s.endAtReal,
                           createdBy: s.createdBy,
+                          cancelada: s.notasFinais == visitSessionCancelledNote,
                         ),
                       )
                       .toList(),
