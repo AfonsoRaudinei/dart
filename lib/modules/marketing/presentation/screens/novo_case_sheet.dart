@@ -90,8 +90,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   final _valorGraoCtrl = TextEditingController();
   StoryLinhasPublicacao _storyLinhas = StoryLinhasPublicacao.todas;
 
-  // ── Antes/Depois unificado (N comparações) ─────────────────────
+  // ── Avaliação: N comparações. O tipo gravado segue o relatório. ─
   late final List<NovoCaseComparacao> _comparacoes;
+  ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
 
   // ── Talhão / cultura (opcional na identificação) ───────────────
   final _nomeTalhaoCtrl = TextEditingController();
@@ -176,9 +177,16 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
 
   void _addComparacao() {
     setState(() {
-      _comparacoes.add(NovoCaseComparacao(id: _uuid.v4()));
+      _comparacoes.add(NovoCaseComparacao(id: _uuid.v4(), modo: _modo));
     });
     HapticFeedback.lightImpact();
+  }
+
+  void _definirModo(ModoComparativoAvaliacao modo) {
+    setState(() {
+      _modo = modo;
+      aplicarModoNasComparacoes(_comparacoes, modo);
+    });
   }
 
   void _removeComparacao(int index) {
@@ -265,6 +273,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
     final now = DateTime.now();
     final primeira = _comparacoes.first;
     final cultura = _culturaCtrl.text.trim();
+    final produtividadeInformada = _tipo == CaseTipo.antesDepois
+        ? _parseDouble(_produtividadeCtrl.text)
+        : null;
     final avaliacoes = _tipo == CaseTipo.antesDepois
         ? [
             for (var i = 0; i < _comparacoes.length; i++)
@@ -290,12 +301,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       ),
       produtoUtilizado: _produtoCtrl.text.trim(),
       dataCase: _dataCase,
-      produtividadeValor: _tipo == CaseTipo.antesDepois
-          ? _parseDouble(_produtividadeCtrl.text)
-          : null,
-      produtividadeUnidade: _tipo == CaseTipo.antesDepois
-          ? _produtividadeUnidade
-          : null,
+      produtividadeValor: produtividadeInformada,
+      produtividadeUnidade: produtividadeInformada == null
+          ? null
+          : _produtividadeUnidade,
       nomeVendedor: _nomeVendedorCtrl.text.trim().isEmpty
           ? null
           : _nomeVendedorCtrl.text.trim(),
@@ -378,9 +387,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       case CaseTipo.resultado:
         return 'Resultado';
       case CaseTipo.antesDepois:
-        return 'Antes/Depois';
       case CaseTipo.avaliacao:
-        return 'Antes/Depois';
+        return 'Avaliação';
     }
   }
 
@@ -704,7 +712,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               ),
               const SizedBox(height: 14),
               if (_tipo == CaseTipo.antesDepois) ...[
-                novoCaseSectionLabel('Produtividade'),
+                novoCaseSectionLabel('Produtividade (opcional)'),
                 const SizedBox(height: 8),
                 novoCaseFieldBox(
                   child: Row(
@@ -712,9 +720,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                       Expanded(
                         child: novoCaseTextInput(
                           _produtividadeCtrl,
-                          'Valor *',
+                          'Valor',
                           keyboardType: TextInputType.number,
-                          required: true,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -746,6 +753,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               if (_tipo == CaseTipo.antesDepois)
                 NovoCaseAntesDepoisSection(
                   comparacoes: _comparacoes,
+                  modo: _modo,
+                  onModoChanged: _definirModo,
                   produtoUtilizado: _produtoCtrl.text,
                   hasConclusao: _hasConclusao,
                   conclusaoCtrl: _conclusaoCtrl,
