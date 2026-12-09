@@ -170,6 +170,28 @@ void main() {
   });
 
   test(
+    'toRemoteRow envia janela pública null ao desligar o metal na edição',
+    () {
+      final liberado = DateTime.utc(2026, 6, 1, 14, 30);
+      final publicoAte = DateTime.utc(2026, 12, 1, 14, 30);
+      final semMetal = _filledCase()
+          .copyWith(liberadoEm: liberado, publicoAte: publicoAte)
+          .copyWith(clearLiberadoEm: true, clearPublicoAte: true);
+
+      final row = MarketingCaseRepositoryImpl.toRemoteRow(
+        semMetal,
+        userId: 'user-1',
+        syncStatus: 'synced',
+      );
+
+      expect(row.containsKey('liberado_em'), isTrue);
+      expect(row['liberado_em'], isNull);
+      expect(row.containsKey('publico_ate'), isTrue);
+      expect(row['publico_ate'], isNull);
+    },
+  );
+
+  test(
     'toRemoteRow de resultado com linhas padrão envia story_linhas_json null',
     () {
       final row = MarketingCaseRepositoryImpl.toRemoteRow(

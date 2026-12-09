@@ -91,10 +91,15 @@ class MarketingCaseRepositoryImpl implements IMarketingCaseRepository {
         ? produto
         : (fazenda.isNotEmpty ? fazenda : 'Case');
     json['visibility'] = marketingCase.visibilidade.toValue();
+    // toJson omite datas nulas; o upsert precisa receber null para apagar a janela.
+    json['liberado_em'] = marketingCase.liberadoEm?.toIso8601String();
+    json['publico_ate'] = marketingCase.publicoAte?.toIso8601String();
     json.removeWhere((key, value) => !remoteColumns.contains(key));
     json.removeWhere((key, value) {
       if (key == 'deletado_em') return false; // pode ser null (não-tombstone)
       if (key == 'client_id' && value == null) return false; // limpar cliente
+      if (key == 'liberado_em' && value == null) return false;
+      if (key == 'publico_ate' && value == null) return false;
       // Religar todas as linhas apaga o JSON antigo no upsert.
       if (key == 'story_linhas_json' && value == null) return false;
       if (value == null) return true;

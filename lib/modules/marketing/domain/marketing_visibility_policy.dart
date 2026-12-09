@@ -44,8 +44,15 @@ class MarketingVisibilityPolicy {
     return null;
   }
 
-  /// Valor técnico ao persistir rascunho sem metal escolhido na UI (conta free / travada).
+  /// Valor técnico ao persistir sem metal escolhido na UI (conta free / travada).
   static PlanoMarketing valorTecnicoSemSelecaoUi() => PlanoMarketing.bronze;
+
+  /// Metal marcado na tela. Sem [MarketingCase.liberadoEm] nenhum metal está ativo,
+  /// mesmo que o registro guarde o bronze técnico.
+  static PlanoMarketing? metalAtivoNaUi(MarketingCase marketingCase) {
+    if (marketingCase.liberadoEm == null) return null;
+    return marketingCase.visibilidade;
+  }
 
   /// Fim da janela pública conforme migration Supabase (meses por tier).
   static DateTime publicoAteParaMetal(
