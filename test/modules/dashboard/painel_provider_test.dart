@@ -8,8 +8,11 @@ import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_read_provider.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup_provider.dart';
+import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_providers.dart';
 
 void main() {
@@ -20,7 +23,7 @@ void main() {
       final container = ProviderContainer(overrides: _painelOverrides(anchor));
       addTearDown(container.dispose);
 
-      final snapshot = await container.read(painelSnapshotProvider.future);
+      final snapshot = await container.read(painelSnapshotProvider('c1').future);
 
       expect(snapshot.pests.single.total, 1);
       expect(snapshot.comDano.single.name, 'Talhão A');
@@ -38,11 +41,12 @@ void main() {
         iFieldLookupProvider.overrideWithValue(_FakeFields()),
         iFarmLookupProvider.overrideWithValue(_FakeFarms()),
         visitSessionLookupProvider.overrideWithValue(_FakeVisits(anchor)),
+        ndviLatestLookupProvider.overrideWithValue(_FakeNdvi()),
       ],
     );
     addTearDown(container.dispose);
 
-    final snapshot = await container.read(painelSnapshotProvider.future);
+    final snapshot = await container.read(painelSnapshotProvider(null).future);
 
     expect(snapshot.occurrenceError, isNotNull);
     expect(snapshot.pests, isEmpty);
@@ -57,7 +61,18 @@ List<Override> _painelOverrides(DateTime anchor) {
     iFieldLookupProvider.overrideWithValue(_FakeFields()),
     iFarmLookupProvider.overrideWithValue(_FakeFarms()),
     visitSessionLookupProvider.overrideWithValue(_FakeVisits(anchor)),
+    ndviLatestLookupProvider.overrideWithValue(_FakeNdvi()),
   ];
+}
+
+class _FakeNdvi implements INdviLatestLookup {
+  @override
+  Future<NdviLatestSummary?> getLatest(
+    String fieldId, {
+    String? imageDate,
+  }) async {
+    return null;
+  }
 }
 
 class _FakeClients implements IClientLookup {
