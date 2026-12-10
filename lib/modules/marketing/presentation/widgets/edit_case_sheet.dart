@@ -12,6 +12,7 @@ import '../../../../core/contracts/i_client_lookup.dart';
 import '../../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../domain/entities/avaliacao_item.dart';
+import '../../domain/marketing_pin_foto.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/entities/parametro_comparativo.dart';
 import '../../domain/enums/case_tipo.dart';
@@ -67,6 +68,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   final _uuid = const Uuid();
   List<NovoCaseComparacao> _comparacoes = [];
   ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
+  String? _fotoPinUrl;
   bool _hasConclusao = false;
   bool _isSaving = false;
 
@@ -93,6 +95,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     if (_tipo == CaseTipo.antesDepois) {
       _comparacoes = _comparacoesDoCase(caso);
       _modo = inferirModoComparativo(_comparacoes);
+      _fotoPinUrl = primeiraFotoPin(caso.avaliacoesLivres);
     }
     _hydrateSelectedClientNameFallback();
   }
@@ -364,32 +367,10 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
         break;
       }
     }
-    return [
+    return carimbarFotoPin([
       for (var i = 0; i < _comparacoes.length; i++)
-        _avaliacaoDaComparacao(_comparacoes[i], i, cultura),
-    ];
-  }
-
-  AvaliacaoItem _avaliacaoDaComparacao(
-    NovoCaseComparacao comparacao,
-    int index,
-    String? cultura,
-  ) {
-    final fotos = comparacao.fotos;
-    final texto = comparacao.texto.trim();
-    return AvaliacaoItem(
-      id: comparacao.id,
-      titulo: 'Comparação ${index + 1}',
-      nomeLadoA: fotos.isNotEmpty ? fotos[0].rotulo.trim() : '',
-      nomeLadoB: fotos.length > 1 ? fotos[1].rotulo.trim() : '',
-      nomeLadoC: fotos.length > 2 ? fotos[2].rotulo.trim() : null,
-      fotoLadoAPath: fotos.isNotEmpty ? _urlOuNull(fotos[0].url) : null,
-      fotoLadoBPath: fotos.length > 1 ? _urlOuNull(fotos[1].url) : null,
-      fotoLadoCPath: fotos.length > 2 ? _urlOuNull(fotos[2].url) : null,
-      cultura: cultura,
-      parametros: comparacao.parametros,
-      observacoes: texto.isEmpty ? null : texto,
-    );
+        avaliacaoItemDaComparacao(_comparacoes[i], i, cultura),
+    ], _fotoPinUrl);
   }
 
   bool _validateComparacoesParametros() {
@@ -420,13 +401,19 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
 
   void _removeComparacao(int index) {
     if (index <= 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes.removeAt(index));
+    setState(() {
+      _comparacoes.removeAt(index);
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
     HapticFeedback.selectionClick();
   }
 
   void _updateComparacao(int index, NovoCaseComparacao comparacao) {
     if (index < 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes[index] = comparacao);
+    setState(() {
+      _comparacoes[index] = comparacao;
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
   }
 
   void _addParametro(int comparacaoIndex) {
@@ -547,6 +534,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
           onDeleteParametro: _deleteParametro,
           onSelectParametro: _selectParametro,
           onAddConclusao: () => setState(() => _hasConclusao = true),
+          fotoPinUrl: _fotoPinUrl,
+          onFotoPinEscolhida: (url) => setState(() => _fotoPinUrl = url),
           onRemoveConclusao: () => setState(() {
             _hasConclusao = false;
             _conclusaoTecnicaCtrl.clear();
