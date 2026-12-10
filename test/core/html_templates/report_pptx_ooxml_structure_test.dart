@@ -205,6 +205,14 @@ void main() {
     expect(presentation, contains('cx="12192000"'));
     expect(presentation, contains('screen16x9'));
     XmlDocument.parse(presentation);
+
+    final types = part('[Content_Types].xml');
+    final firstOverride = types.indexOf('<Override');
+    expect(types.indexOf('Extension="png"'), lessThan(firstOverride));
+    expect(types.indexOf('Extension="rels"'), lessThan(firstOverride));
+    expect(slide1, contains('xml:space="preserve"'));
+    expect(slide1, contains('lIns="0"'));
+    expect(slide1, contains('<a:ln><a:noFill/></a:ln>'));
   });
 
   test(
