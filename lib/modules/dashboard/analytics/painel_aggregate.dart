@@ -422,6 +422,7 @@ List<VisitLine> _visitLines(
         id: visit.id,
         label: visitActivityLabel(visit.activityType),
         start: visit.startTime,
+        end: visit.endTime,
         emCampo: visit.isActive,
         fieldName: _visitFieldName(visit.areaId, fieldById),
         focus: focusFromBbox(
@@ -436,10 +437,10 @@ String _fieldTitle(String fieldId, Map<String, FieldSummary> fieldById) {
   return fieldById[fieldId]?.name ?? 'Talhão';
 }
 
-String? _visitFieldName(String? areaId, Map<String, FieldSummary> fieldById) {
+String _visitFieldName(String? areaId, Map<String, FieldSummary> fieldById) {
   final id = areaId?.trim() ?? '';
-  if (id.isEmpty) return null;
-  return fieldById[id]?.name;
+  if (id.isEmpty) return 'Sem talhão';
+  return fieldById[id]?.name ?? 'Talhão';
 }
 
 /// Categoria de praga. Valor desconhecido fica de fora — não vira doença.
