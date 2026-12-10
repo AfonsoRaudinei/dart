@@ -231,6 +231,9 @@ Widget _pests(BuildContext context, PainelSnapshot snapshot) {
             total: pest.total,
             share: pest.share,
             detail: _fieldPestDetail(pest),
+            onTap: pest.focus == null
+                ? null
+                : () => context.go(_focusUri(pest.focus!)),
           ),
         const SizedBox(height: 12),
       ],
@@ -301,7 +304,7 @@ Widget _visits(BuildContext context, PainelSnapshot snapshot) {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Text(
-            '${visit.label} · ${visit.fieldName ?? 'Sem talhão'} · ${_day(visit.start)}',
+            '${visit.label} · ${visit.fieldName} · ${_span(visit.start, visit.end)}',
           ),
         ),
     ],
@@ -466,10 +469,7 @@ class _FieldTile extends StatelessWidget {
           ),
           if (focus != null)
             TextButton(
-              onPressed: () => context.go(
-                '${AppRoutes.map}?modo=foco&lat=${focus.lat.toStringAsFixed(6)}'
-                '&lng=${focus.lng.toStringAsFixed(6)}',
-              ),
+              onPressed: () => context.go(_focusUri(focus)),
               child: const Text('Ver no mapa'),
             ),
         ],
@@ -521,17 +521,19 @@ class _CountBar extends StatelessWidget {
     required this.total,
     required this.share,
     this.detail,
+    this.onTap,
   });
 
   final String label;
   final int total;
   final double share;
   final String? detail;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final width = share.clamp(0.08, 1.0);
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -579,7 +581,14 @@ class _CountBar extends StatelessWidget {
         ],
       ],
     );
+    if (onTap == null) return column;
+    return InkWell(onTap: onTap, child: column);
   }
+}
+
+String _focusUri(FieldFocus focus) {
+  return '${AppRoutes.map}?modo=foco&lat=${focus.lat.toStringAsFixed(6)}'
+      '&lng=${focus.lng.toStringAsFixed(6)}';
 }
 
 class _EmptyLine extends StatelessWidget {
@@ -623,6 +632,14 @@ String _day(DateTime date) {
   final day = local.day.toString().padLeft(2, '0');
   final month = local.month.toString().padLeft(2, '0');
   return '$day/$month';
+}
+
+String _span(DateTime start, DateTime? end) {
+  final from = _day(start);
+  if (end == null) return from;
+  final to = _day(end);
+  if (to == from) return from;
+  return '$from–$to';
 }
 
 String? _fieldPestDetail(FieldPestRow pest) {
