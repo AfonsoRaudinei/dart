@@ -228,7 +228,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ver no mapa').first);
+    expect(find.text('Ver no mapa'), findsWidgets);
+    await tester.tap(find.text('Insetos'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('stub-map')), findsOneWidget);
