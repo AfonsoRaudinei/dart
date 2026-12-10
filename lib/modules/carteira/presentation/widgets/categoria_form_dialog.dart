@@ -351,48 +351,63 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
                           );
                         },
                       ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _valorReferenciaController,
-                        style: TextStyle(color: titleColor),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: _converteSacasHa
-                              ? 'Valor por hectare (opcional)'
-                              : 'Referência (opcional)',
-                          helperText: _converteSacasHa
-                              ? 'Usado no gráfico de Oportunidades. '
-                                    'Não é meta de venda.'
-                              : 'Esta unidade não entra no gráfico de '
-                                    'Oportunidades.',
-                          helperMaxLines: 4,
-                          labelStyle: TextStyle(color: labelColor),
-                          suffixText: _unidadeLabel,
-                          suffixStyle: TextStyle(color: labelColor),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: isIos
-                                ? BorderSide(color: v.cardBorder)
-                                : const BorderSide(),
+                      const SizedBox(height: 8),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          'Mais opções',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: titleColor,
                           ),
-                          enabledBorder: isIos
-                              ? OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: v.cardBorder),
-                                )
-                              : null,
                         ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return null;
-                          }
-                          if (_parseNullableDouble(value) == null) {
-                            return 'Valor inválido';
-                          }
-                          return null;
-                        },
+                        children: [
+                          TextFormField(
+                            controller: _valorReferenciaController,
+                            style: TextStyle(color: titleColor),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: _converteSacasHa
+                                  ? 'Valor por hectare (opcional)'
+                                  : 'Referência (opcional)',
+                              helperText: _converteSacasHa
+                                  ? 'Usado no gráfico de Oportunidades. '
+                                        'Não é meta de venda.'
+                                  : 'Esta unidade não entra no gráfico de '
+                                        'Oportunidades.',
+                              helperMaxLines: 4,
+                              labelStyle: TextStyle(color: labelColor),
+                              suffixText: _unidadeLabel,
+                              suffixStyle: TextStyle(color: labelColor),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: isIos
+                                    ? BorderSide(color: v.cardBorder)
+                                    : const BorderSide(),
+                              ),
+                              enabledBorder: isIos
+                                  ? OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide(
+                                        color: v.cardBorder,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return null;
+                              }
+                              if (_parseNullableDouble(value) == null) {
+                                return 'Valor inválido';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 24),
                     ],
