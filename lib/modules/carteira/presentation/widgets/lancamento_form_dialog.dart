@@ -391,7 +391,7 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
                     border: Border.all(color: Colors.orange.shade200),
                   ),
                   child: Text(
-                    'Configure a meta desta categoria na aba Metas antes de registrar.',
+                    'Defina a meta desta categoria na aba Categorias antes de registrar.',
                     style: TextStyle(
                       color: Colors.orange.shade900,
                       fontSize: 13,
