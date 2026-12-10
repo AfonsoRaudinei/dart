@@ -13,6 +13,10 @@ class AvaliacaoItem {
   final List<ParametroComparativo> parametros;
   final String? observacoes;
 
+  /// Foto desta comparação que deve ir no pin. Só o primeiro item que
+  /// ainda contém a URL carrega o valor; os demais ficam sem.
+  final String? fotoPinUrl;
+
   const AvaliacaoItem({
     required this.id,
     required this.titulo,
@@ -25,6 +29,7 @@ class AvaliacaoItem {
     this.cultura,
     this.parametros = const [],
     this.observacoes,
+    this.fotoPinUrl,
   });
 
   double get mediaGanhoPercent {
@@ -37,6 +42,7 @@ class AvaliacaoItem {
   }
 
   Map<String, dynamic> toJson() {
+    final pin = fotoPinUrl?.trim();
     return {
       'id': id,
       'titulo': titulo,
@@ -49,6 +55,7 @@ class AvaliacaoItem {
       'cultura': cultura,
       'parametros': parametros.map((item) => item.toJson()).toList(),
       'observacoes': observacoes,
+      if (pin != null && pin.isNotEmpty) 'foto_pin_url': pin,
     };
   }
 
@@ -75,6 +82,7 @@ class AvaliacaoItem {
                 .toList()
           : const [],
       observacoes: json['observacoes'] as String?,
+      fotoPinUrl: _urlOpcional(json['foto_pin_url']),
     );
   }
 
@@ -90,12 +98,14 @@ class AvaliacaoItem {
     String? cultura,
     List<ParametroComparativo>? parametros,
     String? observacoes,
+    String? fotoPinUrl,
     bool clearNomeLadoC = false,
     bool clearFotoLadoA = false,
     bool clearFotoLadoB = false,
     bool clearFotoLadoC = false,
     bool clearCultura = false,
     bool clearObservacoes = false,
+    bool clearFotoPinUrl = false,
   }) {
     return AvaliacaoItem(
       id: id ?? this.id,
@@ -115,6 +125,7 @@ class AvaliacaoItem {
       cultura: clearCultura ? null : cultura ?? this.cultura,
       parametros: parametros ?? this.parametros,
       observacoes: clearObservacoes ? null : observacoes ?? this.observacoes,
+      fotoPinUrl: clearFotoPinUrl ? null : fotoPinUrl ?? this.fotoPinUrl,
     );
   }
 
@@ -129,6 +140,12 @@ class AvaliacaoItem {
     final raw = json[key];
     if (raw is! String) return fallback;
     return raw.trim();
+  }
+
+  static String? _urlOpcional(Object? raw) {
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   static String? _rotuloOpcional(Map<String, dynamic> json, String key) {
