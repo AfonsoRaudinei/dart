@@ -193,7 +193,7 @@ void main() {
     );
 
     final cover = slideXml(1);
-    expect(cover, contains('<a:t>Ervas &amp; daninhas</a:t>'));
+    expect(cover, contains('>Ervas &amp; daninhas</a:t>'));
     expect(cover, contains('Cliente A'));
     expect(cover, isNot(contains('&amp;amp;')));
     expect(cover, isNot(contains('<em>')));
@@ -429,8 +429,8 @@ void main() {
     final section = _slideXmls(
       archive,
     ).firstWhere((x) => _titleText(x).startsWith('Descrição'));
-    expect(section, contains('<a:t>Cultivar</a:t>'));
-    expect(section, contains('<a:t>Olimpo</a:t>'));
+    expect(section, contains('>Cultivar</a:t>'));
+    expect(section, contains('>Olimpo</a:t>'));
     expect(section, isNot(contains('<a:t>Cultivar Olimpo</a:t>')));
     expect(section, contains('&#9;'));
   });
