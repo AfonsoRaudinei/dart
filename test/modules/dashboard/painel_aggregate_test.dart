@@ -128,6 +128,10 @@ void main() {
       expect(snapshot.evolution.single.ndviMean, isNull);
       expect(snapshot.visitLines.single.label, 'Visita técnica');
       expect(snapshot.visitLines.single.fieldName, 'Talhão B');
+      expect(
+        snapshot.visitLines.single.end,
+        now.subtract(const Duration(days: 1)),
+      );
       expect(snapshot.pests.map((pest) => pest.kind), [
         PestKind.doenca,
         PestKind.insetos,
@@ -174,6 +178,20 @@ void main() {
 
     expect(snapshot.semVisita.single.id, 'a');
     expect(snapshot.visits, isEmpty);
+  });
+
+  test('visita sem talhão permanece na lista', () {
+    final snapshot = build(
+      visits: [
+        visit(
+          id: 'v-sem',
+          status: 'finished',
+          start: now.subtract(const Duration(days: 1)),
+        ),
+      ],
+    );
+
+    expect(snapshot.visitLines.single.fieldName, 'Sem talhão');
   });
 
   test('visita ativa antiga ainda marca o talhão como visitado', () {
