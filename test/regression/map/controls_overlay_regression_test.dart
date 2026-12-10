@@ -93,7 +93,7 @@ void main() {
 
         expect(
           find.byKey(const Key('map_control_go_to_local_btn')),
-          findsNothing,
+          findsOneWidget,
         );
         expect(
           find.byKey(const Key('map_control_basemap_toggle_btn')),
@@ -323,7 +323,7 @@ void main() {
 
   group('coluna direita alinhamento', () {
     testWidgets(
-      'gap canônico 16dp layers↔check-in e bottom absoluto (REGRA-MAP-CHROME-1)',
+      'gap canônico 16dp layers↔ir local↔check-in e bottom absoluto (REGRA-MAP-CHROME-1)',
       (tester) async {
         await _pumpMapControlsOverlay(
           tester,
@@ -331,20 +331,31 @@ void main() {
         );
 
         final layers = _buttonBounds(tester, 'map_control_layers_btn');
+        final goToLocal = _buttonBounds(tester, 'map_control_go_to_local_btn');
         final checkIn = _buttonBounds(tester, 'map_control_check_in');
 
         expect(layers.width, closeTo(kMapActionColumnButtonSize, 0.1));
+        expect(goToLocal.width, closeTo(kMapActionColumnButtonSize, 0.1));
         expect(checkIn.width, closeTo(kMapActionColumnButtonSize, 0.1));
         expect(layers.right, closeTo(checkIn.right, 0.1));
 
         expect(
-          layers.bottom,
+          goToLocal.bottom,
           closeTo(checkIn.top - kMapActionColumnSpacingAboveCheckIn, 0.1),
+        );
+        expect(
+          layers.bottom,
+          closeTo(
+            goToLocal.top - kMapActionColumnSpacingAboveCheckIn,
+            0.1,
+          ),
         );
         expect(
           checkIn.bottom - layers.bottom,
           closeTo(
-            kMapActionColumnButtonSize + kMapActionColumnSpacingAboveCheckIn,
+            2 *
+                (kMapActionColumnButtonSize +
+                    kMapActionColumnSpacingAboveCheckIn),
             0.1,
           ),
         );
@@ -414,7 +425,7 @@ void main() {
     });
 
     testWidgets(
-      'modo produtor: sem check-in e layers ancorado no bottom inset',
+      'modo produtor: sem check-in e ir-para-local ancorado no bottom inset',
       (tester) async {
         const safe = EdgeInsets.only(bottom: _kSafeBottom);
 
@@ -433,11 +444,20 @@ void main() {
 
         expect(find.byKey(const Key('map_control_check_in')), findsNothing);
         final produtorLayers = _buttonBounds(tester, 'map_control_layers_btn');
+        final produtorGoToLocal =
+            _buttonBounds(tester, 'map_control_go_to_local_btn');
 
+        expect(
+          produtorGoToLocal.bottom,
+          closeTo(
+            _kViewport.height - _kSafeBottom - kMapActionColumnBottomInset,
+            0.1,
+          ),
+        );
         expect(
           produtorLayers.bottom,
           closeTo(
-            _kViewport.height - _kSafeBottom - kMapActionColumnBottomInset,
+            produtorGoToLocal.top - kMapActionColumnSpacingAboveCheckIn,
             0.1,
           ),
         );
@@ -483,6 +503,7 @@ void main() {
                 onCenterUser: () {},
                 onLocationModeChanged: (_) {},
                 onOpenMapTools: () {},
+                onOpenGoToLocal: () {},
                 onTabSelected: (_, _) {},
                 isDrawMode: false,
                 showCheckInAction: true,
@@ -776,6 +797,7 @@ Future<void> _pumpMapControlsOverlay(
             onCenterUser: () {},
             onLocationModeChanged: (_) {},
             onOpenMapTools: onOpenMapTools ?? () {},
+            onOpenGoToLocal: () {},
             onTabSelected: (_, _) {},
             isDrawMode: isDrawMode,
             showCheckInAction: showCheckInAction,
@@ -830,6 +852,7 @@ Future<void> _pumpOverlayWithFabHarness(
                 onCenterUser: () {},
                 onLocationModeChanged: (_) {},
                 onOpenMapTools: () {},
+                onOpenGoToLocal: () {},
                 onTabSelected: (_, _) {},
                 isDrawMode: false,
                 showCheckInAction: true,
