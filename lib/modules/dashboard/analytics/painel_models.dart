@@ -180,16 +180,18 @@ class VisitLine {
     required this.id,
     required this.label,
     required this.start,
+    required this.fieldName,
     required this.emCampo,
-    this.fieldName,
+    this.end,
     this.focus,
   });
 
   final String id;
   final String label;
   final DateTime start;
+  final DateTime? end;
+  final String fieldName;
   final bool emCampo;
-  final String? fieldName;
   final FieldFocus? focus;
 }
 
