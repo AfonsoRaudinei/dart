@@ -13,7 +13,6 @@ import '../providers/carteira_providers.dart';
 import 'carteira_ajuda_card.dart';
 import 'carteira_segment_bar.dart';
 import 'categoria_form_dialog.dart';
-import 'meta_form_dialog.dart';
 import 'safra_selector_sheet.dart';
 import 'valor_hectare_dialog.dart';
 
@@ -39,17 +38,6 @@ class _CarteiraMetasTabState extends ConsumerState<CarteiraMetasTab> {
   }
 
   String get _userId => LocalSessionIdentity.resolveUserId();
-
-  Future<void> _abrirMetaDialog(
-    CategoriaGlobal categoria,
-    CarteiraMeta? metaExistente,
-  ) async {
-    await showDialog<bool>(
-      context: context,
-      builder: (_) =>
-          MetaFormDialog(categoria: categoria, metaExistente: metaExistente),
-    );
-  }
 
   Future<void> _criarCategoria() async {
     final result = await showSoloForteSheet<CategoriaFormResult>(
@@ -236,7 +224,7 @@ class _CarteiraMetasTabState extends ConsumerState<CarteiraMetasTab> {
                             meta: null,
                             valorGrao: valorGrao,
                             progressoAsync: const AsyncValue.data(0.0),
-                            onEditMeta: () => _abrirMetaDialog(cat, null),
+                            podeEditarMeta: false,
                             onEditCategoria: () => _editarCategoria(cat),
                             onDesativarCategoria: () =>
                                 _desativarCategoria(cat),
@@ -260,7 +248,7 @@ class _CarteiraMetasTabState extends ConsumerState<CarteiraMetasTab> {
                               meta: meta,
                               valorGrao: valorGrao,
                               progressoAsync: progressoAsync,
-                              onEditMeta: () => _abrirMetaDialog(cat, meta),
+                              podeEditarMeta: true,
                               onEditCategoria: () => _editarCategoria(cat),
                               onDesativarCategoria: () =>
                                   _desativarCategoria(cat),
@@ -549,7 +537,7 @@ class _MetaCategoriaItem extends ConsumerWidget {
   final CarteiraMeta? meta;
   final double valorGrao;
   final AsyncValue<double> progressoAsync;
-  final VoidCallback onEditMeta;
+  final bool podeEditarMeta;
   final VoidCallback onEditCategoria;
   final VoidCallback onDesativarCategoria;
 
@@ -558,7 +546,7 @@ class _MetaCategoriaItem extends ConsumerWidget {
     required this.meta,
     required this.valorGrao,
     required this.progressoAsync,
-    required this.onEditMeta,
+    required this.podeEditarMeta,
     required this.onEditCategoria,
     required this.onDesativarCategoria,
   });
@@ -608,9 +596,11 @@ class _MetaCategoriaItem extends ConsumerWidget {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  metaLabel,
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                _MetaSafraField(
+                  categoria: categoria,
+                  meta: meta,
+                  metaLabel: metaLabel,
+                  enabled: podeEditarMeta,
                 ),
                 if (categoria.converteSacasHa)
                   ValorHectareLinha(categoria: categoria)
@@ -670,17 +660,7 @@ class _MetaCategoriaItem extends ConsumerWidget {
               ],
             ),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                onPressed: onEditMeta,
-                visualDensity: VisualDensity.compact,
-                color: Colors.grey[600],
-                tooltip: 'Editar meta',
-              ),
-              PopupMenuButton<String>(
+          PopupMenuButton<String>(
                 icon: Icon(Icons.more_vert, size: 18, color: Colors.grey[600]),
                 tooltip: 'Mais ações da categoria',
                 onSelected: (value) {
@@ -702,10 +682,202 @@ class _MetaCategoriaItem extends ConsumerWidget {
                   ),
                 ],
               ),
-            ],
-          ),
         ],
       ),
+    );
+  }
+}
+
+class _MetaSafraField extends ConsumerStatefulWidget {
+  const _MetaSafraField({
+    required this.categoria,
+    required this.meta,
+    required this.metaLabel,
+    required this.enabled,
+  });
+
+  final CategoriaGlobal categoria;
+  final CarteiraMeta? meta;
+  final String metaLabel;
+  final bool enabled;
+
+  @override
+  ConsumerState<_MetaSafraField> createState() => _MetaSafraFieldState();
+}
+
+class _MetaSafraFieldState extends ConsumerState<_MetaSafraField> {
+  late final TextEditingController _controller;
+  bool _editando = false;
+  bool _salvando = false;
+  String? _erro;
+
+  String get _userId => LocalSessionIdentity.resolveUserId();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _iniciar() {
+    final quantidade = widget.meta?.quantidade;
+    _controller.text = quantidade == null ? '' : quantidade.toString();
+    setState(() {
+      _editando = true;
+      _erro = null;
+    });
+  }
+
+  void _cancelar() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _editando = false;
+      _erro = null;
+    });
+  }
+
+  Future<void> _salvar() async {
+    final quantidade = double.tryParse(
+      _controller.text.replaceAll(',', '.'),
+    );
+    if (quantidade == null || quantidade <= 0) {
+      setState(() => _erro = 'Digite uma quantidade válida.');
+      return;
+    }
+    if (_userId.isEmpty) {
+      setState(() => _erro = 'Entre na sua conta para continuar.');
+      return;
+    }
+
+    final safra = await ref.read(safraAtivaProvider.future);
+    if (safra == null) {
+      if (mounted) setState(() => _erro = 'Nenhuma safra ativa');
+      return;
+    }
+
+    setState(() {
+      _salvando = true;
+      _erro = null;
+    });
+    try {
+      final repo = ref.read(carteiraRepositoryProvider);
+      final existente = widget.meta;
+      final meta = CarteiraMeta(
+        id: existente?.id ?? const Uuid().v4(),
+        userId: _userId,
+        safraId: safra.id,
+        categoriaId: widget.categoria.id,
+        quantidade: quantidade,
+        createdAt: existente?.createdAt ?? DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      if (existente != null) {
+        await repo.updateMeta(meta);
+      } else {
+        await repo.saveMeta(meta);
+      }
+      ref.invalidate(metasSafraAtivaProvider);
+      ref.invalidate(metaCategoriaProvider(widget.categoria.id));
+      ref.invalidate(progressoCategoriaProvider(widget.categoria.id));
+      ref.invalidate(oportunidadesClienteProvider);
+      ref.invalidate(clientOpportunitiesProvider);
+      if (mounted) {
+        setState(() => _editando = false);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _erro = 'Não deu para salvar a meta. Tente novamente.');
+      }
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_editando) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  enabled: !_salvando,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _salvar(),
+                  style: const TextStyle(fontSize: 13),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Meta da safra',
+                    suffixText: widget.categoria.unidadeTotal,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: _salvando
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.check, size: 18),
+                onPressed: _salvando ? null : _salvar,
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Salvar meta',
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: _salvando ? null : _cancelar,
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Cancelar',
+              ),
+            ],
+          ),
+          if (_erro != null)
+            Text(
+              _erro!,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            widget.metaLabel,
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
+        ),
+        if (widget.enabled)
+          IconButton(
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            onPressed: _iniciar,
+            visualDensity: VisualDensity.compact,
+            color: Colors.grey[600],
+            tooltip: 'Editar meta',
+          ),
+      ],
     );
   }
 }
