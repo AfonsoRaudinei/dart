@@ -33,6 +33,7 @@ import '../../modules/consultoria/occurrences/presentation/controllers/occurrenc
 import '../../modules/marketing/domain/entities/campo_teste_case_seed.dart';
 import '../../modules/marketing/presentation/providers/marketing_providers.dart';
 import '../components/map/map_camera_ease.dart';
+import '../components/map/map_go_to_local_sheet.dart';
 import '../components/map/map_offline_download_sheet.dart';
 import '../components/map/map_sheet_state.dart';
 import '../components/map/widgets/location_export_bottom_sheet.dart';
@@ -51,6 +52,7 @@ import 'map/providers/map_ready_state_provider.dart';
 import '../../modules/map/presentation/providers/map_location_mode_provider.dart';
 import 'map/providers/pin_position_correction_provider.dart';
 import 'map/widgets/map_build_orchestrator.dart';
+import 'map/handlers/map_go_to_local_handler.dart';
 import 'map/handlers/map_location_handler.dart';
 import 'map/controllers/map_viewport_controller.dart';
 import 'map/controllers/map_sheet_controller.dart';
@@ -441,6 +443,22 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     HapticFeedback.lightImpact();
     ref.read(viewportStateProvider.notifier).state =
         InitialViewportState.applied;
+  }
+
+  Future<void> _openGoToLocalSheet() {
+    return showMapGoToLocalSheet(
+      context,
+      onMunicipalitySearch: () => MapGoToLocalHandler.openMunicipalitySearch(
+        context: context,
+        ref: ref,
+        mapController: _mapController,
+      ),
+      onCoordinateSearch: () => MapGoToLocalHandler.openCoordinateSearch(
+        context: context,
+        ref: ref,
+        mapController: _mapController,
+      ),
+    );
   }
 
   @override
@@ -1098,6 +1116,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         handleOccurrencePinTap: _handleOccurrencePinTap,
         applyInitialViewport: _applyInitialViewport,
         downloadOfflineArea: _downloadOfflineArea,
+        openGoToLocal: _openGoToLocalSheet,
         absorbMapPointers: _actionsSheetOpen,
         showLongPressHint: _showLongPressHint,
         onLongPressHintAcknowledged: _onLongPressHintAcknowledged,
