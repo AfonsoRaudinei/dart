@@ -1,6 +1,7 @@
 import '../../../core/contracts/i_client_lookup.dart';
 import '../../../core/contracts/i_farm_lookup.dart';
 import '../../../core/contracts/i_field_lookup.dart';
+import '../../../core/contracts/i_ndvi_latest_lookup.dart';
 import '../../../core/contracts/i_occurrence_read.dart';
 import '../../../core/contracts/i_visit_session_lookup.dart';
 import 'painel_aggregate.dart';
@@ -13,6 +14,8 @@ Future<PainelSnapshot> loadPainelSnapshot({
   required IFieldLookup fields,
   required IFarmLookup farms,
   required IVisitSessionLookup visits,
+  INdviLatestLookup? ndvi,
+  String? clientId,
   required DateTime now,
 }) async {
   final window = PainelWindow.ending(now);
@@ -45,40 +48,78 @@ Future<PainelSnapshot> loadPainelSnapshot({
     visitError = error;
   }
 
-  List<OccurrenceSummary>? occurrenceList;
-  Object? occurrenceError = clientError;
-  final farmList = <FarmSummary>[];
-  if (clientList != null) {
-    try {
-      final batches = await Future.wait(
-        clientList.map((client) => occurrences.getByClientId(client.id)),
-      );
-      final byId = <String, OccurrenceSummary>{};
-      for (final batch in batches) {
-        for (final occurrence in batch) {
-          byId[occurrence.id] = occurrence;
-        }
+  final options = [
+    for (final client in clientList ?? const <ClientSummary>[])
+      PainelClientOption(id: client.id, name: client.name),
+  ];
+  ClientSummary? selected;
+  if (clientList != null && clientId != null && clientId.isNotEmpty) {
+    for (final client in clientList) {
+      if (client.id == clientId) {
+        selected = client;
+        break;
       }
-      occurrenceList = byId.values.toList();
-    } catch (error) {
-      occurrenceError = error;
-    }
-
-    try {
-      final batches = await Future.wait(
-        clientList.map((client) => farms.getFarmsByClient(client.id)),
-      );
-      final byId = <String, FarmSummary>{};
-      for (final batch in batches) {
-        for (final farm in batch) {
-          byId[farm.id] = farm;
-        }
-      }
-      farmList.addAll(byId.values);
-    } catch (_) {
-      // Nome da fazenda é apoio. O talhão continua com o próprio nome.
     }
   }
+
+  if (clientList == null || selected == null) {
+    return buildPainelSnapshot(
+      window: window,
+      occurrences: clientList == null ? null : const [],
+      fields: fieldList,
+      farms: const [],
+      visits: visitList,
+      clients: options,
+      occurrenceError: clientError,
+      fieldError: fieldError,
+      visitError: visitError,
+    );
+  }
+
+  List<OccurrenceSummary>? occurrenceList;
+  Object? occurrenceError;
+  final farmList = <FarmSummary>[];
+  var farmsOk = true;
+  try {
+    final batch = await occurrences.getByClientId(selected.id);
+    occurrenceList = {for (final occurrence in batch) occurrence.id: occurrence}
+        .values
+        .toList();
+  } catch (error) {
+    occurrenceError = error;
+  }
+
+  try {
+    farmList.addAll(await farms.getFarmsByClient(selected.id));
+  } catch (_) {
+    farmsOk = false;
+  }
+
+  if (fieldList != null && farmsOk) {
+    final farmIds = farmList.map((farm) => farm.id).toSet();
+    final used = {
+      for (final occurrence in occurrenceList ?? const <OccurrenceSummary>[])
+        if ((occurrence.fieldId?.trim() ?? '').isNotEmpty)
+          occurrence.fieldId!.trim(),
+    };
+    fieldList = [
+      for (final field in fieldList)
+        if (farmIds.contains(field.farmId) || used.contains(field.id)) field,
+    ];
+  }
+
+  if (visitList != null) {
+    visitList = [
+      for (final visit in visitList)
+        if (visit.producerId == selected.id) visit,
+    ];
+  }
+
+  final ndviByField = await _ndviForStages(
+    ndvi: ndvi,
+    occurrences: occurrenceList,
+    window: window,
+  );
 
   return buildPainelSnapshot(
     window: window,
@@ -86,8 +127,44 @@ Future<PainelSnapshot> loadPainelSnapshot({
     fields: fieldList,
     farms: farmList,
     visits: visitList,
+    clients: options,
+    clientId: selected.id,
+    clientName: selected.name,
+    ndviByField: ndviByField,
     occurrenceError: occurrenceError,
     fieldError: fieldError,
     visitError: visitError,
   );
+}
+
+Future<Map<String, FieldNdvi>> _ndviForStages({
+  required INdviLatestLookup? ndvi,
+  required List<OccurrenceSummary>? occurrences,
+  required PainelWindow window,
+}) async {
+  if (ndvi == null || occurrences == null) return const {};
+  final fieldIds = <String>{};
+  for (final occurrence in occurrences) {
+    final at = occurrence.registradaEm;
+    if (at == null || !window.contains(at)) continue;
+    final stage = occurrence.estadioFenologico?.trim() ?? '';
+    final fieldId = occurrence.fieldId?.trim() ?? '';
+    if (stage.isEmpty || fieldId.isEmpty) continue;
+    fieldIds.add(fieldId);
+  }
+
+  final byField = <String, FieldNdvi>{};
+  for (final fieldId in fieldIds) {
+    try {
+      final image = await ndvi.getLatest(fieldId);
+      if (image == null) continue;
+      byField[fieldId] = FieldNdvi(
+        imageDate: image.imageDate,
+        ndviMean: image.ndviMean,
+      );
+    } catch (_) {
+      // Uma imagem que falhou não apaga o estádio do talhão.
+    }
+  }
+  return byField;
 }
