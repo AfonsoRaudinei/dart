@@ -30,9 +30,9 @@ const int _slideMarginX = 457200;
 const int _contentWidth = _slideWidth - (_slideMarginX * 2);
 const int _fileteHeight = 76200;
 const int _kickerY = 121920;
-const int _kickerHeight = 228600;
-const int _titleY = 381000;
-const int _titleHeight = 548640;
+const int _kickerHeight = 320040;
+const int _titleY = 457200;
+const int _titleHeight = 502920;
 const int _bodyY = 1005840;
 const int _footerLogo = 320040;
 const int _footerBottom = 152400;
@@ -600,6 +600,8 @@ class ReportPptxBuilder {
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
       '<Default Extension="rels" ContentType="$_relsMime"/>',
       '<Default Extension="xml" ContentType="application/xml"/>',
+      '<Default Extension="png" ContentType="image/png"/>',
+      if (hasJpeg) '<Default Extension="jpeg" ContentType="image/jpeg"/>',
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
       '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>',
       '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>',
@@ -611,8 +613,6 @@ class ReportPptxBuilder {
       '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>',
       for (var i = 1; i <= slideCount; i++)
         '<Override PartName="/ppt/slides/slide$i.xml" ContentType="$_slideMime"/>',
-      '<Default Extension="png" ContentType="image/png"/>',
-      if (hasJpeg) '<Default Extension="jpeg" ContentType="image/jpeg"/>',
       '</Types>',
     ];
     return lines.join('\n');
@@ -693,8 +693,8 @@ $sldIds
 <p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>
 $_nvGrp
 <p:sp><p:nvSpPr><p:cNvPr id="2" name="Filete"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$_slideWidth" cy="$_fileteHeight"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="1428A0"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="pt-BR"/></a:p></p:txBody></p:sp>
-<p:pic><p:nvPicPr><p:cNvPr id="3" name="Logo"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="$_slideMarginX" y="$logoY"/><a:ext cx="${box.cx}" cy="${box.cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>
-<p:sp><p:nvSpPr><p:cNvPr id="4" name="Marca"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="$brandX" y="$_footerY"/><a:ext cx="2743200" cy="$_footerLogo"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="r"/>${_run('SoloForte', size: _footerSz, bold: false, color: '6E6E73')}</a:p></p:txBody></p:sp>
+<p:pic><p:nvPicPr><p:cNvPr id="3" name="Logo"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="$_slideMarginX" y="$logoY"/><a:ext cx="${box.cx}" cy="${box.cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln><a:noFill/></a:ln></p:spPr></p:pic>
+<p:sp><p:nvSpPr><p:cNvPr id="4" name="Marca"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="$brandX" y="$_footerY"/><a:ext cx="2743200" cy="$_footerLogo"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="r"/>${_run('SoloForte', size: _footerSz, bold: false, color: '6E6E73')}</a:p></p:txBody></p:sp>
 </p:spTree></p:cSld>
 <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
 <p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>
@@ -794,8 +794,8 @@ $rels
         .map((p) => _paragraphXml(p, bold: bold, size: size, color: color))
         .join('\n');
     return '<p:sp><p:nvSpPr><p:cNvPr id="$id" name="$name"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
-        '<p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$cx" cy="$cy"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
-        '<p:txBody><a:bodyPr wrap="square" rtlCol="0"/><a:lstStyle/>\n$runs\n</p:txBody></p:sp>';
+        '<p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$cx" cy="$cy"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr>'
+        '<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"/><a:lstStyle/>\n$runs\n</p:txBody></p:sp>';
   }
   String _paragraphXml(_Paragraph paragraph, {required bool bold, required int size, required String color}) {
     final spacing = '<a:pPr><a:spcAft><a:spcPts val="$_spcAft"/></a:spcAft>';
@@ -815,7 +815,7 @@ $rels
   }) {
     return '<a:r><a:rPr lang="pt-BR" sz="$size" b="${bold ? 1 : 0}">'
         '<a:solidFill><a:srgbClr val="$color"/></a:solidFill></a:rPr>'
-        '<a:t>$xmlText</a:t></a:r>';
+        '<a:t xml:space="preserve">$xmlText</a:t></a:r>';
   }
   /// Ajusta a imagem à área útil (sem distorcer, sem ampliar além de 96 dpi).
   String _pictureShape({required int id, required String rId, required _SlideImage image}) {
@@ -826,7 +826,7 @@ $rels
         '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
         '<p:blipFill><a:blip r:embed="$rId"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
         '<p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="${box.cx}" cy="${box.cy}"/></a:xfrm>'
-        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln><a:noFill/></a:ln></p:spPr></p:pic>';
   }
   _EmuBox _fit({required int width, required int height, required int maxW, required int maxH, required bool capDpi}) {
     if (width <= 0 || height <= 0) {
