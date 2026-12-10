@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/contracts/i_active_visit_context_lookup.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
+import '../../domain/avaliacao_teste_prefill.dart';
 import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/entities/campo_teste_case_seed.dart';
 import '../../domain/entities/marketing_case.dart';
@@ -552,22 +553,31 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   }
 
   void _applyTesteExecucaoSelection(TesteExecucaoOption option) {
+    final prefill = AvaliacaoTestePrefill.fromOption(option);
     setState(() {
-      _testeExecucaoId = option.id;
-      _campoTesteDrawingId = option.drawingId;
-      final talhao = option.talhao?.trim() ?? '';
-      if (talhao.isNotEmpty) {
+      _testeExecucaoId = prefill.execucaoId;
+      _campoTesteDrawingId = prefill.drawingId;
+      final talhao = prefill.talhao;
+      if (talhao != null) {
         _nomeTalhaoCtrl.text = talhao;
       }
-      final area = option.areaHa;
+      final area = prefill.areaHaText;
       if (area != null) {
-        _tamanhoHaCtrl.text = area == area.roundToDouble()
-            ? area.toStringAsFixed(0)
-            : area.toStringAsFixed(2);
+        _tamanhoHaCtrl.text = area;
       }
-      final foto = option.fotoUrl?.trim();
-      if (foto != null && foto.isNotEmpty && _comparacoes.isNotEmpty) {
-        _comparacoes[0] = _comparacoes.first.copyWith(fotoAntesUrl: foto);
+      if (_produtorCtrl.text.trim().isEmpty) {
+        final produtor = _selectedClientNameForFallback?.trim() ?? '';
+        if (produtor.isNotEmpty) _produtorCtrl.text = produtor;
+      }
+      final implementacao = prefill.implementacao;
+      if (implementacao != null && _descricaoCtrl.text.trim().isEmpty) {
+        _descricaoCtrl.text = implementacao;
+      }
+      if (_comparacoes.isNotEmpty) {
+        _comparacoes[0] = _comparacoes.first.copyWith(
+          fotoAntesUrl: prefill.fotoUrl,
+          texto: implementacao ?? _comparacoes.first.texto,
+        );
       }
     });
   }
