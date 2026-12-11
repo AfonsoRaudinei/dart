@@ -104,6 +104,9 @@ class _MemoryDrawingRepository extends DrawingRepository {
   Future<List<DrawingFeature>> getAllFeatures() async => active;
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {
     if (delay > Duration.zero) {
       await Future<void>.delayed(delay);

@@ -15,6 +15,9 @@ import 'package:soloforte_app/modules/drawing/presentation/widgets/drawing_sheet
 class _MockDrawingRepository extends DrawingRepository {
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => [];
+
+  @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
 }
 
 class _ClientsRepository implements IClientsRepository {
