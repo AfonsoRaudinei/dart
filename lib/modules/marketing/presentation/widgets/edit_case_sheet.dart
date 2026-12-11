@@ -729,18 +729,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                         if (resultado) ...[
                           const NovoCaseFDivider(),
                           _resultado.campoLocalizacao(),
-                        ] else ...[
-                          const NovoCaseFDivider(),
-                          novoCaseTextInput(
-                            _nomeVendedorCtrl,
-                            'Nome do vendedor',
-                          ),
-                          const NovoCaseFDivider(),
-                          novoCaseTextInput(
-                            _telefoneCtrl,
-                            'Telefone do vendedor',
-                            keyboardType: TextInputType.phone,
-                          ),
                         ],
                       ],
                     ),
@@ -864,6 +852,25 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 20),
+                    novoCaseSectionLabel('Vendedor (opcional)'),
+                    const SizedBox(height: 8),
+                    novoCaseFieldBox(
+                      child: Column(
+                        children: [
+                          novoCaseTextInput(
+                            _nomeVendedorCtrl,
+                            'Nome do Vendedor',
+                          ),
+                          const NovoCaseFDivider(),
+                          novoCaseTextInput(
+                            _telefoneCtrl,
+                            'Telefone',
+                            keyboardType: TextInputType.phone,
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 24),
                   SheetActionButton(
