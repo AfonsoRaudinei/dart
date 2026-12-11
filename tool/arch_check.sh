@@ -800,7 +800,14 @@ elif ! grep -q "kMapActionColumnSpacingAboveCheckIn + kMapActionColumnButtonSize
 elif grep -q "kMapActionColumnSpacingAboveActions" "$LAYOUT_CONSTANTS"; then
   fail "REGRA-MAP-CHROME-1: constante morta kMapActionColumnSpacingAboveActions não deve existir"
 else
-  pass "coluna direita ancorada (inset + gap 16 + buttonSize; sem sheet/+ morto)"
+  pass "coluna direita ancorada (inset + gap 16 + buttonSize; sem sheet/+ morto/lupa)"
+fi
+
+MAP_CHROME_REGRESSION_TEST="test/regression/map/controls_overlay_regression_test.dart"
+if [ ! -f "$MAP_CHROME_REGRESSION_TEST" ] || ! grep -q "BUG-012" "$MAP_CHROME_REGRESSION_TEST"; then
+  fail "REGRA-MAP-CHROME-1: $MAP_CHROME_REGRESSION_TEST ausente ou sem BUG-012"
+else
+  pass "regression shield BUG-012 (lupa Ir para local) documentado no teste de overlay"
 fi
 
 echo ""
