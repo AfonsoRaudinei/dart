@@ -18,6 +18,9 @@ class _SpyDrawingRepository extends DrawingRepository {
   Future<List<DrawingFeature>> getAllFeatures() async => const [];
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {}
 
   @override
