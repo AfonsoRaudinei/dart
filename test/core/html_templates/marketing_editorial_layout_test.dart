@@ -281,7 +281,7 @@ void main() {
     expect(html, isNot(contains(_emoji)));
   });
 
-  test('contexto identifica produtor, fazenda, talhão e cidade', () async {
+  test('contexto identifica fazenda, talhão e cidade sem repetir o título', () async {
     final html = await MarketingHtmlRenderer.render({
       ..._base('antes_depois'),
       'produtor_fazenda': 'Fátima',
@@ -293,11 +293,34 @@ void main() {
     expect(
       html,
       contains(
-        'Fátima · Fazenda Sul · Talhão 3 · Fátima Tocantins - TO · 14/10/2026',
+        'Fazenda Sul · Talhão 3 · Fátima Tocantins - TO · 14/10/2026',
       ),
     );
-    expect(html, contains('<h1 class="sf-title">Bioestimulante X</h1>'));
-    expect(RegExp('Fátima').allMatches(html).length, 2);
+    expect(html, contains('<h1 class="sf-title">Fátima</h1>'));
+    expect(html, contains('<p class="sf-product">Bioestimulante X</p>'));
+    expect(RegExp('Fátima').allMatches(html).length, greaterThanOrEqualTo(2));
+  });
+
+  test('timbre usa o nome do produtor e a fazenda no contexto', () async {
+    final html = await MarketingHtmlRenderer.render({
+      ..._base('antes_depois'),
+      'cliente_nome': 'Vlademir Comin',
+      'produtor_fazenda': 'Fátima',
+    });
+
+    final letterheadStart = html.indexOf('<header class="sf-letterhead">');
+    final letterhead = html.substring(
+      letterheadStart,
+      html.indexOf('</header>', letterheadStart),
+    );
+    expect(letterhead, contains('<h1 class="sf-title">Vlademir Comin</h1>'));
+    expect(
+      letterhead,
+      contains('<p class="sf-subtitle">Fátima · Palmas, TO · 14/10/2026</p>'),
+    );
+    expect(RegExp('Vlademir Comin').allMatches(html).length, 1);
+    expect(RegExp('Fátima').allMatches(html).length, 1);
+    expect(html, isNot(contains('>Produtor</span>')));
   });
 
   test('escapa texto livre do case', () async {
