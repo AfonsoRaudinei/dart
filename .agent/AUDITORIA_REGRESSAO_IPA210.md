@@ -132,6 +132,8 @@ Ao tocar `lib/core/ui/sheets/` ou widgets de sheet compartilhados:
 5. **Proibido** reutilizar mesmo `+N` após código de produto na `main`. Próximo archive = próximo build number.
 6. Coluna direita continua **REGRA-MAP-CHROME-1** — não misturar com sheet skin.
 
+**Coluna mapa — BUG-012 (dez/2026):** além do inset travado, a coluna é só **lápis → check-in** (sem lupa Ir para local). Incidente: RF1 recolocou `map_control_go_to_local_btn` e o teste de overlay passou a exigir a lupa. Blindagem tripla: fonte do overlay + widget `findsNothing` + `arch_check`. Ver `.agent/Prompt.md`.
+
 **Validação:**
 
 ```bash
