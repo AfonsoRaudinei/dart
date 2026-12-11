@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:soloforte_app/modules/marketing/data/repositories/i_marketing_case_repository.dart';
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/marketing_case_status.dart';
@@ -8,6 +9,8 @@ import 'package:soloforte_app/modules/marketing/infra/marketing_case_reports_loo
 import 'package:soloforte_app/modules/marketing/presentation/providers/marketing_providers.dart';
 import 'package:soloforte_app/modules/planos/domain/plano_cache_unavailable_exception.dart';
 import 'package:soloforte_app/modules/planos/presentation/providers/plano_providers.dart';
+
+import '../../support/path_provider_test_bindings.dart';
 
 final _adapterProvider = Provider<MarketingCaseReportsLookupAdapter>((ref) {
   return MarketingCaseReportsLookupAdapter(ref);
@@ -25,9 +28,8 @@ void main() {
           overrides: [
             marketingCaseRepositoryProvider.overrideWithValue(repo),
             planoAtivoProvider.overrideWith(
-              (ref) async => throw const PlanoCacheUnavailableException(
-                expired: true,
-              ),
+              (ref) async =>
+                  throw const PlanoCacheUnavailableException(expired: true),
             ),
             marketingCasesProvider.overrideWith((ref) {
               final sync = ref.watch(marketingSyncServiceProvider);
@@ -43,6 +45,61 @@ void main() {
 
       expect(find.text('ok'), findsOneWidget);
       expect(repo.saveCalls, 1);
+    },
+  );
+
+  test(
+    'HTML usa o vendedor do case e o perfil só quando o nome está vazio',
+    () async {
+      installPathProviderTestBindings();
+      await initializeDateFormatting('pt_BR');
+      final comNome = _draftCase(
+        'com-nome',
+        tipo: 'avaliacao',
+        nomeVendedor: 'Carlos Souza',
+      );
+      final semNome = _draftCase('sem-nome', tipo: 'avaliacao');
+      final container = ProviderContainer(
+        overrides: [
+          marketingCaseRepositoryProvider.overrideWithValue(_RecordingRepo()),
+          marketingCasesProvider.overrideWith((ref) {
+            final sync = ref.watch(marketingSyncServiceProvider);
+            return _SeedNotifier(
+              ref.read(marketingCaseRepositoryProvider),
+              sync,
+              ref,
+              [comNome, semNome],
+            );
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final adapter = container.read(_adapterProvider);
+      final comVendedor = await adapter.buildExportBundle(
+        'com-nome',
+        fallbackConsultantName: 'Ana Perfil',
+        fallbackConsultantRole: 'Consultor',
+        consultantName: 'Ana Perfil',
+      );
+      final assinatura = comVendedor.html.substring(
+        comVendedor.html.indexOf('class="sf-signature-name"'),
+      );
+      expect(assinatura, contains('Carlos Souza'));
+      expect(comVendedor.html, isNot(contains('Ana Perfil')));
+
+      final reserva = await adapter.buildExportBundle(
+        'sem-nome',
+        fallbackConsultantName: 'Ana Perfil',
+        fallbackConsultantRole: 'Consultor',
+        consultantName: 'Ana Perfil',
+      );
+      expect(
+        reserva.html.substring(
+          reserva.html.indexOf('class="sf-signature-name"'),
+        ),
+        contains('Ana Perfil'),
+      );
     },
   );
 }
@@ -68,8 +125,7 @@ class _PublishDraftHarnessState extends ConsumerState<_PublishDraftHarness> {
 
   Future<void> _run() async {
     final adapter = ref.read(_adapterProvider);
-    final published =
-        await adapter.publishDraftCase(context, widget.caseId);
+    final published = await adapter.publishDraftCase(context, widget.caseId);
     if (!mounted) return;
     setState(() => label = published ? 'ok' : 'blocked');
   }
@@ -80,10 +136,15 @@ class _PublishDraftHarnessState extends ConsumerState<_PublishDraftHarness> {
   }
 }
 
-MarketingCase _draftCase(String id) {
+MarketingCase _draftCase(
+  String id, {
+  String tipo = 'resultado',
+  String? nomeVendedor,
+}) {
   return MarketingCase.fromJson({
     'id': id,
-    'tipo': 'resultado',
+    'tipo': tipo,
+    if (nomeVendedor != null) 'nome_vendedor': nomeVendedor,
     'visibilidade': 'ouro',
     'lat': -10.2,
     'lng': -48.3,
