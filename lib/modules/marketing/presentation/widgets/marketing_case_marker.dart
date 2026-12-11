@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/case_tipo.dart';
+import '../../domain/marketing_pin_foto.dart';
 import '../../domain/enums/plano_marketing.dart';
 
 /// Pin rico para o mapa — exibe foto, produto e ROI por tier.
@@ -140,12 +141,13 @@ class MarketingCaseMarker extends StatelessWidget {
     PlanoMarketing.bronze => const Color(0xFF1E1200),
   };
 
-  /// Resultado/avaliação usam a foto principal. Antes/Depois prefere o depois.
-  /// Vazio vira null.
+  /// Resultado e o tipo legado avaliação usam a foto principal.
+  /// Antes/Depois (aba Avaliação) usa a foto escolhida para o pin; sem
+  /// escolha válida, a 2ª URL da Comparação 1, senão a 1ª. Vazio vira null.
   static String? primaryPhotoUrl(MarketingCase c) {
     final url = switch (c.tipo) {
       CaseTipo.resultado => c.fotoPrincipalUrl,
-      CaseTipo.antesDepois => c.fotoDepoisUrl ?? c.fotoAntesUrl,
+      CaseTipo.antesDepois => fotoPinDoCase(c),
       CaseTipo.avaliacao => c.fotoPrincipalUrl,
     };
     if (url == null || url.trim().isEmpty) return null;
