@@ -48,7 +48,6 @@ class MapControlsOverlay extends ConsumerStatefulWidget {
   final ValueChanged<MapLocationMode> onLocationModeChanged;
   final VoidCallback onOpenMapTools;
   final VoidCallback? onLongPressMapTools;
-  final VoidCallback onOpenGoToLocal;
   final bool isCampoTestArmed;
   final Function(int, String) onTabSelected;
   final bool isDrawMode;
@@ -90,7 +89,6 @@ class MapControlsOverlay extends ConsumerStatefulWidget {
     required this.onLocationModeChanged,
     required this.onOpenMapTools,
     this.onLongPressMapTools,
-    required this.onOpenGoToLocal,
     this.isCampoTestArmed = false,
     required this.isDrawMode,
     this.isCheckInActive = false,
@@ -364,15 +362,6 @@ class _MapControlsOverlayState extends ConsumerState<MapControlsOverlay> {
                 onTap: widget.onOpenMapTools,
                 onLongPress: widget.onLongPressMapTools,
               ),
-              const SizedBox(height: kMapActionColumnSpacingAboveCheckIn),
-              _MapActionButton(
-                buttonKey: const Key('map_control_go_to_local_btn'),
-                icon: SFIcons.search,
-                label: 'Ir para local',
-                activeColor: activeColor,
-                enabled: widget.drawingState != DrawingState.editing,
-                onTap: widget.onOpenGoToLocal,
-              ),
               if (!_hidesCheckInForDrawing && widget.showCheckInAction) ...[
                 const SizedBox(height: kMapActionColumnSpacingAboveCheckIn),
                 _MapActionButton(
@@ -397,7 +386,6 @@ class _MapActionButton extends StatefulWidget {
   final String label;
   final VoidCallback onTap;
   final bool isActive;
-  final bool enabled;
   final Color activeColor;
   final Key? buttonKey;
 
@@ -408,7 +396,6 @@ class _MapActionButton extends StatefulWidget {
     required this.activeColor,
     this.buttonKey,
     this.isActive = false,
-    this.enabled = true,
   });
 
   @override
@@ -443,36 +430,28 @@ class _MapActionButtonState extends State<_MapActionButton> {
         _MapButtonLabel(text: widget.label, isVisible: _showLabel),
         const SizedBox(width: 8),
         Semantics(
-          button: widget.enabled,
+          button: true,
           label: widget.label,
           child: GestureDetector(
             onTap: () {
-              if (!widget.enabled) return;
               HapticFeedback.selectionClick();
               widget.onTap();
             },
-            onLongPress: () {
-              if (!widget.enabled) return;
-              _showTemporaryLabel();
-            },
+            onLongPress: _showTemporaryLabel,
             behavior: HitTestBehavior.opaque,
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 180),
-              opacity: widget.enabled ? 1 : 0.45,
-              child: Container(
-                key: widget.buttonKey,
-                width: kMapActionColumnButtonSize,
-                height: kMapActionColumnButtonSize,
-                decoration: map3dButtonDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  widget.icon,
-                  size: 22,
-                  color: widget.isActive
-                      ? widget.activeColor
-                      : Colors.grey.shade600,
-                ),
+            child: Container(
+              key: widget.buttonKey,
+              width: kMapActionColumnButtonSize,
+              height: kMapActionColumnButtonSize,
+              decoration: map3dButtonDecoration(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                widget.icon,
+                size: 22,
+                color: widget.isActive
+                    ? widget.activeColor
+                    : Colors.grey.shade600,
               ),
             ),
           ),
