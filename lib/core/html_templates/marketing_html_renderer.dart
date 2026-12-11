@@ -6,6 +6,8 @@ import '../utils/municipio_uf.dart';
 import 'marketing_resultado_fotos_html.dart';
 import 'relatorio_html_renderer.dart';
 
+part 'marketing_html_contexto.dart';
+
 class MarketingHtmlRenderer {
   /// HTML do case. [resolveUf] completa município sem UF; falha mantém o texto.
   static Future<String> render(
@@ -309,22 +311,6 @@ class MarketingHtmlRenderer {
     return {...data, 'localizacao_texto': completo};
   }
 
-  static String _contexto(Map<String, dynamic> data) {
-    final dataCase = _parseDate(data['data_case'] as String?);
-    const chaves = [
-      'produtor_fazenda',
-      'fazenda_nome',
-      'nome_talhao',
-      'localizacao_texto',
-    ];
-    return chaves
-        .map((key) => (data[key] as String?)?.trim() ?? '')
-        .where((value) => value.isNotEmpty)
-        .map(RelatorioHtmlRenderer.escapeHtml)
-        .followedBy([if (dataCase.isNotEmpty) dataCase])
-        .join(' · ');
-  }
-
   static String _resolveCommonBlocks(
     String template,
     Map<String, dynamic> data, {
@@ -360,6 +346,7 @@ class MarketingHtmlRenderer {
     final status = (data['status'] as String?)?.trim() ?? '';
     return {
       'contexto_linha': contexto,
+      'titulo': _tituloHtml(data),
       'produtor_fazenda': _esc(data, 'produtor_fazenda'),
       'produto_utilizado': _esc(data, 'produto_utilizado'),
       'localizacao_texto': _esc(data, 'localizacao_texto'),
