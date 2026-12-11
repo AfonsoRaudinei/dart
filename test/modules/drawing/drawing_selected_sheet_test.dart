@@ -14,6 +14,8 @@ import 'package:soloforte_app/modules/drawing/presentation/widgets/drawing_sheet
 import 'package:soloforte_app/modules/drawing/domain/drawing_state.dart';
 import 'package:soloforte_app/modules/drawing/domain/drawing_feature_actions_mode.dart';
 
+import '../../support/bounded_pump.dart';
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,10 +68,10 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       await tester.tap(find.text('Vincular / editar dados'));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       expect(find.text('Cliente'), findsOneWidget);
       expect(find.text('Fazenda'), findsOneWidget);
       expect(find.text('Salvar'), findsOneWidget);
@@ -80,9 +82,9 @@ void main() {
       );
       await tester.ensureVisible(clientSearch);
       await tester.enterText(clientSearch, 'Cliente');
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       await tester.tap(find.text('Cliente Real'));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       final farmSearch = find.byWidgetPredicate(
         (w) =>
@@ -90,12 +92,12 @@ void main() {
       );
       await tester.ensureVisible(farmSearch);
       await tester.enterText(farmSearch, 'Fazenda');
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       await tester.tap(find.text('Fazenda Real'));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       await tester.tap(find.text('Salvar'));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(controller.selectedFeature!.properties.clienteId, 'client-1');
       expect(controller.selectedFeature!.properties.fazendaId, 'farm-1');
@@ -104,7 +106,7 @@ void main() {
       expect(repository.saved.last.properties.fazendaId, 'farm-1');
 
       await tester.tap(find.byKey(const Key('drawing_sheet_close')));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       expect(closeCount, 1);
       expect(controller.selectedFeature, isNull);
       expect(controller.currentState, DrawingState.idle);
@@ -145,16 +147,16 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     await tester.tap(find.text('Vincular / editar dados'));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byKey(const Key('drawing_sheet_back')), findsOneWidget);
     expect(find.text('Cliente'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('drawing_sheet_back')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byKey(const Key('drawing_sheet_back')), findsNothing);
     expect(find.text('Cliente'), findsNothing);
@@ -202,7 +204,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(
       find.byKey(const Key('drawing_selected_sticky_footer')),
@@ -214,7 +216,7 @@ void main() {
     );
 
     await tester.tap(find.byKey(const Key('drawing_selected_exit_button')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(closeCount, 1);
     expect(controller.selectedFeature, isNull);
@@ -259,16 +261,16 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     await tester.tap(find.text('Vincular / editar dados'));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byKey(const Key('drawing_sheet_back')), findsOneWidget);
     expect(find.text('Cliente'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('drawing_sheet_close')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(closeCount, 1);
     expect(controller.selectedFeature, isNull);
@@ -310,7 +312,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(
         find.byKey(const Key('drawing_selected_sticky_footer')),
@@ -329,7 +331,7 @@ void main() {
         find.byType(SingleChildScrollView).first,
         const Offset(0, -600),
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(
         find.byKey(const Key('drawing_selected_sticky_footer')),
@@ -380,10 +382,10 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       await tester.tap(find.byKey(const Key('drawing_selected_edit_button')));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(controller.currentState, DrawingState.editing);
       expect(
@@ -392,7 +394,7 @@ void main() {
       );
 
       await tester.tap(find.byKey(const Key('drawing_edit_cancel_button')));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(controller.currentState, DrawingState.selected);
       expect(controller.selectedFeature, isNotNull);
@@ -441,17 +443,17 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       await tester.tap(find.byKey(const Key('drawing_selected_edit_button')));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       controller.moveVertex(0, 0, const LatLng(-9.995, -47.995));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       expect(controller.hasPendingEditChanges, isTrue);
 
       await tester.tap(find.byKey(const Key('drawing_sheet_close')));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(find.text('Descartar alterações?'), findsNothing);
       expect(closeCount, 0);
@@ -494,7 +496,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     await _deleteSelectedField(tester);
 
@@ -506,7 +508,7 @@ void main() {
     final closeButton = find.byTooltip('Close');
     await tester.ensureVisible(closeButton);
     await tester.tap(closeButton);
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(SnackBar), findsNothing);
     expect(controller.features, isEmpty);
@@ -546,13 +548,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     await _deleteSelectedField(tester);
     expect(controller.features, isEmpty);
 
     await tester.tap(find.byType(SnackBarAction));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(SnackBar), findsNothing);
     expect(controller.features, hasLength(1));
@@ -593,13 +595,13 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       await tester.tap(find.byKey(const Key('drawing_selected_edit_button')));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       controller.moveVertex(0, 0, const LatLng(-9.995, -47.995));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       expect(controller.hasPendingEditChanges, isTrue);
 
       final sheetContext = tester.element(find.byType(DrawingSheet));
@@ -608,13 +610,13 @@ void main() {
         controller: controller,
         intent: DrawingCloseIntent.switchPanel,
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(find.text('Descartar alterações?'), findsOneWidget);
       expect(controller.currentState, DrawingState.editing);
 
       await tester.tap(find.text('Continuar editando'));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       final firstDecision = await firstSwitchFuture;
 
       expect(find.text('Descartar alterações?'), findsNothing);
@@ -627,10 +629,10 @@ void main() {
         controller: controller,
         intent: DrawingCloseIntent.switchPanel,
       );
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       await tester.tap(find.text('Descartar'));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
       final secondDecision = await secondSwitchFuture;
 
       expect(secondDecision.shouldCloseSheet, isTrue);
@@ -643,9 +645,9 @@ void main() {
 Future<void> _deleteSelectedField(WidgetTester tester) async {
   await tester.ensureVisible(find.text('Excluir').last);
   await tester.tap(find.text('Excluir').last);
-  await tester.pumpAndSettle();
+  await pumpSettleBounded(tester);
   await tester.tap(find.widgetWithText(TextButton, 'Excluir'));
-  await tester.pumpAndSettle();
+  await pumpSettleBounded(tester);
 }
 
 class _DrawingRepository extends DrawingRepository {
@@ -656,6 +658,9 @@ class _DrawingRepository extends DrawingRepository {
 
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => [initial];
+
+  @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
 
   @override
   Future<void> saveFeature(DrawingFeature feature) async {
