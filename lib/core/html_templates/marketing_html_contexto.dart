@@ -22,9 +22,14 @@ String _contexto(Map<String, dynamic> data, {String extra = ''}) {
   final dataCase = MarketingHtmlRenderer._parseDate(
     data['data_case'] as String?,
   );
+  const chavesDetalhe = ['fazenda_nome', 'nome_talhao'];
+  final detalhes = chavesDetalhe
+      .map((key) => (data[key] as String?)?.trim() ?? '')
+      .where((value) => value.isNotEmpty);
   return [
         if (mostraFazenda) fazenda,
         extra,
+        ...detalhes,
         data['localizacao_texto'] as String?,
       ]
       .map((value) => value?.trim() ?? '')
