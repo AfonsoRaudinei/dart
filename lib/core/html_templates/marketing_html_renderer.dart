@@ -6,6 +6,8 @@ import '../utils/municipio_uf.dart';
 import 'marketing_resultado_fotos_html.dart';
 import 'relatorio_html_renderer.dart';
 
+part 'marketing_html_contexto.dart';
+
 class MarketingHtmlRenderer {
   /// Renderiza o HTML correto para o tipo do case.
   ///
@@ -313,18 +315,6 @@ class MarketingHtmlRenderer {
     return {...data, 'localizacao_texto': completo};
   }
 
-  /// Linha de contexto do timbre: `[extra ·] Município · data`.
-  /// O produto tem linha própria de destaque (`sf-product`) no timbre.
-  static String _contexto(Map<String, dynamic> data, {String extra = ''}) {
-    final dataCase = _parseDate(data['data_case'] as String?);
-    return [extra, data['localizacao_texto'] as String?]
-        .map((value) => value?.trim() ?? '')
-        .where((value) => value.isNotEmpty)
-        .map(RelatorioHtmlRenderer.escapeHtml)
-        .followedBy([if (dataCase.isNotEmpty) dataCase])
-        .join(' · ');
-  }
-
   static String _resolveCommonBlocks(
     String template,
     Map<String, dynamic> data, {
@@ -360,6 +350,7 @@ class MarketingHtmlRenderer {
     final status = (data['status'] as String?)?.trim() ?? '';
     return {
       'contexto_linha': contexto,
+      'titulo': _tituloHtml(data),
       'produtor_fazenda': _esc(data, 'produtor_fazenda'),
       'produto_utilizado': _esc(data, 'produto_utilizado'),
       'localizacao_texto': _esc(data, 'localizacao_texto'),
