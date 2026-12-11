@@ -6,7 +6,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:async';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -101,7 +100,6 @@ class MapBuildOrchestrator extends ConsumerWidget {
   final void Function(occ.Occurrence occurrence) handleOccurrencePinTap;
   final void Function() applyInitialViewport;
   final Future<void> Function() downloadOfflineArea;
-  final Future<void> Function() openGoToLocal;
   final bool absorbMapPointers;
   final bool showLongPressHint;
   final VoidCallback? onLongPressHintAcknowledged;
@@ -123,7 +121,6 @@ class MapBuildOrchestrator extends ConsumerWidget {
     required this.handleOccurrencePinTap,
     required this.applyInitialViewport,
     required this.downloadOfflineArea,
-    required this.openGoToLocal,
     this.absorbMapPointers = false,
     this.showLongPressHint = false,
     this.onLongPressHintAcknowledged,
@@ -543,7 +540,6 @@ class MapBuildOrchestrator extends ConsumerWidget {
               onLocationModeChanged: onLocationModeChanged,
               toggleDrawMode: toggleDrawMode,
               downloadOfflineArea: downloadOfflineArea,
-              openGoToLocal: openGoToLocal,
               finishDrawing: finishDrawing,
               onMapUserInteraction: onMapUserInteraction,
             ),
@@ -602,7 +598,6 @@ class _MapControlsHost extends ConsumerWidget {
     required this.onLocationModeChanged,
     required this.toggleDrawMode,
     required this.downloadOfflineArea,
-    required this.openGoToLocal,
     required this.finishDrawing,
     this.onMapUserInteraction,
   });
@@ -614,7 +609,6 @@ class _MapControlsHost extends ConsumerWidget {
   final ValueChanged<MapLocationMode> onLocationModeChanged;
   final VoidCallback toggleDrawMode;
   final Future<void> Function() downloadOfflineArea;
-  final Future<void> Function() openGoToLocal;
   final Future<void> Function() finishDrawing;
   final VoidCallback? onMapUserInteraction;
 
@@ -641,13 +635,6 @@ class _MapControlsHost extends ConsumerWidget {
     return MapControlsOverlay(
       onCenterUser: centerOnUser,
       onLocationModeChanged: onLocationModeChanged,
-      onOpenGoToLocal: () {
-        if (drawingMetrics.state == DrawingState.editing) {
-          return;
-        }
-        onMapUserInteraction?.call();
-        unawaited(openGoToLocal());
-      },
       onOpenMapTools: () {
         if (drawingMetrics.state == DrawingState.editing) {
           return;
