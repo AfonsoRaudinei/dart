@@ -36,6 +36,9 @@ class _Repository extends DrawingRepository {
 
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => features;
+
+  @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
 }
 
 void main() {

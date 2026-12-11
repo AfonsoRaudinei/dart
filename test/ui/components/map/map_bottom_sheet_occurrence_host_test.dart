@@ -295,4 +295,7 @@ class _HostDrawingRepository extends DrawingRepository {
 
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => [initial];
+
+  @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
 }

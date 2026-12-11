@@ -21,6 +21,9 @@ class _EmptyDrawingRepository extends DrawingRepository {
   Future<List<DrawingFeature>> getAllFeatures() async => [];
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {}
 }
 
@@ -31,6 +34,9 @@ class _UpsertDrawingRepository extends DrawingRepository {
 
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => List.of(features);
+
+  @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
 
   @override
   Future<void> saveFeature(DrawingFeature feature) async {
