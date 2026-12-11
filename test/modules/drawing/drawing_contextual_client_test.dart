@@ -80,6 +80,9 @@ class _OwnPropertyGateway implements IProducerPropertyGateway {
 class _DrawingRepository extends DrawingRepository {
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => [];
+
+  @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
 }
 
 void main() {

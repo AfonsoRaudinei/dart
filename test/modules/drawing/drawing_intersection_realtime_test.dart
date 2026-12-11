@@ -20,6 +20,9 @@ class MockDrawingRepository extends DrawingRepository {
   }
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {
     return;
   }
