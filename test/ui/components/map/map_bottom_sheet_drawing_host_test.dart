@@ -11,8 +11,14 @@ import 'package:soloforte_app/modules/drawing/domain/drawing_state.dart';
 import 'package:soloforte_app/modules/drawing/domain/drawing_feature_actions_mode.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/drawing/presentation/controllers/drawing_controller.dart';
+import 'package:soloforte_app/core/session/user_role.dart';
+import 'package:soloforte_app/modules/drawing/domain/repositories/i_clients_repository.dart';
+import 'package:soloforte_app/modules/drawing/infra/clients/i_clients_repository_provider.dart';
+import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
 import 'package:soloforte_app/ui/components/map/map_bottom_sheet.dart';
 import 'package:soloforte_app/ui/components/map/map_sheet_state.dart';
+
+import '../../../support/bounded_pump.dart';
 
 void main() {
   setUpAll(() async {
@@ -49,7 +55,7 @@ void main() {
     );
 
     await tester.tap(find.byKey(const Key('drawing_selected_exit_button')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
@@ -70,7 +76,7 @@ void main() {
     await _pumpHost(tester, hostKey, controller);
 
     await tester.tap(find.byKey(const Key('drawing_sheet_close')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
@@ -98,7 +104,7 @@ void main() {
     final dragStart = Offset(rootRect.center.dx, rootRect.top + 24);
 
     await tester.flingFrom(dragStart, const Offset(0, 700), 1800);
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
@@ -122,17 +128,17 @@ void main() {
     await _pumpHost(tester, hostKey, controller);
 
     await tester.tap(find.byKey(const Key('drawing_selected_edit_button')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
     expect(controller.currentState, DrawingState.editing);
 
     controller.moveVertex(0, 0, const LatLng(-9.995, -47.995));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(await controller.saveEdit(), isTrue);
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
@@ -164,17 +170,17 @@ void main() {
     await _pumpHost(tester, hostKey, controller);
 
     await tester.tap(find.byKey(const Key('drawing_selected_edit_button')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
     expect(controller.currentState, DrawingState.editing);
 
     controller.moveVertex(0, 0, const LatLng(-9.995, -47.995));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     controller.cancelEdit();
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
@@ -204,10 +210,10 @@ void main() {
     await _pumpHost(tester, hostKey, controller);
 
     await tester.tap(find.byKey(const Key('drawing_selected_edit_button')));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     controller.moveVertex(0, 0, const LatLng(-9.995, -47.995));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.text('Descartar alterações?'), findsNothing);
     expect(find.byType(MapBottomSheet), findsNothing);
@@ -230,7 +236,7 @@ void main() {
     expect(find.text('Polígono'), findsOneWidget);
 
     await tester.tap(find.text('Polígono'));
-    await tester.pumpAndSettle();
+    await pumpSettleBounded(tester);
 
     expect(find.byType(MapBottomSheet), findsNothing);
     expect(hostKey.currentState!.closeCount, 1);
@@ -271,13 +277,13 @@ void main() {
         actionsMode: DrawingFeatureActionsMode.full,
       );
       hostKey.currentState!.show();
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(find.byType(MapBottomSheet), findsOneWidget);
       expect(controller.selectedFeature, isNotNull);
 
       await tester.tap(find.byKey(const Key('drawing_sheet_close')));
-      await tester.pumpAndSettle();
+      await pumpSettleBounded(tester);
 
       expect(find.byType(MapBottomSheet), findsNothing);
       expect(controller.selectedFeature, isNull);
@@ -333,13 +339,19 @@ Future<void> _pumpHost(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [drawingFlagProvider.overrideWith((ref) async => flag)],
+      overrides: [
+        drawingFlagProvider.overrideWith((ref) async => flag),
+        currentUserRoleProvider.overrideWithValue(UserRole.consultor),
+        drawingClientsRepositoryProvider.overrideWithValue(
+          _HostClientsRepository(),
+        ),
+      ],
       child: MaterialApp(
         home: _MapBottomSheetHost(key: hostKey, controller: controller),
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await pumpUiFrames(tester);
 }
 
 Future<DrawingController> _createController({
@@ -401,6 +413,17 @@ class _MapBottomSheetHostState extends State<_MapBottomSheetHost> {
   }
 }
 
+class _HostClientsRepository implements IClientsRepository {
+  @override
+  Future<List<Client>> getClients() async => const [];
+
+  @override
+  Future<List<Farm>> getFarms(String clientId) async => const [];
+
+  @override
+  Future<void> saveFarm(Farm farm, String clientId) async {}
+}
+
 class _HostDrawingRepository extends DrawingRepository {
   _HostDrawingRepository(this.initial);
 
@@ -409,6 +432,9 @@ class _HostDrawingRepository extends DrawingRepository {
 
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => [initial];
+
+  @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
 
   @override
   Future<void> saveFeature(DrawingFeature feature) async {
