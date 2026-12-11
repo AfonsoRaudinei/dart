@@ -59,12 +59,16 @@ clearance check-in ↔ FAB = kFabContentClearance (4) + kMapActionColumnSpacingA
 ```
 
 **Proibido:** `mapSheetChromeInsetProvider` em `map_controls_overlay.dart`.  
-**Proibido:** remontar `MapActionFabMenu` / `map_control_actions_btn` na coluna sem ADR.
+**Proibido:** remontar `MapActionFabMenu` / `map_control_actions_btn` na coluna sem ADR.  
+**Proibido:** lupa **Ir para local** na coluna (`map_control_go_to_local_btn`, `onOpenGoToLocal`, `SFIcons.search` entre lápis e check-in). Produto desde IPA 345; voltou no RF1 (dez/2026) e foi cortado de novo. Sheets/handler (`map_go_to_local_sheet`, `MapGoToLocalHandler`) podem existir no código **sem** entrada no chrome — não reintroduzir botão na coluna sem ADR + aprovação explícita.
+
+> **Anti-regressão (dez/2026):** o teste de overlay foi invertido no PR RF1 para **exigir** a lupa — o Regression Shield deixou de pegar o retorno. Correção: `findsNothing` no widget + `grep` no fonte do overlay + `arch_check` REGRA-MAP-CHROME-1 (BUG-012).
 
 ## Blindagem de teste (fechada)
 
 - [x] Integração overlay + âncora FAB (`safeBottom` real, clearance 4)
 - [x] BUG-009 widget (longPress label + Element estável do SmartButton)
+- [x] BUG-012 — sem `map_control_go_to_local_btn` / `onOpenGoToLocal` no overlay (fonte + widget)
 - [x] Modo produtor (`showCheckInAction: false`)
 
 ## Validação
