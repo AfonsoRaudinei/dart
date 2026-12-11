@@ -246,7 +246,7 @@ void main() {
     }, fetchRemoteBytes: _fetcher);
 
     _expectEditorialShell(html, 'avaliacao');
-    expect(html, contains('Case de avaliação'));
+    expect(html, isNot(contains('Case de avaliação')));
     expect(
       html,
       contains('Talhão Norte · Palmas, TO · 14/10/2026'),
