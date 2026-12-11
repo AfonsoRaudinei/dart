@@ -980,12 +980,12 @@ void main() {
     expect(find.byTooltip('Publicar'), findsOneWidget);
 
     await _tapViewerToolbar(tester, 'Publicar');
-    expect(find.text('Publicar case?'), findsOneWidget);
+    expect(find.text('Colocar no seu mapa?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Publicar'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Case publicado com sucesso!'), findsOneWidget);
+    expect(find.text('O pin ficou no seu mapa.'), findsOneWidget);
     expect(
       marketingRepo.cases.single.status.toValue(),
       'published',
@@ -1076,7 +1076,7 @@ void main() {
       await tester.pumpAndSettle();
       await _openReportCardByTitle(tester, 'Draft no limite');
       await _tapViewerToolbar(tester, 'Publicar');
-      expect(find.text('Publicar case?'), findsOneWidget);
+      expect(find.text('Colocar no seu mapa?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Publicar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
