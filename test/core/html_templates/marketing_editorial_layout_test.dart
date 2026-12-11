@@ -177,7 +177,7 @@ void main() {
       }, fetchRemoteBytes: _fetcher);
 
       _expectEditorialShell(html, 'antes_depois');
-      expect(html, contains('Case antes e depois'));
+      expect(html, isNot(contains('Case antes e depois')));
       expect(html, contains('Palmas, TO · 14/10/2026'));
       expect(html, contains('class="sf-figure-grid mk-compare"'));
       expect(html, contains('id="sf-mk-antes" class="sf-lb-toggle"'));
