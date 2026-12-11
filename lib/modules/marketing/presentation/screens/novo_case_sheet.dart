@@ -10,6 +10,7 @@ import '../../../../core/contracts/i_active_visit_context_lookup.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../domain/avaliacao_teste_prefill.dart';
 import '../../domain/entities/avaliacao_item.dart';
+import '../../domain/marketing_pin_foto.dart';
 import '../../domain/entities/campo_teste_case_seed.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/entities/parametro_comparativo.dart';
@@ -94,6 +95,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   // ── Avaliação: N comparações. O tipo gravado segue o relatório. ─
   late final List<NovoCaseComparacao> _comparacoes;
   ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
+  String? _fotoPinUrl;
 
   // ── Talhão / cultura (opcional na identificação) ───────────────
   final _nomeTalhaoCtrl = TextEditingController();
@@ -192,13 +194,19 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
 
   void _removeComparacao(int index) {
     if (index <= 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes.removeAt(index));
+    setState(() {
+      _comparacoes.removeAt(index);
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
     HapticFeedback.selectionClick();
   }
 
   void _updateComparacao(int index, NovoCaseComparacao comparacao) {
     if (index < 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes[index] = comparacao);
+    setState(() {
+      _comparacoes[index] = comparacao;
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
   }
 
   void _handlePublicar() {
@@ -278,10 +286,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
         ? _parseDouble(_produtividadeCtrl.text)
         : null;
     final avaliacoes = _tipo == CaseTipo.antesDepois
-        ? [
+        ? carimbarFotoPin([
             for (var i = 0; i < _comparacoes.length; i++)
-              _avaliacaoDaComparacao(_comparacoes[i], i, cultura),
-          ]
+              avaliacaoItemDaComparacao(_comparacoes[i], i, cultura),
+          ], _fotoPinUrl)
         : const <AvaliacaoItem>[];
     final fotosLegadas = _tipo == CaseTipo.antesDepois
         ? _urlsPreenchidas(primeira)
@@ -411,28 +419,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       if (url != null) urls.add(url);
     }
     return urls;
-  }
-
-  AvaliacaoItem _avaliacaoDaComparacao(
-    NovoCaseComparacao comparacao,
-    int index,
-    String cultura,
-  ) {
-    final fotos = comparacao.fotos;
-    final texto = comparacao.texto.trim();
-    return AvaliacaoItem(
-      id: comparacao.id,
-      titulo: 'Comparação ${index + 1}',
-      nomeLadoA: fotos.isNotEmpty ? fotos[0].rotulo.trim() : '',
-      nomeLadoB: fotos.length > 1 ? fotos[1].rotulo.trim() : '',
-      nomeLadoC: fotos.length > 2 ? fotos[2].rotulo.trim() : null,
-      fotoLadoAPath: fotos.isNotEmpty ? _urlOuNull(fotos[0].url) : null,
-      fotoLadoBPath: fotos.length > 1 ? _urlOuNull(fotos[1].url) : null,
-      fotoLadoCPath: fotos.length > 2 ? _urlOuNull(fotos[2].url) : null,
-      cultura: cultura.isEmpty ? null : cultura,
-      parametros: comparacao.parametros,
-      observacoes: texto.isEmpty ? null : texto,
-    );
   }
 
   double? _parseDouble(String value) {
@@ -780,6 +766,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                     _hasConclusao = false;
                     _conclusaoCtrl.clear();
                   }),
+                  fotoPinUrl: _fotoPinUrl,
+                  onFotoPinEscolhida: (url) =>
+                      setState(() => _fotoPinUrl = url),
                 ),
               novoCaseSectionLabel('Vendedor (opcional)'),
               const SizedBox(height: 8),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,20 +67,23 @@ void main() {
       },
     );
 
-    test('rememberAspect não redesenha retrato e notifica paisagem uma vez', () {
-      const urlRetrato = 'https://example.com/pin-aspect-retrato-unico.jpg';
-      const urlPaisagem = 'https://example.com/pin-aspect-paisagem-unica.jpg';
-      final before = MarketingCaseMarker.aspectRevision.value;
+    test(
+      'rememberAspect não redesenha retrato e notifica paisagem uma vez',
+      () {
+        const urlRetrato = 'https://example.com/pin-aspect-retrato-unico.jpg';
+        const urlPaisagem = 'https://example.com/pin-aspect-paisagem-unica.jpg';
+        final before = MarketingCaseMarker.aspectRevision.value;
 
-      MarketingCaseMarker.rememberAspect(urlRetrato, 3 / 4);
-      expect(MarketingCaseMarker.aspectRevision.value, before);
+        MarketingCaseMarker.rememberAspect(urlRetrato, 3 / 4);
+        expect(MarketingCaseMarker.aspectRevision.value, before);
 
-      MarketingCaseMarker.rememberAspect(urlPaisagem, 4 / 3);
-      expect(MarketingCaseMarker.aspectRevision.value, before + 1);
+        MarketingCaseMarker.rememberAspect(urlPaisagem, 4 / 3);
+        expect(MarketingCaseMarker.aspectRevision.value, before + 1);
 
-      MarketingCaseMarker.rememberAspect(urlPaisagem, 4 / 3);
-      expect(MarketingCaseMarker.aspectRevision.value, before + 1);
-    });
+        MarketingCaseMarker.rememberAspect(urlPaisagem, 4 / 3);
+        expect(MarketingCaseMarker.aspectRevision.value, before + 1);
+      },
+    );
 
     test('aplica zoom mínimo progressivo por plano', () {
       expect(
@@ -127,6 +132,40 @@ void main() {
       expect(image.imageUrl, 'https://example.com/depois.jpg');
       expect(image.fit, BoxFit.cover);
     });
+
+    testWidgets(
+      'usa a foto escolhida no pin quando a avaliação marca o antes',
+      (tester) async {
+        const antes = 'https://example.com/antes.jpg';
+        const depois = 'https://example.com/depois.jpg';
+        final marketingCase = _case(
+          tipo: CaseTipo.antesDepois,
+          fotoAntesUrl: antes,
+          fotoDepoisUrl: depois,
+          avaliacoesJson: jsonEncode([
+            {
+              'id': 'cmp-1',
+              'titulo': 'Comparação 1',
+              'foto_lado_a_path': antes,
+              'foto_lado_b_path': depois,
+              'foto_pin_url': antes,
+            },
+          ]),
+        );
+
+        await tester.pumpWidget(
+          _wrap(
+            MarketingCaseMarker(marketingCase: marketingCase, onTap: () {}),
+          ),
+        );
+
+        final image = tester.widget<CachedNetworkImage>(
+          find.byType(CachedNetworkImage),
+        );
+
+        expect(image.imageUrl, antes);
+      },
+    );
 
     testWidgets('mantem placeholder quando Antes/Depois nao tem fotos', (
       tester,
@@ -308,6 +347,7 @@ MarketingCase _case({
   String? fotoPrincipalUrl,
   String? fotoAntesUrl,
   String? fotoDepoisUrl,
+  String? avaliacoesJson,
   double? prodSemProduto,
   double? prodComProduto,
   String? unidadeProdutividade,
@@ -328,6 +368,7 @@ MarketingCase _case({
     fotoPrincipalUrl: fotoPrincipalUrl,
     fotoAntesUrl: fotoAntesUrl,
     fotoDepoisUrl: fotoDepoisUrl,
+    avaliacoesJson: avaliacoesJson,
     prodSemProduto: prodSemProduto,
     prodComProduto: prodComProduto,
     unidadeProdutividade: unidadeProdutividade,
