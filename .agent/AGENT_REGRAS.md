@@ -142,9 +142,10 @@ Ao tocar `map_controls_overlay.dart` ou constantes de layout do mapa:
 | Constantes | Tamanho/espaçamento em `layout_constants.dart` (`kMapActionColumn*`) |
 | SmartButton | Coluna ancorada ao FAB: `kMapActionColumnBottomInset` = `kFabSafeArea` 76 + `kMapActionColumnSpacingAboveFab` 16; clearance FAB↔check-in = 4+16 = **20dp** |
 | Coluna atual | layers → check-in → SmartButton (sem botão `+` no overlay) |
-| Modo desenho | Compensar com `kMapActionColumnDrawModeCompensation` (**60dp** = 16 + 44) |
+| Sem lupa na coluna | **Proibido** `map_control_go_to_local_btn`, `onOpenGoToLocal`, ícone busca entre lápis e check-in (BUG-012 / IPA 345+) — `arch_check` falha se a key voltar ao overlay |
+| Modo desenho | Compensar com `kMapActionColumnDrawModeCompensation` (**60dp** = 16 + 48 botão) |
 | Espaçamento canônico | **16dp** (camadas↔check-in) — `kMapActionColumnSpacingAboveCheckIn` |
-| Validação | `flutter test test/regression/map/controls_overlay_regression_test.dart` + `arch_check.sh` REGRA-MAP-CHROME-1 |
+| Validação | `flutter test test/regression/map/controls_overlay_regression_test.dart` (BUG-002/005/009/012) + `arch_check.sh` REGRA-MAP-CHROME-1 |
 
 ---
 
