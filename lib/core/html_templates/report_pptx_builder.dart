@@ -410,6 +410,8 @@ class ReportPptxBuilder {
             paragraphs: _shellParagraphStrings(slide),
             imageBytes: slide.image?.bytes,
             imageExt: slide.imageExt,
+            imageWidth: slide.image?.width ?? 0,
+            imageHeight: slide.image?.height ?? 0,
           ),
       ];
       return ReportPptxShellPacker(xmlEscape: _xmlEscape).packShell(
