@@ -177,7 +177,7 @@ void main() {
       }, fetchRemoteBytes: _fetcher);
 
       _expectEditorialShell(html, 'antes_depois');
-      expect(html, contains('Case antes e depois'));
+      expect(html, isNot(contains('Case antes e depois')));
       expect(html, contains('Palmas, TO · 14/10/2026'));
       expect(html, contains('class="sf-figure-grid mk-compare"'));
       expect(html, contains('id="sf-mk-antes" class="sf-lb-toggle"'));
@@ -239,7 +239,7 @@ void main() {
     }, fetchRemoteBytes: _fetcher);
 
     _expectEditorialShell(html, 'avaliacao');
-    expect(html, contains('Case de avaliação'));
+    expect(html, isNot(contains('Case de avaliação')));
     expect(html, contains('Talhão Norte · Palmas, TO · 14/10/2026'));
     expect(html, contains('Vigor na V6'));
     expect(html, contains('Média <strong>+20,0%</strong>'));
