@@ -270,12 +270,24 @@ void main() {
 
         final doc = XmlDocument.parse(slideXml);
         final pic = doc.findAllElements('p:pic').single;
+        final xfrm = pic.findAllElements('a:xfrm').single;
+        final off = xfrm.getElement('a:off')!;
+        final offX = int.parse(off.getAttribute('x')!);
+        final offY = int.parse(off.getAttribute('y')!);
+        const placeholderOffX = 2387228;
+        const placeholderOffY = 612775;
+        const placeholderCx = 7307580;
+        const placeholderCy = 4114800;
         final ext = pic.findAllElements('a:ext').last;
         final cx = int.parse(ext.getAttribute('cx')!);
         final cy = int.parse(ext.getAttribute('cy')!);
-        expect(cx, lessThan(7307580));
-        expect(cy, lessThan(4114800));
+        expect(cx, lessThan(placeholderCx));
+        expect(cy, lessThan(placeholderCy));
         expect(cx / cy, closeTo(2.0, 0.02));
+        expect(offX, placeholderOffX + (placeholderCx - cx) ~/ 2);
+        expect(offY, placeholderOffY + (placeholderCy - cy) ~/ 2);
+        expect(offX, greaterThan(placeholderOffX));
+        expect(offY, greaterThan(placeholderOffY));
       },
     );
 
