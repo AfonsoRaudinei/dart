@@ -440,6 +440,25 @@ void main() {
     expect(plain, contains('Olimpo'));
   });
 
+  test(
+    'primeira página de seção com corpo usa layout de conteúdo (slideLayout2)',
+    () async {
+      final archive = await _build(_sampleHtml);
+      final slides = _slideXmls(archive);
+      final descIndex = slides.indexWhere((x) {
+        final plain = _slidePlainText(x);
+        return plain.contains('Descrição') && plain.contains('Infestação');
+      });
+      expect(descIndex, greaterThan(-1));
+      final rels = _entry(
+        archive,
+        'ppt/slides/_rels/slide${descIndex + 1}.xml.rels',
+      );
+      expect(rels, contains('slideLayouts/slideLayout2.xml'));
+      expect(rels, isNot(contains('slideLayout3.xml')));
+    },
+  );
+
   test('shell Humanizado inclui slide de encerramento com logo em mídia', () async {
     final archive = await _build(_sampleHtml);
     final slides = _slideXmls(archive);
