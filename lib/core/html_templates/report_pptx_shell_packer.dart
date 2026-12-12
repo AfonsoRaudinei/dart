@@ -70,14 +70,14 @@ class ReportPptxShellPacker {
       }
       if (file.name == 'ppt/presentation.xml' ||
           file.name == 'ppt/_rels/presentation.xml.rels' ||
-          file.name == '[Content_Types].xml') {
+          file.name == '[Content_Types].xml' ||
+          file.name == 'docProps/app.xml') {
         continue;
       }
       archive.addFile(ArchiveFile.bytes(file.name, file.content as List<int>));
     }
 
     var mediaIndex = 1;
-    final slideRels = <int, String>{};
     for (var i = 0; i < slides.length; i++) {
       final slide = slides[i];
       final slideNum = i + 1;
@@ -104,7 +104,6 @@ class ReportPptxShellPacker {
           utf8.encode(_slideRelsXml(layout, mediaName)),
         ),
       );
-      slideRels[slideNum] = 'rId$slideNum';
     }
 
     archive.addFile(
@@ -125,6 +124,12 @@ class ReportPptxShellPacker {
         utf8.encode(_contentTypesXml(slides.length, mediaIndex > 1, decoded)),
       ),
     );
+    archive.addFile(
+      ArchiveFile.bytes(
+        'docProps/app.xml',
+        utf8.encode(_appPropsXml(slides.length, decoded)),
+      ),
+    );
 
     final zip = ZipEncoder().encode(archive);
     return Uint8List.fromList(zip);
@@ -142,10 +147,40 @@ class ReportPptxShellPacker {
         '<p:sldId id="${256 + i}" r:id="rId${firstSlideRId + i}"/>',
       );
     }
-    return original.replaceFirst(
-      RegExp(r'<p:sldIdLst[^>]*>.*?</p:sldIdLst>', dotAll: true),
+    return _replaceSldIdLst(
+      original,
       '<p:sldIdLst>\n$sldIds</p:sldIdLst>',
     );
+  }
+
+  String _replaceSldIdLst(String presentationXml, String replacement) {
+    final withChildren = presentationXml.replaceFirst(
+      RegExp(r'<p:sldIdLst[^>]*>.*?</p:sldIdLst>', dotAll: true),
+      replacement,
+    );
+    if (withChildren != presentationXml) return withChildren;
+    return presentationXml.replaceFirst(
+      RegExp(r'<p:sldIdLst\s*/>'),
+      replacement,
+    );
+  }
+
+  String _appPropsXml(int slideCount, Archive shell) {
+    var xml = utf8.decode(
+      shell.files.firstWhere((f) => f.name == 'docProps/app.xml').content
+          as List<int>,
+    );
+    xml = xml.replaceFirst(
+      RegExp(r'<Slides>\d+</Slides>'),
+      '<Slides>$slideCount</Slides>',
+    );
+    xml = xml.replaceFirstMapped(
+      RegExp(
+        r'(<vt:lpstr>Títulos de slides</vt:lpstr></vt:variant><vt:variant><vt:i4>)\d+(</vt:i4>)',
+      ),
+      (m) => '${m[1]}$slideCount${m[2]}',
+    );
+    return xml;
   }
 
   int _maxPresentationRId(Archive shell) {
