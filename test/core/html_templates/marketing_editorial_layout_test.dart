@@ -274,6 +274,28 @@ void main() {
     expect(html, isNot(contains(_emoji)));
   });
 
+  test('timbre usa o nome do produtor e a fazenda no contexto', () async {
+    final html = await MarketingHtmlRenderer.render({
+      ..._base('antes_depois'),
+      'cliente_nome': 'Vlademir Comin',
+      'produtor_fazenda': 'Fátima',
+    });
+
+    final letterheadStart = html.indexOf('<header class="sf-letterhead">');
+    final letterhead = html.substring(
+      letterheadStart,
+      html.indexOf('</header>', letterheadStart),
+    );
+    expect(letterhead, contains('<h1 class="sf-title">Vlademir Comin</h1>'));
+    expect(
+      letterhead,
+      contains('<p class="sf-subtitle">Fátima · Palmas, TO · 14/10/2026</p>'),
+    );
+    expect(RegExp('Vlademir Comin').allMatches(html).length, 1);
+    expect(RegExp('Fátima').allMatches(html).length, 1);
+    expect(html, isNot(contains('>Produtor</span>')));
+  });
+
   test('escapa texto livre do case', () async {
     final html = await MarketingHtmlRenderer.render({
       ..._base('resultado'),

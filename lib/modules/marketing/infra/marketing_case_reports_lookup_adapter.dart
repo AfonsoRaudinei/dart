@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../core/contracts/i_marketing_case_reports_lookup.dart';
 import '../../../core/contracts/marketing_case_report_snapshot.dart';
 import '../../../core/contracts/i_occurrence_access_reader_provider.dart';
@@ -287,6 +288,7 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
     final resolvedRole = (consultantRole?.trim().isNotEmpty ?? false)
         ? consultantRole!.trim()
         : fallbackConsultantRole;
+    final clienteNome = await _nomeClienteVinculado(item.clientId);
 
     final data = {
       ...item.toJson(),
@@ -295,6 +297,7 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
       'report_logo_path': reportLogoPath,
       'nome_vendedor': resolvedConsultant,
       'cargo_consultor': resolvedRole,
+      if (clienteNome != null) 'cliente_nome': clienteNome,
     };
     final html = await MarketingHtmlRenderer.render(
       data,
@@ -308,6 +311,20 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
       json: {'tipo': 'marketing_case', 'case': data},
       csv: _marketingCaseCsv(item),
     );
+  }
+
+  /// Nome do cliente do seletor. Sem texto, sem id ou se o lookup falhar: null.
+  Future<String?> _nomeClienteVinculado(String? clientId) async {
+    final id = clientId?.trim() ?? '';
+    if (id.isEmpty) return null;
+    try {
+      final nome =
+          (await _ref.read(clientLookupProvider).findById(id))?.name.trim() ??
+          '';
+      return nome.isEmpty ? null : nome;
+    } catch (_) {
+      return null;
+    }
   }
 }
 
