@@ -142,6 +142,58 @@ void main() {
       expect(slide1Rels, contains('slideLayouts/slideLayout1.xml'));
     });
 
+    test(
+      'presentation.xml lista p:sldId alinhados às rels de slide do shell',
+      () async {
+        final zipBytes = await _buildMinimalPptx();
+        final archive = ZipDecoder().decodeBytes(zipBytes);
+        final slideParts = archive.files
+            .where((f) => RegExp(r'^ppt/slides/slide\d+\.xml$').hasMatch(f.name))
+            .toList();
+        final slideCount = slideParts.length;
+        expect(slideCount, greaterThan(0));
+
+        final presentation = utf8.decode(
+          archive.files
+                  .firstWhere((f) => f.name == 'ppt/presentation.xml')
+                  .content
+              as List<int>,
+        );
+        expect(presentation, isNot(contains('<p:sldIdLst/>')));
+        final presDoc = XmlDocument.parse(presentation);
+        final sldIds = presDoc.findAllElements('p:sldId').toList();
+        expect(sldIds.length, slideCount);
+
+        final rels = utf8.decode(
+          archive.files
+                  .firstWhere((f) => f.name == 'ppt/_rels/presentation.xml.rels')
+                  .content
+              as List<int>,
+        );
+        final relDoc = XmlDocument.parse(rels);
+        final slideRelIds = relDoc
+            .findAllElements('Relationship')
+            .where(
+              (e) =>
+                  e.getAttribute('Type')?.endsWith('/slide') ?? false,
+            )
+            .map((e) => e.getAttribute('Id'))
+            .whereType<String>()
+            .toSet();
+        expect(slideRelIds.length, slideCount);
+        for (final node in sldIds) {
+          expect(slideRelIds, contains(node.getAttribute('r:id')));
+        }
+
+        final app = utf8.decode(
+          archive.files.firstWhere((f) => f.name == 'docProps/app.xml').content
+              as List<int>,
+        );
+        expect(app, contains('<Slides>$slideCount</Slides>'));
+        XmlDocument.parse(app);
+      },
+    );
+
     test('slides incluem p:clrMapOvr', () async {
       final zipBytes = await _buildMinimalPptx();
       final archive = ZipDecoder().decodeBytes(zipBytes);
