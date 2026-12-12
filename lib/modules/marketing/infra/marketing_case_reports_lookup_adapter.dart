@@ -285,6 +285,10 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
     final resolvedConsultant = (consultantName?.trim().isNotEmpty ?? false)
         ? consultantName!.trim()
         : (fallbackConsultantName ?? 'Equipe técnica');
+    final nomeDigitado = item.nomeVendedor?.trim() ?? '';
+    final nomeVendedor = nomeDigitado.isNotEmpty
+        ? nomeDigitado
+        : resolvedConsultant;
     final resolvedRole = (consultantRole?.trim().isNotEmpty ?? false)
         ? consultantRole!.trim()
         : fallbackConsultantRole;
@@ -295,7 +299,7 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
       'avaliacoes': item.avaliacoes.map((bloco) => bloco.toJson()).toList(),
       'report_brand_name': reportBrandName,
       'report_logo_path': reportLogoPath,
-      'nome_vendedor': resolvedConsultant,
+      'nome_vendedor': nomeVendedor,
       'cargo_consultor': resolvedRole,
       if (clienteNome != null) 'cliente_nome': clienteNome,
     };

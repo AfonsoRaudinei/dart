@@ -24,6 +24,8 @@ void main() {
       tester,
     ) async {
       MarketingCase? savedCase;
+      await tester.binding.setSurfaceSize(const Size(800, 2000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
         _wrap(
@@ -1070,6 +1072,45 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Salvar'), findsOneWidget);
+    });
+
+    testWidgets('avaliação mostra vendedor opcional com o nome do case', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          EditCaseSheet(
+            caso: _caseAvaliacao(),
+            onClose: () {},
+            onSalvar: (_) async {},
+          ),
+        ),
+      );
+
+      expect(find.text('DADOS PRINCIPAIS'), findsOneWidget);
+      expect(find.text('VENDEDOR (OPCIONAL)'), findsOneWidget);
+
+        final hints = tester
+            .widgetList<TextField>(find.byType(TextField))
+            .map((field) => field.decoration?.hintText)
+            .toList();
+        expect(hints, contains('Nome do Vendedor'));
+        expect(hints, contains('Telefone'));
+        expect(hints, isNot(contains('Nome do vendedor')));
+        expect(hints, isNot(contains('Telefone do vendedor')));
+
+        final nome = tester.widget<TextField>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is TextField &&
+                widget.decoration?.hintText == 'Nome do Vendedor',
+          ),
+        );
+      expect(nome.controller?.text, 'RAUDINEI');
+
+      final dadosY = tester.getTopLeft(find.text('DADOS PRINCIPAIS')).dy;
+      final vendedorY = tester.getTopLeft(find.text('VENDEDOR (OPCIONAL)')).dy;
+      expect(vendedorY, greaterThan(dadosY));
     });
   });
 }
