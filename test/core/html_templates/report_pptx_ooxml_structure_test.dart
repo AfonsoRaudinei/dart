@@ -148,6 +148,8 @@ void main() {
     expect(doc.findAllElements('a:bgFillStyleLst').length, 1);
     expect(theme, contains('<a:ea typeface=""/>'));
     expect(theme, isNot(contains('<a:blip/>')));
+    expect(theme, contains('<a:scene3d>'));
+    expect(theme, contains('<a:sp3d'));
   });
 
   test('slides incluem p:clrMapOvr', () async {
@@ -158,6 +160,7 @@ void main() {
           as List<int>,
     );
     expect(slide, contains('<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>'));
+    expect(slide, contains('typeface="+mn-lt"'));
   });
 
   test('presProps, viewProps e tableStyles existem no pacote', () async {
