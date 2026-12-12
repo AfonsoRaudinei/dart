@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -164,7 +162,7 @@ class ReportPptxBuilder {
                 ? section.title
                 : '${section.title} (${i + 1}/${pages.length})',
             paragraphs: pages[i],
-            kind: i == 0
+            kind: i == 0 && pages[i].isEmpty
                 ? ReportPptxSlideKind.section
                 : ReportPptxSlideKind.content,
           ),
