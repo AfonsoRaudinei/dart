@@ -288,7 +288,7 @@ void main() {
     expect(decoded!.width, 1024);
     expect(decoded.height, 512);
 
-    final ratio = decoded!.width / decoded.height;
+    final ratio = decoded.width / decoded.height;
     expect(ratio, closeTo(2.0, 0.01));
   });
 
