@@ -211,11 +211,9 @@ private final class ReportHtmlPdfConverter: NSObject, WKNavigationDelegate {
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-    if #available(iOS 15.0, *) {
-      renderWithCreatePdf(webView: webView)
-    } else {
-      renderWithPrintFormatter(webView: webView)
-    }
+    // UIPrintPageRenderer + viewPrintFormatter: várias páginas e @media print.
+    // Evita WKWebView.createPDF(rect:) que limita a uma página A4.
+    renderWithPrintFormatter(webView: webView)
   }
 
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -228,23 +226,6 @@ private final class ReportHtmlPdfConverter: NSObject, WKNavigationDelegate {
     withError error: Error
   ) {
     finishWithError(code: "load_failed", message: error.localizedDescription)
-  }
-
-  @available(iOS 15.0, *)
-  private func renderWithCreatePdf(webView: WKWebView) {
-    let config = WKPDFConfiguration()
-    config.rect = CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight)
-    webView.createPDF(configuration: config) { [weak self] pdfResult in
-      switch pdfResult {
-      case .success(let data):
-        self?.finishWithPdf(data)
-      case .failure:
-        // Fallback: estilos `@media print` via formatador de impressão.
-        DispatchQueue.main.async {
-          self?.renderWithPrintFormatter(webView: webView)
-        }
-      }
-    }
   }
 
   private func renderWithPrintFormatter(webView: WKWebView) {
