@@ -27,7 +27,6 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String settingsEditProfile = '/settings/profile/edit';
   static const String agenda = '/agenda';
-  static const String painel = '/painel';
   static const String feedback = '/feedback';
   static const String carteira = '/carteira';
   static const String reports = '/consultoria/relatorios';
@@ -94,7 +93,6 @@ class AppRoutes {
   static const Set<String> level1Routes = {
     settings,
     agenda,
-    painel,
     feedback,
     carteira,
     reports,
