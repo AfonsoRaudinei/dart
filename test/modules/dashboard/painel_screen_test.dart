@@ -21,12 +21,27 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final router = GoRouter(
+      initialLocation: '${AppRoutes.painel}?cliente=c1',
+      routes: [
+        GoRoute(
+          path: AppRoutes.painel,
+          builder: (_, __) => const PainelScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.map,
+          builder: (_, __) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          painelSnapshotProvider.overrideWith((ref) async => snapshot),
+          painelSnapshotProvider.overrideWith((ref, clientId) async => snapshot),
         ],
-        child: const MaterialApp(home: PainelScreen()),
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -59,6 +74,8 @@ void main() {
           FieldSummary(id: 'b', name: 'Talhão Sul', farmId: 'f1'),
         ],
         farms: const [],
+        clientId: 'c1',
+        clientName: 'Ana',
         visits: [
           VisitSessionSummary(
             id: 'v1',
@@ -82,8 +99,8 @@ void main() {
     expect(find.byKey(const Key('painel_sem_visita')), findsOneWidget);
     expect(find.text('Insetos'), findsWidgets);
     expect(find.text('R3'), findsOneWidget);
-    expect(find.text('Visita técnica'), findsOneWidget);
-    expect(find.text('Talhão Norte'), findsOneWidget);
+    expect(find.textContaining('Visita técnica'), findsOneWidget);
+    expect(find.text('Talhão Norte'), findsWidgets);
     expect(find.text('Talhão Sul'), findsOneWidget);
     expect(find.text('Satélite'), findsOneWidget);
     expect(find.text('Clima'), findsNothing);
@@ -101,6 +118,8 @@ void main() {
         fields: const [],
         farms: const [],
         visits: const [],
+        clientId: 'c1',
+        clientName: 'Ana',
       ),
     );
 
@@ -129,6 +148,8 @@ void main() {
         fields: const [],
         farms: const [],
         visits: const [],
+        clientId: 'c1',
+        clientName: 'Ana',
         occurrenceError: Exception('base ocupada'),
       ),
     );
@@ -175,14 +196,16 @@ void main() {
       ],
       farms: const [],
       visits: const [],
+      clientId: 'c1',
+      clientName: 'Ana',
     );
 
     String? mapUri;
     final router = GoRouter(
-      initialLocation: '/painel-harness',
+      initialLocation: '${AppRoutes.painel}?cliente=c1',
       routes: [
         GoRoute(
-          path: '/painel-harness',
+          path: AppRoutes.painel,
           builder: (_, __) => const PainelScreen(),
         ),
         GoRoute(
@@ -198,14 +221,15 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          painelSnapshotProvider.overrideWith((ref) async => snapshot),
+          painelSnapshotProvider.overrideWith((ref, clientId) async => snapshot),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ver no mapa').first);
+    expect(find.text('Ver no mapa'), findsWidgets);
+    await tester.tap(find.text('Insetos'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('stub-map')), findsOneWidget);

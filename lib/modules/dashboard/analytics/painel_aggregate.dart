@@ -30,6 +30,10 @@ PainelSnapshot buildPainelSnapshot({
   required List<FieldSummary>? fields,
   required List<FarmSummary> farms,
   required List<VisitSessionSummary>? visits,
+  List<PainelClientOption> clients = const [],
+  String? clientId,
+  String? clientName,
+  Map<String, FieldNdvi> ndviByField = const {},
   Object? occurrenceError,
   Object? fieldError,
   Object? visitError,
@@ -42,9 +46,15 @@ PainelSnapshot buildPainelSnapshot({
   final pests = occurrences == null
       ? const <PestCount>[]
       : _pests(occurrences, window);
+  final pestsByField = occurrences == null
+      ? const <FieldPestRow>[]
+      : _pestsByField(occurrences, window, fieldById, farmNames);
   final stages = occurrences == null
       ? const <StageCount>[]
       : _stages(occurrences, window);
+  final evolution = occurrences == null
+      ? const <FieldEvolutionRow>[]
+      : _evolution(occurrences, window, fieldById, farmNames, ndviByField);
 
   final visitsInWindow = visits == null
       ? const <VisitSessionSummary>[]
@@ -52,6 +62,9 @@ PainelSnapshot buildPainelSnapshot({
   final visitCounts = visits == null
       ? const <VisitCount>[]
       : _visitCountsByLabel(visitsInWindow);
+  final visitLines = visits == null
+      ? const <VisitLine>[]
+      : _visitLines(visitsInWindow, fieldById);
 
   final visitedIds = {
     for (final visit in visitsInWindow)
@@ -68,9 +81,15 @@ PainelSnapshot buildPainelSnapshot({
 
   return PainelSnapshot(
     window: window,
+    clientId: clientId,
+    clientName: clientName,
+    clients: clients,
     pests: pests,
+    pestsByField: pestsByField,
     stages: stages,
+    evolution: evolution,
     visits: visitCounts,
+    visitLines: visitLines,
     visitsEmCampo: visitsInWindow.where((visit) => visit.isActive).length,
     visitsEncerradas: visitsInWindow.where((visit) => !visit.isActive).length,
     comDano: damage,
@@ -97,18 +116,7 @@ List<PestCount> _pests(
         pestKindOf(occurrence.type) ?? pestKindOf(occurrence.categoria);
     if (kind == null) continue;
     final bucket = totals[kind]!;
-    bucket.total++;
-    final slider = maxSeveritySlider(occurrence.metricasJson);
-    switch (slider) {
-      case 1:
-        bucket.baixo++;
-      case 2:
-        bucket.medio++;
-      case 3:
-        bucket.alto++;
-      default:
-        bucket.semNivel++;
-    }
+    _addLevel(bucket, pressureLevel(occurrence));
   }
 
   final present = [
@@ -259,6 +267,180 @@ bool _visitCounts(VisitSessionSummary visit, PainelWindow window) {
   if (window.contains(visit.startTime)) return true;
   final end = visit.endTime;
   return end != null && window.contains(end);
+}
+
+void _addLevel(_PestBucket bucket, int? level) {
+  bucket.total++;
+  switch (level) {
+    case 1:
+      bucket.baixo++;
+    case 2:
+      bucket.medio++;
+    case 3:
+      bucket.alto++;
+    default:
+      bucket.semNivel++;
+  }
+}
+
+/// Nível já gravado em [OccurrenceSummary.severity]. Vazio cai no slider.
+int? levelFromSeverityText(String? severity) {
+  final key = _normalize(severity);
+  if (key == null) return null;
+  return switch (key) {
+    'baixo' || 'low' || '1' => 1,
+    'medio' || 'medium' || '2' => 2,
+    'alto' || 'high' || '3' => 3,
+    _ => null,
+  };
+}
+
+int? pressureLevel(OccurrenceSummary occurrence) {
+  return levelFromSeverityText(occurrence.severity) ??
+      maxSeveritySlider(occurrence.metricasJson);
+}
+
+List<FieldPestRow> _pestsByField(
+  List<OccurrenceSummary> occurrences,
+  PainelWindow window,
+  Map<String, FieldSummary> fieldById,
+  Map<String, String> farmNames,
+) {
+  final buckets = <String, Map<PestKind, _PestBucket>>{};
+  for (final occurrence in occurrences) {
+    if (!_occurrenceCounts(occurrence, window)) continue;
+    final kind =
+        pestKindOf(occurrence.type) ?? pestKindOf(occurrence.categoria);
+    if (kind == null) continue;
+    final fieldId = occurrence.fieldId?.trim() ?? '';
+    final byKind = buckets.putIfAbsent(fieldId, () => {});
+    final bucket = byKind.putIfAbsent(kind, _PestBucket.new);
+    _addLevel(bucket, pressureLevel(occurrence));
+  }
+
+  final fieldIds = buckets.keys.toList()
+    ..sort((a, b) {
+      if (a.isEmpty) return 1;
+      if (b.isEmpty) return -1;
+      return _fieldTitle(a, fieldById).compareTo(_fieldTitle(b, fieldById));
+    });
+
+  final rows = <FieldPestRow>[];
+  for (final fieldId in fieldIds) {
+    final byKind = buckets[fieldId]!;
+    var maxTotal = 0;
+    for (final bucket in byKind.values) {
+      if (bucket.total > maxTotal) maxTotal = bucket.total;
+    }
+    if (maxTotal == 0) continue;
+    final field = fieldId.isEmpty ? null : fieldById[fieldId];
+    for (final kind in _pestOrder) {
+      final bucket = byKind[kind];
+      if (bucket == null || bucket.total == 0) continue;
+      rows.add(
+        FieldPestRow(
+          fieldId: fieldId,
+          name: _fieldTitle(fieldId, fieldById),
+          farmName: field == null ? null : farmNames[field.farmId],
+          kind: kind,
+          total: bucket.total,
+          baixo: bucket.baixo,
+          medio: bucket.medio,
+          alto: bucket.alto,
+          semNivel: bucket.semNivel,
+          share: bucket.total / maxTotal,
+          focus: focusFromBbox(field?.bbox),
+        ),
+      );
+    }
+  }
+  return rows;
+}
+
+List<FieldEvolutionRow> _evolution(
+  List<OccurrenceSummary> occurrences,
+  PainelWindow window,
+  Map<String, FieldSummary> fieldById,
+  Map<String, String> farmNames,
+  Map<String, FieldNdvi> ndviByField,
+) {
+  final latest = <String, OccurrenceSummary>{};
+  for (final occurrence in occurrences) {
+    if (!_occurrenceCounts(occurrence, window)) continue;
+    final stage = occurrence.estadioFenologico?.trim() ?? '';
+    if (stage.isEmpty) continue;
+    final fieldId = occurrence.fieldId?.trim() ?? '';
+    final previous = latest[fieldId];
+    if (previous == null ||
+        occurrence.registradaEm!.isAfter(previous.registradaEm!)) {
+      latest[fieldId] = occurrence;
+    }
+  }
+
+  final fieldIds = latest.keys.toList()
+    ..sort((a, b) {
+      if (a.isEmpty) return 1;
+      if (b.isEmpty) return -1;
+      return _fieldTitle(a, fieldById).compareTo(_fieldTitle(b, fieldById));
+    });
+
+  return [
+    for (final fieldId in fieldIds)
+      _evolutionRow(fieldId, latest[fieldId]!, fieldById, farmNames, ndviByField),
+  ];
+}
+
+FieldEvolutionRow _evolutionRow(
+  String fieldId,
+  OccurrenceSummary occurrence,
+  Map<String, FieldSummary> fieldById,
+  Map<String, String> farmNames,
+  Map<String, FieldNdvi> ndviByField,
+) {
+  final field = fieldId.isEmpty ? null : fieldById[fieldId];
+  final ndvi = fieldId.isEmpty ? null : ndviByField[fieldId];
+  return FieldEvolutionRow(
+    fieldId: fieldId,
+    name: _fieldTitle(fieldId, fieldById),
+    farmName: field == null ? null : farmNames[field.farmId],
+    stage: occurrence.estadioFenologico!.trim(),
+    at: occurrence.registradaEm!,
+    ndviMean: ndvi?.ndviMean,
+    ndviDate: ndvi?.imageDate,
+    focus: focusFromBbox(field?.bbox),
+  );
+}
+
+List<VisitLine> _visitLines(
+  List<VisitSessionSummary> visits,
+  Map<String, FieldSummary> fieldById,
+) {
+  final sorted = [...visits]..sort((a, b) => b.startTime.compareTo(a.startTime));
+  return [
+    for (final visit in sorted)
+      VisitLine(
+        id: visit.id,
+        label: visitActivityLabel(visit.activityType),
+        start: visit.startTime,
+        end: visit.endTime,
+        emCampo: visit.isActive,
+        fieldName: _visitFieldName(visit.areaId, fieldById),
+        focus: focusFromBbox(
+          fieldById[visit.areaId?.trim() ?? '']?.bbox,
+        ),
+      ),
+  ];
+}
+
+String _fieldTitle(String fieldId, Map<String, FieldSummary> fieldById) {
+  if (fieldId.isEmpty) return 'Sem talhão';
+  return fieldById[fieldId]?.name ?? 'Talhão';
+}
+
+String _visitFieldName(String? areaId, Map<String, FieldSummary> fieldById) {
+  final id = areaId?.trim() ?? '';
+  if (id.isEmpty) return 'Sem talhão';
+  return fieldById[id]?.name ?? 'Talhão';
 }
 
 /// Categoria de praga. Valor desconhecido fica de fora — não vira doença.

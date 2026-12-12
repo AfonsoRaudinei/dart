@@ -70,12 +70,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('valor por hectare aparece sem precisar abrir nada', (
-    tester,
-  ) async {
+  testWidgets('valor por hectare fica em Mais opções', (tester) async {
     await pumpDialog(tester);
 
-    expect(find.text('Mais opções'), findsNothing);
+    expect(find.text('Mais opções'), findsOneWidget);
+    expect(find.text('Valor por hectare (opcional)'), findsNothing);
+
+    await tester.tap(find.text('Mais opções'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Valor por hectare (opcional)'), findsOneWidget);
   });
 
@@ -83,6 +86,8 @@ void main() {
     await pumpDialog(tester, viaSheet: true);
 
     await tester.enterText(find.byType(TextFormField).first, 'Categoria teste');
+    await tester.tap(find.text('Mais opções'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(1), 'abc');
     await tester.ensureVisible(find.text('Salvar'));
     await tester.tap(find.text('Salvar'));

@@ -1179,6 +1179,9 @@ class _UpsertDrawingRepository extends DrawingRepository {
   Future<List<DrawingFeature>> getAllFeatures() async => List.of(features);
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {
     final index = features.indexWhere((item) => item.id == feature.id);
     if (index == -1) {

@@ -159,16 +159,17 @@ chmod +x tool/arch_check.sh
 
 ## REGRA-MAP-CHROME-1 — Coluna direita do mapa
 
-**Fundamento:** a coluna (camadas / + / check-in) não pode reagir ao detent do bottom sheet.
+**Fundamento:** a coluna (**lápis/camadas → check-in**) não reage ao detent do bottom sheet. Sem botão `+` na coluna; sem lupa **Ir para local** (BUG-012, dez/2026).
 
 ```
 lib/ui/components/map/widgets/map_controls_overlay.dart
   → kMapActionColumnBottomInset + safeBottom
   → PROIBIDO: mapSheetChromeInsetProvider
+  → PROIBIDO: map_control_go_to_local_btn, onOpenGoToLocal, label Ir para local na coluna
 ```
 
-**Verificação automática:** `tool/arch_check.sh` (seção REGRA-MAP-CHROME-1)  
-**Teste de regressão:** `test/regression/map/controls_overlay_regression_test.dart`
+**Verificação automática:** `tool/arch_check.sh` (grep `map_control_go_to_local_btn` no overlay + shield BUG-012 no teste)  
+**Teste de regressão:** `test/regression/map/controls_overlay_regression_test.dart` (grupo BUG-012)
 
 ---
 

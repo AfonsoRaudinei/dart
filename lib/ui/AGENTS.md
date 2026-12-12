@@ -58,7 +58,8 @@ Ver tabela completa em `AGENTS.md` (raiz) → “Fronteira Map-First (política 
 Coluna direita em `lib/ui/components/map/widgets/map_controls_overlay.dart`:
 
 - `kMapActionColumnBottomInset` — nunca `mapSheetChromeInsetProvider`
-- Teste: `test/regression/map/controls_overlay_regression_test.dart`
+- Coluna atual: lápis (camadas) → check-in — **sem** lupa Ir para local (`map_control_go_to_local_btn`, `onOpenGoToLocal`; BUG-012)
+- Teste: `test/regression/map/controls_overlay_regression_test.dart` (BUG-002/005/009/012)
 
 ## Sheets — REGRA-SHEET-BLAST-1
 

@@ -25,6 +25,9 @@ class _HoleRepository extends DrawingRepository {
   Future<List<DrawingFeature>> getAllFeatures() async => features;
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {}
 }
 
