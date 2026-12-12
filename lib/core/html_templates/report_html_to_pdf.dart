@@ -9,7 +9,7 @@ import 'package:printing/printing.dart';
 ///
 /// No iOS o plugin `printing` usa `UIApplicationDelegate.window`, que fica nulo
 /// com UIScene (`FlutterSceneDelegate`). Usamos canal nativo com `WKWebView`
-/// ancorado na janela ativa. Android e demais mantêm [Printing.convertHtml].
+/// ancorado na janela ativa. Android e demais usam `Printing.convertHtml` (A4).
 Future<Uint8List> convertReportHtmlToPdf(String html) async {
   if (!kIsWeb && Platform.isIOS) {
     return const ReportHtmlPdfChannel().convertHtml(
@@ -31,7 +31,7 @@ class ReportHtmlPdfChannel {
     String html, {
     required PdfPageFormat format,
   }) async {
-    final result = await channel.invokeMethod<ByteData>('convertHtml', {
+    final bytes = await channel.invokeMethod<Uint8List>('convertHtml', {
       'html': html,
       'width': format.width,
       'height': format.height,
@@ -40,9 +40,9 @@ class ReportHtmlPdfChannel {
       'marginRight': format.marginRight,
       'marginBottom': format.marginBottom,
     });
-    if (result == null) {
+    if (bytes == null || bytes.isEmpty) {
       throw StateError('PDF nativo retornou vazio.');
     }
-    return result.buffer.asUint8List();
+    return bytes;
   }
 }
