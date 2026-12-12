@@ -3,11 +3,18 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:soloforte_app/core/html_templates/report_pptx_builder.dart';
 import 'package:xml/xml.dart';
 
 import 'pptx_package_integrity.dart';
 import 'pptx_test_asset_bundle.dart';
+
+String _pngDataUri(int width, int height) {
+  final image = img.Image(width: width, height: height);
+  img.fill(image, color: img.ColorRgb8(30, 140, 60));
+  return 'data:image/png;base64,${base64Encode(img.encodePng(image))}';
+}
 
 const _minimalHtml = '''
 <html><body>
@@ -191,6 +198,84 @@ void main() {
         );
         expect(app, contains('<Slides>$slideCount</Slides>'));
         XmlDocument.parse(app);
+      },
+    );
+
+    test(
+      'docProps/app.xml: TitlesOfParts e HeadingPairs batem com o nº de slides',
+      () async {
+        final zipBytes = await _buildMinimalPptx();
+        final archive = ZipDecoder().decodeBytes(zipBytes);
+        final slideCount = archive.files
+            .where((f) => RegExp(r'^ppt/slides/slide\d+\.xml$').hasMatch(f.name))
+            .length;
+        final appXml = utf8.decode(
+          archive.files.firstWhere((f) => f.name == 'docProps/app.xml').content
+              as List<int>,
+        );
+        final app = XmlDocument.parse(appXml);
+        final partsVector =
+            app.findAllElements('TitlesOfParts').single.getElement('vt:vector')!;
+        final partsSize = int.parse(partsVector.getAttribute('size')!);
+        final partTitles = partsVector.findAllElements('vt:lpstr').length;
+        expect(partsSize, slideCount + 3);
+        expect(partTitles, partsSize);
+
+        final headingVector =
+            app.findAllElements('HeadingPairs').single.getElement('vt:vector')!;
+        final counts = headingVector
+            .findAllElements('vt:i4')
+            .map((e) => int.parse(e.innerText))
+            .toList();
+        expect(counts, [2, 1, slideCount]);
+        expect(counts.fold<int>(0, (a, b) => a + b), partsSize);
+
+        expect(appXml, isNot(contains('Apresentação do PowerPoint')));
+      },
+    );
+
+    test(
+      'slide de foto mantém proporção no placeholder (shell layout 9)',
+      () async {
+        final uri = _pngDataUri(200, 100);
+        final html = '''
+<html><body>
+<h1 class="sf-title">Relatório</h1>
+<main>
+<h2 class="sf-section-title"><span class="sf-section-num"></span>Descrição</h2>
+<p>Texto.</p>
+<img data-sf-photo="0" src="$uri" alt="Foto paisagem">
+</main>
+</body></html>
+''';
+        final zipBytes = await const ReportPptxBuilder().build(
+          reportTitle: 'Relatório',
+          html: html,
+        );
+        final archive = ZipDecoder().decodeBytes(zipBytes);
+        String? photoSlide;
+        for (final file in archive.files) {
+          if (!RegExp(r'^ppt/slides/slide\d+\.xml$').hasMatch(file.name)) {
+            continue;
+          }
+          final xml = utf8.decode(file.content as List<int>);
+          if (xml.contains('<p:ph type="pic"')) {
+            photoSlide = xml;
+            break;
+          }
+        }
+        expect(photoSlide, isNotNull);
+        final slideXml = photoSlide!;
+        expect(slideXml, contains('noChangeAspect="1"'));
+
+        final doc = XmlDocument.parse(slideXml);
+        final pic = doc.findAllElements('p:pic').single;
+        final ext = pic.findAllElements('a:ext').last;
+        final cx = int.parse(ext.getAttribute('cx')!);
+        final cy = int.parse(ext.getAttribute('cy')!);
+        expect(cx, lessThan(7307580));
+        expect(cy, lessThan(4114800));
+        expect(cx / cy, closeTo(2.0, 0.02));
       },
     );
 
