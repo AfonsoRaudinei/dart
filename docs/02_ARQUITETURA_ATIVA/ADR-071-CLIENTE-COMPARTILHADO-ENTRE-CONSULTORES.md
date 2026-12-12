@@ -42,7 +42,14 @@ Papel `authenticated` simulado no banco, sem ler valores:
 
 ## Limites
 
-- Ocorrências seguem a regra atual: dono e quem recebe com Bronze ou maior.
+- Ocorrências (revisto em 05/12/2026): quem compartilha precisa de Bronze ou
+  maior. O consultor que recebe não precisa de plano; o produtor continua
+  precisando. A regra fica só no servidor (`20261205230000`, **ainda não
+  aplicada em produção**). Como o papel passou a decidir plano, a mesma
+  migration impede o app de trocar `perfis.role` ou apagar o próprio perfil.
+  Quem cria uma conta nova já como consultor também fica sem a exigência.
+- Ocorrência sem cliente informado não chega a quem recebe: `field_id` é só
+  local.
 - O consultor que recebe não cria registros no cliente do dono.
 - Quem recebeu pode sair da lista (`leave_producer_client_link`). Isso revoga
   só o vínculo desta conta e apaga a cópia `vinc_` neste aparelho. O cadastro
