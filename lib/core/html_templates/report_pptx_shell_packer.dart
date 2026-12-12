@@ -29,6 +29,8 @@ class ReportPptxShellSlide {
     this.paragraphs = const [],
     this.imageBytes,
     this.imageExt,
+    this.imageWidth = 0,
+    this.imageHeight = 0,
   });
 
   final ReportPptxSlideKind kind;
@@ -36,6 +38,8 @@ class ReportPptxShellSlide {
   final List<String> paragraphs;
   final Uint8List? imageBytes;
   final String? imageExt;
+  final int imageWidth;
+  final int imageHeight;
 }
 
 /// Monta `.pptx` a partir do shell em asset + slides tipados.
@@ -54,6 +58,11 @@ class ReportPptxShellPacker {
     ReportPptxSlideKind.photo: 'slideLayout9.xml',
     ReportPptxSlideKind.closing: 'slideLayout9.xml',
   };
+
+  /// Placeholder `pic` em `slideLayout9.xml` (EMU).
+  static const _picPlaceholderCx = 7307580;
+  static const _picPlaceholderCy = 4114800;
+  static const _emuPerPixel = 9525;
 
   Uint8List packShell({
     required Uint8List shellZip,
@@ -95,7 +104,7 @@ class ReportPptxShellPacker {
       archive.addFile(
         ArchiveFile.bytes(
           'ppt/slides/slide$slideNum.xml',
-          utf8.encode(_slideXml(slide, hasImage)),
+          utf8.encode(_slideXml(slide, hasImage: hasImage)),
         ),
       );
       archive.addFile(
@@ -127,7 +136,7 @@ class ReportPptxShellPacker {
     archive.addFile(
       ArchiveFile.bytes(
         'docProps/app.xml',
-        utf8.encode(_appPropsXml(slides.length, decoded)),
+        utf8.encode(_appPropsXml(slides, decoded)),
       ),
     );
 
@@ -165,22 +174,61 @@ class ReportPptxShellPacker {
     );
   }
 
-  String _appPropsXml(int slideCount, Archive shell) {
+  String _appPropsXml(List<ReportPptxShellSlide> slides, Archive shell) {
+    final slideCount = slides.length;
     var xml = utf8.decode(
       shell.files.firstWhere((f) => f.name == 'docProps/app.xml').content
           as List<int>,
     );
+    final themeTitle = _themeTitleFromAppXml(xml);
     xml = xml.replaceFirst(
       RegExp(r'<Slides>\d+</Slides>'),
       '<Slides>$slideCount</Slides>',
     );
-    xml = xml.replaceFirstMapped(
-      RegExp(
-        r'(<vt:lpstr>Títulos de slides</vt:lpstr></vt:variant><vt:variant><vt:i4>)\d+(</vt:i4>)',
-      ),
-      (m) => '${m[1]}$slideCount${m[2]}',
+  xml = xml.replaceFirst(RegExp(r'<Notes>\d+</Notes>'), '<Notes>0</Notes>');
+
+    final titlesOfParts = StringBuffer()
+      ..writeln('<vt:lpstr>Arial</vt:lpstr>')
+      ..writeln('<vt:lpstr>Calibri</vt:lpstr>')
+      ..writeln('<vt:lpstr>${xmlEscape(themeTitle)}</vt:lpstr>');
+    for (final slide in slides) {
+      titlesOfParts.writeln('<vt:lpstr>${xmlEscape(slide.title)}</vt:lpstr>');
+    }
+    final partsCount = 3 + slideCount;
+    xml = xml.replaceFirst(
+      RegExp(r'<TitlesOfParts>.*?</TitlesOfParts>', dotAll: true),
+      '<TitlesOfParts><vt:vector size="$partsCount" baseType="lpstr">\n'
+          '$titlesOfParts</vt:vector></TitlesOfParts>',
+    );
+
+    final headingPairs =
+        '<HeadingPairs><vt:vector size="6" baseType="variant">'
+        '<vt:variant><vt:lpstr>Fontes usadas</vt:lpstr></vt:variant>'
+        '<vt:variant><vt:i4>2</vt:i4></vt:variant>'
+        '<vt:variant><vt:lpstr>Tema</vt:lpstr></vt:variant>'
+        '<vt:variant><vt:i4>1</vt:i4></vt:variant>'
+        '<vt:variant><vt:lpstr>Títulos de slides</vt:lpstr></vt:variant>'
+        '<vt:variant><vt:i4>$slideCount</vt:i4></vt:variant>'
+        '</vt:vector></HeadingPairs>';
+    xml = xml.replaceFirst(
+      RegExp(r'<HeadingPairs>.*?</HeadingPairs>', dotAll: true),
+      headingPairs,
     );
     return xml;
+  }
+
+  String _themeTitleFromAppXml(String appXml) {
+    final block = RegExp(
+      r'<TitlesOfParts>.*?</TitlesOfParts>',
+      dotAll: true,
+    ).firstMatch(appXml);
+    if (block == null) return 'Office Theme';
+    final titles = RegExp(r'<vt:lpstr>([^<]*)</vt:lpstr>')
+        .allMatches(block.group(0)!)
+        .map((m) => m.group(1)!)
+        .toList();
+    if (titles.length >= 3) return titles[2];
+    return 'Office Theme';
   }
 
   int _maxPresentationRId(Archive shell) {
@@ -256,7 +304,7 @@ class ReportPptxShellPacker {
 $b</Relationships>''';
   }
 
-  String _slideXml(ReportPptxShellSlide slide, bool hasImage) {
+  String _slideXml(ReportPptxShellSlide slide, {required bool hasImage}) {
     final shapes = StringBuffer()
       ..writeln(
         '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>',
@@ -290,7 +338,14 @@ $b</Relationships>''';
         slide.kind == ReportPptxSlideKind.closing) {
       shapes.writeln(_titlePlaceholder(id: 2, type: 'title', text: slide.title));
       if (hasImage) {
-        shapes.writeln(_picPlaceholder(id: 3, idx: 1));
+        shapes.writeln(
+          _picPlaceholder(
+            id: 3,
+            idx: 1,
+            imageWidth: slide.imageWidth,
+            imageHeight: slide.imageHeight,
+          ),
+        );
       }
       if (slide.paragraphs.isNotEmpty) {
         shapes.writeln(
@@ -352,12 +407,47 @@ $runs</p:txBody>
 </p:sp>''';
   }
 
-  String _picPlaceholder({required int id, required int idx}) {
+  String _picPlaceholder({
+    required int id,
+    required int idx,
+    required int imageWidth,
+    required int imageHeight,
+  }) {
+    final box = _fitImage(
+      width: imageWidth,
+      height: imageHeight,
+      maxW: _picPlaceholderCx,
+      maxH: _picPlaceholderCy,
+    );
+    final offX = (_picPlaceholderCx - box.cx) ~/ 2;
+    final offY = (_picPlaceholderCy - box.cy) ~/ 2;
     return '''<p:pic>
-<p:nvPicPr><p:cNvPr id="$id" name="Picture $id"/><p:cNvPicPr><a:spLocks noGrp="1"/></p:cNvPicPr><p:nvPr><p:ph type="pic" idx="$idx"/></p:nvPr></p:nvPicPr>
+<p:nvPicPr><p:cNvPr id="$id" name="Picture $id"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><p:ph type="pic" idx="$idx"/></p:nvPr></p:nvPicPr>
 <p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
-<p:spPr/>
+<p:spPr><a:xfrm><a:off x="$offX" y="$offY"/><a:ext cx="${box.cx}" cy="${box.cy}"/></a:xfrm></p:spPr>
 </p:pic>''';
+  }
+
+  ({int cx, int cy}) _fitImage({
+    required int width,
+    required int height,
+    required int maxW,
+    required int maxH,
+  }) {
+    if (width <= 0 || height <= 0) {
+      final side = 320040;
+      return (
+        cx: side > maxW ? maxW : side,
+        cy: side > maxH ? maxH : side,
+      );
+    }
+    var fit = maxW / width;
+    final byHeight = maxH / height;
+    if (byHeight < fit) fit = byHeight;
+    if (_emuPerPixel < fit) fit = _emuPerPixel.toDouble();
+    final cx = (width * fit).round().clamp(1, maxW);
+    final cy = (height * fit).round().clamp(1, maxH);
+    return (cx: cx, cy: cy);
   }
 
   String _paragraphRuns(List<String> paragraphs, {required bool bold}) {
