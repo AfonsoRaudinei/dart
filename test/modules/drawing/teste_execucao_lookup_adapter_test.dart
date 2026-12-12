@@ -21,6 +21,8 @@ void main() {
           userId: 'u',
           syncStatus: SyncStatus.synced,
           talhao: 'Talhão A',
+          implementacao: 'Herbicida X',
+          fotoUrl: 'https://example.com/teste.jpg',
           criadoEm: DateTime.utc(2026),
           atualizadoEm: DateTime.utc(2026),
         ),
@@ -50,6 +52,8 @@ void main() {
       farmId: farmA,
     );
     expect(farmOnly.map((e) => e.id).toList(), ['exec-a']);
+    expect(farmOnly.single.implementacao, 'Herbicida X');
+    expect(farmOnly.single.fotoUrl, 'https://example.com/teste.jpg');
   });
 }
 

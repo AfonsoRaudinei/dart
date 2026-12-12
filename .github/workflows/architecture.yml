@@ -62,7 +62,7 @@ jobs:
           flutter test test/modules/ndvi/ test/supabase/ndvi_fetch_contract_test.dart
 
   regression-shield:
-    name: Regression Shield (BUG-001–011)
+    name: Regression Shield (BUG-001–012)
     runs-on: ubuntu-latest
 
     steps:
@@ -82,7 +82,7 @@ jobs:
       - name: Flutter analyze (lib/)
         run: flutter analyze lib/
 
-      # BUG-001..010 + BUG-011 restore agronômico PGRST204 (push PT-only)
+      # BUG-001..011 + BUG-012 lupa Ir para local na coluna do mapa
       - name: Regression Shield
         run: flutter test test/regression/ --reporter=compact
 

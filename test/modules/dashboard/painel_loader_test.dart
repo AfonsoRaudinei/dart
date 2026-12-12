@@ -16,6 +16,7 @@ void main() {
       fields: _FakeFields(),
       farms: _FakeFarms(),
       visits: _FakeVisits(now),
+      clientId: 'c1',
       now: now,
     );
 
@@ -35,6 +36,7 @@ void main() {
       fields: _FakeFields(),
       farms: _FakeFarms(empty: true),
       visits: _FakeVisits(now),
+      clientId: 'c1',
       now: now,
     );
 
@@ -49,6 +51,7 @@ void main() {
       fields: _FakeFields(),
       farms: _FakeFarms(),
       visits: _FakeVisits(now),
+      clientId: 'c1',
       now: now,
     );
 
@@ -66,12 +69,29 @@ void main() {
       fields: _FakeFields(),
       farms: _FakeFarms(),
       visits: _FakeVisits(now),
+      clientId: 'c1',
       now: now,
     );
 
     expect(snapshot.occurrenceError, isNotNull);
     expect(snapshot.pests, isEmpty);
     expect(snapshot.fieldError, isNull);
+  });
+
+  test('sem cliente não soma a carteira', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _FakeOccurrences(throwOnRead: true),
+      fields: _FakeFields(),
+      farms: _FakeFarms(),
+      visits: _FakeVisits(now),
+      now: now,
+    );
+
+    expect(snapshot.clientId, isNull);
+    expect(snapshot.clients.single.name, 'Ana');
+    expect(snapshot.pests, isEmpty);
+    expect(snapshot.occurrenceError, isNull);
   });
 }
 
