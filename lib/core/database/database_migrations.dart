@@ -22,8 +22,9 @@ import 'database_migrations_v58.dart';
 import 'database_migrations_v59.dart';
 import 'database_migrations_v60.dart';
 import 'database_migrations_v61.dart';
+import 'database_migrations_v62.dart';
 
-/// Fachada de migrações SQLite v1–v61 (Fase 3).
+/// Fachada de migrações SQLite v1–v62 (Fase 3).
 class DatabaseMigrations {
   DatabaseMigrations._();
 
@@ -151,4 +152,7 @@ class DatabaseMigrations {
 
   static Future<void> migrateToV61(Database db) =>
       DatabaseMigrationsV61.migrateToV61(db);
+
+  static Future<void> migrateToV62(Database db) =>
+      DatabaseMigrationsV62.migrateToV62(db);
 }

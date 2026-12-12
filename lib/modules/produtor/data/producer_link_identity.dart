@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/session/local_session_identity.dart';
 import 'producer_link_models.dart';
 import 'producer_linked_client_read.dart';
 
@@ -39,6 +40,7 @@ class ProducerLinkIdentity {
     List<ProducerLinkedFarm> farms = const [],
     List<ProducerLinkedReport> reports = const [],
     List<ProducerLinkedOccurrence> occurrences = const [],
+    bool occurrencesHeldByPlan = false,
   }) {
     final name =
         linkedTextOrNull(row['nome']) ??
@@ -54,6 +56,7 @@ class ProducerLinkIdentity {
       farms: farms,
       reports: reports,
       occurrences: occurrences,
+      occurrencesHeldByPlan: occurrencesHeldByPlan,
       document: linkedTextOrNull(row['documento']),
       sharedBy: linkedTextOrNull(row['compartilhado_por']),
     );
@@ -131,6 +134,7 @@ class ProducerLinkIdentity {
       farms: incoming.farms,
       reports: incoming.reports,
       occurrences: incoming.occurrences,
+      occurrencesHeldByPlan: incoming.occurrencesHeldByPlan,
       document: document,
       sharedBy: sharedBy,
     );
@@ -155,6 +159,7 @@ class ProducerLinkIdentity {
         state: cached.state,
         farms: localFallback?.farms ?? const [],
         reports: const [],
+        occurrencesHeldByPlan: cached.occurrencesHeldByPlan,
         document: cached.document,
         sharedBy: cached.sharedBy,
       );
@@ -271,24 +276,27 @@ class ProducerLinkIdentity {
         where: 'id = ?',
         whereArgs: [link.id],
       );
-      await deleteLinkedMirrorRows(db, link.clientId);
+      final userId = LocalSessionIdentity.resolveUserId();
+      await deleteLinkedMirrorRows(db, link.clientId, userId);
     } catch (_) {}
   }
 
-  /// Apaga só a cópia `vinc_` deste cliente. O desenho do dono fica.
+  /// Apaga só a cópia `vinc_` deste cliente na sessão atual. O desenho do dono fica.
   @visibleForTesting
   static Future<void> deleteLinkedMirrorRows(
     Database db,
     String clientId,
+    String scopedUserId,
   ) async {
     final id = clientId.trim();
-    if (id.isEmpty) return;
+    final userId = scopedUserId.trim();
+    if (id.isEmpty || userId.isEmpty) return;
     const subtipo = 'vinculo_leitura';
     final rows = await db.query(
       'drawings',
       columns: ['id'],
-      where: 'subtipo = ? AND cliente_id = ?',
-      whereArgs: [subtipo, id],
+      where: 'subtipo = ? AND cliente_id = ? AND user_id = ?',
+      whereArgs: [subtipo, id, userId],
     );
     final mirrorIds = <String>{};
     for (final row in rows) {
@@ -302,14 +310,14 @@ class ProducerLinkIdentity {
     }
     await db.delete(
       'drawings',
-      where: 'subtipo = ? AND cliente_id = ?',
-      whereArgs: [subtipo, id],
+      where: 'subtipo = ? AND cliente_id = ? AND user_id = ?',
+      whereArgs: [subtipo, id, userId],
     );
     for (final mirrorId in mirrorIds) {
       await db.delete(
         'drawings',
-        where: '(id = ? OR id GLOB ?) AND subtipo = ?',
-        whereArgs: [mirrorId, '${mirrorId}__parte_*', subtipo],
+        where: '(id = ? OR id GLOB ?) AND subtipo = ? AND user_id = ?',
+        whereArgs: [mirrorId, '${mirrorId}__parte_*', subtipo, userId],
       );
     }
   }

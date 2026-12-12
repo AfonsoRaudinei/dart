@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,7 @@ import '../../settings/presentation/providers/settings_providers.dart';
 import '../../settings/presentation/providers/user_profile_provider.dart';
 import '../domain/entities/marketing_case.dart';
 import '../domain/enums/marketing_case_status.dart';
+import '../domain/marketing_case_visibility.dart';
 
 Future<MarketingCaseReportExportBundle> _buildBundle(
   WidgetRef ref,
@@ -43,7 +45,9 @@ Future<MarketingCaseReportExportBundle> _buildBundle(
       ? profile!.role!.trim()
       : fallbackRole;
 
-  return ref.read(marketingCaseReportsLookupProvider).buildExportBundle(
+  return ref
+      .read(marketingCaseReportsLookupProvider)
+      .buildExportBundle(
         marketingCase.id,
         fallbackConsultantName: fallbackName,
         fallbackConsultantRole: fallbackRole,
@@ -63,9 +67,12 @@ HtmlReportViewerActions marketingCaseReportViewerActions(
   final lookup = container.read(marketingCaseReportsLookupProvider);
   final lat = marketingCase.lat;
   final lng = marketingCase.lng;
-  final hasLocation =
-      lat.isFinite && lng.isFinite && !(lat == 0 && lng == 0);
+  final hasLocation = lat.isFinite && lng.isFinite && !(lat == 0 && lng == 0);
   final isDraft = marketingCase.status == MarketingCaseStatus.draft;
+  final canEdit = MarketingCaseVisibility.isEditableByCurrentUser(
+    marketingCase,
+    LocalSessionIdentity.resolveUserId(),
+  );
 
   void popParentSheet() {
     if (!closeParentSheetOnAction || parentSheetContext == null) return;
@@ -85,18 +92,20 @@ HtmlReportViewerActions marketingCaseReportViewerActions(
   }
 
   return HtmlReportViewerActions(
-    onEdit: (viewerContext) async {
-      Navigator.of(viewerContext).pop();
-      if (closeParentSheetOnAction && parentSheetContext != null) {
-        final navigator = Navigator.of(parentSheetContext);
-        final sheetHostContext = navigator.context;
-        navigator.pop();
-        if (!sheetHostContext.mounted) return;
-        await lookup.showEditSheet(sheetHostContext, marketingCase.id);
-      } else {
-        await lookup.showEditSheet(viewerContext, marketingCase.id);
-      }
-    },
+    onEdit: canEdit
+        ? (viewerContext) async {
+            Navigator.of(viewerContext).pop();
+            if (closeParentSheetOnAction && parentSheetContext != null) {
+              final navigator = Navigator.of(parentSheetContext);
+              final sheetHostContext = navigator.context;
+              navigator.pop();
+              if (!sheetHostContext.mounted) return;
+              await lookup.showEditSheet(sheetHostContext, marketingCase.id);
+            } else {
+              await lookup.showEditSheet(viewerContext, marketingCase.id);
+            }
+          }
+        : null,
     onViewLocation: hasLocation
         ? (viewerContext) async {
             Navigator.of(viewerContext).pop();
@@ -116,7 +125,7 @@ HtmlReportViewerActions marketingCaseReportViewerActions(
             }
           }
         : null,
-    onPublish: isDraft
+    onPublish: canEdit && isDraft
         ? (viewerContext) async {
             final published = await lookup.publishDraftCase(
               viewerContext,
@@ -133,11 +142,13 @@ HtmlReportViewerActions marketingCaseReportViewerActions(
         : null,
     publishDialogTitle: 'Publicar case?',
     publishDialogMessage: 'O case será publicado no mapa conforme seu plano.',
-    onDelete: (viewerContext) async {
-      await lookup.deleteCase(marketingCase.id);
-      schedulePopParentSheetAfterViewer();
-      return true;
-    },
+    onDelete: canEdit
+        ? (viewerContext) async {
+            await lookup.deleteCase(marketingCase.id);
+            schedulePopParentSheetAfterViewer();
+            return true;
+          }
+        : null,
     deleteDialogTitle: 'Excluir publicação?',
     deleteDialogMessage:
         'A publicação será removida da lista e marcada para sincronização.',
@@ -151,6 +162,19 @@ Future<void> openMarketingCaseReportHtml(
   bool closeParentSheetOnAction = false,
   BuildContext? parentSheetContext,
 }) async {
+  if (!MarketingCaseVisibility.isEditableByCurrentUser(
+    marketingCase,
+    LocalSessionIdentity.resolveUserId(),
+  )) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Só quem publicou este case pode abrir o relatório.'),
+        ),
+      );
+    }
+    return;
+  }
   final container = ProviderScope.containerOf(context, listen: false);
   final bodyBuilder = ref.read(htmlReportViewerBodyBuilderProvider);
   try {
@@ -180,9 +204,7 @@ Future<void> openMarketingCaseReportHtml(
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            userFacingError(e, action: 'Erro ao abrir relatório'),
-          ),
+          content: Text(userFacingError(e, action: 'Erro ao abrir relatório')),
         ),
       );
     }
@@ -194,6 +216,21 @@ Future<void> exportMarketingCaseReportHtml(
   WidgetRef ref,
   MarketingCase marketingCase,
 ) async {
+  if (!MarketingCaseVisibility.isEditableByCurrentUser(
+    marketingCase,
+    LocalSessionIdentity.resolveUserId(),
+  )) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Só quem publicou este case pode exportar o relatório.',
+          ),
+        ),
+      );
+    }
+    return;
+  }
   try {
     final shareOrigin = resolveSharePositionOrigin(context);
     final bundle = await _buildBundle(ref, marketingCase);
@@ -210,16 +247,14 @@ Future<void> exportMarketingCaseReportHtml(
       sharePositionOrigin: shareOrigin,
     );
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Exportação iniciada.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Exportação iniciada.')));
     }
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(userFacingError(e, action: 'Erro ao exportar')),
-        ),
+        SnackBar(content: Text(userFacingError(e, action: 'Erro ao exportar'))),
       );
     }
   }
@@ -228,36 +263,22 @@ Future<void> exportMarketingCaseReportHtml(
 /// Botões Abrir relatório / Exportar HTML no sheet do pin (mapa).
 class MarketingCaseReportActionsRow extends ConsumerWidget {
   final MarketingCase marketingCase;
-  final bool isIos;
   final bool closeParentSheetOnAction;
 
   const MarketingCaseReportActionsRow({
     super.key,
     required this.marketingCase,
-    required this.isIos,
     this.closeParentSheetOnAction = true,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final v = SoloForteSheetVisuals.of(context);
-    final iosButtonStyle = isIos
-        ? OutlinedButton.styleFrom(
-            foregroundColor: v.ghostText,
-            side: BorderSide(color: v.ghostBorder),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                v.ghostRadius,
-              ),
-            ),
-          )
-        : null;
-
     final role = ref.watch(currentUserRoleProvider);
     final currentUserId = LocalSessionIdentity.resolveUserId();
     final allCases = ref.watch(marketingCasesProvider).valueOrNull ?? const [];
-    final authorized = ref.watch(authorizedClientIdsProvider).valueOrNull ??
-        const <String>{};
+    final authorized =
+        ref.watch(authorizedClientIdsProvider).valueOrNull ?? const <String>{};
     final showRepublicar = producerRepublicacaoDisponivel(
       fonte: marketingCase,
       currentUserId: currentUserId,
@@ -265,8 +286,12 @@ class MarketingCaseReportActionsRow extends ConsumerWidget {
       allCases: allCases,
       isProdutor: role.isProdutor,
     );
+    final canOpenReport = MarketingCaseVisibility.isEditableByCurrentUser(
+      marketingCase,
+      currentUserId,
+    );
 
-  Future<void> onRepublicar() async {
+    Future<void> onRepublicar() async {
       final messenger = ScaffoldMessenger.of(context);
       try {
         final draft = await ref
@@ -296,53 +321,40 @@ class MarketingCaseReportActionsRow extends ConsumerWidget {
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (showRepublicar) ...[
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: onRepublicar,
-                style: iosButtonStyle,
-                child: const Text('Republicar com meu plano'),
-              ),
+    if (!showRepublicar && !canOpenReport) return const SizedBox.shrink();
+
+    return SheetActionGroup(
+      padding: const EdgeInsets.only(top: 12),
+      color: v.cardBackground,
+      radius: v.cardRadius,
+      children: [
+        if (showRepublicar)
+          SheetActionRow(
+            icon: Icons.publish_outlined,
+            label: 'Republicar com meu plano',
+            onTap: onRepublicar,
+          ),
+        if (canOpenReport) ...[
+          SheetActionRow(
+            icon: Icons.description_outlined,
+            label: 'Abrir relatório',
+            chevron: true,
+            onTap: () => openMarketingCaseReportHtml(
+              context,
+              ref,
+              marketingCase,
+              closeParentSheetOnAction: closeParentSheetOnAction,
+              parentSheetContext: context,
             ),
-            const SizedBox(height: 12),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => openMarketingCaseReportHtml(
-                    context,
-                    ref,
-                    marketingCase,
-                    closeParentSheetOnAction: closeParentSheetOnAction,
-                    parentSheetContext: context,
-                  ),
-                  style: iosButtonStyle,
-                  child: const Text('Abrir relatório'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => exportMarketingCaseReportHtml(
-                    context,
-                    ref,
-                    marketingCase,
-                  ),
-                  style: iosButtonStyle,
-                  child: const Text('Exportar HTML'),
-                ),
-              ),
-            ],
+          ),
+          SheetActionRow(
+            icon: Icons.ios_share_outlined,
+            label: 'Exportar HTML',
+            onTap: () =>
+                exportMarketingCaseReportHtml(context, ref, marketingCase),
           ),
         ],
-      ),
+      ],
     );
   }
 }

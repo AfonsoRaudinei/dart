@@ -183,4 +183,47 @@ class NotificationService {
     );
     return true;
   }
+
+  /// Aviso local de ponto compartilhado. Id estável 510: não reutiliza
+  /// geofence (100/200/300) nem a rota sugerida (400+).
+  ///
+  /// Pede permissão só aqui. Sem permissão devolve false e não publica.
+  Future<bool> showSharedPinNotification({
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    if (!_initialized) {
+      await init();
+    }
+    if (!await ensureNotificationPermission()) return false;
+
+    const androidDetails = AndroidNotificationDetails(
+      'shared_pin_channel',
+      'Pontos compartilhados',
+      channelDescription: 'Avisos de ponto novo no mapa',
+      importance: Importance.high,
+      priority: Priority.high,
+      visibility: NotificationVisibility.public,
+    );
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+    );
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    await _localNotifications.show(
+      id: 510,
+      title: title,
+      body: body,
+      notificationDetails: details,
+      payload: payload,
+    );
+    return true;
+  }
 }

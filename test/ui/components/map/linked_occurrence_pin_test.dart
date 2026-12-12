@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soloforte_app/core/state/hidden_occurrences_state.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:soloforte_app/core/infra/preferences_service.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
@@ -36,6 +37,27 @@ void main() {
       viewerId: viewerId,
     );
   }
+
+  test('occurrenceSourceId tira o sufixo de cache', () {
+    expect(occurrenceSourceId('occ-1_cache_user-a'), 'occ-1');
+  });
+
+  test('occurrencePinAlreadyShownKeys colapsa cópia cache para o id remoto', () {
+    expect(
+      occurrencePinAlreadyShownKeys({'occ_occ-1_cache_user-a'}),
+      contains('occ_occ-1'),
+    );
+  });
+
+  test('overlay do vínculo não entra se o pin próprio já está', () {
+    final alreadyShown = occurrencePinAlreadyShownKeys({
+      'occ_occ-1_cache_user-a',
+    });
+    expect(
+      alreadyShown.contains('occ_${occurrenceSourceId('occ-1')}'),
+      isTrue,
+    );
+  });
 
   test('pin do vínculo mantém categoria, urgência e descrição', () {
     final pin = linkedPin();
@@ -197,7 +219,9 @@ void main() {
     expect(find.text('Cliente do Vínculo'), findsOneWidget);
     expect(find.text('Cliente não encontrado'), findsNothing);
     expect(find.text('Editar'), findsNothing);
-    expect(find.text('Excluir'), findsNothing);
+    expect(find.text('Excluir ocorrência'), findsNothing);
+    expect(find.text('Abrir relatório'), findsNothing);
+    expect(find.text('Exportar HTML'), findsNothing);
     expect(find.text('Corrigir posição'), findsNothing);
   });
 

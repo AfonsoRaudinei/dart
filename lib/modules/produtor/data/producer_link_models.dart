@@ -189,6 +189,10 @@ class ProducerLinkedClient {
   final List<ProducerLinkedReport> reports;
   final List<ProducerLinkedOccurrence> occurrences;
 
+  /// Vínculo pediu ocorrências, mas o plano dos dois lados ainda não libera.
+  /// Lista vazia com este flag falso: o plano ok e a linha ainda não chegou.
+  final bool occurrencesHeldByPlan;
+
   /// CPF ou CNPJ. Só chega para outro consultor (ADR-071).
   final String? document;
 
@@ -205,6 +209,7 @@ class ProducerLinkedClient {
     required this.farms,
     required this.reports,
     this.occurrences = const [],
+    this.occurrencesHeldByPlan = false,
     this.document,
     this.sharedBy,
   });
@@ -263,6 +268,54 @@ class ProducerLinkedOccurrence {
     if (!lat.isFinite || !lng.isFinite) return false;
     return lat != 0 || lng != 0;
   }
+}
+
+List<ProducerLinkedOccurrence> linkedOccurrenceRowsFromRemote(Object? rows) {
+  return (rows as List? ?? const [])
+      .map(
+        (row) =>
+            linkedOccurrenceFromRemote(Map<String, dynamic>.from(row as Map)),
+      )
+      .whereType<ProducerLinkedOccurrence>()
+      .toList(growable: false);
+}
+
+/// Título legível da ocorrência do consultor, no nome do cliente vinculado.
+ProducerLinkedOccurrence? linkedOccurrenceFromRemote(Map<String, dynamic> row) {
+  final id = (row['id'] as String?)?.trim() ?? '';
+  if (id.isEmpty || row['deleted_at'] != null) return null;
+  final createdRaw = row['created_at'] as String?;
+  final createdAt = createdRaw == null
+      ? DateTime.now()
+      : DateTime.tryParse(createdRaw)?.toLocal() ?? DateTime.now();
+  return ProducerLinkedOccurrence(
+    id: id,
+    title: linkedOccurrenceTitle(row),
+    createdAt: createdAt,
+    latitude: _linkedDoubleOrNull(row['latitude'] ?? row['lat']),
+    longitude: _linkedDoubleOrNull(row['longitude'] ?? row['long']),
+    category: (row['category'] as String?)?.trim(),
+    urgency: (row['type'] as String?)?.trim(),
+    description: (row['description'] as String?)?.trim(),
+    record: Map<String, dynamic>.unmodifiable(row),
+  );
+}
+
+String linkedOccurrenceTitle(Map<String, dynamic> row) {
+  final description = (row['description'] as String?)?.trim() ?? '';
+  if (description.isNotEmpty) {
+    return description.length > 80
+        ? '${description.substring(0, 79)}…'
+        : description;
+  }
+  final category = (row['category'] as String?)?.trim().toLowerCase() ?? '';
+  return linkedOccurrenceCategoryLabel[category] ?? 'Ocorrência';
+}
+
+double? _linkedDoubleOrNull(Object? value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString());
 }
 
 class ProducerLinkedFarm {

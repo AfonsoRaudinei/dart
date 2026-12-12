@@ -83,6 +83,16 @@ void main() {
       expect(build(valorReferencia: null).custoSacasHa(100), isNull);
     });
 
+    test('totais não mostram "por hectare"', () {
+      String total(String unidade) =>
+          build(unidadeLabel: unidade).rotuloTotal('10');
+
+      expect(total(r'R$/ha'), r'R$ 10');
+      expect(total(r'R$ total'), r'R$ 10');
+      expect(total('ton/ha'), '10 ton');
+      expect(total('Sacas 60k'), '10 Sacas 60k');
+    });
+
     test('rotuloReferencia exibe valor cadastrado com unidade', () {
       expect(
         build(valorReferencia: 2000, unidadeLabel: r'R$/ha').rotuloReferencia(),

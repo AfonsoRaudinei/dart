@@ -28,6 +28,25 @@ A loja atualiza o aplicativo sozinha. O SoloForte não avisa que existe versão 
 
 O operador altera as versões no **SQL Editor** do Supabase (ou via CLI). O app **só lê** — não há API de escrita para `anon`/`authenticated`.
 
+**Em vigor** (08/12/2026, migration `20261208100000_app_release_policy_141.sql`, `ios` e `android`; `store_url` não muda):
+
+| Papel | Coluna | Valor |
+|---|---|---|
+| Bloqueio | `min_version` | `1.40.0` |
+| Aviso leve | `latest_version` | `1.41.0` |
+
+Quem está abaixo de `1.40.0` não continua. Quem está em `1.40.0` (abaixo de `1.41.0`) vê o aviso leve. Quem já está em `1.41.0` não vê aviso. A comparação ignora o que vem depois de `+`.
+
+O botão Atualizar só acha `1.41.0` na loja depois que a Apple aceitar o IPA 386. Até lá a loja aprovada segue `1.40.0` (IPA 377). O candidato `1.41.0+386` ainda não está na loja; o número de build não entra na comparação.
+
+```sql
+update public.app_release_policy
+set min_version = '1.40.0',
+    latest_version = '1.41.0',
+    updated_at = now()
+where platform in ('ios', 'android');
+```
+
 **Aviso leve** — subir só `latest_version` (quem está abaixo vê o sheet dispensável):
 
 ```sql

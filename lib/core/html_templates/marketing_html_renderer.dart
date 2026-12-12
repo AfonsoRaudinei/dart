@@ -139,8 +139,7 @@ class MarketingHtmlRenderer {
     final hasEconomia =
         (data['economia_gerada'] as String?)?.isNotEmpty == true;
     final resultadosLegados =
-        !temParametros &&
-        (hasGanho || hasEconomia || data['produtividade_valor'] != null);
+        !temParametros && (hasGanho || hasEconomia || _temProdutividade(data));
 
     Future<String> fotoLegada(String key) => usaBlocos
         ? Future.value('')
@@ -161,7 +160,7 @@ class MarketingHtmlRenderer {
       'ganho_produtividade_ficha': hasGanho && !resultadosLegados,
       'ganho_produtividade': hasGanho,
       'economia_gerada': hasEconomia,
-      'produtividade_valor': data['produtividade_valor'] != null,
+      'produtividade_valor': _temProdutividade(data),
       'foto_antes_url': fotoAntes.isNotEmpty,
       'foto_depois_url': fotoDepois.isNotEmpty,
     };
@@ -224,7 +223,7 @@ class MarketingHtmlRenderer {
       'roi_calculado': false,
       'nome_talhao': nomeTalhao.isNotEmpty,
       'tamanho_ha': tamanhoHa.isNotEmpty,
-      'produtividade_valor': data['produtividade_valor'] != null,
+      'produtividade_valor': _temProdutividade(data),
     });
     tpl = _resolveCommonBlocks(tpl, data, contexto: contexto);
 
@@ -276,6 +275,9 @@ class MarketingHtmlRenderer {
 
     return RelatorioHtmlRenderer.completeRender(tpl, asFragment: asFragment);
   }
+
+  static bool _temProdutividade(Map<String, dynamic> d) =>
+      (_MarketingRoiData._num(d['produtividade_valor']) ?? 0) > 0;
 
   static Future<Map<String, String>> _branding(Map<String, dynamic> data) {
     return RelatorioHtmlRenderer.brandingPlaceholders(
@@ -561,7 +563,7 @@ class MarketingHtmlRenderer {
     final id = 'sf-mk-av-$ordem-$lado';
     final fotoHtml = resolvedFoto.isNotEmpty
         ? '<input type="checkbox" id="$id" class="sf-lb-toggle" hidden>'
-              '<label for="$id"><img data-sf-photo src="$resolvedFoto" alt="${RelatorioHtmlRenderer.escapeHtml(nome)}" loading="lazy"></label>'
+              '<label for="$id"><img data-sf-photo src="$resolvedFoto" alt="$legenda" loading="lazy"></label>'
         : '<div class="mk-photo-empty">Sem foto</div>';
 
     return '''

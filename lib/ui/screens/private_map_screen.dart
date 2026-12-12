@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/infra/preferences_service.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/state/map_ui_providers.dart';
+import '../../core/state/story_chrome_state.dart';
 import '../../core/state/map_state.dart';
 import '../../core/config/map_config.dart';
 import '../../core/providers/connectivity_provider.dart';
@@ -19,6 +21,8 @@ import '../../core/utils/app_logger.dart';
 import '../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
 import '../../modules/drawing/presentation/widgets/drawing_sync_quota_snackbar.dart';
+import '../../modules/planos/infra/drawing_sync_quota_adapter.dart';
+import '../../modules/planos/presentation/providers/plano_providers.dart';
 import '../../modules/drawing/domain/drawing_state.dart';
 import '../../modules/drawing/domain/drawing_feature_actions_mode.dart';
 import '../../modules/drawing/domain/models/drawing_models.dart';
@@ -95,7 +99,10 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
 
       ref.read(marketingCasesProvider.notifier).load();
       ref.read(locationStateProvider.notifier).init();
-      _requestLocationPermission();
+      // Volta da story: a câmera é do case, o GPS não pode passar por cima.
+      if (ref.read(storyReturnPointProvider) == null) {
+        _requestLocationPermission();
+      }
       _tryShowLongPressHint();
 
       // Bootstrap silencioso: garantir perfil completo.
@@ -242,12 +249,22 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     if (_handledMapFirstUri == key) return;
     _handledMapFirstUri = key;
     final drawingId = uri.queryParameters['drawingId'];
+    final storyReturn = ref.read(storyReturnPointProvider);
     final explicit =
+        storyReturn != null ||
         (drawingId != null && drawingId.isNotEmpty) ||
         uri.queryParameters['modo'] == 'foco';
     ref.read(explicitMapCameraIntentProvider).armed = explicit;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (storyReturn != null) {
+        ref.read(storyReturnPointProvider.notifier).state = null;
+        // Rota com destino próprio vence a volta da story.
+        if (uri.queryParameters.isEmpty) {
+          _focusCoordinateFromQuery(storyReturn, showMarker: false);
+          return;
+        }
+      }
       MapFirstQueryHandler.handle(
         uri: uri,
         ref: ref,
@@ -392,7 +409,11 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     _setSheetState(null, 'query_param_vinculo');
   }
 
-  void _focusCoordinateFromQuery(LatLng point, {int attempt = 0}) {
+  void _focusCoordinateFromQuery(
+    LatLng point, {
+    int attempt = 0,
+    bool showMarker = true,
+  }) {
     if (!ref.read(mapReadyStateProvider)) {
       if (attempt >= 20) {
         AppLogger.warning(
@@ -404,13 +425,19 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       }
       Future<void>.delayed(const Duration(milliseconds: 50), () {
         if (!mounted) return;
-        _focusCoordinateFromQuery(point, attempt: attempt + 1);
+        _focusCoordinateFromQuery(
+          point,
+          attempt: attempt + 1,
+          showMarker: showMarker,
+        );
       });
       return;
     }
 
     unawaited(MapCameraEase.move(_mapController, to: point, zoom: 17.0));
-    ref.read(destinationCoordinateMarkerProvider.notifier).state = point;
+    if (showMarker) {
+      ref.read(destinationCoordinateMarkerProvider.notifier).state = point;
+    }
     HapticFeedback.lightImpact();
     ref.read(viewportStateProvider.notifier).state =
         InitialViewportState.applied;
@@ -992,6 +1019,16 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     _listenVisitCheckInMapFocusRequests();
     ref.listen<int>(drawingSyncQuotaOmittedProvider, (previous, next) {
       if (next <= 0 || !context.mounted) return;
+      final effectivePlan = DrawingSyncQuotaAdapter.resolveEffectivePlan(
+        planWithAdmin: ref.read(userPlanWithAdminProvider).valueOrNull,
+        planoAtivo: ref.read(planoAtivoProvider).valueOrNull,
+        user: Supabase.instance.client.auth.currentUser,
+      );
+      if (effectivePlan != null &&
+          effectivePlan.limiteTalhoesSincronizados == null) {
+        ref.read(drawingSyncQuotaOmittedProvider.notifier).state = 0;
+        return;
+      }
       showDrawingSyncQuotaLimitSnackBar(
         context,
         omittedCount: next,

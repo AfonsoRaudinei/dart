@@ -1,3 +1,6 @@
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
+import 'dart:async';
+
 import 'package:soloforte_app/core/utils/area_display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -328,7 +331,6 @@ class MarketingCaseSheet extends ConsumerWidget {
 
                     // ── Métricas destaque ──────────────────────
                     _buildMetricasRow(context, isIos: isIos),
-                    const SizedBox(height: 20),
 
                     // ── Produtor / Fazenda ─────────────────────
                     _buildInfoSection(
@@ -449,43 +451,24 @@ class MarketingCaseSheet extends ConsumerWidget {
                       ),
                     ],
 
-                    MarketingCaseReportActionsRow(
-                      marketingCase: marketingCase,
-                      isIos: isIos,
-                    ),
+                    MarketingCaseReportActionsRow(marketingCase: marketingCase),
 
-                    const SizedBox(height: 8),
                     if (allowPinCorrection &&
-                        marketingCasePinCorrectionEligible(marketingCase)) ...[
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _startPinCorrection(context, ref),
-                          style: isIos
-                              ? OutlinedButton.styleFrom(
-                                  foregroundColor: v.ghostText,
-                                  side: BorderSide(color: v.ghostBorder),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      v.ghostRadius,
-                                    ),
-                                  ),
-                                )
-                              : null,
-                          icon: Icon(
-                            Icons.open_with_rounded,
-                            size: 18,
-                            color: isIos ? v.iconStroke : context.themeAccent,
+                        marketingCasePinCorrectionEligible(marketingCase))
+                      SheetActionGroup(
+                        padding: const EdgeInsets.only(top: 12),
+                        color: v.cardBackground,
+                        radius: v.cardRadius,
+                        children: [
+                          SheetActionRow(
+                            icon: Icons.open_with_rounded,
+                            label: 'Corrigir posição',
+                            onTap: () => _startPinCorrection(context, ref),
                           ),
-                          label: const Text('Corrigir posição'),
-                        ),
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                    ],
-                    MarketingCaseStoryEntryButton(
-                      marketingCase: marketingCase,
-                      isIos: isIos,
-                    ),
+                    const SizedBox(height: 16),
+                    MarketingCaseStoryEntryButton(marketingCase: marketingCase),
                     const SizedBox(height: 80),
                   ],
                 ),
@@ -529,14 +512,17 @@ class MarketingCaseSheet extends ConsumerWidget {
 
     final resultadoRoi = marketingCase.computeRoi();
     if (resultadoRoi != null) {
-      items.add(
-        _MetricaItem(
-          label: 'ROI/ha',
-          value: _formatMoney(resultadoRoi.roiLiquidoRsHa),
-          icon: Icons.trending_up_rounded,
-          color: roiAccent,
-        ),
-      );
+      // No Resultado o ROI já aparece no destaque "ROI líquido".
+      if (marketingCase.tipo != CaseTipo.resultado) {
+        items.add(
+          _MetricaItem(
+            label: 'ROI/ha',
+            value: _formatMoney(resultadoRoi.roiLiquidoRsHa),
+            icon: Icons.trending_up_rounded,
+            color: roiAccent,
+          ),
+        );
+      }
     } else if (marketingCase.produtividadeValor != null) {
       items.add(
         _MetricaItem(
@@ -561,7 +547,7 @@ class MarketingCaseSheet extends ConsumerWidget {
 
     if (items.isEmpty) return const SizedBox.shrink();
 
-    return Row(
+    final row = Row(
       children: items.map((item) {
         final chipBg = isIos
             ? v.cardBackground
@@ -612,6 +598,7 @@ class MarketingCaseSheet extends ConsumerWidget {
         );
       }).toList(),
     );
+    return Padding(padding: const EdgeInsets.only(bottom: 20), child: row);
   }
 
   Widget _buildInfoSection(

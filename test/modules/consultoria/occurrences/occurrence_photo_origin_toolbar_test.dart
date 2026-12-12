@@ -19,7 +19,7 @@ void main() {
       ),
     );
 
-    expect(find.byTooltip('Galeria'), findsOneWidget);
+    expect(find.byTooltip('Escolher fotos'), findsOneWidget);
     expect(find.byTooltip('Câmera'), findsOneWidget);
     expect(find.byTooltip('Inversão vegetal'), findsOneWidget);
 

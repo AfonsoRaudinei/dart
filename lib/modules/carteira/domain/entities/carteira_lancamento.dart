@@ -84,7 +84,8 @@ class CarteiraLancamento {
   /// Valida combinação percentual × tipo de fechamento.
   ///
   /// - [vendido]: percentual livre 0–100 (venda parcial permitida).
-  /// - [perdido]: percentual deve ser 0 e [nomeConcorrente] preenchido.
+  /// - [perdido]: percentual levado pelo concorrente (maior que 0) e
+  ///   [nomeConcorrente] preenchido. Não conta como venda.
   static String? validarRegrasFechamento({
     required double closedPercent,
     required TipoFechamento? tipoFechamento,
@@ -95,8 +96,8 @@ class CarteiraLancamento {
       return 'Selecione se foi vendido ou perdido para a concorrência.';
     }
     if (tipoFechamento == TipoFechamento.perdido) {
-      if (pct != 0) {
-        return 'Perdido para concorrência exige 0% (nada vendido).';
+      if (pct <= 0) {
+        return 'Informe quanto foi perdido para a concorrência (maior que 0%).';
       }
       if ((nomeConcorrente ?? '').trim().isEmpty) {
         return 'Informe o nome do concorrente que levou o negócio.';
@@ -105,12 +106,37 @@ class CarteiraLancamento {
     return null;
   }
 
+  /// Soma dos percentuais perdidos para a concorrência.
+  static double somarPercentualPerdido(Iterable<CarteiraLancamento> itens) =>
+      itens
+          .where((l) => l.tipoFechamento == TipoFechamento.perdido)
+          .fold(0.0, (soma, l) => soma + l.closedPercent);
+
+  /// Soma dos percentuais vendidos (tudo que não é perdido).
+  static double somarPercentualVendido(Iterable<CarteiraLancamento> itens) =>
+      itens
+          .where((l) => l.tipoFechamento != TipoFechamento.perdido)
+          .fold(0.0, (soma, l) => soma + l.closedPercent);
+
+  /// Quanto ainda pode ser lançado (vendido + perdido não passa de 100%).
+  /// [ignorarId] exclui o lançamento que está sendo editado.
+  static double percentualDisponivel(
+    Iterable<CarteiraLancamento> itens, {
+    String? ignorarId,
+  }) {
+    final usado = itens
+        .where((l) => l.id != ignorarId)
+        .fold(0.0, (soma, l) => soma + l.closedPercent);
+    return (100.0 - usado).clamp(0.0, 100.0);
+  }
+
   /// Lançamento com tipo [vendido] não deve carregar dados de concorrente.
   static CarteiraLancamento sanitizarCamposConcorrente(
     CarteiraLancamento lancamento,
   ) {
+    // Perdido não é venda: não soma volume realizado.
     if (lancamento.tipoFechamento == TipoFechamento.perdido) {
-      return lancamento;
+      return lancamento.copyWith(quantidade: 0);
     }
     return CarteiraLancamento(
       id: lancamento.id,

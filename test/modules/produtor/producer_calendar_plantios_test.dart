@@ -65,7 +65,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Talhão B'), findsOneWidget);
-    expect(find.text('Adicionar'), findsNWidgets(2));
+    expect(find.text('Adicionar'), findsNWidgets(3));
     expect(find.text(todayLabel), findsWidgets);
     expect(
       find.byKey(const Key('producer-plantios-view-toggle')),
@@ -149,6 +149,41 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  testWidgets('toque grava a cultivar', (tester) async {
+    final calendar = _FakeCalendar();
+    await _pump(
+      tester,
+      calendar: calendar,
+      plantings: const [
+        ProducerCropPlanting(
+          fieldId: 'empty',
+          fieldName: 'Talhão B',
+          farmId: null,
+          farmName: '',
+          material: null,
+          cultura: null,
+          safra: null,
+          dataPlantio: null,
+          dataEmergencia: null,
+          cicloDias: null,
+          canEdit: false,
+          cultivarEditable: true,
+        ),
+      ],
+    );
+
+    await tester.tap(find.byKey(const Key('producer-planting-cultivar-empty')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('producer-planting-cultivar-input')),
+      'TMG 2381',
+    );
+    await tester.tap(find.byKey(const Key('producer-planting-cultivar-ok')));
+    await tester.pumpAndSettle();
+
+    expect(calendar.material, 'TMG 2381');
+  });
+
   testWidgets('sem edição o toque não abre o seletor', (tester) async {
     final calendar = _FakeCalendar();
     await _pump(
@@ -176,7 +211,7 @@ void main() {
 
     expect(find.byType(DatePickerDialog), findsNothing);
     expect(calendar.saves, 0);
-    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text('—'), findsNWidgets(3));
   });
 
   testWidgets('talhão do vínculo mostra a fazenda no cartão e na agenda', (
@@ -354,18 +389,21 @@ class _FakeCalendar implements IProducerCropCalendar {
   String? dataPlantio;
   String? dataEmergencia;
   String? cicloDias;
+  String? material;
   int saves = 0;
 
   @override
   Future<List<ProducerCropPlanting>> listForProducer() async => const [];
 
   @override
-  Future<void> saveOwnPlanting({
+  Future<void> savePlanting({
     required String fieldId,
     String? dataPlantio,
     String? dataEmergencia,
     String? cicloDias,
+    String? material,
   }) async {
+    this.material = material;
     saves += 1;
     this.fieldId = fieldId;
     this.dataPlantio = dataPlantio;

@@ -111,9 +111,9 @@ class NovoCaseModalLauncher {
                   decoration: BoxDecoration(
                     color: isIos
                         ? v.handleColor
-                        : Theme.of(sheetContext)
-                            .dividerColor
-                            .withValues(alpha: 0.3),
+                        : Theme.of(
+                            sheetContext,
+                          ).dividerColor.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -165,19 +165,11 @@ class NovoCaseModalLauncher {
       return;
     }
 
-    if (plano.isAdmin) {
-      if (!context.mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      _closeSheetIfPossible(context);
-      await _publishFromMap(
-        messenger: messenger,
-        ref: ref,
-        newCase: _asPublishedCase(newCase),
-      );
-      return;
-    }
+    final querPublicar =
+        (newCase.publicarParaOutros ?? true) &&
+        !MarketingVisibilityPolicy.seletorTotalmenteTravado(plano);
 
-    if (MarketingVisibilityPolicy.seletorTotalmenteTravado(plano)) {
+    if (!querPublicar) {
       if (!context.mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       _closeSheetIfPossible(context);
@@ -186,6 +178,20 @@ class NovoCaseModalLauncher {
         ref: ref,
         newCase: _asPublishedCase(newCase),
         sucessoSoNoMapaDoAutor: true,
+        publicarParaOutros: false,
+      );
+      return;
+    }
+
+    if (plano.isAdmin) {
+      if (!context.mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      _closeSheetIfPossible(context);
+      await _publishFromMap(
+        messenger: messenger,
+        ref: ref,
+        newCase: _asPublishedCase(newCase),
+        publicarParaOutros: true,
       );
       return;
     }
@@ -223,9 +229,9 @@ class NovoCaseModalLauncher {
           content: Text(
             limite <= 0
                 ? 'Seu plano não permite cases ${metal.toUpperCase()}. '
-                    'Salvo como Não gerado em Relatórios → Marketing.'
+                      'Salvo como Não gerado em Relatórios → Marketing.'
                 : 'Limite de $limite cases ${metal.toUpperCase()} publicados. '
-                    'Salvo como Não gerado em Relatórios → Marketing.',
+                      'Salvo como Não gerado em Relatórios → Marketing.',
           ),
           duration: const Duration(seconds: 5),
         ),
@@ -241,6 +247,7 @@ class NovoCaseModalLauncher {
       messenger: messenger,
       ref: ref,
       newCase: _asPublishedCase(newCase),
+      publicarParaOutros: true,
     );
   }
 
@@ -264,10 +271,11 @@ class NovoCaseModalLauncher {
     required WidgetRef ref,
     required MarketingCase newCase,
     bool sucessoSoNoMapaDoAutor = false,
+    bool? publicarParaOutros,
   }) async {
     final outcome = await ref
         .read(marketingCasesProvider.notifier)
-        .publishCaseDetailed(newCase);
+        .publishCaseDetailed(newCase, publicarParaOutros: publicarParaOutros);
     if (!messenger.mounted) return;
     _showPublishOutcome(
       messenger: messenger,
@@ -355,8 +363,8 @@ class NovoCaseModalLauncher {
     final draftSuffix = savedAsDraft
         ? ' Case salvo como rascunho em Relatórios → Marketing.'
         : draftSaveFailed
-            ? ' Não foi possível salvar o rascunho. Tente novamente.'
-            : '';
+        ? ' Não foi possível salvar o rascunho. Tente novamente.'
+        : '';
     if (error is PlanoCacheUnavailableException) {
       _showSnackBar(
         messenger: messenger,

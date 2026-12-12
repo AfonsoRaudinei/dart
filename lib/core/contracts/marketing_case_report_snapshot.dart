@@ -14,6 +14,9 @@ class MarketingCaseReportSnapshot {
   /// Cliente consultoria vinculado ao case (filtro Relatórios por produtor).
   final String? clientId;
 
+  /// Autor remoto (`marketing_cases.user_id`). Vazio: rascunho local ainda sem dono.
+  final String? ownerUserId;
+
   /// Publicado no relatório, pin oculto no mapa privado (plano expirado/inativo).
   final bool pinOcultoNoMapa;
 
@@ -33,6 +36,7 @@ class MarketingCaseReportSnapshot {
     required this.lng,
     this.nomeVendedor,
     this.clientId,
+    this.ownerUserId,
     this.pinOcultoNoMapa = false,
     this.produtoUtilizado,
     this.localizacaoTexto,

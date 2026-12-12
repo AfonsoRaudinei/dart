@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/html_templates/html_report_viewer.dart';
 import 'package:soloforte_app/core/infra/preferences_service.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/data/occurrence_repository.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
@@ -146,6 +147,83 @@ void main() {
 
     expect(find.text('Exportar localização'), findsNothing);
     expect(find.textContaining('Urgência'), findsOneWidget);
+  });
+
+  group('autor x não autor', () {
+    setUp(() {
+      LocalSessionIdentity.resetForTesting();
+      LocalSessionIdentity.remember('eu');
+    });
+    tearDown(LocalSessionIdentity.resetForTesting);
+
+    Occurrence owned({required String owner, String? cachedByUserId}) =>
+        Occurrence(
+          id: 'occ-owner',
+          type: 'Média',
+          description: 'compartilhada',
+          status: 'draft',
+          category: 'insetos',
+          lat: -10.18,
+          long: -48.88,
+          ownerUserId: owner,
+          cachedByUserId: cachedByUserId,
+          createdAt: DateTime.utc(2026, 10, 2),
+        );
+
+    HtmlReportViewerActions actionsFor(Occurrence occurrence) {
+      final container = ProviderContainer(
+        overrides: [
+          occurrenceRepositoryProvider.overrideWithValue(
+            FakeOccurrenceRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      return occurrenceReportHtmlViewerActions(container, occurrence);
+    }
+
+    final others = {
+      'outro autor': owned(owner: 'outro'),
+      'cópia do vínculo': owned(owner: 'outro', cachedByUserId: 'eu'),
+    };
+
+    for (final entry in others.entries) {
+      testWidgets('${entry.key}: abre e envia, sem editar', (tester) async {
+        await pumpDetail(tester, entry.value);
+
+        expect(find.text('Abrir relatório'), findsOneWidget);
+        expect(find.text('Exportar HTML'), findsOneWidget);
+        expect(find.text('Editar'), findsNothing);
+        expect(find.text('Excluir ocorrência'), findsNothing);
+        expect(
+          OccurrenceDetailSheet.occurrencePinCorrectionEligible(entry.value),
+          isFalse,
+        );
+
+        final actions = actionsFor(entry.value);
+        expect(actions.onEdit, isNull);
+        expect(actions.onConfirm, isNull);
+        expect(actions.onDelete, isNull);
+        expect(actions.onViewLocation, isNotNull);
+      });
+    }
+
+    testWidgets('autor: abre, envia e edita', (tester) async {
+      final mine = owned(owner: 'eu');
+      await pumpDetail(tester, mine);
+
+      expect(find.text('Abrir relatório'), findsOneWidget);
+      expect(find.text('Exportar HTML'), findsOneWidget);
+      expect(find.text('Editar'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Excluir ocorrência'), 200);
+      expect(find.text('Excluir ocorrência'), findsOneWidget);
+      expect(OccurrenceDetailSheet.occurrencePinCorrectionEligible(mine), isTrue);
+
+      final actions = actionsFor(mine);
+      expect(actions.onEdit, isNotNull);
+      expect(actions.onConfirm, isNotNull);
+      expect(actions.onDelete, isNotNull);
+    });
   });
 
   group('HtmlReportViewer ações com sheet pai', () {

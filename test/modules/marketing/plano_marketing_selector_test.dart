@@ -33,6 +33,31 @@ void main() {
 
     testWidgets('toque só em metais habilitados', (tester) async {
       PlanoMarketing? picked;
+      var called = false;
+      await tester.pumpWidget(
+        _wrap(
+          PlanoMarketingSelector(
+            selectedPlano: null,
+            enabledMetals: const {PlanoMarketing.bronze},
+            onChanged: (p) {
+              called = true;
+              picked = p;
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('PRATA'));
+      await tester.pump();
+      expect(called, isFalse);
+
+      await tester.tap(find.text('BRONZE'));
+      await tester.pump();
+      expect(picked, PlanoMarketing.bronze);
+    });
+
+    testWidgets('toque no metal marcado limpa a seleção', (tester) async {
+      PlanoMarketing? picked = PlanoMarketing.bronze;
       await tester.pumpWidget(
         _wrap(
           PlanoMarketingSelector(
@@ -43,13 +68,9 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('PRATA'));
-      await tester.pump();
-      expect(picked, isNull);
-
       await tester.tap(find.text('BRONZE'));
       await tester.pump();
-      expect(picked, PlanoMarketing.bronze);
+      expect(picked, isNull);
     });
 
     testWidgets('com todos habilitados troca seleção', (tester) async {

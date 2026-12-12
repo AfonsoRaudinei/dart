@@ -38,6 +38,7 @@ import '../../core/session/session_controller.dart';
 import '../../core/session/session_models.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/state/side_menu_state.dart';
+import '../../core/state/story_chrome_state.dart';
 import '../../modules/consultoria/clients/presentation/farm_map_download_controller.dart';
 import 'public_map/public_access_cta_policy.dart';
 import 'side_menu_overlay.dart';
@@ -280,6 +281,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     final isPublicRoute = AppRoutes.publicRoutes.contains(path);
     final sideMenuOpen = ref.watch(sideMenuOpenProvider);
     final routeLevel = AppRoutes.getLevel(path);
+    final hideSmartButton =
+        path == AppRoutes.marketingStory &&
+        ref.watch(storyChromeHiddenProvider);
     final showShellChrome = shouldShowShellChrome(
       isAuthenticated: isAuth,
       isPublicRoute: isPublicRoute,
@@ -328,7 +332,15 @@ class _AppShellState extends ConsumerState<AppShell> {
             Positioned(
               bottom: MediaQuery.of(context).padding.bottom + 16,
               right: 16,
-              child: const _SmartButtonWrapper(),
+              child: IgnorePointer(
+                ignoring: hideSmartButton,
+                child: AnimatedOpacity(
+                  opacity: hideSmartButton ? 0 : 1,
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOut,
+                  child: const _SmartButtonWrapper(),
+                ),
+              ),
             ),
         ],
       ),

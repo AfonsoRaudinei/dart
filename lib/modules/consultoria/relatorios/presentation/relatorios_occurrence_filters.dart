@@ -571,6 +571,7 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
   String? _farmId;
   String? _fieldId;
   bool _oldestFirst = false;
+  bool _onlyHidden = false;
   String? _boundProducerClientId;
   String? _retainedPlacesClientId;
   Map<String, OccurrencePlace>? _retainedPlaces;
@@ -596,6 +597,7 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
       _farmId = null;
       _fieldId = null;
       _oldestFirst = false;
+      _onlyHidden = false;
     });
   }
 
@@ -726,8 +728,13 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
           placeIndexReady: placeIndexReady,
           places: places,
         );
+        final hidden = ref.watch(hiddenOccurrencesProvider);
+        bool isHidden(Occurrence o) =>
+            hidden.contains(occurrenceSourceId(o.id));
+        final hiddenScoped = scoped.where(isHidden).toList();
+        final onlyHidden = _onlyHidden && hiddenScoped.isNotEmpty;
         final displayList = _sortOccurrencesByCreatedAt(
-          filtered,
+          onlyHidden ? filtered.where(isHidden).toList() : filtered,
           oldestFirst: _oldestFirst,
         );
         final exportClientId = effectiveClientId;
@@ -796,6 +803,15 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
               ),
               const SizedBox(height: 12),
             ],
+            if (hiddenScoped.isNotEmpty)
+              _HiddenOccurrencesBar(
+                count: hiddenScoped.length,
+                onlyHidden: onlyHidden,
+                onToggle: (value) => setState(() => _onlyHidden = value),
+                onShowAll: () => ref
+                    .read(hiddenOccurrencesProvider.notifier)
+                    .showAll(hiddenScoped.map((o) => o.id)),
+              ),
             if (list.isEmpty)
               _PremiumEmptyState(
                 message:

@@ -390,6 +390,14 @@ class ProducerLinkRepository implements ProducerLinkReader {
     return link.share.occurrences && eligibleClientIds.contains(link.clientId);
   }
 
+  /// Plano ainda segura a ocorrência: o convite pediu e o cliente não está elegível.
+  bool _occurrencesHeldByPlan(
+    ProducerClientLink link,
+    Set<String> eligibleClientIds,
+  ) {
+    return link.share.occurrences && !eligibleClientIds.contains(link.clientId);
+  }
+
   Future<List<ProducerClientLink>> _loadActiveLinks() async {
     final userId = _currentUserId();
     try {
@@ -399,9 +407,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
           .eq('producer_user_id', userId)
           .eq('status', 'active')
           .order('updated_at', ascending: false);
-      final links = (rows as List)
-          .map((row) => ProducerClientLink.fromRemote(row))
-          .toList();
+      final links = receivedLinksOf(userId: userId, links: (rows as List).map((row) => ProducerClientLink.fromRemote(row)));
       for (final link in links) {
         await _cacheLink(link, syncStatus: 0);
       }
@@ -410,6 +416,18 @@ class ProducerLinkRepository implements ProducerLinkReader {
     } catch (_) {
       return _loadCachedActiveLinks(userId);
     }
+  }
+
+  /// Convites aceitos. O dono do convite não entra.
+  @visibleForTesting
+  static List<ProducerClientLink> receivedLinksOf({
+    required String userId,
+    required Iterable<ProducerClientLink> links,
+  }) {
+    final id = userId.trim();
+    return [for (final link in links)
+      if (id.isNotEmpty && link.status == 'active' && (link.producerUserId ?? '').trim() == id && link.consultorUserId.trim() != id)
+        link];
   }
 
   Future<ProducerLinkedClient?> _loadLinkedClient(
@@ -438,10 +456,13 @@ class ProducerLinkRepository implements ProducerLinkReader {
     ProducerClientLink link, {
     Set<String> eligibleClientIds = const {},
   }) async {
+    final heldByPlan = _occurrencesHeldByPlan(link, eligibleClientIds);
     var occurrences = client.occurrences;
     var reports = client.reports;
-    // Relê o Supabase quando o cache local veio sem o dado compartilhado.
-    if (_linkGrantsOccurrences(link, eligibleClientIds) &&
+    // Sem plano dos dois lados a lista fica vazia. Com plano, relê se o cache veio vazio.
+    if (heldByPlan) {
+      occurrences = const [];
+    } else if (_linkGrantsOccurrences(link, eligibleClientIds) &&
         occurrences.isEmpty) {
       occurrences = await _loadOccurrences(link.clientId);
     }
@@ -449,7 +470,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
       reports = await _loadReports(link.clientId);
     }
     if (identical(occurrences, client.occurrences) &&
-        identical(reports, client.reports)) {
+        identical(reports, client.reports) &&
+        client.occurrencesHeldByPlan == heldByPlan) {
       return client;
     }
     return ProducerLinkedClient(
@@ -462,6 +484,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
       farms: client.farms,
       reports: reports,
       occurrences: occurrences,
+      occurrencesHeldByPlan: heldByPlan,
       document: client.document,
       sharedBy: client.sharedBy,
     );
@@ -484,6 +507,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
     final reports = link.share.reports
         ? await _loadReports(link.clientId)
         : const <ProducerLinkedReport>[];
+    final heldByPlan = _occurrencesHeldByPlan(link, eligibleClientIds);
     final occurrences = _linkGrantsOccurrences(link, eligibleClientIds)
         ? await _loadOccurrences(link.clientId)
         : const <ProducerLinkedOccurrence>[];
@@ -494,36 +518,64 @@ class ProducerLinkRepository implements ProducerLinkReader {
       farms: farms,
       reports: reports,
       occurrences: occurrences,
+      occurrencesHeldByPlan: heldByPlan,
     );
   }
 
   /// Colunas canônicas no PostgREST (`lat`/`long` legados quebram o select).
   static const linkedOccurrenceColumns = kLinkedOccurrenceColumns;
 
+  /// Sem colunas novas: o select sobrevive quando o schema ainda não as tem.
+  @visibleForTesting
+  static const linkedOccurrenceColumnsMinimal =
+      'id, category, type, description, created_at, updated_at, latitude, '
+      'longitude, deleted_at, client_id, field_id, user_id, status';
+
+  /// Coluna ausente no PostgREST. Outro código não estreita o select.
+  @visibleForTesting
+  static bool occurrenceSelectShouldRetryNarrow(PostgrestException error) {
+    return error.code == 'PGRST204';
+  }
+
+  Future<dynamic> _selectOccurrenceRows(
+    Future<dynamic> Function(String columns) query,
+  ) async {
+    try {
+      return await query(linkedOccurrenceColumns);
+    } on PostgrestException catch (error) {
+      if (!occurrenceSelectShouldRetryNarrow(error)) rethrow;
+      return query(linkedOccurrenceColumnsMinimal);
+    }
+  }
+
   Future<List<ProducerLinkedOccurrence>> _loadOccurrences(
     String clientId,
   ) async {
     try {
-      final byClient = await _client
-          .from('occurrences')
-          .select(linkedOccurrenceColumns)
-          .eq('client_id', clientId)
-          .isFilter('deleted_at', null)
-          .order('created_at', ascending: false)
-          .limit(50);
+      final byClient = await _selectOccurrenceRows(
+        (columns) => _client
+            .from('occurrences')
+            .select(columns)
+            .eq('client_id', clientId)
+            .isFilter('deleted_at', null)
+            .order('created_at', ascending: false)
+            .limit(50),
+      );
       final clientRows = occurrenceRowsFromRemote(byClient);
       if (clientRows.isNotEmpty) return clientRows;
 
       final fieldIds = await _fieldIdsForLinkedClient(clientId);
       if (fieldIds.isEmpty) return const [];
 
-      final byField = await _client
-          .from('occurrences')
-          .select(linkedOccurrenceColumns)
-          .inFilter('field_id', fieldIds)
-          .isFilter('deleted_at', null)
-          .order('created_at', ascending: false)
-          .limit(50);
+      final byField = await _selectOccurrenceRows(
+        (columns) => _client
+            .from('occurrences')
+            .select(columns)
+            .inFilter('field_id', fieldIds)
+            .isFilter('deleted_at', null)
+            .order('created_at', ascending: false)
+            .limit(50),
+      );
       return occurrenceRowsFromRemote(byField);
     } catch (_) {
       return const [];
@@ -531,14 +583,9 @@ class ProducerLinkRepository implements ProducerLinkReader {
   }
 
   @visibleForTesting
-  static List<ProducerLinkedOccurrence> occurrenceRowsFromRemote(Object? rows) {
-    return (rows as List? ?? const [])
-        .map(
-          (row) => occurrenceFromRemote(Map<String, dynamic>.from(row as Map)),
-        )
-        .whereType<ProducerLinkedOccurrence>()
-        .toList(growable: false);
-  }
+  static List<ProducerLinkedOccurrence> occurrenceRowsFromRemote(
+    Object? rows,
+  ) => linkedOccurrenceRowsFromRemote(rows);
 
   Future<List<String>> _fieldIdsForLinkedClient(String clientId) async {
     try {
@@ -573,37 +620,11 @@ class ProducerLinkRepository implements ProducerLinkReader {
   @visibleForTesting
   static ProducerLinkedOccurrence? occurrenceFromRemote(
     Map<String, dynamic> row,
-  ) {
-    final id = (row['id'] as String?)?.trim() ?? '';
-    if (id.isEmpty || row['deleted_at'] != null) return null;
-    final createdRaw = row['created_at'] as String?;
-    final createdAt = createdRaw == null
-        ? DateTime.now()
-        : DateTime.tryParse(createdRaw)?.toLocal() ?? DateTime.now();
-    return ProducerLinkedOccurrence(
-      id: id,
-      title: occurrenceTitle(row),
-      createdAt: createdAt,
-      latitude: _asDoubleOrNull(row['latitude'] ?? row['lat']),
-      longitude: _asDoubleOrNull(row['longitude'] ?? row['long']),
-      category: (row['category'] as String?)?.trim(),
-      urgency: (row['type'] as String?)?.trim(),
-      description: (row['description'] as String?)?.trim(),
-      record: Map<String, dynamic>.unmodifiable(row),
-    );
-  }
+  ) => linkedOccurrenceFromRemote(row);
 
   @visibleForTesting
-  static String occurrenceTitle(Map<String, dynamic> row) {
-    final description = (row['description'] as String?)?.trim() ?? '';
-    if (description.isNotEmpty) {
-      return description.length > 80
-          ? '${description.substring(0, 79)}…'
-          : description;
-    }
-    final category = (row['category'] as String?)?.trim().toLowerCase() ?? '';
-    return linkedOccurrenceCategoryLabel[category] ?? 'Ocorrência';
-  }
+  static String occurrenceTitle(Map<String, dynamic> row) =>
+      linkedOccurrenceTitle(row);
 
   Future<List<ProducerLinkedFarm>> _loadFarms(
     String clientId, {
@@ -795,7 +816,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
       whereArgs: [userId, 'active'],
       orderBy: 'updated_at DESC',
     );
-    return rows.map(ProducerClientLink.fromCache).toList();
+    return receivedLinksOf(userId: userId, links: rows.map(ProducerClientLink.fromCache));
   }
 
   Future<void> _removeStaleCachedProducerLinks(
@@ -871,12 +892,6 @@ class ProducerLinkRepository implements ProducerLinkReader {
 
   static ProducerLinkedReport reportFromRemote(Map<String, dynamic> report) =>
       linkedReportFromRemote(report);
-
-  static double? _asDoubleOrNull(Object? value) {
-    if (value == null) return null;
-    if (value is num) return value.toDouble();
-    return double.tryParse(value.toString());
-  }
 
   static double _asDouble(Object? value) {
     if (value is num) return value.toDouble();

@@ -2,855 +2,334 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SoloForte — Story</title>
 <style>
-
-:root {
-  --navy:       #1428A0;
-  --teal:       #2C5564;
-  --teal-light: #3A6B7D;
-  --amber:      #F5B935;
-  --amber-pale: #FEF3C7;
-  --green:      #2E7D32;
-  --green-leaf: #8BC34A;
-  --white:      #FFFFFF;
-  --cream:      #F7F5F0;
-  --text:       #1D1D1F;
-  --muted:      #6B7280;
-  --font:       -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-
-  --story-w: 390px;
-  --story-h: 692px;
-}
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
   width: 100%;
-  min-height: 100vh;
-  background: #0e1117;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font);
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
-  padding: 24px 16px 48px;
-  gap: 32px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.story-wrapper {
-  width: var(--story-w);
-  max-width: 100%;
-  position: relative;
-}
+.story { position: fixed; inset: 0; overflow: hidden; background: #14170f; }
 
-.slide-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: rgb(255 255 255 / 0.72);
-  margin-bottom: 10px;
-  padding-left: 2px;
-}
-
-.card {
-  width: 100%;
-  aspect-ratio: 9 / 16;
-  border-radius: 20px;
-  overflow: hidden;
-  position: relative;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.06),
-    0 32px 80px rgba(0,0,0,0.6);
-}
-
-.slide-hero {
-  background: linear-gradient(
-    160deg,
-    #0a1628 0%,
-    #1428A0 40%,
-    #2C5564 100%
-  );
-}
-
-.hero-logo-img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-  flex-shrink: 0;
-}
-
-.hero-inner {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 22px 0;
-  gap: 10px;
-}
-
-.hero-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
-}
-
-.hero-brand-logo-wrap {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: rgb(255 255 255 / 0.12);
-  border: 1px solid rgb(255 255 255 / 0.22);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.hero-brand-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--amber);
-  flex-shrink: 0;
-}
-
-.hero-brand-name {
-  font-size: 17px;
-  color: var(--white);
-  letter-spacing: 0.01em;
-  line-height: 1.1;
-}
-
-.hero-badge {
-  background: rgba(245,185,53,0.16);
-  border: 1px solid rgba(245,185,53,0.5);
-  color: var(--amber);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-transform: none;
-  padding: 6px 12px;
-  border-radius: 100px;
-  max-width: 48%;
-  line-height: 1.3;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.hero-photo {
-  position: relative;
-  margin: 14px 22px 0;
-  border-radius: 14px;
-  overflow: hidden;
-  aspect-ratio: 16 / 8;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  flex-shrink: 0;
-}
-
-.hero-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.hero-photo-overlay {
+/* Foto inteira na frente; a mesma foto desfocada preenche as sobras. */
+.ph {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(20,40,160,0.55) 0%,
-    transparent 55%
-  );
-  pointer-events: none;
-}
-
-.hero-photo-tag {
-  position: absolute;
-  bottom: 10px;
-  left: 12px;
-  right: 12px;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgb(255 255 255 / 0.9);
-}
-
-.hero-photo-placeholder {
-  width: 100%;
-  height: 100%;
-}
-
-.hero-result {
-  flex: 1;
+  overflow: hidden;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 22px 0;
-  text-align: center;
-  gap: 6px;
+}
+.ph-fill {
+  position: absolute;
+  background-image: var(--foto);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.ph-fill {
+  inset: -48px;
+  background-size: cover;
+  filter: blur(32px) brightness(.55) saturate(1.2);
+}
+.ph-full {
+  position: relative;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  animation: settle 1.6s cubic-bezier(.22,.9,.24,1) both;
 }
 
-.hero-result:not(:has(.hero-result-number, .roi-pill)) {
-  display: none;
+.hero-photo, .compare-photos { position: absolute; inset: 0; }
+/* Foto única começa logo abaixo da câmera: a sobra fica atrás do texto. */
+.hero-photo .ph { align-items: flex-start; padding-top: env(safe-area-inset-top, 0px); }
+.hero-photo .ph-full {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 4%, #000 90%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 4%, #000 90%, transparent);
+  transform-origin: top;
+}
+.hero-photo-placeholder, .compare-placeholder { width: 100%; height: 100%; }
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgb(0 0 0 / .45) 0%,
+    rgb(0 0 0 / 0) 18%,
+    rgb(0 0 0 / 0) 42%,
+    rgb(0 0 0 / .62) 62%,
+    rgb(0 0 0 / .84) 73%,
+    rgb(0 0 0 / .92) 100%);
 }
 
-.hero-result-eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  color: rgb(255 255 255 / 0.62);
-}
-
-.hero-result-number {
-  font-size: 72px;
-  line-height: 0.92;
-  color: var(--white);
-  letter-spacing: -0.03em;
-  font-weight: 600;
-}
-
-.hero-result-number .plus {
-  font-size: 40px;
-  color: var(--amber);
-  font-weight: 600;
-  margin-right: 2px;
-}
-
-.roi-pill {
-  display: inline-flex;
+.brand {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  left: 24px;
+  display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--amber);
-  color: var(--navy);
-  border-radius: 100px;
-  padding: 10px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  text-shadow: 0 1px 8px rgb(0 0 0 / .55);
+}
+.brand img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: brightness(0) invert(1) drop-shadow(0 1px 6px rgb(0 0 0 / .5));
+}
+
+.copy {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  text-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 24px rgb(0 0 0 / .55);
+}
+.copy > * { animation: rise .9s cubic-bezier(.22,.9,.24,1) both; }
+.copy > *:nth-child(1) { animation-delay: .25s; }
+.copy > *:nth-child(2) { animation-delay: .37s; }
+.copy > *:nth-child(3) { animation-delay: .49s; }
+.copy > *:nth-child(4) { animation-delay: .61s; }
+.copy > *:nth-child(5) { animation-delay: .73s; }
+.brand { animation: fade .8s ease-out .1s both; }
+
+.kicker { font-size: 17px; font-weight: 600; opacity: .88; overflow-wrap: anywhere; }
+.product { font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -.025em; margin-bottom: 8px; overflow-wrap: anywhere; }
+.figure {
+  font-size: 84px;
   font-weight: 700;
-  font-size: 15px;
-  margin-top: 8px;
-}
-
-.roi-pill-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-
-.hero-footer {
-  padding: 14px 22px 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.hero-crop-tag {
-  background: rgb(255 255 255 / 0.08);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 100px;
-  padding: 6px 14px;
-  font-size: 13px;
-  color: rgb(255 255 255 / 0.9);
-  font-weight: 500;
-}
-
-.hero-safra {
-  margin-left: auto;
-  font-size: 12px;
-  color: rgb(255 255 255 / 0.55);
-  font-weight: 500;
-}
-
-.slide-compare {
-  background: var(--cream);
-}
-
-.compare-inner {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.compare-header {
-  padding: 22px 22px 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.compare-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.2;
-}
-
-.compare-photos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  margin: 18px 22px 0;
-  border-radius: 16px;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  position: relative;
-  flex-shrink: 0;
-}
-
-.compare-side {
-  position: relative;
-  overflow: hidden;
-}
-
-.compare-side img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.compare-side-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.compare-side.before .compare-side-overlay {
-  background: linear-gradient(to top, rgba(0,0,0,0.35) 0%, transparent 50%);
-}
-
-.compare-side.after .compare-side-overlay {
-  background: linear-gradient(to top, rgba(20,40,160,0.4) 0%, transparent 50%);
-}
-
-.compare-side-label {
-  position: absolute;
-  top: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 100px;
-}
-
-.compare-side.before .compare-side-label {
-  left: 10px;
-  background: rgba(0,0,0,0.55);
-  color: var(--white);
-}
-
-.compare-side.after .compare-side-label {
-  right: 10px;
-  background: var(--navy);
-  color: var(--white);
-}
-
-.compare-side-value {
-  position: absolute;
-  bottom: 10px;
-  width: 100%;
-  text-align: center;
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--white);
   line-height: 1;
-}
-
-.compare-divider {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: 2px;
-  background: var(--white);
-  z-index: 3;
-}
-
-.compare-divider-icon {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--white);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 4;
-  color: var(--navy);
-}
-
-.compare-placeholder {
-  width: 100%;
-  height: 100%;
-}
-
-.compare-placeholder.before {
-  background: #d4d4d4;
-}
-
-.compare-placeholder.after {
-  background: #c8dce5;
-}
-
-.compare-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-  gap: 10px;
-  margin: 16px 22px 0;
-}
-
-.compare-metrics:not(:has(.metric-card)) {
-  display: none;
-}
-
-.metric-card {
-  background: var(--white);
-  border: 1px solid rgba(44,85,100,0.1);
-  border-radius: 12px;
-  padding: 12px 10px;
-  text-align: center;
-}
-
-.metric-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
-
-.metric-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.metric-value.positive { color: var(--green); }
-.metric-value.amber { color: var(--navy); }
-
-.compare-location {
-  margin: 14px 22px 0;
-  padding: 10px 14px;
-  background: var(--white);
-  border-radius: 10px;
-  border: 1px solid rgba(44,85,100,0.1);
-}
-
-.compare-location:not(:has(span)) {
-  display: none;
-}
-
-.compare-location-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 14px;
-  color: var(--text);
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.compare-location-sub {
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 13px;
-}
-
-.compare-footer {
-  margin-top: auto;
-  padding: 14px 22px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sf-footer-brand {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--teal);
-}
-
-.compare-safra-badge {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  background: rgba(44,85,100,0.08);
-  padding: 4px 10px;
-  border-radius: 100px;
-}
-
-.slide-review {
-  background: linear-gradient(170deg, #0d1f3a 0%, #1428A0 55%, #2C5564 100%);
-}
-
-.review-inner {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  z-index: 2;
-}
-
-.review-header {
-  padding: 22px 22px 0;
-}
-
-.review-brand {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--white);
-}
-
-.review-quote-wrap {
-  margin: 18px 22px 0;
-}
-
-.review-quote {
-  background: rgb(255 255 255 / 0.07);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 16px;
-  padding: 16px 16px 14px;
-}
-
-.review-quote-text {
-  font-size: 15px;
-  line-height: 1.5;
-  color: rgb(255 255 255 / 0.92);
-  font-weight: 400;
-}
-
-.review-producer {
-  margin: 22px 22px 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.review-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--amber);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  color: var(--navy);
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.review-producer-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.review-producer-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--white);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.review-producer-role {
-  font-size: 13px;
-  color: rgb(255 255 255 / 0.62);
+  letter-spacing: -.035em;
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  color: #F5B935;
 }
-
-.review-summary {
-  margin: 18px 22px 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 10px;
-}
-
-.review-summary:not(:has(.review-summary-item)) {
-  display: none;
-}
-
-.review-summary-item {
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.09);
-  border-radius: 12px;
-  padding: 12px 14px;
+.figure small { color: #fff; font-size: 24px; font-weight: 600; letter-spacing: -.01em; margin-left: 8px; }
+.line { font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; margin-top: 4px; overflow-wrap: anywhere; }
+.soft { font-size: 17px; line-height: 1.4; opacity: .88; margin-top: 12px; overflow-wrap: anywhere; }
+.soft b { font-weight: 700; opacity: 1; }
+.meta {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(255 255 255 / .22);
+  font-size: 14px;
+  font-weight: 500;
+  opacity: .8;
 }
 
-.review-summary-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgb(255 255 255 / 0.5);
+/* Duas fotos inteiras, uma em cima da outra. */
+.compare-photos { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; gap: 2px; }
+.compare-side { position: relative; overflow: hidden; }
+.compare-side-label, .compare-side-value {
+  position: absolute;
+  z-index: 2;
+  right: 20px;
+  text-shadow: 0 1px 10px rgb(0 0 0 / .7);
 }
+.compare-side-label { font-size: 15px; font-weight: 600; top: 14px; }
+.compare-side.before .compare-side-label { top: calc(env(safe-area-inset-top, 0px) + 84px); }
+.compare-side-value { font-size: 30px; font-weight: 700; bottom: 14px; }
+.compare-side.after .compare-side-value { top: 38px; bottom: auto; }
+.compare-divider { display: none; }
 
-.review-summary-value {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--white);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
+/* Resultado: foto em tela cheia e, abaixo, o rodapé. Nada fica em cima da foto. */
+.split { display: flex; flex-direction: column; }
+.split.so-foto .copy { display: none; }
+.split .hero-photo { position: relative; flex: 1; min-height: 0; margin-top: env(safe-area-inset-top, 0px); }
+.split .hero-photo .ph { align-items: center; padding-top: 0; }
+.split .hero-photo .ph-fill {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 80%, transparent);
 }
+/* Moldura fina na cor do plano; a caixa acompanha a proporção da foto. */
+.split .hero-photo .ph-full {
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 8px);
+  max-height: 100%;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transform-origin: center;
+}
+.split.plano-ouro .hero-photo .ph-full {
+  background: linear-gradient(135deg, #8a6a14, #ffd700 25%, #fff3b0 45%, #d4a514 65%, #ffe45c 85%, #8a6a14) border-box;
+  box-shadow: 0 0 10px rgb(255 215 0 / .35);
+}
+.split.plano-prata .hero-photo .ph-full {
+  background: linear-gradient(135deg, #7d7d7d, #c0c0c0 30%, #f4f4f4 50%, #c0c0c0 70%, #7d7d7d) border-box;
+}
+.split.plano-bronze .hero-photo .ph-full {
+  background: linear-gradient(135deg, #7a4a1c, #cd7f32 30%, #efb57a 50%, #cd7f32 70%, #7a4a1c) border-box;
+}
+.split .copy { position: static; flex: none; padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 4px); }
+/* Última linha do rodapé: marca e, em seguida, cidade e safra. */
+.split .footer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-top: 10px; margin-top: 10px; border-top: 1px solid rgb(255 255 255 / .2); }
+.split .brand { position: static; padding: 0; }
+.split .brand img { width: 26px; height: 26px; }
+.split .meta { margin: 0; padding: 0; border: 0; }
+.split .product { font-size: 24px; margin-bottom: 2px; }
+.split .figure { font-size: 48px; }
+.split .line { font-size: 17px; }
+.split .soft { margin-top: 6px; }
 
-.review-summary-value.highlight {
-  color: var(--amber);
+/* Movimento suave. Tudo em CSS (a WebView não roda JavaScript) e nada some
+   depois da entrada, para o compartilhamento sair sempre completo. */
+.split .hero-photo .ph-fill { animation: drift 14s ease-in-out infinite alternate; }
+.split .hero-photo .ph-full {
+  background-size: 250% 250%;
+  animation: settle 1.6s cubic-bezier(.22,.9,.24,1) both, breathe 7s ease-in-out 1.6s infinite alternate, shine 6s ease-in-out infinite alternate;
 }
+.split.plano-ouro .hero-photo .ph-full {
+  animation: settle 1.6s cubic-bezier(.22,.9,.24,1) both, breathe 7s ease-in-out 1.6s infinite alternate, shine 6s ease-in-out infinite alternate, halo 3.5s ease-in-out infinite alternate;
+}
+.split .figure span { display: inline-block; animation: pop .8s cubic-bezier(.3,1.6,.5,1) .7s both; }
+.split .brand img { animation: sway 4s ease-in-out 1.2s infinite alternate; }
 
-.review-summary-text {
-  font-size: 16px;
-}
+/* Card sem foto: só o texto do cadastro. */
+.plain { background: linear-gradient(165deg, #2b3a2a 0%, #14170f 70%); }
+.quote { font-size: 24px; line-height: 1.35; font-weight: 600; margin-bottom: 18px; overflow-wrap: anywhere; }
 
-@media (max-width: 420px) {
-  :root {
-    --story-w: 100%;
-  }
-  body {
-    padding: 16px 12px 32px;
-    gap: 24px;
-  }
-  .hero-result-number {
-    font-size: 60px;
-  }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(22px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
+@keyframes drift { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(.985); } }
+@keyframes shine { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+@keyframes halo { from { box-shadow: 0 0 6px rgb(255 215 0 / .25); } to { box-shadow: 0 0 18px rgb(255 215 0 / .6); } }
+@keyframes pop { from { transform: scale(.7); } to { transform: none; } }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes settle { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
 
-@media print {
-  body {
-    background: white;
-    gap: 0;
-  }
-  .story-wrapper {
-    page-break-after: always;
-  }
-  .slide-label {
-    display: none;
-  }
-  .card {
-    box-shadow: none;
-    border-radius: 0;
-  }
-  .slide-hero, .slide-review {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+@media (max-height: 640px) {
+  .product { font-size: 28px; }
+  .figure { font-size: 62px; }
+  .line { font-size: 19px; }
+  .split .product { font-size: 22px; }
+  .split .figure { font-size: 48px; }
+  .split .line { font-size: 16px; }
+  .split .soft { font-size: 15px; margin-top: 6px; }
 }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 
 </style>
 </head>
 <body>
 
 <!--STORY:resultado-->
-<div class="story-wrapper">
-  <div class="slide-label">Resultado</div>
-  <div class="card slide-hero">
-    <div class="hero-inner">
-
-      <div class="hero-header">
-        <div class="hero-brand">
-          <div class="hero-brand-logo-wrap">
-            <img
-              class="hero-logo-img"
-              src="{{LOGO_URL}}"
-              alt="SoloForte"
-              onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'hero-brand-dot\'></div>'"
-            >
-          </div>
-          <span class="hero-brand-name">SoloForte</span>
-        </div>
-        <!--IF:PRODUTO--><span class="hero-badge"><!--PRODUTO-->FertMax</span><!--/IF:PRODUTO-->
-      </div>
-
-      <div class="hero-photo">
-        <div class="hero-photo-placeholder"></div>
-        <div class="hero-photo-overlay"></div>
-        <!--IF:MUNICIPIO-->
-        <div class="hero-photo-tag"><!--MUNICIPIO-->Sorriso/MT</div>
-        <!--/IF:MUNICIPIO-->
-      </div>
-
-      <div class="hero-result">
-        <!--IF:GANHO-->
-        <div class="hero-result-eyebrow">Ganho</div>
-        <div class="hero-result-number">
-          <span class="plus">+</span><!--GANHO-->10,0
-        </div>
-        <!--/IF:GANHO-->
-        <!--IF:ROI_VALOR-->
-        <div class="roi-pill">
-          <span class="roi-pill-label">ROI</span>
-          <!--ROI_VALOR-->R$ 1.040,00/ha
-        </div>
-        <!--/IF:ROI_VALOR-->
-      </div>
-
-      <div class="hero-footer">
-        <!--IF:CULTURA--><div class="hero-crop-tag"><!--CULTURA-->Soja</div><!--/IF:CULTURA-->
-        <div class="hero-safra">Safra <!--SAFRA-->2025/26</div>
-      </div>
-
-    </div>
+<main class="story split plano-{{PLANO}}">
+  <div class="hero-photo">
+    <div class="hero-photo-placeholder"></div>
   </div>
-</div>
+  <div class="copy">
+    <!--IF:PRODUTO--><div class="product"><!--PRODUTO-->FertMax</div><!--/IF:PRODUTO-->
+    <!--IF:GANHO-->
+    <div>
+      <div class="figure"><!--SINAL-->+<span><!--GANHO-->10,0</span><!--IF:UNIDADE--><small><!--UNIDADE-->sc/ha</small><!--/IF:UNIDADE--></div>
+      <!--IF:A_MAIS--><div class="line">a mais por hectare</div><!--/IF:A_MAIS-->
+      <!--IF:SEM_A_MAIS--><div class="line">de ganho</div><!--/IF:SEM_A_MAIS-->
+    </div>
+    <!--/IF:GANHO-->
+    <!--IF:DE_PARA--><div class="soft">A produtividade foi de <b><!--TESTEMUNHA-->60,0</b> para <b><!--COM_PRODUTO-->70,0</b> <!--UNIDADE-->sc/ha</div><!--/IF:DE_PARA-->
+    <!--IF:ROI_VALOR--><div class="soft">Retorno de <b><!--ROI_VALOR-->R$ 1.040,00/ha</b></div><!--/IF:ROI_VALOR-->
+    <!--IF:MARCA-->
+    <div class="footer-head">
+      <div class="brand">
+        <img src="{{LOGO_URL}}" alt="">
+        <span>SoloForte</span>
+      </div>
+      <div class="meta">
+        <!--IF:MUNICIPIO--><span><!--MUNICIPIO-->Sorriso/MT</span><!--/IF:MUNICIPIO-->
+        <!--IF:CULTURA--><span><!--CULTURA-->Soja</span><!--/IF:CULTURA-->
+        <span>Safra <!--SAFRA-->2025/26</span>
+      </div>
+    </div>
+    <!--/IF:MARCA-->
+  </div>
+</main>
 <!--/STORY:resultado-->
 
 <!--STORY:antes_depois-->
-<div class="story-wrapper">
-  <div class="slide-label">Antes e depois</div>
-  <div class="card slide-compare">
-    <div class="compare-inner">
-
-      <div class="compare-header">
-        <div class="compare-title">Antes e depois</div>
-      </div>
-
-      <div class="compare-photos">
-        <div class="compare-side before">
-          <div class="compare-placeholder before"></div>
-          <div class="compare-side-overlay"></div>
-          <div class="compare-side-label">Antes</div>
-          <!--IF:TESTEMUNHA-->
-          <div class="compare-side-value"><!--TESTEMUNHA-->100</div>
-          <!--/IF:TESTEMUNHA-->
-        </div>
-
-        <div class="compare-side after">
-          <div class="compare-placeholder after"></div>
-          <div class="compare-side-overlay"></div>
-          <div class="compare-side-label">Depois</div>
-          <!--IF:COM_PRODUTO-->
-          <div class="compare-side-value"><!--COM_PRODUTO-->110</div>
-          <!--/IF:COM_PRODUTO-->
-        </div>
-
-        <div class="compare-divider">
-          <div class="compare-divider-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <path d="M5 12h14M12 5l7 7-7 7"/>
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <div class="compare-metrics">
-        <!--IF:GANHO-->
-        <div class="metric-card gain">
-          <div class="metric-label">Ganho</div>
-          <div class="metric-value positive"><!--GANHO-->10,0</div>
-        </div>
-        <!--/IF:GANHO-->
-        <!--IF:ROI_SACAS-->
-        <div class="metric-card roi">
-          <div class="metric-label">ROI</div>
-          <div class="metric-value amber"><!--ROI_SACAS-->9,5</div>
-        </div>
-        <!--/IF:ROI_SACAS-->
-        <!--IF:AREA-->
-        <div class="metric-card area">
-          <div class="metric-label">Área</div>
-          <div class="metric-value"><!--AREA-->50</div>
-        </div>
-        <!--/IF:AREA-->
-      </div>
-
-      <div class="compare-location">
-        <div class="compare-location-text">
-          <!--IF:PRODUTOR--><span><!--PRODUTOR-->João Silva</span><!--/IF:PRODUTOR-->
-          <!--IF:MUNICIPIO--><span class="compare-location-sub"><!--MUNICIPIO-->Sorriso/MT</span><!--/IF:MUNICIPIO-->
-        </div>
-      </div>
-
-      <div class="compare-footer">
-        <div class="sf-footer-brand">SoloForte</div>
-        <div class="compare-safra-badge">Safra <!--SAFRA-->2025/26</div>
-      </div>
-
+<main class="story">
+  <div class="compare-photos">
+    <div class="compare-side before">
+      <div class="compare-placeholder before"></div>
+      <div class="compare-side-overlay"></div>
+      <div class="compare-side-label">Antes</div>
+      <!--IF:TESTEMUNHA-->
+      <div class="compare-side-value"><!--TESTEMUNHA-->100</div>
+      <!--/IF:TESTEMUNHA-->
+    </div>
+    <div class="compare-side after">
+      <div class="compare-placeholder after"></div>
+      <div class="compare-side-overlay"></div>
+      <div class="compare-side-label">Depois</div>
+      <!--IF:COM_PRODUTO-->
+      <div class="compare-side-value"><!--COM_PRODUTO-->110</div>
+      <!--/IF:COM_PRODUTO-->
+    </div>
+    <div class="compare-divider"></div>
+  </div>
+  <div class="scrim"></div>
+  <div class="brand">
+    <img src="{{LOGO_URL}}" alt="">
+    <span>SoloForte</span>
+  </div>
+  <div class="copy">
+    <div class="kicker">Antes e depois</div>
+    <!--IF:GANHO--><div class="line">Ganho de <!--GANHO-->10,0<!--IF:UNIDADE--> <!--UNIDADE-->sc/ha<!--/IF:UNIDADE--></div><!--/IF:GANHO-->
+    <!--IF:ROI_SACAS--><div class="soft">Retorno de <b><!--ROI_SACAS-->9,5</b> sacas</div><!--/IF:ROI_SACAS-->
+    <div class="meta">
+      <!--IF:PRODUTOR--><span><!--PRODUTOR-->João Silva</span><!--/IF:PRODUTOR-->
+      <!--IF:MUNICIPIO--><span><!--MUNICIPIO-->Sorriso/MT</span><!--/IF:MUNICIPIO-->
+      <!--IF:AREA--><span>Área: <!--AREA-->50</span><!--/IF:AREA-->
+      <span>Safra <!--SAFRA-->2025/26</span>
     </div>
   </div>
-</div>
+</main>
 <!--/STORY:antes_depois-->
 
 <!--STORY:avaliacao-->
-<div class="story-wrapper">
-  <div class="slide-label">Avaliação</div>
-  <div class="card slide-review">
-    <div class="review-inner">
-
-      <div class="review-header">
-        <div class="review-brand">SoloForte</div>
-      </div>
-
-      <!--IF:PRODUTOR-->
-      <div class="review-producer">
-        <div class="review-avatar"><!--INICIAL-->J</div>
-        <div class="review-producer-info">
-          <div class="review-producer-name"><!--PRODUTOR-->João da Silva</div>
-          <!--IF:MUNICIPIO-->
-          <div class="review-producer-role"><!--MUNICIPIO-->Sorriso/MT</div>
-          <!--/IF:MUNICIPIO-->
-        </div>
-      </div>
-      <!--/IF:PRODUTOR-->
-
-      <!--IF:DEPOIMENTO-->
-      <div class="review-quote-wrap">
-        <div class="review-quote">
-          <p class="review-quote-text"><!--DEPOIMENTO--></p>
-        </div>
-      </div>
-      <!--/IF:DEPOIMENTO-->
-
-      <div class="review-summary">
-        <!--IF:GANHO-->
-        <div class="review-summary-item">
-          <div class="review-summary-label">Ganho</div>
-          <div class="review-summary-value highlight"><!--GANHO-->10,0</div>
-        </div>
-        <!--/IF:GANHO-->
-        <!--IF:ROI_VALOR-->
-        <div class="review-summary-item">
-          <div class="review-summary-label">ROI</div>
-          <div class="review-summary-value"><!--ROI_VALOR-->R$ 1.040,00/ha</div>
-        </div>
-        <!--/IF:ROI_VALOR-->
-        <!--IF:PRODUTO-->
-        <div class="review-summary-item">
-          <div class="review-summary-label">Produto</div>
-          <div class="review-summary-value review-summary-text"><!--PRODUTO-->FertMax</div>
-        </div>
-        <!--/IF:PRODUTO-->
-        <!--IF:CONSULTOR-->
-        <div class="review-summary-item">
-          <div class="review-summary-label">Responsável</div>
-          <div class="review-summary-value review-summary-text"><!--CONSULTOR-->Ana Luiza</div>
-        </div>
-        <!--/IF:CONSULTOR-->
-      </div>
-
+<main class="story plain">
+  <div class="brand">
+    <img src="{{LOGO_URL}}" alt="">
+    <span>SoloForte</span>
+  </div>
+  <div class="copy">
+    <!--IF:DEPOIMENTO--><p class="quote"><!--DEPOIMENTO--></p><!--/IF:DEPOIMENTO-->
+    <!--IF:PRODUTOR--><div class="line"><!--PRODUTOR-->João da Silva</div><!--/IF:PRODUTOR-->
+    <!--IF:GANHO--><div class="soft">Ganho de <b><!--GANHO-->10,0</b></div><!--/IF:GANHO-->
+    <!--IF:ROI_VALOR--><div class="soft">Retorno de <b><!--ROI_VALOR-->R$ 1.040,00/ha</b></div><!--/IF:ROI_VALOR-->
+    <div class="meta">
+      <!--IF:PRODUTO--><span><!--PRODUTO-->FertMax</span><!--/IF:PRODUTO-->
+      <!--IF:MUNICIPIO--><span><!--MUNICIPIO-->Sorriso/MT</span><!--/IF:MUNICIPIO-->
+      <!--IF:CONSULTOR--><span>Responsável: <!--CONSULTOR-->Ana Luiza</span><!--/IF:CONSULTOR-->
     </div>
   </div>
-</div>
+</main>
 <!--/STORY:avaliacao-->
 
 </body>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/core/state/hidden_occurrences_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../../../core/session/user_role.dart';
 import '../../../../core/state/map_ndvi_overlay.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/state/map_ui_providers.dart';
+import '../../../../core/state/story_chrome_state.dart';
 import '../../../../core/domain/publicacao.dart';
 import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
@@ -74,6 +76,7 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     ref.listen(syncOrchestratorProvider, (previous, next) {
       if (previous?.isSyncing == true && !next.isSyncing) {
         ref.invalidate(authorizedClientIdsProvider);
+        ref.invalidate(occurrenceShareClientIdsProvider);
         ref.invalidate(occurrencesListProvider);
         ref.invalidate(linkedConsultantMapClientsProvider);
       }
@@ -83,25 +86,25 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     final linked = _linkedOccurrenceMarkers(
       clients:
           ref.watch(linkedConsultantMapClientsProvider).valueOrNull ?? const [],
-      alreadyShown: {
+      alreadyShown: occurrencePinAlreadyShownKeys([
         for (final marker in markers)
           if (marker.key is ValueKey<String>)
             (marker.key! as ValueKey<String>).value,
-      },
+      ]),
       onTap: onOccurrenceTap,
     );
     final combined = [...markers, ...linked];
-    final filtered = excludedMarkerId == null
-        ? combined
-        : combined
-              .where((marker) {
-                final key = marker.key;
-                if (key is ValueKey<String>) {
-                  return key.value != 'occ_$excludedMarkerId';
-                }
-                return true;
-              })
-              .toList(growable: false);
+    final hidden = ref.watch(hiddenOccurrencesProvider);
+    final filtered = combined
+        .where((marker) {
+          final key = marker.key;
+          if (key is! ValueKey<String>) return true;
+          if (key.value == 'occ_$excludedMarkerId') return false;
+          return !hidden.contains(
+            occurrenceSourceId(key.value.substring('occ_'.length)),
+          );
+        })
+        .toList(growable: false);
 
     final showMarkers = ref.watch(showMarkersProvider);
     if (!showMarkers) {
@@ -142,6 +145,16 @@ Occurrence linkedOccurrenceForMap(
   return Occurrence.fromMap(row);
 }
 
+/// `occ_<id>` e `occ_<id>_cache_<user>` viram a mesma chave `occ_<id-fonte>`.
+@visibleForTesting
+Set<String> occurrencePinAlreadyShownKeys(Iterable<String> markerKeys) {
+  const prefix = 'occ_';
+  return {
+    for (final key in markerKeys)
+      '$prefix${occurrenceSourceId(key.startsWith(prefix) ? key.substring(prefix.length) : key)}',
+  };
+}
+
 List<Marker> _linkedOccurrenceMarkers({
   required List<ProducerLinkedClient> clients,
   required Set<String> alreadyShown,
@@ -154,7 +167,9 @@ List<Marker> _linkedOccurrenceMarkers({
     if (!client.link.share.occurrences) continue;
     for (final occurrence in client.occurrences) {
       if (!occurrence.hasLocation || !seen.add(occurrence.id)) continue;
-      if (alreadyShown.contains('occ_${occurrence.id}')) continue;
+      if (alreadyShown.contains('occ_${occurrenceSourceId(occurrence.id)}')) {
+        continue;
+      }
       occurrences.add(
         linkedOccurrenceForMap(
           occurrence,
@@ -221,13 +236,49 @@ class IsolatedLocalPublicationMarkersLayer extends ConsumerWidget {
 /// ✅ Não rebuilda o mapa inteiro quando cases mudam
 /// ✅ Filtra e ordena dentro do widget isolado
 /// ✅ Rebuild apenas se a lista filtrada mudar
-class IsolatedMarketingMarkersLayer extends ConsumerWidget {
+class IsolatedMarketingMarkersLayer extends ConsumerStatefulWidget {
   final String? excludedMarkerId;
 
   const IsolatedMarketingMarkersLayer({super.key, this.excludedMarkerId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<IsolatedMarketingMarkersLayer> createState() =>
+      _IsolatedMarketingMarkersLayerState();
+}
+
+class _IsolatedMarketingMarkersLayerState
+    extends ConsumerState<IsolatedMarketingMarkersLayer> {
+  /// Lido só na criação: o mapa que está saindo para a story não reabre nada,
+  /// apenas o mapa recriado na volta.
+  String? _sheetDaStory;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetDaStory = ref.read(storyReturnCaseIdProvider);
+  }
+
+  /// Volta da story: reabre o sheet do case assim que a lista o tiver.
+  void _reabrirSheetDaStory() {
+    final id = _sheetDaStory;
+    if (id == null) return;
+    final mCase = ref
+        .watch(publishedCasesProvider)
+        .where((c) => c.id == id)
+        .firstOrNull;
+    if (mCase == null) return;
+    _sheetDaStory = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(storyReturnCaseIdProvider.notifier).state = null;
+      MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _reabrirSheetDaStory();
+
     final showCases = ref.watch(showMarketingCasesProvider);
     if (!showCases) return const SizedBox.shrink();
 
@@ -249,7 +300,11 @@ class IsolatedMarketingMarkersLayer extends ConsumerWidget {
 
     final publishedCases = ref
         .watch(publishedCasesProvider)
-        .where((c) => excludedMarkerId == null || c.id != excludedMarkerId)
+        .where(
+          (c) =>
+              widget.excludedMarkerId == null ||
+              c.id != widget.excludedMarkerId,
+        )
         .where((c) {
           if (MarketingVisibilityPolicy.somenteAutorNoMapa(c, currentUserId)) {
             final owner = c.ownerUserId;

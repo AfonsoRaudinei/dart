@@ -9,15 +9,15 @@ import 'package:soloforte_app/modules/planos/domain/enums/plano_origem.dart';
 import 'package:soloforte_app/modules/planos/domain/enums/plano_tipo.dart';
 
 UserPlan _paid(PlanoTipo tipo) => UserPlan(
-      id: 'paid',
-      userId: 'u1',
-      plano: tipo,
-      origem: PlanoOrigem.pagamento,
-      ativo: true,
-      iniciouEm: DateTime.now(),
-      expiraEm: DateTime.now().add(const Duration(days: 90)),
-      criadoEm: DateTime.now(),
-    );
+  id: 'paid',
+  userId: 'u1',
+  plano: tipo,
+  origem: PlanoOrigem.pagamento,
+  ativo: true,
+  iniciouEm: DateTime.now(),
+  expiraEm: DateTime.now().add(const Duration(days: 90)),
+  criadoEm: DateTime.now(),
+);
 
 void main() {
   group('MarketingVisibilityPolicy', () {
@@ -65,10 +65,9 @@ void main() {
     test('bronze pago só bronze selecionável', () {
       final plan = _paid(PlanoTipo.bronze);
       expect(MarketingVisibilityPolicy.seletorTotalmenteTravado(plan), isFalse);
-      expect(
-        MarketingVisibilityPolicy.metaisSelecionaveis(plan),
-        {PlanoMarketing.bronze},
-      );
+      expect(MarketingVisibilityPolicy.metaisSelecionaveis(plan), {
+        PlanoMarketing.bronze,
+      });
       expect(
         MarketingVisibilityPolicy.metalInicialNovoCase(plan),
         PlanoMarketing.bronze,
@@ -77,10 +76,10 @@ void main() {
 
     test('prata pago bronze e prata', () {
       final plan = _paid(PlanoTipo.prata);
-      expect(
-        MarketingVisibilityPolicy.metaisSelecionaveis(plan),
-        {PlanoMarketing.bronze, PlanoMarketing.prata},
-      );
+      expect(MarketingVisibilityPolicy.metaisSelecionaveis(plan), {
+        PlanoMarketing.bronze,
+        PlanoMarketing.prata,
+      });
       expect(
         MarketingVisibilityPolicy.metalInicialNovoCase(plan),
         PlanoMarketing.bronze,
@@ -96,6 +95,30 @@ void main() {
       expect(
         MarketingVisibilityPolicy.metalInicialNovoCase(plan),
         PlanoMarketing.bronze,
+      );
+    });
+
+    test('metalAtivoNaUi ignora bronze técnico sem liberado_em', () {
+      final now = DateTime.utc(2026, 1, 1);
+      final privado = MarketingCase(
+        id: 'x',
+        tipo: CaseTipo.resultado,
+        visibilidade: PlanoMarketing.bronze,
+        lat: 0,
+        lng: 0,
+        localizacaoTexto: 'L',
+        produtorFazenda: 'F',
+        produtoUtilizado: 'P',
+        status: MarketingCaseStatus.published,
+        criadoEm: now,
+        atualizadoEm: now,
+      );
+      expect(MarketingVisibilityPolicy.metalAtivoNaUi(privado), isNull);
+      expect(
+        MarketingVisibilityPolicy.metalAtivoNaUi(
+          privado.copyWith(liberadoEm: now, visibilidade: PlanoMarketing.prata),
+        ),
+        PlanoMarketing.prata,
       );
     });
 
@@ -146,10 +169,7 @@ void main() {
         criadoEm: now,
         atualizadoEm: now,
       );
-      expect(
-        MarketingVisibilityPolicy.somenteAutorNoMapa(c, 'u1'),
-        isTrue,
-      );
+      expect(MarketingVisibilityPolicy.somenteAutorNoMapa(c, 'u1'), isTrue);
       final liberado = c.copyWith(
         liberadoEm: now,
         publicoAte: MarketingVisibilityPolicy.publicoAteParaMetal(

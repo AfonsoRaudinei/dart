@@ -8,7 +8,9 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/contracts/i_active_visit_context_lookup.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
+import '../../domain/avaliacao_teste_prefill.dart';
 import '../../domain/entities/avaliacao_item.dart';
+import '../../domain/marketing_pin_foto.dart';
 import '../../domain/entities/campo_teste_case_seed.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/entities/parametro_comparativo.dart';
@@ -17,12 +19,14 @@ import '../../domain/enums/marketing_case_status.dart';
 import '../../domain/enums/plano_marketing.dart';
 import '../../domain/enums/produtividade_unidade.dart';
 import '../../domain/marketing_visibility_policy.dart';
+import '../../domain/story_linhas_publicacao.dart';
 import '../../../planos/domain/entities/user_plan.dart';
 import '../../../planos/presentation/providers/plano_providers.dart';
 import '../providers/marketing_providers.dart';
 import '../widgets/case_selectors_widget.dart';
 import '../models/novo_case_comparacao.dart';
 import '../widgets/novo_case_antes_depois_section.dart';
+import '../widgets/novo_case_data_picker.dart';
 import '../widgets/novo_case_form_helpers.dart';
 import '../widgets/marketing_client_selector.dart';
 import '../widgets/novo_case_header.dart';
@@ -65,7 +69,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   // ── Campos Comuns ──────────────────────────────────────────────
   late final CaseTipo _tipo;
   PlanoMarketing? _visibilidade;
-  bool _visibilidadeInicializada = false;
   final _produtorCtrl = TextEditingController();
   final _produtoCtrl = TextEditingController();
   final _localizacaoCtrl = TextEditingController();
@@ -87,9 +90,12 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   final _prodComProdutoCtrl = TextEditingController();
   final _custoProdutoPorHaCtrl = TextEditingController();
   final _valorGraoCtrl = TextEditingController();
+  StoryLinhasPublicacao _storyLinhas = StoryLinhasPublicacao.todas;
 
-  // ── Antes/Depois unificado (N comparações) ─────────────────────
+  // ── Avaliação: N comparações. O tipo gravado segue o relatório. ─
   late final List<NovoCaseComparacao> _comparacoes;
+  ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
+  String? _fotoPinUrl;
 
   // ── Talhão / cultura (opcional na identificação) ───────────────
   final _nomeTalhaoCtrl = TextEditingController();
@@ -174,20 +180,33 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
 
   void _addComparacao() {
     setState(() {
-      _comparacoes.add(NovoCaseComparacao(id: _uuid.v4()));
+      _comparacoes.add(NovoCaseComparacao(id: _uuid.v4(), modo: _modo));
     });
     HapticFeedback.lightImpact();
   }
 
+  void _definirModo(ModoComparativoAvaliacao modo) {
+    setState(() {
+      _modo = modo;
+      aplicarModoNasComparacoes(_comparacoes, modo);
+    });
+  }
+
   void _removeComparacao(int index) {
     if (index <= 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes.removeAt(index));
+    setState(() {
+      _comparacoes.removeAt(index);
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
     HapticFeedback.selectionClick();
   }
 
   void _updateComparacao(int index, NovoCaseComparacao comparacao) {
     if (index < 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes[index] = comparacao);
+    setState(() {
+      _comparacoes[index] = comparacao;
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
   }
 
   void _handlePublicar() {
@@ -263,11 +282,14 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
     final now = DateTime.now();
     final primeira = _comparacoes.first;
     final cultura = _culturaCtrl.text.trim();
+    final produtividadeInformada = _tipo == CaseTipo.antesDepois
+        ? _parseDouble(_produtividadeCtrl.text)
+        : null;
     final avaliacoes = _tipo == CaseTipo.antesDepois
-        ? [
+        ? carimbarFotoPin([
             for (var i = 0; i < _comparacoes.length; i++)
-              _avaliacaoDaComparacao(_comparacoes[i], i, cultura),
-          ]
+              avaliacaoItemDaComparacao(_comparacoes[i], i, cultura),
+          ], _fotoPinUrl)
         : const <AvaliacaoItem>[];
     final fotosLegadas = _tipo == CaseTipo.antesDepois
         ? _urlsPreenchidas(primeira)
@@ -278,6 +300,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       tipo: _tipo,
       visibilidade:
           _visibilidade ?? MarketingVisibilityPolicy.valorTecnicoSemSelecaoUi(),
+      publicarParaOutros: _visibilidade != null,
       lat: widget.lat,
       lng: widget.lng,
       localizacaoTexto: _localizacaoCtrl.text.trim(),
@@ -287,12 +310,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       ),
       produtoUtilizado: _produtoCtrl.text.trim(),
       dataCase: _dataCase,
-      produtividadeValor: _tipo == CaseTipo.antesDepois
-          ? _parseDouble(_produtividadeCtrl.text)
-          : null,
-      produtividadeUnidade: _tipo == CaseTipo.antesDepois
-          ? _produtividadeUnidade
-          : null,
+      produtividadeValor: produtividadeInformada,
+      produtividadeUnidade: produtividadeInformada == null
+          ? null
+          : _produtividadeUnidade,
       nomeVendedor: _nomeVendedorCtrl.text.trim().isEmpty
           ? null
           : _nomeVendedorCtrl.text.trim(),
@@ -322,6 +343,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       valorGrao: _tipo == CaseTipo.resultado
           ? _parseDouble(_valorGraoCtrl.text)
           : null,
+      storyLinhas: _tipo == CaseTipo.resultado
+          ? _storyLinhas
+          : StoryLinhasPublicacao.todas,
       clientId: _clientId,
       fotoAntesUrl: fotosLegadas.isNotEmpty ? fotosLegadas.first : null,
       fotoDepoisUrl: fotosLegadas.length > 1 ? fotosLegadas[1] : null,
@@ -372,9 +396,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       case CaseTipo.resultado:
         return 'Resultado';
       case CaseTipo.antesDepois:
-        return 'Antes/Depois';
       case CaseTipo.avaliacao:
-        return 'Antes/Depois';
+        return 'Avaliação';
     }
   }
 
@@ -396,28 +419,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       if (url != null) urls.add(url);
     }
     return urls;
-  }
-
-  AvaliacaoItem _avaliacaoDaComparacao(
-    NovoCaseComparacao comparacao,
-    int index,
-    String cultura,
-  ) {
-    final fotos = comparacao.fotos;
-    final texto = comparacao.texto.trim();
-    return AvaliacaoItem(
-      id: comparacao.id,
-      titulo: 'Comparação ${index + 1}',
-      nomeLadoA: fotos.isNotEmpty ? fotos[0].rotulo.trim() : '',
-      nomeLadoB: fotos.length > 1 ? fotos[1].rotulo.trim() : '',
-      nomeLadoC: fotos.length > 2 ? fotos[2].rotulo.trim() : null,
-      fotoLadoAPath: fotos.isNotEmpty ? _urlOuNull(fotos[0].url) : null,
-      fotoLadoBPath: fotos.length > 1 ? _urlOuNull(fotos[1].url) : null,
-      fotoLadoCPath: fotos.length > 2 ? _urlOuNull(fotos[2].url) : null,
-      cultura: cultura.isEmpty ? null : cultura,
-      parametros: comparacao.parametros,
-      observacoes: texto.isEmpty ? null : texto,
-    );
   }
 
   double? _parseDouble(String value) {
@@ -538,22 +539,31 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   }
 
   void _applyTesteExecucaoSelection(TesteExecucaoOption option) {
+    final prefill = AvaliacaoTestePrefill.fromOption(option);
     setState(() {
-      _testeExecucaoId = option.id;
-      _campoTesteDrawingId = option.drawingId;
-      final talhao = option.talhao?.trim() ?? '';
-      if (talhao.isNotEmpty) {
+      _testeExecucaoId = prefill.execucaoId;
+      _campoTesteDrawingId = prefill.drawingId;
+      final talhao = prefill.talhao;
+      if (talhao != null) {
         _nomeTalhaoCtrl.text = talhao;
       }
-      final area = option.areaHa;
+      final area = prefill.areaHaText;
       if (area != null) {
-        _tamanhoHaCtrl.text = area == area.roundToDouble()
-            ? area.toStringAsFixed(0)
-            : area.toStringAsFixed(2);
+        _tamanhoHaCtrl.text = area;
       }
-      final foto = option.fotoUrl?.trim();
-      if (foto != null && foto.isNotEmpty && _comparacoes.isNotEmpty) {
-        _comparacoes[0] = _comparacoes.first.copyWith(fotoAntesUrl: foto);
+      if (_produtorCtrl.text.trim().isEmpty) {
+        final produtor = _selectedClientNameForFallback?.trim() ?? '';
+        if (produtor.isNotEmpty) _produtorCtrl.text = produtor;
+      }
+      final implementacao = prefill.implementacao;
+      if (implementacao != null && _descricaoCtrl.text.trim().isEmpty) {
+        _descricaoCtrl.text = implementacao;
+      }
+      if (_comparacoes.isNotEmpty) {
+        _comparacoes[0] = _comparacoes.first.copyWith(
+          fotoAntesUrl: prefill.fotoUrl,
+          texto: implementacao ?? _comparacoes.first.texto,
+        );
       }
     });
   }
@@ -568,23 +578,14 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   @override
   Widget build(BuildContext context) {
     final planAsync = ref.watch(planoAtivoProvider);
-    final plan =
-        planAsync.valueOrNull ?? UserPlan.free(userId: '');
-    if (planAsync.hasValue && !_visibilidadeInicializada) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _visibilidadeInicializada) return;
-        setState(() {
-          _visibilidadeInicializada = true;
-          _visibilidade =
-              MarketingVisibilityPolicy.metalInicialNovoCase(plan);
-        });
-      });
-    }
+    final plan = planAsync.valueOrNull ?? UserPlan.free(userId: '');
     final enabledMetals = MarketingVisibilityPolicy.metaisSelecionaveis(plan);
-    final seletorTravado =
-        MarketingVisibilityPolicy.seletorTotalmenteTravado(plan);
-    final PlanoMarketing? selectedVisibilidadeUi =
-        seletorTravado ? null : _visibilidade;
+    final seletorTravado = MarketingVisibilityPolicy.seletorTotalmenteTravado(
+      plan,
+    );
+    final PlanoMarketing? selectedVisibilidadeUi = seletorTravado
+        ? null
+        : _visibilidade;
 
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
     final fabClearance = MediaQuery.paddingOf(context).bottom + kFabSafeArea;
@@ -614,16 +615,17 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                 enabledMetals: enabledMetals,
                 onChanged: (p) => setState(() => _visibilidade = p),
               ),
-              if (seletorTravado) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Você pode criar o case. Ele fica só no seu mapa. '
-                  'A visibilidade para outros usuários fica disponível com plano pago.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: SoloForteSheetVisuals.of(context).subtitleColor,
-                  ),
+              const SizedBox(height: 8),
+              Text(
+                seletorTravado
+                    ? 'Você pode criar o case. Ele fica só no seu mapa. '
+                          'A visibilidade para outros usuários fica disponível com plano pago.'
+                    : 'Sem metal, o pin fica só no seu mapa. '
+                          'Toque em Bronze, Prata ou Ouro quando quiser que outras pessoas vejam.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: SoloForteSheetVisuals.of(context).subtitleColor,
                 ),
-              ],
+              ),
               if (_campoTesteDrawingId != null) ...[
                 const SizedBox(height: 14),
                 novoCaseSectionLabel('Campo de teste'),
@@ -700,10 +702,13 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               const SizedBox(height: 14),
               novoCaseSectionLabel('Data do Case'),
               const SizedBox(height: 8),
-              _buildDataCasePicker(),
+              NovoCaseDataPicker(
+                data: _dataCase,
+                onChanged: (data) => setState(() => _dataCase = data),
+              ),
               const SizedBox(height: 14),
               if (_tipo == CaseTipo.antesDepois) ...[
-                novoCaseSectionLabel('Produtividade'),
+                novoCaseSectionLabel('Produtividade (opcional)'),
                 const SizedBox(height: 8),
                 novoCaseFieldBox(
                   child: Row(
@@ -711,9 +716,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                       Expanded(
                         child: novoCaseTextInput(
                           _produtividadeCtrl,
-                          'Valor *',
+                          'Valor',
                           keyboardType: TextInputType.number,
-                          required: true,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -738,10 +742,15 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                   onUnidadeChanged: (unidade) =>
                       setState(() => _produtividadeUnidade = unidade),
                   onRoiChanged: () => setState(() {}),
+                  storyLinhas: _storyLinhas,
+                  onStoryLinhasChanged: (linhas) =>
+                      setState(() => _storyLinhas = linhas),
                 ),
               if (_tipo == CaseTipo.antesDepois)
                 NovoCaseAntesDepoisSection(
                   comparacoes: _comparacoes,
+                  modo: _modo,
+                  onModoChanged: _definirModo,
                   produtoUtilizado: _produtoCtrl.text,
                   hasConclusao: _hasConclusao,
                   conclusaoCtrl: _conclusaoCtrl,
@@ -757,6 +766,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                     _hasConclusao = false;
                     _conclusaoCtrl.clear();
                   }),
+                  fotoPinUrl: _fotoPinUrl,
+                  onFotoPinEscolhida: (url) =>
+                      setState(() => _fotoPinUrl = url),
                 ),
               novoCaseSectionLabel('Vendedor (opcional)'),
               const SizedBox(height: 8),
@@ -784,7 +796,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               const SizedBox(height: 20),
               NovoCasePublicarButton(
                 isLoading: _isLoading,
-                criarCasePrivado: seletorTravado,
+                criarCasePrivado: seletorTravado || _visibilidade == null,
                 onPressed: _handlePublicar,
               ),
               const SizedBox(height: 8),
@@ -836,62 +848,5 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
         iconEnabledColor: v.subtitleColor,
       ),
     );
-  }
-
-  Widget _buildDataCasePicker() {
-    final selected = _dataCase;
-    final v = SoloForteSheetVisuals.of(context);
-    final dateColor = v.titleColor;
-    final hintColor = v.subtitleColor;
-    return GestureDetector(
-      onTap: _selectDataCase,
-      child: novoCaseFieldBox(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                Icons.calendar_today_outlined,
-                size: 18,
-                color: context.themeAccent,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  selected == null
-                      ? 'Selecionar data'
-                      : _formatDatePtBr(selected),
-                  style: TextStyle(
-                    color: selected == null ? hintColor : dateColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Icon(Icons.keyboard_arrow_down_rounded, color: hintColor),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _selectDataCase() async {
-    final now = DateTime.now();
-    final initial = _dataCase ?? now;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5),
-    );
-    if (picked == null) return;
-    setState(() => _dataCase = picked);
-  }
-
-  static String _formatDatePtBr(DateTime date) {
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    return '$day/$month/${date.year}';
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
+import 'package:soloforte_app/modules/marketing/domain/story_linhas_publicacao.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/story_html_injector.dart';
 
 void main() {
@@ -93,7 +94,7 @@ void main() {
       logoSrc: 'data:image/png;base64,logo',
     );
 
-    expect(out, contains('src="data:image/jpeg;base64,abc"'));
+    expect(out, contains("url('data:image/jpeg;base64,abc')"));
     expect(out, contains('data:image/png;base64,logo'));
     expect(out, isNot(contains('hero-photo-placeholder')));
   });
@@ -152,6 +153,13 @@ void main() {
     expect(out, isNot(contains('Ver case completo')));
     expect(out, isNot(contains('Excelente')));
     expect(out, isNot(contains('5,0')));
+  });
+
+  test('moldura da foto segue o plano do case', () {
+    final out = injectStoryData(storyHtml, baseCase());
+
+    expect(out, contains('class="story split plano-ouro"'));
+    expect(out, isNot(contains('{{PLANO}}')));
   });
 
   test('case antesDepois fica so com o card comparativo', () {
@@ -239,6 +247,28 @@ void main() {
     expect(out, contains('Lavoura &lt;forte&gt; &amp; &quot;boa&quot;'));
     expect(out, isNot(contains('<forte>')));
     expect(out, isNot(contains('—')));
+  });
+
+  test('resultado calculado fala em sc/ha com dados do cadastro', () {
+    final out = injectStoryData(storyHtml, baseCase());
+    // Texto como aparece na tela: sem os comentários e sem as tags.
+    final texto = out
+        .substring(out.indexOf('<body>'))
+        .replaceAll(RegExp(r'<!--[\s\S]*?-->|<[^>]+>'), '')
+        .replaceAll(RegExp(r'\s+'), ' ');
+
+    expect(texto, contains('+10,0sc/ha'));
+    expect(texto, contains('a mais por hectare'));
+    expect(texto, contains('A produtividade foi de 60,0 para 70,0 sc/ha'));
+  });
+
+  test('ganho digitado aparece sem unidade nem frase calculada', () {
+    final out = injectStoryData(storyHtml, baseCase(ganho: '12%'));
+
+    expect(out, contains('<span>12%</span>'));
+    expect(out, isNot(contains('<small>')));
+    expect(out, isNot(contains('a mais por hectare')));
+    expect(out, isNot(contains('A produtividade foi')));
   });
 
   group('story Antes/Depois a partir da Comparação 1', () {
@@ -355,7 +385,7 @@ void main() {
         fotoAntesSrc: 'data:image/jpeg;base64,AAA',
       );
 
-      expect(out, contains('src="data:image/jpeg;base64,AAA"'));
+      expect(out, contains("url('data:image/jpeg;base64,AAA')"));
       expect(out, contains('sf-story-single-photo'));
       expect(
         out,
@@ -380,8 +410,8 @@ void main() {
         fotoDepoisSrc: 'data:image/jpeg;base64,BBB',
       );
 
-      expect(out, contains('src="data:image/jpeg;base64,AAA"'));
-      expect(out, contains('src="data:image/jpeg;base64,BBB"'));
+      expect(out, contains("url('data:image/jpeg;base64,AAA')"));
+      expect(out, contains("url('data:image/jpeg;base64,BBB')"));
       expect(out, isNot(contains('sf-story-single-photo')));
     });
 
@@ -392,6 +422,196 @@ void main() {
       );
 
       expect(out, isNot(contains('sf-story-single-photo')));
+    });
+  });
+
+  String bodyOf(String html) => html.substring(html.indexOf('<body>'));
+
+  group('linhas da story do Resultado', () {
+    test('case sem o campo mantém o rodapé de hoje', () {
+      final json = baseCase().toJson()..remove('story_linhas_json');
+      final out = injectStoryData(storyHtml, MarketingCase.fromJson(json));
+      final texto = bodyOf(out)
+          .replaceAll(RegExp(r'<!--[\s\S]*?-->|<[^>]+>'), '')
+          .replaceAll(RegExp(r'\s+'), ' ');
+
+      expect(texto, contains('+10,0'));
+      expect(texto, contains('a mais por hectare'));
+      expect(texto, contains('A produtividade foi de'));
+      expect(out, contains('<main class="story split plano-ouro">'));
+    });
+
+    test('desligar produto tira só o produto', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase().copyWith(
+          storyLinhas: const StoryLinhasPublicacao(produto: false),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, isNot(contains('FertMax')));
+      expect(body, contains('a mais por hectare'));
+      expect(body, contains('A produtividade foi de'));
+      expect(body, contains('Retorno de'));
+      expect(body, contains('footer-head'));
+      expect(out, contains('<main class="story split plano-ouro">'));
+    });
+
+    test('desligar ganho tira só a frase do hectare', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase().copyWith(
+          storyLinhas: const StoryLinhasPublicacao(ganho: false),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, isNot(contains('a mais por hectare')));
+      expect(body, contains('FertMax'));
+      expect(body, contains('A produtividade foi de'));
+      expect(body, contains('Retorno de'));
+      expect(body, contains('footer-head'));
+      expect(out, isNot(contains('<main class="story split so-foto')));
+    });
+
+    test('desligar de/para tira só a frase de produtividade', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase().copyWith(
+          storyLinhas: const StoryLinhasPublicacao(dePara: false),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, isNot(contains('A produtividade foi de')));
+      expect(body, contains('FertMax'));
+      expect(body, contains('a mais por hectare'));
+      expect(body, contains('Retorno de'));
+      expect(body, contains('footer-head'));
+    });
+
+    test('desligar retorno tira só o retorno', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase().copyWith(
+          storyLinhas: const StoryLinhasPublicacao(retorno: false),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, isNot(contains('Retorno de')));
+      expect(body, contains('FertMax'));
+      expect(body, contains('a mais por hectare'));
+      expect(body, contains('A produtividade foi de'));
+      expect(body, contains('footer-head'));
+    });
+
+    test('desligar a marca tira a faixa e deixa o título', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase().copyWith(
+          storyLinhas: const StoryLinhasPublicacao(marca: false),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, isNot(contains('footer-head')));
+      expect(body, isNot(contains('SoloForte')));
+      expect(out, contains('<title>SoloForte'));
+      expect(body, contains('FertMax'));
+      expect(body, contains('a mais por hectare'));
+      expect(body, contains('A produtividade foi de'));
+      expect(body, contains('Retorno de'));
+      expect(out, isNot(contains('<main class="story split so-foto')));
+    });
+
+    test('as cinco desligadas deixam só a foto', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase().copyWith(
+          storyLinhas: const StoryLinhasPublicacao(
+            produto: false,
+            ganho: false,
+            dePara: false,
+            retorno: false,
+            marca: false,
+          ),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, isNot(contains('a mais por hectare')));
+      expect(body, isNot(contains('Retorno de')));
+      expect(body, isNot(contains('footer-head')));
+      expect(body, isNot(contains('SoloForte')));
+      expect(out, contains('<title>SoloForte'));
+      expect(out, contains('<main class="story split so-foto plano-ouro">'));
+    });
+
+    test('falta de dado não aplica so-foto', () {
+      final now = DateTime.utc(2025, 6, 15);
+      final out = injectStoryData(
+        storyHtml,
+        MarketingCase(
+          id: 'sem-dado',
+          tipo: CaseTipo.resultado,
+          visibilidade: PlanoMarketing.ouro,
+          lat: -10,
+          lng: -48,
+          localizacaoTexto: '',
+          produtorFazenda: 'Fazenda',
+          produtoUtilizado: '',
+          criadoEm: now,
+          atualizadoEm: now,
+        ),
+      );
+
+      expect(out, contains('<main class="story split plano-ouro">'));
+      expect(out, isNot(contains('<main class="story split so-foto')));
+    });
+
+    test('antesDepois ignora storyLinhas desligadas', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase(tipo: CaseTipo.antesDepois).copyWith(
+          storyLinhas: const StoryLinhasPublicacao(
+            produto: false,
+            ganho: false,
+            dePara: false,
+            retorno: false,
+            marca: false,
+          ),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, contains('STORY:antes_depois'));
+      expect(body, contains('Antes e depois'));
+      expect(body, contains('Ganho de'));
+      expect(out, isNot(contains('<main class="story split so-foto')));
+    });
+
+    test('avaliacao ignora storyLinhas desligadas', () {
+      final out = injectStoryData(
+        storyHtml,
+        baseCase(tipo: CaseTipo.avaliacao).copyWith(
+          storyLinhas: const StoryLinhasPublicacao(
+            produto: false,
+            ganho: false,
+            dePara: false,
+            retorno: false,
+            marca: false,
+          ),
+        ),
+      );
+      final body = bodyOf(out);
+
+      expect(body, contains('STORY:avaliacao'));
+      expect(body, contains('Retorno de'));
+      expect(body, contains('Ganho de'));
+      expect(body, contains('FertMax'));
+      expect(out, isNot(contains('<main class="story split so-foto')));
     });
   });
 }

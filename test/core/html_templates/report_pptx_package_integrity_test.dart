@@ -159,8 +159,8 @@ void main() {
     final base = await _archiveFromHtml(_minimalHtml);
     final archive = _cloneArchiveWithPatches(base, {
       'ppt/slides/slide1.xml': (xml) => xml.replaceFirst(
-        '<p:grpSpPr/>',
-        '<p:grpSpPr/><a:blip r:embed="rIdGhost"/>',
+        '</p:grpSpPr>',
+        '</p:grpSpPr><a:blip r:embed="rIdGhost"/>',
       ),
     });
     final result = auditPptxPackage(archive);

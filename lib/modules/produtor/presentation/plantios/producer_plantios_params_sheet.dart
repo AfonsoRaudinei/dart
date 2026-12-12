@@ -53,6 +53,19 @@ class _ParamsSheetBodyState extends ConsumerState<_ParamsSheetBody> {
   late int _fungIntervalo;
   late int _antecipacao;
   bool _saving = false;
+  String? _error;
+
+  void _restoreDefaults() {
+    const d = SoyManejoParams.defaults;
+    setState(() {
+      _emergencia = d.emergenciaDias;
+      _posEmergente = d.posEmergenteDias;
+      _fungPrimeiro = d.fungPrimeiroDias;
+      _fungIntervalo = d.fungIntervaloDias;
+      _antecipacao = d.colheitaAntecipacaoDias;
+      _error = null;
+    });
+  }
 
   @override
   void initState() {
@@ -67,6 +80,18 @@ class _ParamsSheetBodyState extends ConsumerState<_ParamsSheetBody> {
 
   Future<void> _save() async {
     if (_saving) return;
+    final values = [
+      _emergencia,
+      _posEmergente,
+      _fungPrimeiro,
+      _fungIntervalo,
+      _antecipacao,
+    ];
+    if (values.any((v) => v <= 0)) {
+      setState(() => _error = 'Preencha todos os campos com 1 dia ou mais.');
+      return;
+    }
+    setState(() => _error = null);
     setState(() => _saving = true);
     try {
       final userId = LocalSessionIdentity.resolveUserId();
@@ -85,6 +110,8 @@ class _ParamsSheetBodyState extends ConsumerState<_ParamsSheetBody> {
           );
       widget.onSaved();
       if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Não foi possível salvar.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -133,7 +160,16 @@ class _ParamsSheetBodyState extends ConsumerState<_ParamsSheetBody> {
             value: _antecipacao,
             onChanged: (v) => setState(() => _antecipacao = v),
           ),
-          const SizedBox(height: 12),
+          if (_error != null)
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          TextButton(
+            onPressed: _saving ? null : _restoreDefaults,
+            child: const Text('Voltar ao padrão'),
+          ),
+          const SizedBox(height: 4),
           FilledButton(
             key: const Key('producer-plantios-params-save'),
             onPressed: _saving ? null : _save,
@@ -179,7 +215,7 @@ class _ParamFieldState extends State<_ParamField> {
   void didUpdateWidget(covariant _ParamField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.value != widget.value &&
-        _controller.text != '${widget.value}') {
+        (int.tryParse(_controller.text) ?? 0) != widget.value) {
       _controller.text = '${widget.value}';
     }
   }
@@ -213,7 +249,8 @@ class _ParamFieldState extends State<_ParamField> {
               controller: _controller,
               onChanged: (raw) {
                 final parsed = int.tryParse(raw.trim());
-                if (parsed != null && parsed > 0) widget.onChanged(parsed);
+                // Vazio vira 0 e o salvar avisa, em vez de manter o antigo.
+                widget.onChanged(parsed ?? 0);
               },
               style: TextStyle(
                 fontWeight: FontWeight.w600,

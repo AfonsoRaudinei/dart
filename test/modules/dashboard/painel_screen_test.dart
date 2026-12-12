@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup.dart';
+import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_aggregate.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_models.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_providers.dart';
@@ -19,12 +21,27 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final router = GoRouter(
+      initialLocation: '${AppRoutes.painel}?cliente=c1',
+      routes: [
+        GoRoute(
+          path: AppRoutes.painel,
+          builder: (_, __) => const PainelScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.map,
+          builder: (_, __) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          painelSnapshotProvider.overrideWith((ref) async => snapshot),
+          painelSnapshotProvider.overrideWith((ref, clientId) async => snapshot),
         ],
-        child: const MaterialApp(home: PainelScreen()),
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -57,6 +74,8 @@ void main() {
           FieldSummary(id: 'b', name: 'Talhão Sul', farmId: 'f1'),
         ],
         farms: const [],
+        clientId: 'c1',
+        clientName: 'Ana',
         visits: [
           VisitSessionSummary(
             id: 'v1',
@@ -71,11 +90,17 @@ void main() {
     );
 
     expect(find.text('Painel'), findsOneWidget);
+    expect(find.textContaining('Últimos $kPainelWindowDays dias'), findsOneWidget);
     expect(find.byKey(const Key('painel_pragas')), findsOneWidget);
+    expect(find.byKey(const Key('painel_estadio')), findsOneWidget);
+    expect(find.byKey(const Key('painel_visitas')), findsOneWidget);
+    expect(find.byKey(const Key('painel_camadas')), findsOneWidget);
+    expect(find.byKey(const Key('painel_dano')), findsOneWidget);
+    expect(find.byKey(const Key('painel_sem_visita')), findsOneWidget);
     expect(find.text('Insetos'), findsWidgets);
     expect(find.text('R3'), findsOneWidget);
-    expect(find.text('Visita técnica'), findsOneWidget);
-    expect(find.text('Talhão Norte'), findsOneWidget);
+    expect(find.textContaining('Visita técnica'), findsOneWidget);
+    expect(find.text('Talhão Norte'), findsWidgets);
     expect(find.text('Talhão Sul'), findsOneWidget);
     expect(find.text('Satélite'), findsOneWidget);
     expect(find.text('Clima'), findsNothing);
@@ -93,11 +118,15 @@ void main() {
         fields: const [],
         farms: const [],
         visits: const [],
+        clientId: 'c1',
+        clientName: 'Ana',
       ),
     );
 
     expect(
-      find.text('Nenhuma praga, doença ou daninha nestes 90 dias.'),
+      find.text(
+        'Nenhuma praga, doença ou daninha nestes $kPainelWindowDays dias.',
+      ),
       findsOneWidget,
     );
     expect(
@@ -119,6 +148,8 @@ void main() {
         fields: const [],
         farms: const [],
         visits: const [],
+        clientId: 'c1',
+        clientName: 'Ana',
         occurrenceError: Exception('base ocupada'),
       ),
     );
@@ -129,8 +160,81 @@ void main() {
       findsWidgets,
     );
     expect(
-      find.text('Nenhuma praga, doença ou daninha nestes 90 dias.'),
+      find.text(
+        'Nenhuma praga, doença ou daninha nestes $kPainelWindowDays dias.',
+      ),
       findsNothing,
     );
+  });
+
+  testWidgets('Ver no mapa navega com modo=foco', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final snapshot = buildPainelSnapshot(
+      window: window,
+      occurrences: [
+        OccurrenceSummary(
+          id: 'o1',
+          type: 'insetos',
+          description: '',
+          registradaEm: now.subtract(const Duration(days: 1)),
+          fieldId: 'a',
+          categoria: 'insetos',
+          metricasJson: '{"folha":{"severidade":3}}',
+        ),
+      ],
+      fields: const [
+        FieldSummary(
+          id: 'a',
+          name: 'Talhão Norte',
+          farmId: 'f1',
+          bbox: [-47.2, -15.3, -47.0, -15.1],
+        ),
+      ],
+      farms: const [],
+      visits: const [],
+      clientId: 'c1',
+      clientName: 'Ana',
+    );
+
+    String? mapUri;
+    final router = GoRouter(
+      initialLocation: '${AppRoutes.painel}?cliente=c1',
+      routes: [
+        GoRoute(
+          path: AppRoutes.painel,
+          builder: (_, __) => const PainelScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.map,
+          builder: (_, state) {
+            mapUri = state.uri.toString();
+            return const Scaffold(body: SizedBox(key: Key('stub-map')));
+          },
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          painelSnapshotProvider.overrideWith((ref, clientId) async => snapshot),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ver no mapa'), findsWidgets);
+    await tester.tap(find.text('Insetos'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('stub-map')), findsOneWidget);
+    expect(mapUri, contains('modo=foco'));
+    expect(mapUri, contains('lat=-15.200000'));
+    expect(mapUri, contains('lng=-47.100000'));
   });
 }

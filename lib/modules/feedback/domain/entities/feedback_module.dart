@@ -11,6 +11,11 @@ enum FeedbackModule {
   settingsLogin,
   other;
 
+  /// Opções oferecidas no formulário. `weather` fica fora (módulo Clima
+  /// removido), mas continua no enum para ler registros antigos.
+  static List<FeedbackModule> get selectable =>
+      values.where((module) => module != FeedbackModule.weather).toList();
+
   String get label {
     switch (this) {
       case FeedbackModule.agenda:

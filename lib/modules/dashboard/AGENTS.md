@@ -2,47 +2,79 @@
 
 ## Bounded context
 
-`dashboard/` consolida métricas, KPIs e adaptadores de localização.
-O painel analítico (`analytics/` + `presentation/painel_screen.dart`) é somente leitura.
+`dashboard/` consolida visões **derivadas** (somente leitura) e adaptadores de localização legados (`location_*`). O produto Map-First não tem “tela dashboard” separada do mapa.
 
-## Rota
+O **Painel analítico** (`/painel`, `PainelScreen`) é um snapshot calculado na hora — **não é fonte de verdade** e **não persiste** agregados.
 
-`/painel` é L1, irmã de `/agenda`. A raiz continua `/map`.
-`/dashboard` segue aposentada como namespace central.
-Entrada: item Painel no menu do consultor. O produtor não vê o item e o acesso da rota já o devolve ao mapa.
+## Painel — regra de ouro
 
-## Contratos e dependências
+- **Derivado**: `PainelSnapshot` vem de `buildPainelSnapshot` + `loadPainelSnapshot`; janela móvel `kPainelWindowDays` (30 dias), ancorada em `DateTime.now()` no provider.
+- **Somente leitura**: nenhum write, sync push, SQLite novo nem Supabase.
+- **Sem dados inventados**: estado vazio e erro usam copy de próximo passo / `userFacingError`; zero KPI fictício.
+- **Público**: item de menu só para **consultor**; rota **L1** (`AppRoutes.painel` → SmartButton volta ao mapa).
 
-- `IClientLookup` — clientes ativos para buscar ocorrências e fazendas.
-- `IOccurrenceRead` — ocorrências por cliente. Severidade lida de `metricasJson` (o campo `severity` do DTO chega nulo no adapter).
-- `IFieldLookup` — talhões e bbox para foco no mapa.
-- `IFarmLookup` — nome da fazenda. Falha aqui não derruba o painel.
-- `IVisitSessionLookup` — sessões do usuário atual (`areaId` = id do talhão).
-- Não importa `modules/*`.
+### Camadas do código (painel)
 
-## Decisões (uma linha)
+| Camada | Arquivos |
+|--------|----------|
+| Modelos | `analytics/painel_models.dart` |
+| Agregação pura | `analytics/painel_aggregate.dart` |
+| Loader (contratos) | `analytics/painel_loader.dart` |
+| Estado | `analytics/painel_providers.dart` (`painelSnapshotProvider`) |
+| UI | `presentation/painel_screen.dart` |
 
-- Pressão de pragas: conta `doenca` / `insetos` / `daninhas` (e aliases) na janela de 90 dias; categoria desconhecida não vira doença.
-- Estádio da lavoura: distribuição de `estadioFenologico` nas ocorrências da janela. Série NDVI ficou de fora — `INdviLatestLookup.getLatest` devolve um ponto e pode gerar máscara em disco.
-- Suas visitas: sessões do usuário atual, não a equipe. O contrato não traz outros agrônomos nem data/tipo do evento de agenda.
-- Camadas: catálogo somente leitura de `LayerType`. Não grava `activeLayerProvider`. Troca continua no mapa.
-- Áreas com dano: talhão com praga e incidência/severidade 1–3 no `metricasJson`. Sem nível não entra.
-- Áreas sem visita: talhão de `listAll` cujo id não aparece em `areaId` de visita da janela. Visita ativa conta mesmo se começou antes.
-- Foco no mapa: centro do bbox via `/map?modo=foco`, rota que já existe.
-- Clima: fora. O módulo foi removido e não há série cruzada com praga.
-- Sem aplicação: fora. Não há entidade de aplicação de produto. `EventType.aplicacao` e a ordem de aplicação da ocorrência não registram produto aplicado no talhão.
-- Estado: `painelSnapshotProvider` é `autoDispose`. Perda de estado é segura. Nada é gravado.
-- Gráfico: barra proporcional no card. A agregação já vem pronta; não há série temporal para `fl_chart`.
+Testes: `test/modules/dashboard/painel_*`.
+
+### Contratos que o painel **lê** (via `core/contracts/`)
+
+| Contrato | Uso |
+|----------|-----|
+| `IClientLookup` | Lista clientes ativos; falha **bloqueia** leitura de ocorrências |
+| `IOccurrenceRead` | Ocorrências por cliente (pragas, estádio, dano) |
+| `IFieldLookup` | Talhões (listas com/sem visita, foco no mapa) |
+| `IFarmLookup` | Nome da fazenda nas linhas de talhão (falha ignorada → `farmName` null) |
+| `IVisitSessionLookup` | Visitas ativas + encerradas no período |
+
+Wire dos providers de contrato: app/bootstrap existente — **não** importar `modules/consultoria`, `visitas`, `drawing` etc.
+
+### Seis visões (escopo fechado)
+
+1. Pressão de pragas (doença / insetos / daninhas)
+2. Estádio fenológico (das ocorrências)
+3. Visitas (tipos da agenda espelhados na sessão)
+4. Camadas do mapa (**rótulos** de basemap em `core/domain` — não altera layer ativa)
+5. Áreas com dano (`severidade` / `incidência` no JSON, slider **≥ 2**)
+6. Áreas sem visita no período
+
+Deep link: talhão com bbox → `context.go` em `/map?modo=foco&lat=…&lng=…`.
+
+### Fora de escopo (não implementar no painel sem ADR)
+
+- Clima, radar, NDVI, previsão, “sem aplicação”, estoque, carteira comercial, relatórios HTML/PDF
+- Persistência, migrations, `core/database/`
+- Chrome do mapa, sheets globais, `ui/screens/map/`, `ui/components/map/`
+- `drawing/`, `agenda/` (domínio direto), alteração de ocorrência ou visita
+- Rotas além de `/painel` já registrada; sub-rotas sob `/map`
+
+## Localização (legado no mesmo módulo)
+
+- `domain/location_*`, `services/location_service.dart`, `providers/location_providers.dart`
+- Pode consumir `IUserLocationLookup` quando aplicável
+- Não misturar KPI de localização com agregação do Painel
 
 ## Proibido
 
-- Importar diretamente módulos de domínio para calcular KPI.
-- Persistir dados derivados como se fossem fonte de verdade.
-- Criar regras de negócio que pertencem a agenda, visitas ou carteira.
-- Inventar aplicação, clima ou histórico NDVI.
+- Importar outros `modules/*` para montar o painel (só contratos em `core/contracts/`).
+- Persistir snapshot ou cache de painel como se fosse entidade sincronizável.
+- Criar regras de negócio que pertencem a consultoria, visitas ou agenda.
+
+## Entrega (agentes)
+
+O Painel foi entregue em **fases**, cada uma com branch `cursor/painel-<fase>-0625` e **PR próprio** (revisor em **DIFF**, `arch_check` Exit 0). Nenhuma fase deve tocar `drawing/`, `agenda/`, `core/database/`, `core/ui/sheets/`, `ui/screens/map/` nem `ui/components/map/`.
 
 ## Qualidade obrigatória
 
-- Métricas derivadas dos contratos acima.
-- Testes: `test/modules/dashboard/`.
-- Rodar `flutter analyze lib/modules/dashboard/` e `./tool/arch_check.sh`.
+- Métricas derivadas em `analytics/`; UI só apresenta `PainelSnapshot`.
+- `flutter analyze lib/modules/dashboard/`
+- `./tool/arch_check.sh`
+- `flutter test test/modules/dashboard/`

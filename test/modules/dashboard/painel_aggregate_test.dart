@@ -4,7 +4,6 @@ import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup.dart';
 import 'package:soloforte_app/core/domain/map_models.dart';
-import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_aggregate.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_models.dart';
 
@@ -84,13 +83,6 @@ void main() {
     );
   }
 
-  test('rota /painel é L1 e não reabre o namespace /dashboard', () {
-    expect(AppRoutes.painel, '/painel');
-    expect(AppRoutes.getLevel(AppRoutes.painel), RouteLevel.l1);
-    expect(AppRoutes.level1Routes.contains(AppRoutes.painel), isTrue);
-    expect(AppRoutes.map, '/map');
-  });
-
   test(
     'cenário feliz agrega praga, estádio, visita, dano e talhão sem visita',
     () {
@@ -128,6 +120,18 @@ void main() {
         ],
       );
 
+      expect(snapshot.pestsByField.map((row) => row.name), [
+        'Talhão A',
+        'Talhão B',
+      ]);
+      expect(snapshot.evolution.single.stage, 'R5');
+      expect(snapshot.evolution.single.ndviMean, isNull);
+      expect(snapshot.visitLines.single.label, 'Visita técnica');
+      expect(snapshot.visitLines.single.fieldName, 'Talhão B');
+      expect(
+        snapshot.visitLines.single.end,
+        now.subtract(const Duration(days: 1)),
+      );
       expect(snapshot.pests.map((pest) => pest.kind), [
         PestKind.doenca,
         PestKind.insetos,
@@ -165,8 +169,8 @@ void main() {
         visit(
           id: 'old',
           status: 'finished',
-          start: now.subtract(const Duration(days: 120)),
-          end: now.subtract(const Duration(days: 119)),
+          start: now.subtract(const Duration(days: 45)),
+          end: now.subtract(const Duration(days: 44)),
           areaId: 'a',
         ),
       ],
@@ -174,6 +178,20 @@ void main() {
 
     expect(snapshot.semVisita.single.id, 'a');
     expect(snapshot.visits, isEmpty);
+  });
+
+  test('visita sem talhão permanece na lista', () {
+    final snapshot = build(
+      visits: [
+        visit(
+          id: 'v-sem',
+          status: 'finished',
+          start: now.subtract(const Duration(days: 1)),
+        ),
+      ],
+    );
+
+    expect(snapshot.visitLines.single.fieldName, 'Sem talhão');
   });
 
   test('visita ativa antiga ainda marca o talhão como visitado', () {
@@ -204,6 +222,13 @@ void main() {
           metricasJson: '{"folha":{"severidade":0}}',
         ),
         occurrence(
+          id: 'd2',
+          type: 'doenca',
+          at: now.subtract(const Duration(days: 1)),
+          fieldId: 'a',
+          metricasJson: '{"folha":{"severidade":1}}',
+        ),
+        occurrence(
           id: 'p1',
           type: 'plantio',
           at: now.subtract(const Duration(days: 1)),
@@ -216,6 +241,7 @@ void main() {
 
     expect(snapshot.pests.single.kind, PestKind.doenca);
     expect(snapshot.pests.single.semNivel, 1);
+    expect(snapshot.pests.single.baixo, 1);
     expect(snapshot.comDano, isEmpty);
     expect(pestKindOf('plantio'), isNull);
     expect(pestKindOf('aplicacao'), isNull);
@@ -227,7 +253,7 @@ void main() {
         occurrence(
           id: 'old',
           type: 'insetos',
-          at: now.subtract(const Duration(days: 91)),
+          at: now.subtract(const Duration(days: 31)),
           fieldId: 'a',
           metricasJson: '{"folha":{"severidade":3}}',
         ),
@@ -275,5 +301,59 @@ void main() {
     expect(snapshot.comDano, isEmpty);
     expect(snapshot.semVisita, isEmpty);
     expect(snapshot.hasError, isTrue);
+  });
+
+  test('estáio usa a imagem NDVI do talhão, sem série', () {
+    final snapshot = buildPainelSnapshot(
+      window: window,
+      occurrences: [
+        occurrence(
+          id: 'd1',
+          type: 'doenca',
+          at: now.subtract(const Duration(days: 2)),
+          fieldId: 'a',
+          estadio: 'V4',
+        ),
+      ],
+      fields: [field('a', 'Talhão A')],
+      farms: const [
+        FarmSummary(id: 'farm-1', clientId: 'c1', name: 'Fazenda Norte'),
+      ],
+      visits: const [],
+      ndviByField: {
+        'a': FieldNdvi(imageDate: now, ndviMean: 0.72),
+      },
+    );
+
+    expect(snapshot.evolution.single.ndviMean, 0.72);
+    expect(snapshot.evolution.single.stage, 'V4');
+  });
+
+  test('severity alto entra na pressão do talhão sem slider', () {
+    final snapshot = build(
+      occurrences: [
+        OccurrenceSummary(
+          id: 's1',
+          type: 'insetos',
+          description: '',
+          registradaEm: now.subtract(const Duration(days: 1)),
+          fieldId: 'a',
+          categoria: 'insetos',
+          severity: 'alto',
+        ),
+      ],
+      fields: [field('a', 'Talhão A')],
+    );
+
+    expect(snapshot.pestsByField.single.alto, 1);
+    expect(snapshot.comDano, isEmpty);
+  });
+
+  test('centro do bbox ignora valores inválidos', () {
+    expect(focusFromBbox(const [0, 0, 0, 0]), isNull);
+    expect(
+      focusFromBbox(const [-47.1, -15.2, -47.0, -15.1])!.lng,
+      closeTo(-47.05, 0.001),
+    );
   });
 }

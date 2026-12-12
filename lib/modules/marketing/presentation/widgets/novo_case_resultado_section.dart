@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../domain/entities/marketing_roi_calculation.dart';
 import '../../domain/enums/produtividade_unidade.dart';
+import '../../domain/story_linhas_publicacao.dart';
 import '../widgets/fotos_resultado_picker_widget.dart';
 import 'novo_case_form_helpers.dart';
 
@@ -20,6 +21,15 @@ class NovoCaseResultadoSection extends StatelessWidget {
   final double? areaTotal;
   final ValueChanged<ProdutividadeUnidade> onUnidadeChanged;
   final VoidCallback onRoiChanged;
+  final StoryLinhasPublicacao storyLinhas;
+  final ValueChanged<StoryLinhasPublicacao> onStoryLinhasChanged;
+
+  /// Na criação os quatro números são obrigatórios; na edição de um case
+  /// antigo sem ROI eles podem ficar vazios.
+  final bool obrigatorio;
+
+  /// Mantém o nome de cada campo visível quando ele já vem preenchido.
+  final bool rotulosFixos;
 
   const NovoCaseResultadoSection({
     super.key,
@@ -34,10 +44,16 @@ class NovoCaseResultadoSection extends StatelessWidget {
     required this.areaTotal,
     required this.onUnidadeChanged,
     required this.onRoiChanged,
+    required this.storyLinhas,
+    required this.onStoryLinhasChanged,
+    this.obrigatorio = true,
+    this.rotulosFixos = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    final linhas = storyLinhas;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -52,6 +68,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 unidade: unidade,
                 onUnidadeChanged: onUnidadeChanged,
                 onChanged: onRoiChanged,
+                obrigatorio: obrigatorio,
+                rotuloFixo: rotulosFixos,
               ),
               const NovoCaseFDivider(),
               _RoiInputRow(
@@ -60,6 +78,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 unidade: unidade,
                 onUnidadeChanged: onUnidadeChanged,
                 onChanged: onRoiChanged,
+                obrigatorio: obrigatorio,
+                rotuloFixo: rotulosFixos,
               ),
             ],
           ),
@@ -74,7 +94,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 custoProdutoPorHaCtrl,
                 'Custo do produto (R\$/ha) *',
                 keyboardType: TextInputType.number,
-                required: true,
+                required: obrigatorio,
+                rotuloFixo: rotulosFixos,
                 onChanged: (_) => onRoiChanged(),
               ),
               const NovoCaseFDivider(),
@@ -82,7 +103,8 @@ class NovoCaseResultadoSection extends StatelessWidget {
                 valorGraoCtrl,
                 'Valor do grão (R\$/sc) *',
                 keyboardType: TextInputType.number,
-                required: true,
+                required: obrigatorio,
+                rotuloFixo: rotulosFixos,
                 onChanged: (_) => onRoiChanged(),
               ),
             ],
@@ -98,6 +120,54 @@ class NovoCaseResultadoSection extends StatelessWidget {
           areaTotal: areaTotal,
         ),
         const SizedBox(height: 16),
+        novoCaseSectionLabel('Na publicação'),
+        const SizedBox(height: 8),
+        Text(
+          'A foto entra sempre. Desligue o que não quer na imagem.',
+          style: TextStyle(color: v.subtitleColor, fontSize: 13, height: 1.35),
+        ),
+        const SizedBox(height: 8),
+        novoCaseFieldBox(
+          child: Column(
+            children: [
+              _LinhaPublicacao(
+                rotulo: 'Produto',
+                ligada: linhas.produto,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(produto: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'Ganho por hectare',
+                ligada: linhas.ganho,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(ganho: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'De quanto para quanto',
+                ligada: linhas.dePara,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(dePara: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'Retorno',
+                ligada: linhas.retorno,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(retorno: ligada)),
+              ),
+              const NovoCaseFDivider(),
+              _LinhaPublicacao(
+                rotulo: 'Marca, cidade e safra',
+                ligada: linhas.marca,
+                onChanged: (ligada) =>
+                    onStoryLinhasChanged(linhas.copyWith(marca: ligada)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         novoCaseSectionLabel('Fotos do Resultado *'),
         const SizedBox(height: 8),
         FotosResultadoPickerWidget(
@@ -110,12 +180,46 @@ class NovoCaseResultadoSection extends StatelessWidget {
   }
 }
 
+class _LinhaPublicacao extends StatelessWidget {
+  final String rotulo;
+  final bool ligada;
+  final ValueChanged<bool> onChanged;
+
+  const _LinhaPublicacao({
+    required this.rotulo,
+    required this.ligada,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    return SwitchListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        rotulo,
+        style: TextStyle(
+          color: v.titleColor,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      value: ligada,
+      activeTrackColor: v.accent,
+      onChanged: onChanged,
+    );
+  }
+}
+
 class _RoiInputRow extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final ProdutividadeUnidade unidade;
   final ValueChanged<ProdutividadeUnidade> onUnidadeChanged;
   final VoidCallback onChanged;
+  final bool obrigatorio;
+  final bool rotuloFixo;
 
   const _RoiInputRow({
     required this.controller,
@@ -123,6 +227,8 @@ class _RoiInputRow extends StatelessWidget {
     required this.unidade,
     required this.onUnidadeChanged,
     required this.onChanged,
+    required this.obrigatorio,
+    required this.rotuloFixo,
   });
 
   @override
@@ -138,7 +244,8 @@ class _RoiInputRow extends StatelessWidget {
             controller,
             label,
             keyboardType: TextInputType.number,
-            required: true,
+            required: obrigatorio,
+            rotuloFixo: rotuloFixo,
             onChanged: (_) => onChanged(),
           ),
         ),
@@ -199,12 +306,9 @@ class _RoiPreviewCard extends StatelessWidget {
     if (input == null || !input.isComplete) return const SizedBox.shrink();
     final roi = MarketingRoiCalculation(input);
     final isIos = v.isIos;
-    final cardBg = isIos
-        ? v.cardBackground
-        : const Color(0xFF123D2A);
+    final cardBg = isIos ? v.cardBackground : const Color(0xFF123D2A);
     final titleColor = isIos ? v.titleColor : _roiOnDarkPrimary;
-    final lineLabelColor =
-        isIos ? v.subtitleColor : _roiOnDarkLabel;
+    final lineLabelColor = isIos ? v.subtitleColor : _roiOnDarkLabel;
     final lineValueColor = isIos ? v.titleColor : _roiOnDarkPrimary;
     final radius = v.cardRadius;
 
@@ -215,9 +319,7 @@ class _RoiPreviewCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardBg,
           borderRadius: BorderRadius.circular(radius),
-          border: isIos
-              ? Border.all(color: v.cardBorder)
-              : null,
+          border: isIos ? Border.all(color: v.cardBorder) : null,
           boxShadow: isIos
               ? null
               : const [
@@ -262,8 +364,7 @@ class _RoiPreviewCard extends StatelessWidget {
               ),
             if (roi.roiSacasTotal != null && roi.roiReaisTotal != null) ...[
               _RoiLine(
-                label:
-                    'Estimativa área total (${formatHectares(areaTotal!)})',
+                label: 'Estimativa área total (${formatHectares(areaTotal!)})',
                 value:
                     '${_number(roi.roiSacasTotal!)} sc · ${_money(roi.roiReaisTotal!)}',
                 labelColor: lineLabelColor,

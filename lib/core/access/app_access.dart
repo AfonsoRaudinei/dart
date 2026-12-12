@@ -57,6 +57,8 @@ class AppAccess {
     AppRoutes.planosPagamento,
     AppRoutes.planosConfirmacao,
     AppRoutes.planosIndicacoes,
+    // Story de case: aberta pela ficha do pin no mapa (docs/case.md).
+    AppRoutes.marketingStory,
   };
 
   static const List<String> _producerAllowedPrefixes = [];

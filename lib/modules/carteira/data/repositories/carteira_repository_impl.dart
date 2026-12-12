@@ -545,7 +545,8 @@ class CarteiraRepositoryImpl implements ICarteiraRepository {
       'SELECT COALESCE(SUM(closed_percent), 0.0) AS total '
       'FROM carteira_lancamentos '
       'WHERE cliente_id = ? AND categoria_id = ? AND user_id = ? '
-      'AND safra_id = ? AND deleted_at IS NULL',
+      'AND safra_id = ? AND deleted_at IS NULL '
+      "AND COALESCE(tipo_fechamento, '') <> 'perdido'",
       [clienteId, categoriaId, userId, safraId],
     );
     final total = (result.first['total'] as num?)?.toDouble() ?? 0.0;
@@ -563,6 +564,7 @@ class CarteiraRepositoryImpl implements ICarteiraRepository {
       'COALESCE(SUM(closed_percent), 0.0) AS total '
       'FROM carteira_lancamentos '
       'WHERE user_id = ? AND safra_id = ? AND deleted_at IS NULL '
+      "AND COALESCE(tipo_fechamento, '') <> 'perdido' "
       'GROUP BY cliente_id, categoria_id',
       [userId, safraId],
     );

@@ -276,9 +276,8 @@ final progressoCategoriaProvider = FutureProvider.autoDispose
         )).future,
       );
 
-      final somaClosedPercent = lancamentos.fold<double>(
-        0.0,
-        (sum, lancamento) => sum + lancamento.closedPercent,
+      final somaClosedPercent = CarteiraLancamento.somarPercentualVendido(
+        lancamentos,
       );
 
       return somaClosedPercent.clamp(0.0, 100.0);
@@ -389,3 +388,21 @@ final oportunidadesClienteProvider = FutureProvider.autoDispose
       oportunidades.sort((a, b) => a.progressoPct.compareTo(b.progressoPct));
       return oportunidades.where((o) => o.isAberta).toList();
     });
+
+/// Recarrega tudo que depende dos lançamentos (após salvar ou excluir).
+void invalidarAposLancamento(
+  WidgetRef ref, {
+  required String clienteId,
+  required String categoriaId,
+}) {
+  final chave = (categoriaId: categoriaId, clienteId: clienteId);
+  ref.invalidate(lancamentosSafraProvider(chave));
+  ref.invalidate(realizadoClienteCategoriaProvider(chave));
+  ref.invalidate(realizadoCategoriaProvider(categoriaId));
+  ref.invalidate(progressoCategoriaProvider(categoriaId));
+  ref.invalidate(closedPercentClienteCategoriaProvider(chave));
+  ref.invalidate(closedPercentTodosProvider);
+  ref.invalidate(oportunidadesClienteProvider(clienteId));
+  ref.invalidate(clientOpportunitiesProvider(clienteId));
+  ref.invalidate(oportunidadesCarteiraOverviewProvider);
+}

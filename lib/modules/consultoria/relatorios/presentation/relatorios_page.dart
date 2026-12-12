@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/layout_constants.dart';
+import '../../../../core/ui/sheets/sheet_client_search_field.dart';
 import '../../../../core/contracts/i_client_lookup.dart';
 import '../../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../../core/contracts/i_farm_lookup.dart';
@@ -27,7 +28,9 @@ import '../../../../core/html_templates/ocorrencia_html_renderer.dart';
 import '../../../../core/html_templates/propriedade_html_renderer.dart';
 import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/html_templates/report_export_service.dart';
+import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/session/user_role.dart';
+import '../../../../core/state/hidden_occurrences_state.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
@@ -52,6 +55,7 @@ import '../../../settings/presentation/providers/user_profile_provider.dart';
 
 // Ocorrências — mesmo bounded context (consultoria/)
 import '../../occurrences/presentation/occurrence_form_apply.dart';
+import '../../occurrences/domain/occurrence_visibility.dart';
 import '../../occurrences/presentation/controllers/occurrence_controller.dart';
 import '../../occurrences/presentation/widgets/occurrence_creation_sheet.dart';
 import '../../occurrences/presentation/widgets/occurrence_photo_gallery.dart';
@@ -75,6 +79,7 @@ part 'relatorios_shared_widgets.dart';
 part 'relatorios_visit_photos_section.dart';
 part 'relatorios_report_visuals.dart';
 part 'relatorios_occurrence_filters.dart';
+part 'relatorios_hidden_occurrences.dart';
 
 String? _relatoriosRouteClienteId(BuildContext context) {
   return GoRouter.maybeOf(context)?.state.uri.queryParameters['clienteId'];
@@ -507,6 +512,9 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
 
     final onViewLocation = hasLocation
         ? (BuildContext viewerContext) async {
+            container
+                .read(hiddenOccurrencesProvider.notifier)
+                .show(occurrence.id);
             Navigator.of(viewerContext).pop();
             viewerContext.go(
               '${AppRoutes.map}?modo=foco&lat=${lat.toStringAsFixed(6)}'
@@ -515,8 +523,10 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
           }
         : null;
 
-    // Registro de outra conta: o relatório não edita, confirma nem exclui.
-    if (occurrence.cachedByUserId != null) {
+    if (!OccurrenceVisibility.isEditableByCurrentUser(
+      occurrence,
+      LocalSessionIdentity.resolveUserId(),
+    )) {
       return HtmlReportViewerActions(onViewLocation: onViewLocation);
     }
 
@@ -651,6 +661,9 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
       bar: (occurrence.category ?? '').trim().isEmpty
           ? null
           : _UrgencyBar(urgency: _occurrenceUrgencyLabel(occurrence.type)),
+      trailing: occurrence.getCoordinates() == null
+          ? null
+          : _OccurrenceMapEyeButton(occurrenceId: occurrence.id),
       onTapAsync: () => _openHtml(context),
     );
   }

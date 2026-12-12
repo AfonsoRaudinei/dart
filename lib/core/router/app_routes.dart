@@ -35,6 +35,8 @@ class AppRoutes {
   static const String producerProperty = '/produtor/propriedade';
   static const String producerCalendar = '/produtor/calendario';
   static const String estoque = '/estoque';
+  static const String painel = '/painel';
+  static const String estadios = '/estadios';
 
   // Módulo marketing/ — story de case (L1, retorno ao mapa)
   static const String marketingStory = '/marketing/story';
@@ -100,6 +102,8 @@ class AppRoutes {
     producerProperty,
     producerCalendar,
     estoque,
+    painel,
+    estadios,
     marketingStory,
     planos, // ADR-012
     meuPlano, // ADR-012

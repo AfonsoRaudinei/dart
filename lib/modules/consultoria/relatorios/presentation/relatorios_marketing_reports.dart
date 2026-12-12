@@ -29,12 +29,17 @@ HtmlReportViewerActions _marketingReportViewerActions(
   final lng = item.lng;
   final hasLocation = lat.isFinite && lng.isFinite && !(lat == 0 && lng == 0);
   final isDraft = item.statusValue.toLowerCase() == 'draft';
+  final owner = item.ownerUserId?.trim() ?? '';
+  final canEdit =
+      owner.isEmpty || owner == LocalSessionIdentity.resolveUserId().trim();
 
   return HtmlReportViewerActions(
-    onEdit: (viewerContext) async {
-      Navigator.of(viewerContext).pop();
-      await lookup.showEditSheet(viewerContext, item.id);
-    },
+    onEdit: canEdit
+        ? (viewerContext) async {
+            Navigator.of(viewerContext).pop();
+            await lookup.showEditSheet(viewerContext, item.id);
+          }
+        : null,
     onViewLocation: hasLocation
         ? (viewerContext) async {
             Navigator.of(viewerContext).pop();
@@ -44,7 +49,7 @@ HtmlReportViewerActions _marketingReportViewerActions(
             );
           }
         : null,
-    onPublish: isDraft
+    onPublish: canEdit && isDraft
         ? (viewerContext) async {
             final published = await lookup.publishDraftCase(
               viewerContext,
@@ -52,18 +57,21 @@ HtmlReportViewerActions _marketingReportViewerActions(
             );
             if (published && viewerContext.mounted) {
               ScaffoldMessenger.of(viewerContext).showSnackBar(
-                const SnackBar(content: Text('Case publicado com sucesso!')),
+                const SnackBar(content: Text('O pin ficou no seu mapa.')),
               );
             }
             return published;
           }
         : null,
-    publishDialogTitle: 'Publicar case?',
-    publishDialogMessage: 'O case será publicado no mapa conforme seu plano.',
-    onDelete: (viewerContext) async {
-      await lookup.deleteCase(item.id);
-      return true;
-    },
+    publishDialogTitle: 'Colocar no seu mapa?',
+    publishDialogMessage:
+        'O pin fica só no seu mapa. Bronze, Prata ou Ouro você escolhe ao editar.',
+    onDelete: canEdit
+        ? (viewerContext) async {
+            await lookup.deleteCase(item.id);
+            return true;
+          }
+        : null,
     deleteDialogTitle: 'Excluir publicação?',
     deleteDialogMessage:
         'A publicação será removida da lista e marcada para sincronização.',

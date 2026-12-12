@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/app_config.dart';
+import 'core/contracts/calendar_marks.dart';
 import 'core/contracts/i_client_lookup_provider.dart';
 import 'core/contracts/i_agenda_ai_launcher_provider.dart';
 import 'core/contracts/i_farm_lookup_provider.dart';
@@ -60,6 +61,7 @@ import 'modules/consultoria/farms/data/repositories/farm_repository.dart';
 import 'modules/consultoria/clients/infra/active_visit_context_lookup_adapter.dart';
 import 'modules/consultoria/fields/data/repositories/field_repository.dart';
 import 'modules/consultoria/fields/infra/field_lookup_geofence_adapter.dart';
+import 'modules/consultoria/occurrences/infra/occurrence_calendar_marks.dart';
 import 'modules/consultoria/occurrences/data/occurrence_repository.dart';
 import 'modules/consultoria/occurrences/infra/occurrence_read_adapter.dart';
 import 'modules/consultoria/quick_photo/data/quick_photo_repository.dart';
@@ -216,11 +218,12 @@ Future<void> main() async {
                 );
               }),
               drawingSyncQuotaProvider.overrideWith((ref) {
-                final plan = ref.watch(userPlanWithAdminProvider).valueOrNull;
-                if (plan == null) {
-                  return DrawingSyncQuotaAdapter.pending();
-                }
-                return DrawingSyncQuotaAdapter(plan);
+                return DrawingSyncQuotaAdapter.fromProviders(
+                  planWithAdmin:
+                      ref.watch(userPlanWithAdminProvider).valueOrNull,
+                  planoAtivo: ref.watch(planoAtivoProvider).valueOrNull,
+                  user: Supabase.instance.client.auth.currentUser,
+                );
               }),
               ndviLatestLookupProvider.overrideWith((ref) {
                 return NdviLatestLookupAdapter(
@@ -263,6 +266,10 @@ Future<void> main() async {
                   clientsRepository,
                   fieldRepository,
                 ),
+              ),
+              // ADR-073: ocorrências no calendário da agenda
+              calendarOccurrenceMarksProvider.overrideWith(
+                (ref) => loadOccurrenceCalendarMarks(OccurrenceRepository()),
               ),
               // ADR-024: implementação concreta de IOccurrenceRead
               occurrenceReadProvider.overrideWithValue(

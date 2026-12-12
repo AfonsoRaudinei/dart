@@ -22,13 +22,53 @@ audio,
 #sf-share-pdf-toolbar,
 .sf-share-pdf-stub { display: none !important; }
 @media print {
+  html, body, .sf-doc { overflow: visible; }
   audio,
   #sf-share-pdf-toolbar,
   .sf-share-pdf-stub { display: none !important; }
   .sf-figure,
+  .sf-figure > label,
+  .sf-figure img,
   img[data-sf-photo] {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+  .sf-figure-grid {
+    display: block;
+    font-size: 0;
+    line-height: 0;
+  }
+  .sf-figure-grid .sf-figure {
+    display: inline-table;
+    width: 48%;
+    margin: 0 1% 10px 0;
+    font-size: 11pt;
+    line-height: 1.4;
+    vertical-align: top;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .sf-figure-grid:not(.mk-compare) .sf-figure:last-child:nth-of-type(odd) {
+    width: 100%;
+    margin-right: 0;
+  }
+  .mk-compare.uma-foto .sf-figure,
+  .sf-figure[style*="grid-column: 1 / -1"] {
+    width: 100%;
+    margin-right: 0;
+  }
+  .sf-figure img,
+  img[data-sf-photo] {
+    max-width: 100%;
+    max-height: 220mm;
+  }
+  .sf-figure-hero > label { text-align: center; }
+  .sf-figure-hero img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 220mm;
+    margin-inline: auto;
   }
 }
 </style>
@@ -39,7 +79,8 @@ audio,
 /// - remove o áudio embutido (base64) e esconde o player; a legenda
 ///   (duração, ficha) permanece;
 /// - recomprime imagens `data:image/*` (máx. [kReportPdfImageMaxDimension]);
-/// - esconde o rodapé de `window.print()` e evita cortar foto entre páginas;
+/// - esconde o rodapé de `window.print()`; a grade vira inline-table e a
+///   foto tem teto de 220mm para não ser cortada na divisa;
 /// - se passar de [kReportPdfHtmlMaxBytes] bytes, descarta fotos do fim e,
 ///   em último caso, corta o documento.
 ///

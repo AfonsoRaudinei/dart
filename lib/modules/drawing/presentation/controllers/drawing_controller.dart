@@ -226,11 +226,18 @@ class DrawingController extends ChangeNotifier {
     _features = [
       ...collapsed.kept,
       for (final feature in mirrors)
-        if (!ownedIds.contains(feature.id)) feature,
+        if (shouldKeepLinkedMirrorOnMap(
+          mirrorId: feature.id,
+          ownerIds: ownedIds,
+        ))
+          feature,
       for (final feature in _features)
         if (feature.isLinkedMirror &&
             feature.properties.ativo &&
-            !ownedIds.contains(feature.id) &&
+            shouldKeepLinkedMirrorOnMap(
+              mirrorId: feature.id,
+              ownerIds: ownedIds,
+            ) &&
             !mirrorIds.contains(feature.id))
           feature,
     ];
@@ -1342,9 +1349,12 @@ class DrawingController extends ChangeNotifier {
         clienteId: clienteId,
         fazendaId: fazendaId,
         updatedAt: DateTime.now(),
+        // Já enviado vira pendente: `local_only` seria apagado de vez.
         syncStatus: old.isLinkedMirror
             ? SyncStatus.synced
-            : SyncStatus.local_only,
+            : old.properties.syncStatus == SyncStatus.synced
+            ? SyncStatus.pending_sync
+            : old.properties.syncStatus,
       ),
     );
 
@@ -1398,6 +1408,7 @@ class DrawingController extends ChangeNotifier {
   /// remoto não substitui uma edição local.
   Future<void> adoptLinkedMirrors(List<DrawingFeature> incoming) {
     if (_isDisposed || incoming.isEmpty) return Future<void>.value();
+    final ownerIds = {for (final item in _features) item.id};
     final pending = <Future<void>>[];
     for (final feature in incoming) {
       if (!feature.isLinkedMirror) continue;
@@ -1405,7 +1416,12 @@ class DrawingController extends ChangeNotifier {
       if (clientId.isNotEmpty && _leftLinkedClientIds.contains(clientId)) {
         continue;
       }
-      if (_features.any((item) => item.id == feature.id)) continue;
+      if (!shouldKeepLinkedMirrorOnMap(
+        mirrorId: feature.id,
+        ownerIds: ownerIds,
+      )) {
+        continue;
+      }
       pending.add(
         _adoptingLinkedMirrors.putIfAbsent(
           feature.id,
@@ -1425,7 +1441,13 @@ class DrawingController extends ChangeNotifier {
           _leftLinkedClientIds.contains(linkedClientId)) {
         return;
       }
-      if (_features.any((item) => item.id == feature.id)) return;
+      final ownerIds = {for (final item in _features) item.id};
+      if (!shouldKeepLinkedMirrorOnMap(
+        mirrorId: feature.id,
+        ownerIds: ownerIds,
+      )) {
+        return;
+      }
       final adopted = stored ?? feature;
       _features.add(adopted);
       _isDirty = true;

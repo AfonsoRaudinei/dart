@@ -11,6 +11,7 @@ import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/marketing_case_status.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/modules/marketing/data/repositories/i_marketing_case_repository.dart';
 import 'package:soloforte_app/modules/marketing/data/services/marketing_sync_service.dart';
@@ -30,7 +31,9 @@ void main() {
           marketingCaseReportsLookupProvider.overrideWithValue(
             _FakeMarketingLookup(),
           ),
-          marketingCaseRepositoryProvider.overrideWithValue(_NoopMarketingRepo()),
+          marketingCaseRepositoryProvider.overrideWithValue(
+            _NoopMarketingRepo(),
+          ),
           marketingCasesProvider.overrideWith((ref) {
             final repo = ref.watch(marketingCaseRepositoryProvider);
             final sync = ref.watch(marketingSyncServiceProvider);
@@ -39,19 +42,14 @@ void main() {
           authorizedClientIdsProvider.overrideWith(
             (ref) async => const <String>{},
           ),
-          currentUserRoleProvider.overrideWith(
-            (ref) => UserRole.consultor,
-          ),
+          currentUserRoleProvider.overrideWith((ref) => UserRole.consultor),
         ],
         child: MaterialApp(
           theme: ThemeData(
             extensions: const [SoloForteThemeExtension(themeId: 'blue')],
           ),
           home: Scaffold(
-            body: MarketingCaseReportActionsRow(
-              marketingCase: marketingCase,
-              isIos: true,
-            ),
+            body: MarketingCaseReportActionsRow(marketingCase: marketingCase),
           ),
         ),
       ),
@@ -59,6 +57,81 @@ void main() {
 
     expect(find.text('Abrir relatório'), findsOneWidget);
     expect(find.text('Exportar HTML'), findsOneWidget);
+  });
+
+  test('autor edita; outro user_id não edita nem exclui', () {
+    LocalSessionIdentity.resetForTesting();
+    LocalSessionIdentity.remember('autor-atual');
+    addTearDown(LocalSessionIdentity.resetForTesting);
+
+    final container = ProviderContainer(
+      overrides: [
+        marketingCaseReportsLookupProvider.overrideWithValue(
+          _FakeMarketingLookup(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final own = marketingCaseReportViewerActions(
+      container,
+      _sampleCase(ownerUserId: 'autor-atual'),
+    );
+    expect(own.onEdit, isNotNull);
+    expect(own.onDelete, isNotNull);
+    expect(own.onViewLocation, isNotNull);
+
+    final foreign = marketingCaseReportViewerActions(
+      container,
+      _sampleCase(ownerUserId: 'outra-pessoa'),
+    );
+    expect(foreign.onEdit, isNull);
+    expect(foreign.onDelete, isNull);
+    expect(foreign.onPublish, isNull);
+    expect(foreign.onViewLocation, isNotNull);
+  });
+
+  testWidgets('pin de outro autor não mostra abrir nem exportar relatório', (
+    tester,
+  ) async {
+    LocalSessionIdentity.resetForTesting();
+    LocalSessionIdentity.remember('autor-atual');
+    addTearDown(LocalSessionIdentity.resetForTesting);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          marketingCaseReportsLookupProvider.overrideWithValue(
+            _FakeMarketingLookup(),
+          ),
+          marketingCaseRepositoryProvider.overrideWithValue(
+            _NoopMarketingRepo(),
+          ),
+          marketingCasesProvider.overrideWith((ref) {
+            final repo = ref.watch(marketingCaseRepositoryProvider);
+            final sync = ref.watch(marketingSyncServiceProvider);
+            return _EmptyCasesNotifier(repo, sync);
+          }),
+          authorizedClientIdsProvider.overrideWith(
+            (ref) async => const <String>{},
+          ),
+          currentUserRoleProvider.overrideWith((ref) => UserRole.consultor),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(
+            extensions: const [SoloForteThemeExtension(themeId: 'blue')],
+          ),
+          home: Scaffold(
+            body: MarketingCaseReportActionsRow(
+              marketingCase: _sampleCase(ownerUserId: 'outra-pessoa'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Abrir relatório'), findsNothing);
+    expect(find.text('Exportar HTML'), findsNothing);
   });
 
   group('HtmlReportViewer ações com sheet pai', () {
@@ -199,7 +272,10 @@ class _MarketingReportViewerHarness extends ConsumerWidget {
   }
 }
 
-MarketingCase _sampleCase({MarketingCaseStatus status = MarketingCaseStatus.published}) {
+MarketingCase _sampleCase({
+  MarketingCaseStatus status = MarketingCaseStatus.published,
+  String? ownerUserId,
+}) {
   final now = DateTime.utc(2026, 8, 7);
   return MarketingCase(
     id: 'case-actions-1',
@@ -211,6 +287,7 @@ MarketingCase _sampleCase({MarketingCaseStatus status = MarketingCaseStatus.publ
     produtorFazenda: 'Produtor',
     produtoUtilizado: 'Produto',
     status: status,
+    ownerUserId: ownerUserId,
     criadoEm: now,
     atualizadoEm: now,
   );

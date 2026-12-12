@@ -51,6 +51,7 @@ class TesteExecucaoLookupAdapter implements ITesteExecucaoLookup {
             drawingId: drawing.id,
             label: labelParts.join(' · '),
             talhao: talhao?.isNotEmpty == true ? talhao : nomeDesenho,
+            implementacao: exec.implementacao,
             fotoUrl: exec.fotoUrl,
             areaHa: drawing.properties.areaHa,
             farmId: drawing.properties.fazendaId,

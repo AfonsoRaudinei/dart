@@ -75,6 +75,19 @@ void main() {
     );
     expect(find.text('Nutrição'), findsOneWidget);
     expect(find.text('Metas da safra ativa'), findsOneWidget);
+    expect(find.text('Sem meta definida'), findsOneWidget);
+  });
+
+  testWidgets('meta da safra edita na linha, sem diálogo', (tester) async {
+    await tester.pumpWidget(scope(child: const CarteiraMetasTab()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Editar meta'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Salvar meta'), findsNothing);
   });
 
   testWidgets('item de categoria oferece menu Editar e Desativar categoria', (

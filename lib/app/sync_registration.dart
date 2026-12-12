@@ -1,7 +1,11 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/session/local_session_identity.dart';
 import '../core/contracts/i_drawing_sync_quota.dart';
+import '../core/session/local_session_identity.dart';
 import '../core/infra/preferences_service.dart';
+import '../core/services/notification_service.dart';
 import '../core/services/sync_orchestrator.dart';
+import '../core/database/database_helper.dart';
 import '../modules/consultoria/services/agronomic_sync_service.dart';
 import '../modules/drawing/data/data_sources/drawing_sync_service.dart';
 import '../modules/consultoria/occurrences/data/occurrence_photo_upload.dart';
@@ -14,6 +18,8 @@ import '../modules/agenda/data/services/producer_visit_confirmation_sync.dart';
 import '../modules/agenda/data/producer_visit_confirmation_store.dart';
 import '../modules/agenda/data/repositories/agenda_repository.dart';
 import '../modules/produtor/data/farm_soy_manejo_params_store.dart';
+import '../modules/produtor/data/producer_field_planting_store.dart';
+import '../modules/produtor/data/producer_field_planting_sync.dart';
 import '../modules/produtor/data/farm_soy_manejo_params_sync.dart';
 import '../modules/produtor/data/producer_link_repository.dart';
 import '../modules/produtor/data/soy_manejo_confirmation_store.dart';
@@ -51,6 +57,8 @@ void registerSyncModules(
       photoUploadLedger: preferences == null
           ? null
           : PreferencesOccurrencePhotoUploadLedger(preferences),
+      preferences: preferences,
+      sharedPinNotifier: NotificationService(),
     ),
   );
   orchestrator.registerModule(AgendaSyncModule(supabase));
@@ -59,6 +67,7 @@ void registerSyncModules(
   orchestrator.registerModule(RelatorioCombinadoSyncModule(supabase));
   orchestrator.registerModule(MarketingSyncModule(supabase));
   orchestrator.registerModule(FarmSoyManejoParamsSyncModule(supabase));
+  orchestrator.registerModule(ProducerFieldPlantingSyncModule(supabase));
   orchestrator.registerModule(EstoqueSyncModule(supabase));
   orchestrator.registerModule(SoyManejoConfirmationSyncModule(supabase));
 }
@@ -126,9 +135,18 @@ class ProducerLinkedDrawingSyncModule implements SyncModule {
 }
 
 class OccurrenceSyncModule implements SyncModule {
+  OccurrenceSyncModule(
+    this.supabase, {
+    this.photoUploadLedger,
+    this.preferences,
+    this.sharedPinNotifier,
+  });
+
   final SupabaseClient supabase;
-  OccurrenceSyncModule(this.supabase, {this.photoUploadLedger});
   final OccurrencePhotoUploadLedger? photoUploadLedger;
+  final PreferencesService? preferences;
+  final NotificationService? sharedPinNotifier;
+
   @override
   String get name => 'Ocorrências';
   @override
@@ -138,6 +156,8 @@ class OccurrenceSyncModule implements SyncModule {
     supabase,
     OccurrenceAccessReaderAdapter(ProducerLinkRepository(supabase)),
     photoUploadLedger: photoUploadLedger,
+    preferences: preferences,
+    sharedPinNotifier: sharedPinNotifier,
   ).syncOccurrences();
 }
 
@@ -234,7 +254,10 @@ class MarketingSyncModule implements SyncModule {
   @override
   Future<void> sync() => MarketingSyncService(
     MarketingCaseRepositoryImpl(supabase),
-    currentUserId: () => supabase.auth.currentUser?.id,
+    currentUserId: () {
+      final id = LocalSessionIdentity.resolveUserId();
+      return id.isEmpty ? null : id;
+    },
   ).syncNow();
 }
 
@@ -252,6 +275,24 @@ class FarmSoyManejoParamsSyncModule implements SyncModule {
   @override
   Future<void> sync() =>
       FarmSoyManejoParamsSync(supabase, FarmSoyManejoParamsStore()).syncNow();
+}
+
+class ProducerFieldPlantingSyncModule implements SyncModule {
+  ProducerFieldPlantingSyncModule(this.supabase);
+
+  final SupabaseClient supabase;
+
+  @override
+  String get name => 'Plantio do produtor';
+
+  @override
+  int get syncTier => 1;
+
+  @override
+  Future<void> sync() => ProducerFieldPlantingSync(
+    supabase,
+    ProducerFieldPlantingStore(() => DatabaseHelper.instance.database),
+  ).syncNow();
 }
 
 class EstoqueSyncModule implements SyncModule {

@@ -16,15 +16,32 @@ void main() {
       fields: _FakeFields(),
       farms: _FakeFarms(),
       visits: _FakeVisits(now),
+      clientId: 'c1',
       now: now,
     );
 
     expect(snapshot.pests.single.label, 'Doença');
     expect(snapshot.pests.single.total, 1);
     expect(snapshot.comDano.single.name, 'Talhão A');
+    expect(snapshot.comDano.single.farmName, 'Fazenda Norte');
     expect(snapshot.semVisita.single.name, 'Talhão B');
     expect(snapshot.visits.single.total, 1);
     expect(snapshot.occurrenceError, isNull);
+  });
+
+  test('sem fazenda no lookup não inventa nome na linha do talhão', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _FakeOccurrences(),
+      fields: _FakeFields(),
+      farms: _FakeFarms(empty: true),
+      visits: _FakeVisits(now),
+      clientId: 'c1',
+      now: now,
+    );
+
+    expect(snapshot.comDano.single.name, 'Talhão A');
+    expect(snapshot.comDano.single.farmName, isNull);
   });
 
   test('falha de ocorrência não zera o que as visitas já entregaram', () async {
@@ -34,6 +51,7 @@ void main() {
       fields: _FakeFields(),
       farms: _FakeFarms(),
       visits: _FakeVisits(now),
+      clientId: 'c1',
       now: now,
     );
 
@@ -51,12 +69,29 @@ void main() {
       fields: _FakeFields(),
       farms: _FakeFarms(),
       visits: _FakeVisits(now),
+      clientId: 'c1',
       now: now,
     );
 
     expect(snapshot.occurrenceError, isNotNull);
     expect(snapshot.pests, isEmpty);
     expect(snapshot.fieldError, isNull);
+  });
+
+  test('sem cliente não soma a carteira', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _FakeOccurrences(throwOnRead: true),
+      fields: _FakeFields(),
+      farms: _FakeFarms(),
+      visits: _FakeVisits(now),
+      now: now,
+    );
+
+    expect(snapshot.clientId, isNull);
+    expect(snapshot.clients.single.name, 'Ana');
+    expect(snapshot.pests, isEmpty);
+    expect(snapshot.occurrenceError, isNull);
   });
 }
 
@@ -136,11 +171,16 @@ class _FakeFields implements IFieldLookup {
 }
 
 class _FakeFarms implements IFarmLookup {
+  _FakeFarms({this.empty = false});
+
+  final bool empty;
+
   @override
   Future<FarmSummary?> findById(String farmId) async => null;
 
   @override
   Future<List<FarmSummary>> getFarmsByClient(String clientId) async {
+    if (empty) return const [];
     return const [FarmSummary(id: 'f1', clientId: 'c1', name: 'Fazenda Norte')];
   }
 

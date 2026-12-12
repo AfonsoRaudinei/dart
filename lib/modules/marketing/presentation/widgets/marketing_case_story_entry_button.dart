@@ -1,62 +1,40 @@
 import 'package:flutter/material.dart';
-import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/state/story_chrome_state.dart';
 import '../../domain/entities/marketing_case.dart';
 
 /// CTA do sheet de detalhe → abre `/marketing/story`.
 class MarketingCaseStoryEntryButton extends StatelessWidget {
   final MarketingCase marketingCase;
-  final bool isIos;
 
-  const MarketingCaseStoryEntryButton({
-    required this.marketingCase,
-    this.isIos = false,
-    super.key,
-  });
+  const MarketingCaseStoryEntryButton({required this.marketingCase, super.key});
 
   @override
   Widget build(BuildContext context) {
-    final v = SoloForteSheetVisuals.of(context);
-    return ElevatedButton.icon(
+    return SheetActionButton(
+      icon: Icons.auto_awesome_mosaic_rounded,
+      label: 'Ver Story',
       onPressed: () {
         HapticFeedback.lightImpact();
         final caseData = marketingCase;
         final router = GoRouter.of(context);
+        final container = ProviderScope.containerOf(context, listen: false);
+        container.read(storyReturnCaseIdProvider.notifier).state = caseData.id;
+        if (caseData.lat != 0 || caseData.lng != 0) {
+          container.read(storyReturnPointProvider.notifier).state = LatLng(
+            caseData.lat,
+            caseData.lng,
+          );
+        }
         Navigator.of(context).pop(); // fecha sheet (modal — permitido)
         router.go(AppRoutes.marketingStory, extra: caseData);
       },
-      icon: const Icon(Icons.auto_awesome_mosaic_rounded, size: 20),
-      label: const Text('Ver Story / Compartilhar'),
-      style: isIos
-          ? ElevatedButton.styleFrom(
-              backgroundColor: v.ctaBackground,
-              foregroundColor: v.ctaText,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(
-                  v.ctaRadius,
-                ),
-              ),
-              textStyle: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-              ),
-            )
-          : ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF5B935),
-              foregroundColor: const Color(0xFF1D1D1F),
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              textStyle: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-              ),
-            ),
     );
   }
 }

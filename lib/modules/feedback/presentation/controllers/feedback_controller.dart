@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../../data/repositories/supabase_feedback_repository.dart';
 import '../../domain/entities/feedback_impact.dart';
 import '../../domain/entities/feedback_module.dart';
@@ -51,7 +52,13 @@ class FeedbackController extends _$FeedbackController {
       );
       state = state.copyWith(isSubmitting: false, isSuccess: true);
       ref.invalidate(feedbackStatsProvider);
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.error(
+        'Falha ao enviar feedback',
+        tag: 'FeedbackController',
+        error: e,
+        stackTrace: st,
+      );
       state = state.copyWith(
         isSubmitting: false,
         errorMessage: 'Falha ao enviar feedback. Tente novamente.',

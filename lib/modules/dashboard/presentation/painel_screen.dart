@@ -16,7 +16,9 @@ class PainelScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final snapshot = ref.watch(painelSnapshotProvider);
+    final raw = GoRouterState.of(context).uri.queryParameters['cliente'];
+    final clientId = (raw == null || raw.isEmpty) ? null : raw;
+    final snapshot = ref.watch(painelSnapshotProvider(clientId));
     return Scaffold(
       backgroundColor: context.premiumBackground,
       body: SafeArea(
@@ -39,22 +41,90 @@ class PainelScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               FilledButton(
-                onPressed: () => ref.invalidate(painelSnapshotProvider),
+                onPressed: () =>
+                    ref.invalidate(painelSnapshotProvider(clientId)),
                 child: const Text('Tentar de novo'),
               ),
             ],
           ),
-          data: (data) => _PainelBody(snapshot: data),
+          data: (data) {
+            if (clientId == null || data.clientId == null) {
+              return _ClientPicker(
+                snapshot: data,
+                unknownId: clientId != null && data.clientId == null,
+              );
+            }
+            return _PainelBody(snapshot: data, clientId: clientId);
+          },
         ),
       ),
     );
   }
 }
 
-class _PainelBody extends ConsumerWidget {
-  const _PainelBody({required this.snapshot});
+class _ClientPicker extends StatelessWidget {
+  const _ClientPicker({required this.snapshot, required this.unknownId});
 
   final PainelSnapshot snapshot;
+  final bool unknownId;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, kFabSafeArea),
+      children: [
+        const PremiumPageTitle(
+          'Painel',
+          padding: EdgeInsets.fromLTRB(0, 12, 0, 4),
+        ),
+        Text(
+          'Escolha o cliente. O painel mostra só a lavoura dele.',
+          style: TextStyle(fontSize: 14, color: context.premiumTextSecondary),
+        ),
+        const SizedBox(height: 16),
+        if (snapshot.occurrenceError != null)
+          _ErrorLine(
+            message: userFacingError(
+              snapshot.occurrenceError,
+              action: 'Não deu para ler os clientes',
+            ),
+          )
+        else if (unknownId)
+          const _EmptyLine(message: 'Esse cliente não está na lista.')
+        else if (snapshot.clients.isEmpty)
+          const _EmptyLine(
+            message: 'Nenhum cliente ativo. Cadastre um cliente para ver o painel.',
+          )
+        else
+          for (final client in snapshot.clients)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: PremiumCard(
+                child: InkWell(
+                  onTap: () => context.go(
+                    '${AppRoutes.painel}?cliente=${Uri.encodeQueryComponent(client.id)}',
+                  ),
+                  child: Text(
+                    client.name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: context.premiumTextPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _PainelBody extends ConsumerWidget {
+  const _PainelBody({required this.snapshot, required this.clientId});
+
+  final PainelSnapshot snapshot;
+  final String clientId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,13 +136,20 @@ class _PainelBody extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(0, 12, 0, 4),
         ),
         Text(
-          'Últimos $kPainelWindowDays dias. Só o que já está no cadastro.',
+          '${snapshot.clientName ?? 'Cliente'}. Últimos $kPainelWindowDays dias. Só o que já está no cadastro.',
           style: TextStyle(fontSize: 14, color: context.premiumTextSecondary),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => context.go(AppRoutes.painel),
+            child: const Text('Trocar cliente'),
+          ),
         ),
         if (snapshot.hasError) ...[
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: () => ref.invalidate(painelSnapshotProvider),
+            onPressed: () => ref.invalidate(painelSnapshotProvider(clientId)),
             child: const Text('Tentar de novo'),
           ),
         ],
@@ -80,7 +157,7 @@ class _PainelBody extends ConsumerWidget {
         _Section(
           sectionKey: const Key('painel_pragas'),
           title: 'Pressão de pragas',
-          child: _pests(snapshot),
+          child: _pests(context, snapshot),
         ),
         _Section(
           sectionKey: const Key('painel_estadio'),
@@ -112,7 +189,7 @@ class _PainelBody extends ConsumerWidget {
   }
 }
 
-Widget _pests(PainelSnapshot snapshot) {
+Widget _pests(BuildContext context, PainelSnapshot snapshot) {
   if (snapshot.occurrenceError != null) {
     return _ErrorLine(
       message: userFacingError(
@@ -121,20 +198,43 @@ Widget _pests(PainelSnapshot snapshot) {
       ),
     );
   }
-  if (snapshot.pests.isEmpty) {
+  if (snapshot.pestsByField.isEmpty) {
     return const _EmptyLine(
-      message: 'Nenhuma praga, doença ou daninha nestes 90 dias.',
+      message:
+          'Nenhuma praga, doença ou daninha nestes $kPainelWindowDays dias.',
     );
   }
+  final groups = <String, List<FieldPestRow>>{};
+  for (final row in snapshot.pestsByField) {
+    groups.putIfAbsent(row.fieldId, () => []).add(row);
+  }
   return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      for (final pest in snapshot.pests) ...[
-        _CountBar(
-          label: pest.label,
-          total: pest.total,
-          share: pest.share,
-          detail: _pestDetail(pest),
+      for (final entry in groups.entries) ...[
+        Text(
+          entry.value.first.name,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: context.premiumTextPrimary,
+          ),
         ),
+        if (entry.value.first.farmName != null)
+          Text(
+            entry.value.first.farmName!,
+            style: TextStyle(fontSize: 12, color: context.premiumTextSecondary),
+          ),
+        for (final pest in entry.value)
+          _CountBar(
+            label: pest.label,
+            total: pest.total,
+            share: pest.share,
+            detail: _fieldPestDetail(pest),
+            onTap: pest.focus == null
+                ? null
+                : () => context.go(_focusUri(pest.focus!)),
+          ),
         const SizedBox(height: 12),
       ],
     ],
@@ -150,15 +250,29 @@ Widget _stages(PainelSnapshot snapshot) {
       ),
     );
   }
-  if (snapshot.stages.isEmpty) {
+  if (snapshot.evolution.isEmpty) {
     return const _EmptyLine(
       message: 'Nenhum estádio registrado nas ocorrências deste período.',
     );
   }
   return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      for (final stage in snapshot.stages)
-        _CountLine(label: stage.label, total: stage.total),
+      for (final row in snapshot.evolution) ...[
+        Text(
+          row.name,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        Text(row.stage),
+        Text(_day(row.at)),
+        if (row.ndviMean != null && row.ndviDate != null)
+          Text(
+            'NDVI ${row.ndviMean!.toStringAsFixed(2).replaceAll('.', ',')} em ${_day(row.ndviDate!)}',
+          )
+        else
+          const Text('Sem imagem de NDVI neste talhão.'),
+        const SizedBox(height: 10),
+      ],
     ],
   );
 }
@@ -172,7 +286,7 @@ Widget _visits(BuildContext context, PainelSnapshot snapshot) {
       ),
     );
   }
-  if (snapshot.visits.isEmpty) {
+  if (snapshot.visitLines.isEmpty) {
     return const _EmptyLine(
       message:
           'Nenhuma visita neste período. Ela aparece aqui quando você entra no talhão.',
@@ -186,8 +300,13 @@ Widget _visits(BuildContext context, PainelSnapshot snapshot) {
         style: TextStyle(fontSize: 13, color: context.premiumTextSecondary),
       ),
       const SizedBox(height: 8),
-      for (final visit in snapshot.visits)
-        _CountLine(label: visit.label, total: visit.total),
+      for (final visit in snapshot.visitLines)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            '${visit.label} · ${visit.fieldName} · ${_span(visit.start, visit.end)}',
+          ),
+        ),
     ],
   );
 }
@@ -350,9 +469,7 @@ class _FieldTile extends StatelessWidget {
           ),
           if (focus != null)
             TextButton(
-              onPressed: () => context.go(
-                '${AppRoutes.map}?modo=foco&lat=${focus.lat.toStringAsFixed(6)}&lng=${focus.lng.toStringAsFixed(6)}',
-              ),
+              onPressed: () => context.go(_focusUri(focus)),
               child: const Text('Ver no mapa'),
             ),
         ],
@@ -404,17 +521,19 @@ class _CountBar extends StatelessWidget {
     required this.total,
     required this.share,
     this.detail,
+    this.onTap,
   });
 
   final String label;
   final int total;
   final double share;
   final String? detail;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final width = share.clamp(0.08, 1.0);
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -462,39 +581,14 @@ class _CountBar extends StatelessWidget {
         ],
       ],
     );
+    if (onTap == null) return column;
+    return InkWell(onTap: onTap, child: column);
   }
 }
 
-class _CountLine extends StatelessWidget {
-  const _CountLine({required this.label, required this.total});
-
-  final String label;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 15, color: context.premiumTextPrimary),
-            ),
-          ),
-          Text(
-            '$total',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: context.premiumTextPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+String _focusUri(FieldFocus focus) {
+  return '${AppRoutes.map}?modo=foco&lat=${focus.lat.toStringAsFixed(6)}'
+      '&lng=${focus.lng.toStringAsFixed(6)}';
 }
 
 class _EmptyLine extends StatelessWidget {
@@ -533,7 +627,22 @@ class _ErrorLine extends StatelessWidget {
   }
 }
 
-String? _pestDetail(PestCount pest) {
+String _day(DateTime date) {
+  final local = date.toLocal();
+  final day = local.day.toString().padLeft(2, '0');
+  final month = local.month.toString().padLeft(2, '0');
+  return '$day/$month';
+}
+
+String _span(DateTime start, DateTime? end) {
+  final from = _day(start);
+  if (end == null) return from;
+  final to = _day(end);
+  if (to == from) return from;
+  return '$from–$to';
+}
+
+String? _fieldPestDetail(FieldPestRow pest) {
   final parts = <String>[
     if (pest.alto > 0) '${pest.alto} alto',
     if (pest.medio > 0) '${pest.medio} médio',

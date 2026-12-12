@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
@@ -11,6 +12,7 @@ import '../../../../core/contracts/i_client_lookup.dart';
 import '../../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../domain/entities/avaliacao_item.dart';
+import '../../domain/marketing_pin_foto.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/entities/parametro_comparativo.dart';
 import '../../domain/enums/case_tipo.dart';
@@ -19,8 +21,10 @@ import '../../domain/enums/produtividade_unidade.dart';
 import '../../domain/marketing_visibility_policy.dart';
 import '../../../planos/domain/entities/user_plan.dart';
 import '../../../planos/presentation/providers/plano_providers.dart';
+import '../providers/marketing_providers.dart';
 import 'case_selectors_widget.dart';
-import 'fotos_resultado_picker_widget.dart';
+import 'edit_case_resultado_fields.dart';
+import 'edit_case_sanitize.dart';
 import 'marketing_client_selector.dart';
 import 'novo_case_antes_depois_section.dart';
 import 'novo_case_form_helpers.dart';
@@ -54,14 +58,17 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   final _conclusaoCtrl = TextEditingController();
   final _conclusaoTecnicaCtrl = TextEditingController();
 
+  late final EditCaseResultadoForm _resultado;
   late final CaseTipo _tipo;
-  late PlanoMarketing _visibilidade;
+  PlanoMarketing? _visibilidade;
   ProdutividadeUnidade? _produtividadeUnidade;
   String? _clientId;
   String? _selectedClientNameForFallback;
   List<String> _fotosResultado = const [];
   final _uuid = const Uuid();
   List<NovoCaseComparacao> _comparacoes = [];
+  ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
+  String? _fotoPinUrl;
   bool _hasConclusao = false;
   bool _isSaving = false;
 
@@ -70,7 +77,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     super.initState();
     final caso = widget.caso;
     _tipo = caso.tipo;
-    _visibilidade = caso.visibilidade;
+    _visibilidade = MarketingVisibilityPolicy.metalAtivoNaUi(caso);
     _clientId = caso.clientId;
     _produtividadeUnidade = caso.produtividadeUnidade;
     _produtorCtrl.text = caso.produtorFazenda;
@@ -84,8 +91,11 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     _conclusaoTecnicaCtrl.text = caso.conclusaoTecnica ?? '';
     _hasConclusao = _conclusaoTecnicaCtrl.text.trim().isNotEmpty;
     _fotosResultado = caso.fotosResultadoEfetivas;
+    _resultado = EditCaseResultadoForm(caso);
     if (_tipo == CaseTipo.antesDepois) {
       _comparacoes = _comparacoesDoCase(caso);
+      _modo = inferirModoComparativo(_comparacoes);
+      _fotoPinUrl = primeiraFotoPin(caso.avaliacoesLivres);
     }
     _hydrateSelectedClientNameFallback();
   }
@@ -167,6 +177,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     _tamanhoHaCtrl.dispose();
     _conclusaoCtrl.dispose();
     _conclusaoTecnicaCtrl.dispose();
+    _resultado.dispose();
     super.dispose();
   }
 
@@ -181,6 +192,11 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
 
     if (_tipo == CaseTipo.resultado && _fotosResultado.isEmpty) {
       _showError('Foto principal obrigatória para o tipo Resultado.');
+      return;
+    }
+    final resultado = _tipo == CaseTipo.resultado;
+    if (resultado && !_resultado.roiValido) {
+      _showError('Preencha os dados de ROI do resultado.');
       return;
     }
     if (_tipo == CaseTipo.antesDepois) {
@@ -201,6 +217,11 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     HapticFeedback.mediumImpact();
 
     final casoOriginal = widget.caso;
+    final plan =
+        ref.read(planoAtivoProvider).valueOrNull ?? UserPlan.free(userId: '');
+    final seletorTravado = MarketingVisibilityPolicy.seletorTotalmenteTravado(
+      plan,
+    );
     final antesDepois = _tipo == CaseTipo.antesDepois;
     final avaliacoes = antesDepois
         ? _avaliacoesDasComparacoes(casoOriginal)
@@ -214,7 +235,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     final updatedCase = MarketingCase(
       id: casoOriginal.id,
       tipo: _tipo,
-      visibilidade: _visibilidade,
+      visibilidade:
+          _visibilidade ?? MarketingVisibilityPolicy.valorTecnicoSemSelecaoUi(),
       lat: casoOriginal.lat,
       lng: casoOriginal.lng,
       localizacaoTexto: casoOriginal.localizacaoTexto,
@@ -278,10 +300,36 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       deletadoEm: casoOriginal.deletadoEm,
     );
 
-    final sanitizedCase = _sanitizeForTipo(updatedCase);
+    final sanitizedCase = sanitizeCaseParaTipo(
+      resultado ? _resultado.aplicar(updatedCase) : updatedCase,
+    );
+    final metalEscolhido = seletorTravado ? null : _visibilidade;
+    final mesmaJanela =
+        metalEscolhido != null &&
+        casoOriginal.liberadoEm != null &&
+        metalEscolhido == casoOriginal.visibilidade;
+    final cases = (!seletorTravado && metalEscolhido != null && !mesmaJanela)
+        ? (ref.read(marketingCasesProvider).valueOrNull ??
+              const <MarketingCase>[])
+        : const <MarketingCase>[];
+    final metal = resolverMetalNaEdicao(
+      editado: sanitizedCase,
+      metalEscolhido: metalEscolhido,
+      original: casoOriginal,
+      plano: plan,
+      cases: cases,
+      seletorTravado: seletorTravado,
+    );
+    if (metal.bloqueado) {
+      if (mounted) {
+        _showError(_mensagemCotaMetal(metal));
+        setState(() => _isSaving = false);
+      }
+      return;
+    }
 
     try {
-      await widget.onSalvar(sanitizedCase);
+      await widget.onSalvar(metal.caso);
     } catch (_) {
       if (mounted) {
         _showError('Não foi possível salvar as alterações. Tente novamente.');
@@ -291,62 +339,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
         setState(() => _isSaving = false);
       }
     }
-  }
-
-  MarketingCase _sanitizeForTipo(MarketingCase marketingCase) {
-    final json = <String, dynamic>{
-      ...marketingCase.toJson(),
-      'user_id': marketingCase.ownerUserId,
-      'avaliacoes': marketingCase.avaliacoes
-          .map((item) => item.toJson())
-          .toList(),
-    };
-
-    switch (marketingCase.tipo) {
-      case CaseTipo.resultado:
-        json['foto_antes_url'] = null;
-        json['foto_depois_url'] = null;
-        json['ganho_produtividade'] = null;
-        json['economia_gerada'] = null;
-        json['parametros_json'] = null;
-        json['avaliacoes'] = <Map<String, dynamic>>[];
-        json['avaliacoes_json'] = null;
-        break;
-      case CaseTipo.antesDepois:
-        json['foto_principal_url'] = null;
-        json['fotos_resultado_json'] = null;
-        json['quantidade_produzida'] = null;
-        json['prod_sem_produto'] = null;
-        json['prod_com_produto'] = null;
-        json['unidade_produtividade'] = null;
-        json['custo_produto_por_ha'] = null;
-        json['valor_grao'] = null;
-        json['roi_investimento'] = null;
-        json['roi_retorno'] = null;
-        json['roi_calculado'] = null;
-        json['avaliacoes'] = <Map<String, dynamic>>[];
-        break;
-      case CaseTipo.avaliacao:
-        json['foto_principal_url'] = null;
-        json['fotos_resultado_json'] = null;
-        json['quantidade_produzida'] = null;
-        json['prod_sem_produto'] = null;
-        json['prod_com_produto'] = null;
-        json['unidade_produtividade'] = null;
-        json['custo_produto_por_ha'] = null;
-        json['valor_grao'] = null;
-        json['roi_investimento'] = null;
-        json['roi_retorno'] = null;
-        json['roi_calculado'] = null;
-        json['foto_antes_url'] = null;
-        json['foto_depois_url'] = null;
-        json['ganho_produtividade'] = null;
-        json['economia_gerada'] = null;
-        json['parametros_json'] = null;
-        break;
-    }
-
-    return MarketingCase.fromJson(json);
   }
 
   String? _trimmedOrNull(String value) {
@@ -375,32 +367,10 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
         break;
       }
     }
-    return [
+    return carimbarFotoPin([
       for (var i = 0; i < _comparacoes.length; i++)
-        _avaliacaoDaComparacao(_comparacoes[i], i, cultura),
-    ];
-  }
-
-  AvaliacaoItem _avaliacaoDaComparacao(
-    NovoCaseComparacao comparacao,
-    int index,
-    String? cultura,
-  ) {
-    final fotos = comparacao.fotos;
-    final texto = comparacao.texto.trim();
-    return AvaliacaoItem(
-      id: comparacao.id,
-      titulo: 'Comparação ${index + 1}',
-      nomeLadoA: fotos.isNotEmpty ? fotos[0].rotulo.trim() : '',
-      nomeLadoB: fotos.length > 1 ? fotos[1].rotulo.trim() : '',
-      nomeLadoC: fotos.length > 2 ? fotos[2].rotulo.trim() : null,
-      fotoLadoAPath: fotos.isNotEmpty ? _urlOuNull(fotos[0].url) : null,
-      fotoLadoBPath: fotos.length > 1 ? _urlOuNull(fotos[1].url) : null,
-      fotoLadoCPath: fotos.length > 2 ? _urlOuNull(fotos[2].url) : null,
-      cultura: cultura,
-      parametros: comparacao.parametros,
-      observacoes: texto.isEmpty ? null : texto,
-    );
+        avaliacaoItemDaComparacao(_comparacoes[i], i, cultura),
+    ], _fotoPinUrl);
   }
 
   bool _validateComparacoesParametros() {
@@ -416,19 +386,34 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   }
 
   void _addComparacao() {
-    setState(() => _comparacoes.add(NovoCaseComparacao(id: _uuid.v4())));
+    setState(
+      () => _comparacoes.add(NovoCaseComparacao(id: _uuid.v4(), modo: _modo)),
+    );
     HapticFeedback.lightImpact();
+  }
+
+  void _definirModo(ModoComparativoAvaliacao modo) {
+    setState(() {
+      _modo = modo;
+      aplicarModoNasComparacoes(_comparacoes, modo);
+    });
   }
 
   void _removeComparacao(int index) {
     if (index <= 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes.removeAt(index));
+    setState(() {
+      _comparacoes.removeAt(index);
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
     HapticFeedback.selectionClick();
   }
 
   void _updateComparacao(int index, NovoCaseComparacao comparacao) {
     if (index < 0 || index >= _comparacoes.length) return;
-    setState(() => _comparacoes[index] = comparacao);
+    setState(() {
+      _comparacoes[index] = comparacao;
+      _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
+    });
   }
 
   void _addParametro(int comparacaoIndex) {
@@ -489,6 +474,17 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     return double.tryParse(normalized);
   }
 
+  String _mensagemCotaMetal(EdicaoMetalResultado metal) {
+    final nome = (metal.metal ?? '').toUpperCase();
+    final limite = metal.limite ?? 0;
+    if (limite <= 0) {
+      return 'Seu plano não publica cases $nome. '
+          'Tire o metal para deixar o pin só no seu mapa.';
+    }
+    return 'Você já tem $limite cases $nome publicados. '
+        'Tire o metal ou exclua um case publicado.';
+  }
+
   void _showError(String message) {
     ScaffoldMessenger.of(
       context,
@@ -513,32 +509,20 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       case CaseTipo.resultado:
         return 'Resultado';
       case CaseTipo.antesDepois:
-        return 'Antes/Depois';
       case CaseTipo.avaliacao:
         return 'Avaliação';
     }
   }
 
-  String get _produtividadeLabel =>
-      _tipo == CaseTipo.avaliacao ? 'Produção ideal' : 'Valor da produtividade';
-
   Widget? _buildFotoSection() {
     switch (_tipo) {
       case CaseTipo.resultado:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            novoCaseSectionLabel('Fotos do Resultado'),
-            const SizedBox(height: 10),
-            FotosResultadoPickerWidget(
-              urls: _fotosResultado,
-              onChanged: (urls) => setState(() => _fotosResultado = urls),
-            ),
-          ],
-        );
+        return null;
       case CaseTipo.antesDepois:
         return NovoCaseAntesDepoisSection(
           comparacoes: _comparacoes,
+          modo: _modo,
+          onModoChanged: _definirModo,
           produtoUtilizado: _produtoCtrl.text,
           hasConclusao: _hasConclusao,
           conclusaoCtrl: _conclusaoTecnicaCtrl,
@@ -550,6 +534,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
           onDeleteParametro: _deleteParametro,
           onSelectParametro: _selectParametro,
           onAddConclusao: () => setState(() => _hasConclusao = true),
+          fotoPinUrl: _fotoPinUrl,
+          onFotoPinEscolhida: (url) => setState(() => _fotoPinUrl = url),
           onRemoveConclusao: () => setState(() {
             _hasConclusao = false;
             _conclusaoTecnicaCtrl.clear();
@@ -583,10 +569,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     final lockAccent = isIos ? v.iconStroke : context.themeAccent;
     final dropdownBg = v.cardBackground;
     final fieldText = v.titleColor;
-    final ctaBg = isIos ? v.ctaBackground : context.themeAccent;
-    final ghostBorder = v.ghostBorder;
-    final ghostFg = v.ghostText;
     final fotoSection = _buildFotoSection();
+    final resultado = _tipo == CaseTipo.resultado;
 
     return SafeArea(
       top: false,
@@ -643,13 +627,15 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.caso.localizacaoTexto,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: hintColor),
-                  ),
+                  if (!resultado) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.caso.localizacaoTexto,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(color: hintColor),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   novoCaseSectionLabel('Tipo do case'),
                   const SizedBox(height: 10),
@@ -692,17 +678,32 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                     enabledMetals: enabledMetals,
                     onChanged: (value) => setState(() => _visibilidade = value),
                   ),
-                  if (seletorTravado) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    seletorTravado
+                        ? 'Disponível com plano pago. O pin fica só no seu mapa.'
+                        : 'Sem metal, o pin fica só no seu mapa. '
+                              'Toque em Bronze, Prata ou Ouro quando quiser que outras pessoas vejam.',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: v.subtitleColor),
+                  ),
+                  const SizedBox(height: 20),
+                  if (resultado && widget.caso.drawingId != null) ...[
+                    novoCaseSectionLabel('Campo de teste'),
                     const SizedBox(height: 8),
                     Text(
-                      'Disponível com plano pago',
+                      '${_nomeTalhaoCtrl.text.trim().isEmpty ? 'Teste' : _nomeTalhaoCtrl.text.trim()}'
+                      ' · ${_tamanhoHaCtrl.text.trim()} ha',
                       style: Theme.of(
                         context,
-                      ).textTheme.bodySmall?.copyWith(color: v.subtitleColor),
+                      ).textTheme.bodyMedium?.copyWith(color: titleColor),
                     ),
+                    const SizedBox(height: 20),
                   ],
-                  const SizedBox(height: 20),
-                  novoCaseSectionLabel('Dados principais'),
+                  novoCaseSectionLabel(
+                    resultado ? 'Identificação' : 'Dados principais',
+                  ),
                   const SizedBox(height: 10),
                   MarketingClientSelector(
                     selectedClientId: _clientId,
@@ -725,161 +726,155 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                           'Produto utilizado',
                           required: true,
                         ),
-                        const NovoCaseFDivider(),
-                        novoCaseTextInput(
-                          _nomeVendedorCtrl,
-                          'Nome do vendedor',
-                        ),
-                        const NovoCaseFDivider(),
-                        novoCaseTextInput(
-                          _telefoneCtrl,
-                          'Telefone do vendedor',
-                          keyboardType: TextInputType.phone,
-                        ),
+                        if (resultado) ...[
+                          const NovoCaseFDivider(),
+                          _resultado.campoLocalizacao(),
+                        ] else ...[
+                          const NovoCaseFDivider(),
+                          novoCaseTextInput(
+                            _nomeVendedorCtrl,
+                            'Nome do vendedor',
+                          ),
+                          const NovoCaseFDivider(),
+                          novoCaseTextInput(
+                            _telefoneCtrl,
+                            'Telefone do vendedor',
+                            keyboardType: TextInputType.phone,
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  novoCaseSectionLabel('Produtividade'),
-                  const SizedBox(height: 10),
-                  novoCaseFieldBox(
-                    child: Column(
-                      children: [
-                        novoCaseTextInput(
-                          _produtividadeCtrl,
-                          _produtividadeLabel,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                        ),
-                        const NovoCaseFDivider(),
-                        DropdownButtonFormField<ProdutividadeUnidade>(
-                          initialValue: _produtividadeUnidade,
-                          dropdownColor: dropdownBg,
-                          iconEnabledColor: fieldText,
-                          style: TextStyle(color: fieldText),
-                          decoration: const InputDecoration(
-                            // O tema global pinta o campo de branco; o card do
-                            // novoCaseFieldBox já traz o fundo do sheet.
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 12),
-                            isDense: true,
-                          ),
-                          hint: Text(
-                            'Unidade da produtividade',
-                            style: TextStyle(color: hintColor),
-                          ),
-                          items: ProdutividadeUnidade.values
-                              .map(
-                                (unit) => DropdownMenuItem(
-                                  value: unit,
-                                  child: Text(
-                                    unit.toValue(),
-                                    style: TextStyle(color: fieldText),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => _produtividadeUnidade = value),
-                        ),
-                      ],
+                  if (resultado) ...[
+                    EditCaseResultadoFields(
+                      form: _resultado,
+                      fotos: _fotosResultado,
+                      onFotosChanged: (urls) =>
+                          setState(() => _fotosResultado = urls),
+                      onChanged: () => setState(() {}),
+                      nomeVendedorCtrl: _nomeVendedorCtrl,
+                      telefoneCtrl: _telefoneCtrl,
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  novoCaseSectionLabel('Talhão'),
-                  const SizedBox(height: 10),
-                  novoCaseFieldBox(
-                    child: Column(
-                      children: [
-                        novoCaseTextInput(
-                          _nomeTalhaoCtrl,
-                          'Nome do talhão',
-                          required: _tipo == CaseTipo.avaliacao,
-                        ),
-                        const NovoCaseFDivider(),
-                        novoCaseTextInput(
-                          _tamanhoHaCtrl,
-                          'Tamanho (ha)',
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (fotoSection != null) ...[
+                  ] else ...[
                     const SizedBox(height: 20),
-                    fotoSection,
-                  ],
-                  if (_tipo != CaseTipo.antesDepois ||
-                      _conclusaoCtrl.text.trim().isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    novoCaseSectionLabel('Conclusão'),
+                    novoCaseSectionLabel('Produtividade (opcional)'),
                     const SizedBox(height: 10),
                     novoCaseFieldBox(
                       child: Column(
                         children: [
                           novoCaseTextInput(
-                            _conclusaoCtrl,
-                            'Conclusão',
-                            maxLines: 3,
-                          ),
-                          // Antes/Depois edita a conclusão técnica no bloco da
-                          // própria seção; aqui seria o mesmo campo duplicado.
-                          if (_tipo != CaseTipo.antesDepois) ...[
-                            const NovoCaseFDivider(),
-                            novoCaseTextInput(
-                              _conclusaoTecnicaCtrl,
-                              'Conclusão técnica',
-                              maxLines: 4,
+                            _produtividadeCtrl,
+                            'Valor',
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
                             ),
-                          ],
+                          ),
+                          const NovoCaseFDivider(),
+                          DropdownButtonFormField<ProdutividadeUnidade>(
+                            initialValue: _produtividadeUnidade,
+                            dropdownColor: dropdownBg,
+                            iconEnabledColor: fieldText,
+                            style: TextStyle(color: fieldText),
+                            decoration: const InputDecoration(
+                              // O tema global pinta o campo de branco; o card do
+                              // novoCaseFieldBox já traz o fundo do sheet.
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              errorBorder: InputBorder.none,
+                              focusedErrorBorder: InputBorder.none,
+                              disabledBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
+                              isDense: true,
+                            ),
+                            hint: Text(
+                              'Unidade da produtividade',
+                              style: TextStyle(color: hintColor),
+                            ),
+                            items: ProdutividadeUnidade.values
+                                .map(
+                                  (unit) => DropdownMenuItem(
+                                    value: unit,
+                                    child: Text(
+                                      unit.toValue(),
+                                      style: TextStyle(color: fieldText),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) =>
+                                setState(() => _produtividadeUnidade = value),
+                          ),
                         ],
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _isSaving ? null : widget.onClose,
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: ghostBorder),
-                            foregroundColor: ghostFg,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                isIos ? v.ghostRadius : 8,
-                              ),
+                    const SizedBox(height: 20),
+                    novoCaseSectionLabel('Talhão'),
+                    const SizedBox(height: 10),
+                    novoCaseFieldBox(
+                      child: Column(
+                        children: [
+                          novoCaseTextInput(
+                            _nomeTalhaoCtrl,
+                            'Nome do talhão',
+                            required: _tipo == CaseTipo.avaliacao,
+                          ),
+                          const NovoCaseFDivider(),
+                          novoCaseTextInput(
+                            _tamanhoHaCtrl,
+                            'Tamanho (ha)',
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
                             ),
                           ),
-                          child: const Text('Cancelar'),
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: _isSaving ? null : _handleSalvar,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: ctaBg,
-                            foregroundColor: v.ctaText,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(v.ctaRadius),
+                    ),
+                    if (fotoSection != null) ...[
+                      const SizedBox(height: 20),
+                      fotoSection,
+                    ],
+                    if (_tipo != CaseTipo.antesDepois ||
+                        _conclusaoCtrl.text.trim().isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      novoCaseSectionLabel('Conclusão'),
+                      const SizedBox(height: 10),
+                      novoCaseFieldBox(
+                        child: Column(
+                          children: [
+                            novoCaseTextInput(
+                              _conclusaoCtrl,
+                              'Conclusão',
+                              maxLines: 3,
                             ),
-                          ),
-                          child: Text(_isSaving ? 'Salvando...' : 'Salvar'),
+                            // Antes/Depois edita a conclusão técnica no bloco da
+                            // própria seção; aqui seria o mesmo campo duplicado.
+                            if (_tipo != CaseTipo.antesDepois) ...[
+                              const NovoCaseFDivider(),
+                              novoCaseTextInput(
+                                _conclusaoTecnicaCtrl,
+                                'Conclusão técnica',
+                                maxLines: 4,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ],
+                  ],
+                  const SizedBox(height: 24),
+                  SheetActionButton(
+                    label: _isSaving ? 'Salvando...' : 'Salvar',
+                    onPressed: _isSaving ? null : _handleSalvar,
+                  ),
+                  const SizedBox(height: 8),
+                  SheetActionButton(
+                    label: 'Cancelar',
+                    role: SheetActionRole.secondary,
+                    onPressed: _isSaving ? null : widget.onClose,
                   ),
                 ],
               ),

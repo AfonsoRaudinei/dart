@@ -53,7 +53,10 @@ class DrawingFieldWriterAdapter implements IDrawingFieldWriter {
         clienteId: clientId.isEmpty ? existing.properties.clienteId : clientId,
         fazendaId: farmId,
         updatedAt: DateTime.now(),
-        syncStatus: SyncStatus.local_only,
+        // Já enviado continua pendente: `local_only` seria apagado de vez.
+        syncStatus: existing.properties.syncStatus == SyncStatus.synced
+            ? SyncStatus.pending_sync
+            : existing.properties.syncStatus,
       ),
     );
 
@@ -79,7 +82,7 @@ class DrawingFieldWriterAdapter implements IDrawingFieldWriter {
     }
 
     final syncStatus = existing.properties.syncStatus == SyncStatus.synced
-        ? SyncStatus.local_only
+        ? SyncStatus.pending_sync
         : existing.properties.syncStatus;
 
     final updated = DrawingFeature(
@@ -115,7 +118,7 @@ class DrawingFieldWriterAdapter implements IDrawingFieldWriter {
     }
 
     final syncStatus = existing.properties.syncStatus == SyncStatus.synced
-        ? SyncStatus.local_only
+        ? SyncStatus.pending_sync
         : existing.properties.syncStatus;
 
     final base = existing.properties;
@@ -175,7 +178,7 @@ class DrawingFieldWriterAdapter implements IDrawingFieldWriter {
     }
 
     final syncStatus = existing.properties.syncStatus == SyncStatus.synced
-        ? SyncStatus.local_only
+        ? SyncStatus.pending_sync
         : existing.properties.syncStatus;
 
     final updated = DrawingFeature(
@@ -245,7 +248,7 @@ class DrawingFieldWriterAdapter implements IDrawingFieldWriter {
 
     final areaHa = DrawingUtils.calculateGeometryArea(unionGeometry);
     final syncStatus = primary.properties.syncStatus == SyncStatus.synced
-        ? SyncStatus.local_only
+        ? SyncStatus.pending_sync
         : primary.properties.syncStatus;
 
     final updatedPrimary = DrawingFeature(

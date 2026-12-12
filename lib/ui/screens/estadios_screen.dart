@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/layout_constants.dart';
-import '../../../../core/domain/soy_phenology.dart';
-import '../../../../ui/theme/premium/design_tokens.dart';
-import '../../../../ui/components/premium/premium_card.dart';
+import '../../core/constants/layout_constants.dart';
+import '../../core/domain/soy_phenology.dart';
+import '../theme/premium/design_tokens.dart';
+import '../components/premium/premium_card.dart';
+import '../components/premium/premium_page_title.dart';
 
 const String _estadiosAssetDir = 'assets/ESTADIOS';
 
@@ -40,25 +41,41 @@ String estadioDisplayTitle(EstadioData estadio) {
   return estadio.name;
 }
 
-class ProducerCalendarEstadios extends StatelessWidget {
-  const ProducerCalendarEstadios({super.key});
+class EstadiosScreen extends StatelessWidget {
+  const EstadiosScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      key: const Key('producer-calendar-estadios'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeArea),
-      itemCount: kEstadios.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Text(
-            'O que observar em cada fase da soja.',
-            style: TextStyle(fontSize: 14, color: context.premiumTextSecondary),
-          );
-        }
-        return _EstadioCard(estadio: kEstadios[index - 1]);
-      },
+    return Scaffold(
+      backgroundColor: context.premiumBackground,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const PremiumPageTitle('Estádios'),
+            Expanded(
+              child: ListView.separated(
+                key: const Key('estadios-list'),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeArea),
+                itemCount: kEstadios.length + 1,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Text(
+                      'O que observar em cada fase da soja.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: context.premiumTextSecondary,
+                      ),
+                    );
+                  }
+                  return _EstadioCard(estadio: kEstadios[index - 1]);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

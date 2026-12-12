@@ -12,6 +12,8 @@ import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart'
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/ui/components/map/map_ndvi_color_legend.dart';
 
+const double _kFieldNdviLegendGap = 8;
+
 /// Raster NDVI do talhão aberto pela ficha, entre os tiles e o contorno.
 class FieldNdviOverlayLayer extends ConsumerWidget {
   const FieldNdviOverlayLayer({super.key});
@@ -26,9 +28,9 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
     }
 
     final controller = ref.watch(drawingControllerProvider);
-    final vertices = _verticesFor(controller.features, fieldId);
+    final vertices = ndviOverlayVerticesForField(controller.features, fieldId);
     final hasProcessedGreenMask = monochrome && _hasExistingGreenMask(summary!);
-    final image = _imageProvider(summary!, monochrome: monochrome);
+    final image = ndviOverlayImageProvider(summary!, monochrome: monochrome);
     if (vertices.length < 3 || image == null) {
       return const SizedBox.shrink();
     }
@@ -37,7 +39,6 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
       imageProvider: image,
       vertices: vertices,
       applyMonochromeFilter: monochrome && !hasProcessedGreenMask,
-      showColorLegend: !monochrome,
     );
   }
 
@@ -47,50 +48,120 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
         maskPath.isNotEmpty &&
         File(maskPath).existsSync();
   }
+}
 
-  ImageProvider<Object>? _imageProvider(
-    NdviLatestSummary summary, {
-    required bool monochrome,
-  }) {
-    if (monochrome) {
-      final maskPath = summary.greenMaskLocalPath;
-      if (maskPath != null && maskPath.isNotEmpty) {
-        final maskFile = File(maskPath);
-        if (maskFile.existsSync()) return FileImage(maskFile);
-      }
-    }
-    final path = summary.localPath;
-    if (path != null && path.isNotEmpty) {
-      final file = File(path);
-      if (file.existsSync()) return FileImage(file);
-    }
-    final url = summary.imageUrl?.trim();
-    if (url != null && url.isNotEmpty) return NetworkImage(url);
-    return null;
-  }
+/// Faixa de cores NDVI na viewport, acima dos rótulos do desenho.
+class FieldNdviColorLegendLayer extends ConsumerWidget {
+  const FieldNdviColorLegendLayer({super.key});
 
-  List<LatLng> _verticesFor(List<DrawingFeature> features, String fieldId) {
-    for (final feature in features) {
-      if (feature.id != fieldId) continue;
-      final geometry = feature.geometry;
-      if (geometry is DrawingPolygon && geometry.coordinates.isNotEmpty) {
-        return _ring(geometry.coordinates.first);
-      }
-      if (geometry is DrawingMultiPolygon &&
-          geometry.coordinates.isNotEmpty &&
-          geometry.coordinates.first.isNotEmpty) {
-        return _ring(geometry.coordinates.first.first);
-      }
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fieldId = ref.watch(mapNdviOverlayFieldIdProvider);
+    final monochrome = ref.watch(mapNdviMonochromeEnabledProvider);
+    if (fieldId == null || monochrome) {
+      return const SizedBox.shrink();
     }
-    return const [];
-  }
 
-  List<LatLng> _ring(List<List<double>> ring) {
-    return [
-      for (final point in ring)
-        if (point.length >= 2) LatLng(point[1], point[0]),
-    ];
+    final summary = ref.watch(mapNdviOverlaySummaryProvider).asData?.value;
+    if (!mapNdviSummaryCoversField(summary)) {
+      return const SizedBox.shrink();
+    }
+
+    final controller = ref.watch(drawingControllerProvider);
+    final vertices = ndviOverlayVerticesForField(controller.features, fieldId);
+    final image = ndviOverlayImageProvider(summary!, monochrome: false);
+    if (vertices.length < 3 || image == null) {
+      return const SizedBox.shrink();
+    }
+
+    final camera = MapCamera.of(context);
+    final imageRect = fieldNdviRasterImageRect(camera, vertices);
+    final placement = placeNdviColorLegend(
+      rotationRad: camera.rotationRad,
+      viewportWidth: camera.nonRotatedSize.x,
+      viewportHeight: camera.nonRotatedSize.y,
+      rotatedWidth: camera.size.x,
+      rotatedHeight: camera.size.y,
+      imageRect: imageRect,
+      legendHeight: MapNdviColorLegend.stripHeight,
+      gap: _kFieldNdviLegendGap,
+      rightReserve: kMapActionColumnRightInset + kMapActionColumnButtonSize,
+    );
+
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        Positioned(
+          top: placement.top,
+          left: placement.left,
+          right: placement.right,
+          child: MapNdviColorLegend(
+            labelsToTheRight: placement.labelsToTheRight,
+          ),
+        ),
+      ],
+    );
   }
+}
+
+List<LatLng> ndviOverlayVerticesForField(
+  List<DrawingFeature> features,
+  String fieldId,
+) {
+  for (final feature in features) {
+    if (feature.id != fieldId) continue;
+    final geometry = feature.geometry;
+    if (geometry is DrawingPolygon && geometry.coordinates.isNotEmpty) {
+      return _ndviOverlayRing(geometry.coordinates.first);
+    }
+    if (geometry is DrawingMultiPolygon &&
+        geometry.coordinates.isNotEmpty &&
+        geometry.coordinates.first.isNotEmpty) {
+      return _ndviOverlayRing(geometry.coordinates.first.first);
+    }
+  }
+  return const [];
+}
+
+List<LatLng> _ndviOverlayRing(List<List<double>> ring) {
+  return [
+    for (final point in ring)
+      if (point.length >= 2) LatLng(point[1], point[0]),
+  ];
+}
+
+ImageProvider<Object>? ndviOverlayImageProvider(
+  NdviLatestSummary summary, {
+  required bool monochrome,
+}) {
+  if (monochrome) {
+    final maskPath = summary.greenMaskLocalPath;
+    if (maskPath != null && maskPath.isNotEmpty) {
+      final maskFile = File(maskPath);
+      if (maskFile.existsSync()) return FileImage(maskFile);
+    }
+  }
+  final path = summary.localPath;
+  if (path != null && path.isNotEmpty) {
+    final file = File(path);
+    if (file.existsSync()) return FileImage(file);
+  }
+  final url = summary.imageUrl?.trim();
+  if (url != null && url.isNotEmpty) return NetworkImage(url);
+  return null;
+}
+
+@visibleForTesting
+Rect fieldNdviRasterImageRect(MapCamera camera, List<LatLng> vertices) {
+  final bounds = LatLngBounds.fromPoints(vertices);
+  final northWest = camera.getOffsetFromOrigin(bounds.northWest);
+  final southEast = camera.getOffsetFromOrigin(bounds.southEast);
+  final imageLeft = math.min(northWest.dx, southEast.dx);
+  final imageTop = math.min(northWest.dy, southEast.dy);
+  final imageWidth = (northWest.dx - southEast.dx).abs();
+  final imageHeight = (northWest.dy - southEast.dy).abs();
+  return Rect.fromLTWH(imageLeft, imageTop, imageWidth, imageHeight);
 }
 
 class _ClippedFieldNdviOverlay extends StatelessWidget {
@@ -98,15 +169,11 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
     required this.imageProvider,
     required this.vertices,
     this.applyMonochromeFilter = false,
-    this.showColorLegend = false,
   });
 
   final ImageProvider<Object> imageProvider;
   final List<LatLng> vertices;
   final bool applyMonochromeFilter;
-  final bool showColorLegend;
-
-  static const double _legendGap = 8;
 
   static const ColorFilter _monochromeColorFilter = ColorFilter.matrix(<double>[
     0.299,
@@ -134,12 +201,14 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
-    final bounds = LatLngBounds.fromPoints(vertices);
-    final northWest = camera.getOffsetFromOrigin(bounds.northWest);
-    final southEast = camera.getOffsetFromOrigin(bounds.southEast);
     final polygon = [
       for (final vertex in vertices) camera.getOffsetFromOrigin(vertex),
     ];
+    final imageRect = fieldNdviRasterImageRect(camera, vertices);
+    final imageLeft = imageRect.left;
+    final imageTop = imageRect.top;
+    final imageWidth = imageRect.width;
+    final imageHeight = imageRect.height;
 
     Widget imageWidget = Image(
       image: imageProvider,
@@ -153,20 +222,9 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
       );
     }
 
-    final imageLeft = math.min(northWest.dx, southEast.dx);
-    final imageTop = math.min(northWest.dy, southEast.dy);
-    final imageWidth = (northWest.dx - southEast.dx).abs();
-    final imageHeight = (northWest.dy - southEast.dy).abs();
-    final imageRect = Rect.fromLTWH(
-      imageLeft,
-      imageTop,
-      imageWidth,
-      imageHeight,
-    );
-
     // Mesmo espaço dos polígonos: offsets não rotacionados + MobileLayerTransformer.
     // Sem o transformer a imagem fica na tela enquanto o mapa gira.
-    final raster = MobileLayerTransformer(
+    return MobileLayerTransformer(
       child: ClipPath(
         key: const Key('map-ndvi-overlay'),
         clipper: _FieldNdviClipper(polygon),
@@ -183,36 +241,6 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
           ],
         ),
       ),
-    );
-    if (!showColorLegend) return raster;
-
-    // Irmã do transformer, no Stack da viewport: sem Transform.rotate, a faixa
-    // fica em pé e o vão é medido na tela, fora da AABB do raster.
-    final placement = placeNdviColorLegend(
-      rotationRad: camera.rotationRad,
-      viewportWidth: camera.nonRotatedSize.x,
-      viewportHeight: camera.nonRotatedSize.y,
-      rotatedWidth: camera.size.x,
-      rotatedHeight: camera.size.y,
-      imageRect: imageRect,
-      legendHeight: MapNdviColorLegend.stripHeight,
-      gap: _legendGap,
-      rightReserve: kMapActionColumnRightInset + kMapActionColumnButtonSize,
-    );
-    return Stack(
-      clipBehavior: Clip.none,
-      fit: StackFit.expand,
-      children: [
-        raster,
-        Positioned(
-          top: placement.top,
-          left: placement.left,
-          right: placement.right,
-          child: MapNdviColorLegend(
-            labelsToTheRight: placement.labelsToTheRight,
-          ),
-        ),
-      ],
     );
   }
 }

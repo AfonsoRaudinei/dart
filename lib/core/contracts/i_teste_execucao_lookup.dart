@@ -8,6 +8,7 @@ class TesteExecucaoOption {
     required this.drawingId,
     required this.label,
     this.talhao,
+    this.implementacao,
     this.fotoUrl,
     this.areaHa,
     this.farmId,
@@ -17,6 +18,7 @@ class TesteExecucaoOption {
   final String drawingId;
   final String label;
   final String? talhao;
+  final String? implementacao;
   final String? fotoUrl;
   final double? areaHa;
   final String? farmId;

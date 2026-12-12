@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/domain/soy_phenology.dart';
-import 'package:soloforte_app/modules/produtor/presentation/screens/producer_calendar_estadios.dart';
+import 'package:soloforte_app/ui/screens/estadios_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -44,9 +44,7 @@ void main() {
   });
 
   testWidgets('VE usa a ilustração e o nome Emergência', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: ProducerCalendarEstadios())),
-    );
+    await tester.pumpWidget(const MaterialApp(home: EstadiosScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Emergência'), findsWidgets);
@@ -57,9 +55,7 @@ void main() {
   });
 
   testWidgets('V5 mostra a ilustração', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: ProducerCalendarEstadios())),
-    );
+    await tester.pumpWidget(const MaterialApp(home: EstadiosScreen()));
     await tester.pump();
 
     final v5Index = kEstadios.indexWhere((e) => e.code == 'V5');
@@ -79,9 +75,7 @@ void main() {
   testWidgets('cartão mostra sigla e nome, e abre com os pontos de atenção', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: ProducerCalendarEstadios())),
-    );
+    await tester.pumpWidget(const MaterialApp(home: EstadiosScreen()));
     final first = kEstadios.first;
 
     expect(find.byKey(const Key('estadio-thumb-VE')), findsOneWidget);

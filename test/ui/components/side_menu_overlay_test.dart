@@ -43,6 +43,8 @@ void main() {
       expect(find.text('Relatórios'), findsOneWidget);
       expect(find.text('Carteira'), findsNothing);
       expect(find.text('Painel'), findsNothing);
+      expect(find.text('Estádios'), findsNothing);
+      expect(find.text('Fases da soja'), findsNothing);
       expect(find.text('ACESSO RÁPIDO'), findsNothing);
       expect(find.text('Ir para local'), findsNothing);
     });
@@ -64,6 +66,10 @@ void main() {
       expect(find.text('Relatórios'), findsWidgets);
       expect(find.text('Carteira'), findsWidgets);
       expect(find.text('Painel'), findsOneWidget);
+      expect(find.text('Pragas, visitas e talhões'), findsOneWidget);
+      expect(find.text('Estádios'), findsOneWidget);
+      expect(find.text('Fases da soja'), findsOneWidget);
+      expect(AppRoutes.getLevel(AppRoutes.painel), RouteLevel.l1);
       expect(find.text('Nova Visita'), findsOneWidget);
       expect(find.text('Novo Cliente'), findsOneWidget);
       expect(find.text('ACESSO RÁPIDO'), findsOneWidget);
@@ -73,6 +79,38 @@ void main() {
       expect(
         find.byKey(const Key('side_menu_quick_access_edit')),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('consultor abre o Painel pelo menu', (tester) async {
+      final router = await _pumpSideMenu(
+        tester,
+        profile: _profile(role: 'consultor'),
+        role: UserRole.consultor,
+      );
+
+      await tester.tap(find.text('Painel'));
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        AppRoutes.painel,
+      );
+    });
+
+    testWidgets('consultor abre os Estádios pelo menu', (tester) async {
+      final router = await _pumpSideMenu(
+        tester,
+        profile: _profile(role: 'consultor'),
+        role: UserRole.consultor,
+      );
+
+      await tester.tap(find.text('Estádios'));
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        AppRoutes.estadios,
       );
     });
 
@@ -375,6 +413,8 @@ Future<GoRouter> _pumpSideMenu(
       GoRoute(path: AppRoutes.clients, builder: (_, __) => const _MenuHost()),
       GoRoute(path: AppRoutes.carteira, builder: (_, __) => const _MenuHost()),
       GoRoute(path: AppRoutes.reports, builder: (_, __) => const _MenuHost()),
+      GoRoute(path: AppRoutes.painel, builder: (_, __) => const _MenuHost()),
+      GoRoute(path: AppRoutes.estadios, builder: (_, __) => const _MenuHost()),
       GoRoute(
         path: AppRoutes.meuPlano,
         builder: (_, __) => const Scaffold(body: Text('meu-plano-destino')),

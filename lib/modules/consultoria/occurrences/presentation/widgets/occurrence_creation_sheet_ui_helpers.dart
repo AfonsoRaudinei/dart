@@ -313,6 +313,50 @@ extension _OccurrenceCreationSheetUiHelpers on _OccurrenceCreationSheetState {
     final cat = await _resolveCategoryForPhoto();
     if (cat == null || !mounted) return;
 
+    if (origin == SoloFortePhotoPickerOrigin.gallery) {
+      final rawPaths = await resolveSoloForteGalleryPhotoPaths();
+      if (rawPaths.isEmpty || !mounted) return;
+
+      final storage = ImageStorageService();
+      final persisted = <String>[];
+      var failed = 0;
+      for (final rawPath in rawPaths) {
+        final path = await storage.persistLocalCopy(rawPath);
+        if (path == null) {
+          failed++;
+        } else {
+          persisted.add(path);
+        }
+      }
+      if (!mounted) return;
+
+      if (persisted.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível salvar as fotos. Tente novamente.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+
+      _patchForm(() {
+        _fotos.putIfAbsent(cat.name, () => []);
+        _fotos[cat.name]!.addAll(persisted);
+      });
+
+      if (failed == 0 || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Algumas fotos não entraram. Tente de novo com as que faltaram.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
     final rawPath = await resolveSoloFortePhotoPath(origin);
     if (rawPath == null || !mounted) return;
 

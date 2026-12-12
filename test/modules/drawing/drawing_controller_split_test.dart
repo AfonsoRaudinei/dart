@@ -38,6 +38,9 @@ class _SplitTestRepository extends DrawingRepository {
   }
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {
     savedFeatures.removeWhere((f) => f.id == feature.id);
     savedFeatures.add(feature);

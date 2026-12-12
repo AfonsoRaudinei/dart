@@ -133,6 +133,12 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
           () => _erroTipoFechamento =
               'Selecione se foi vendido ou perdido para a concorrência.',
         );
+      } else if (_tipoFechamento == TipoFechamento.perdido &&
+          _nomeConcorrenteController.text.trim().isEmpty) {
+        setState(
+          () => _mensagemErro =
+              'Informe o nome do concorrente que levou o negócio.',
+        );
       }
       _rolarParaTopo();
       return;
@@ -175,6 +181,27 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
       setState(
         () =>
             _mensagemErro = 'Configure a meta desta categoria antes de lançar.',
+      );
+      _rolarParaTopo();
+      return;
+    }
+
+    final doProdutor = await ref.read(
+      lancamentosSafraProvider((
+        categoriaId: widget.categoria.id,
+        clienteId: widget.clienteId,
+      )).future,
+    );
+    final disponivel = CarteiraLancamento.percentualDisponivel(
+      doProdutor,
+      ignorarId: widget.lancamentoExistente?.id,
+    );
+    if (percent > disponivel + 0.001) {
+      if (!mounted) return;
+      setState(
+        () => _mensagemErro =
+            'Só restam ${_formatQuantidade(disponivel)}% para lançar nesta '
+            'categoria (vendido + perdido não passa de 100%).',
       );
       _rolarParaTopo();
       return;
@@ -223,30 +250,11 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
       );
       await repo.saveLancamento(lancamento);
 
-      ref.invalidate(
-        lancamentosSafraProvider((
-          categoriaId: widget.categoria.id,
-          clienteId: widget.clienteId,
-        )),
+      invalidarAposLancamento(
+        ref,
+        clienteId: widget.clienteId,
+        categoriaId: widget.categoria.id,
       );
-      ref.invalidate(
-        realizadoClienteCategoriaProvider((
-          clienteId: widget.clienteId,
-          categoriaId: widget.categoria.id,
-        )),
-      );
-      ref.invalidate(realizadoCategoriaProvider(widget.categoria.id));
-      ref.invalidate(progressoCategoriaProvider(widget.categoria.id));
-      ref.invalidate(
-        closedPercentClienteCategoriaProvider((
-          clienteId: widget.clienteId,
-          categoriaId: widget.categoria.id,
-        )),
-      );
-      ref.invalidate(closedPercentTodosProvider);
-      ref.invalidate(oportunidadesClienteProvider(widget.clienteId));
-      ref.invalidate(clientOpportunitiesProvider(widget.clienteId));
-      ref.invalidate(oportunidadesCarteiraOverviewProvider);
 
       if (mounted) {
         _fecharDialog(true);
@@ -275,7 +283,8 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
     return CarteiraLancamento.validarRegrasFechamento(
       closedPercent: percent,
       tipoFechamento: _tipoFechamento,
-      nomeConcorrente: _nomeConcorrenteController.text.trim(),
+      // O nome do concorrente é validado no próprio campo.
+      nomeConcorrente: '-',
     );
   }
 
@@ -289,7 +298,9 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
         _dataFechamento = null;
       }
     });
-    _formKey.currentState?.validate();
+    if (_percentController.text.trim().isNotEmpty) {
+      _formKey.currentState?.validate();
+    }
   }
 
   @override
@@ -298,6 +309,19 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
     final metaAsync = ref.watch(metaCategoriaProvider(widget.categoria.id));
     final meta = metaAsync.valueOrNull;
     final unidadeLabel = widget.categoria.unidadeLabel;
+    final perdido = _tipoFechamento == TipoFechamento.perdido;
+    final lancados = ref
+        .watch(
+          lancamentosSafraProvider((
+            categoriaId: widget.categoria.id,
+            clienteId: widget.clienteId,
+          )),
+        )
+        .valueOrNull;
+    final disponivel = CarteiraLancamento.percentualDisponivel(
+      lancados ?? const [],
+      ignorarId: widget.lancamentoExistente?.id,
+    );
     final fmt =
         '${_dataLancamento.day.toString().padLeft(2, '0')}/'
         '${_dataLancamento.month.toString().padLeft(2, '0')}/'
@@ -367,7 +391,7 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
                     border: Border.all(color: Colors.orange.shade200),
                   ),
                   child: Text(
-                    'Configure a meta desta categoria na aba Metas antes de registrar.',
+                    'Defina a meta desta categoria na aba Categorias antes de registrar.',
                     style: TextStyle(
                       color: Colors.orange.shade900,
                       fontSize: 13,
@@ -378,7 +402,7 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    'Meta: ${_formatQuantidade(meta.quantidade)} $unidadeLabel',
+                    'Meta total: ${widget.categoria.rotuloTotal(_formatQuantidade(meta.quantidade))}',
                     style: TextStyle(fontSize: 13, color: Colors.grey[700]),
                   ),
                 ),
@@ -389,17 +413,20 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
                 ),
                 autofocus: !widget.emEdicao,
                 textInputAction: TextInputAction.next,
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => setState(() => _mensagemErro = null),
                 validator: _validarPercentual,
-                decoration: const InputDecoration(
-                  labelText: 'Percentual fechado *',
+                decoration: InputDecoration(
+                  labelText: perdido
+                      ? 'Percentual perdido *'
+                      : 'Percentual fechado *',
                   hintText: 'Ex.: 25',
                   helperText:
-                      'Quanto do potencial deste produtor nesta categoria '
-                      'você já vendeu (0 a 100). O resto vira oportunidade.',
+                      '${perdido ? 'Quanto o concorrente levou' : 'Quanto você vendeu'}'
+                      ' do potencial deste produtor. '
+                      'Disponível: ${_formatQuantidade(disponivel)}%.',
                   helperMaxLines: 4,
                   suffixText: '%',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               Builder(
@@ -413,20 +440,31 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
                     return const SizedBox.shrink();
                   }
                   final pct = raw.clamp(0.0, 100.0);
+                  // Prévia de venda não se aplica ao que foi perdido.
+                  if (perdido) return const SizedBox.shrink();
                   final realizado = CarteiraLancamento.derivarQuantidade(
                     metaQuantidade: meta.quantidade,
                     closedPercent: pct,
                   );
+                  // Em aberto = o que ainda não foi vendido (perdido continua).
+                  final vendidoAntes = CarteiraLancamento.somarPercentualVendido(
+                    (lancados ?? const <CarteiraLancamento>[]).where(
+                      (l) => l.id != widget.lancamentoExistente?.id,
+                    ),
+                  );
+                  final residualPercent = (100.0 - vendidoAntes - pct).clamp(
+                    0.0,
+                    100.0,
+                  );
                   final oportunidadeVolume =
                       CarteiraLancamento.derivarOportunidadeVolume(
                         metaQuantidade: meta.quantidade,
-                        closedPercent: pct,
+                        closedPercent: 100.0 - residualPercent,
                       );
                   final valorRef = widget.categoria.valorReferencia ?? 0.0;
                   final areaHa = widget.clientAreaHa;
                   final closedValuePerHa = valorRef * pct / 100;
-                  final residualValuePerHa = valorRef - closedValuePerHa;
-                  final residualPercent = 100.0 - pct;
+                  final residualValuePerHa = valorRef * residualPercent / 100;
                   final totalOportunidade = residualValuePerHa * areaHa;
                   return Container(
                     margin: const EdgeInsets.only(top: 10),
@@ -440,12 +478,12 @@ class _LancamentoFormDialogState extends ConsumerState<LancamentoFormDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Realizado: ${_formatQuantidade(realizado)} $unidadeLabel '
+                          'Realizado: ${widget.categoria.rotuloTotal(_formatQuantidade(realizado))} '
                           '(${pct.toStringAsFixed(pct % 1 == 0 ? 0 : 1)}%)',
                           style: const TextStyle(fontSize: 13),
                         ),
                         Text(
-                          'Em aberto: ${_formatQuantidade(oportunidadeVolume)} $unidadeLabel',
+                          'Em aberto: ${widget.categoria.rotuloTotal(_formatQuantidade(oportunidadeVolume))}',
                           style: const TextStyle(fontSize: 13),
                         ),
                         if (valorRef > 0 &&

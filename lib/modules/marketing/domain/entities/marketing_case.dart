@@ -6,6 +6,7 @@ import '../enums/produtividade_unidade.dart';
 import '../enums/marketing_case_status.dart';
 import 'avaliacao_bloco.dart';
 import '../marketing_resultado_fotos.dart';
+import '../story_linhas_publicacao.dart';
 import 'avaliacao_item.dart';
 import 'marketing_roi_calculation.dart';
 import 'parametro_comparativo.dart';
@@ -40,6 +41,10 @@ class MarketingCase {
   final String? unidadeProdutividade;
   final double? custoProdutoPorHa;
   final double? valorGrao;
+
+  /// Linhas da story do Resultado (ADR-075). Default: todas visíveis.
+  /// `copyWith` não apaga com null: passe outro [StoryLinhasPublicacao].
+  final StoryLinhasPublicacao storyLinhas;
   final String? clientId;
 
   /// Autoria remota (`marketing_cases.user_id`). Usado no ACL do produtor.
@@ -84,6 +89,10 @@ class MarketingCase {
   final String syncStatus;
   final DateTime? deletadoEm;
 
+  /// Pedido da tela ao criar. Não entra no banco.
+  /// `false` deixa o pin só no mapa do autor. `null` segue a publicação antiga.
+  final bool? publicarParaOutros;
+
   const MarketingCase({
     required this.id,
     required this.tipo,
@@ -107,6 +116,7 @@ class MarketingCase {
     this.unidadeProdutividade,
     this.custoProdutoPorHa,
     this.valorGrao,
+    this.storyLinhas = StoryLinhasPublicacao.todas,
     this.clientId,
     this.ownerUserId,
     this.sourceCaseId,
@@ -132,6 +142,7 @@ class MarketingCase {
     required this.atualizadoEm,
     this.syncStatus = 'local_only',
     this.deletadoEm,
+    this.publicarParaOutros,
   });
 
   factory MarketingCase.fromJson(Map<String, dynamic> json) {
@@ -164,6 +175,7 @@ class MarketingCase {
       unidadeProdutividade: json['unidade_produtividade'] as String?,
       custoProdutoPorHa: (json['custo_produto_por_ha'] as num?)?.toDouble(),
       valorGrao: (json['valor_grao'] as num?)?.toDouble(),
+      storyLinhas: StoryLinhasPublicacao.parse(json['story_linhas_json']),
       clientId: json['client_id'] as String?,
       ownerUserId: json['user_id'] as String?,
       sourceCaseId: json['source_case_id'] as String?,
@@ -229,6 +241,7 @@ class MarketingCase {
       'unidade_produtividade': unidadeProdutividade,
       'custo_produto_por_ha': custoProdutoPorHa,
       'valor_grao': valorGrao,
+      'story_linhas_json': storyLinhas.toJsonString(),
       'client_id': clientId,
       if (ownerUserId != null) 'user_id': ownerUserId,
       if (sourceCaseId != null) 'source_case_id': sourceCaseId,
@@ -332,6 +345,7 @@ class MarketingCase {
     String? unidadeProdutividade,
     double? custoProdutoPorHa,
     double? valorGrao,
+    StoryLinhasPublicacao? storyLinhas,
     String? clientId,
     String? ownerUserId,
     String? sourceCaseId,
@@ -363,6 +377,7 @@ class MarketingCase {
     String? syncStatus,
     DateTime? deletadoEm,
     bool clearDeletadoEm = false,
+    bool? publicarParaOutros,
   }) {
     return MarketingCase(
       id: id ?? this.id,
@@ -375,8 +390,7 @@ class MarketingCase {
       produtoUtilizado: produtoUtilizado ?? this.produtoUtilizado,
       dataCase: dataCase ?? this.dataCase,
       produtividadeValor: produtividadeValor ?? this.produtividadeValor,
-      produtividadeUnidade:
-          produtividadeUnidade ?? this.produtividadeUnidade,
+      produtividadeUnidade: produtividadeUnidade ?? this.produtividadeUnidade,
       nomeVendedor: nomeVendedor ?? this.nomeVendedor,
       telefoneVendedor: telefoneVendedor ?? this.telefoneVendedor,
       descricao: descricao ?? this.descricao,
@@ -385,14 +399,15 @@ class MarketingCase {
       quantidadeProduzida: quantidadeProduzida ?? this.quantidadeProduzida,
       prodSemProduto: prodSemProduto ?? this.prodSemProduto,
       prodComProduto: prodComProduto ?? this.prodComProduto,
-      unidadeProdutividade:
-          unidadeProdutividade ?? this.unidadeProdutividade,
+      unidadeProdutividade: unidadeProdutividade ?? this.unidadeProdutividade,
       custoProdutoPorHa: custoProdutoPorHa ?? this.custoProdutoPorHa,
       valorGrao: valorGrao ?? this.valorGrao,
+      storyLinhas: storyLinhas ?? this.storyLinhas,
       clientId: clientId ?? this.clientId,
       ownerUserId: ownerUserId ?? this.ownerUserId,
-      sourceCaseId:
-          clearSourceCaseId ? null : (sourceCaseId ?? this.sourceCaseId),
+      sourceCaseId: clearSourceCaseId
+          ? null
+          : (sourceCaseId ?? this.sourceCaseId),
       drawingId: clearDrawingId ? null : (drawingId ?? this.drawingId),
       testeExecucaoId: clearTesteExecucaoId
           ? null
@@ -417,6 +432,7 @@ class MarketingCase {
       atualizadoEm: atualizadoEm ?? this.atualizadoEm,
       syncStatus: syncStatus ?? this.syncStatus,
       deletadoEm: clearDeletadoEm ? null : (deletadoEm ?? this.deletadoEm),
+      publicarParaOutros: publicarParaOutros ?? this.publicarParaOutros,
     );
   }
 

@@ -27,7 +27,7 @@ import 'package:soloforte_app/ui/components/smart_button.dart';
 const _kViewport = Size(400, 800);
 const _kSafeBottom = 34.0;
 
-/// BUG-002 / BUG-005 — Map: botões errados na coluna direita / publicações removidas.
+/// BUG-002 / BUG-005 / BUG-012 — Map: coluna direita, publicações, lupa Ir para local.
 void main() {
   group('BUG-002 controls_overlay_regression', () {
     test('map_tools_bottom_sheet removido após RF3', () {
@@ -91,6 +91,7 @@ void main() {
       (tester) async {
         await _pumpMapControlsOverlay(tester);
 
+        // BUG-012 — lupa Ir para local não pode voltar à coluna direita.
         expect(
           find.byKey(const Key('map_control_go_to_local_btn')),
           findsNothing,
@@ -255,6 +256,34 @@ void main() {
     });
   });
 
+  group('BUG-012 map_go_to_local_chrome_regression', () {
+    test(
+      'map_controls_overlay.dart sem lupa Ir para local na coluna (fonte)',
+      () {
+        final source = File(
+          'lib/ui/components/map/widgets/map_controls_overlay.dart',
+        ).readAsStringSync();
+
+        expect(source.contains('map_control_go_to_local_btn'), isFalse);
+        expect(source.contains('onOpenGoToLocal'), isFalse);
+        expect(source.contains('Ir para local'), isFalse);
+      },
+    );
+
+    testWidgets(
+      'widget tree da coluna não exibe botão Ir para local (BUG-012)',
+      (tester) async {
+        await _pumpMapControlsOverlay(tester);
+
+        expect(
+          find.byKey(const Key('map_control_go_to_local_btn')),
+          findsNothing,
+        );
+        expect(find.text('Ir para local'), findsNothing);
+      },
+    );
+  });
+
   group('BUG-005 controls_overlay_publicacoes_regression', () {
     test('map_controls_overlay.dart não referencia publicações no mapa', () {
       final source = File(
@@ -323,7 +352,7 @@ void main() {
 
   group('coluna direita alinhamento', () {
     testWidgets(
-      'gap canônico 16dp layers↔check-in e bottom absoluto (REGRA-MAP-CHROME-1)',
+      'gap canônico 16dp lápis↔check-in e bottom absoluto (REGRA-MAP-CHROME-1)',
       (tester) async {
         await _pumpMapControlsOverlay(
           tester,
@@ -333,6 +362,10 @@ void main() {
         final layers = _buttonBounds(tester, 'map_control_layers_btn');
         final checkIn = _buttonBounds(tester, 'map_control_check_in');
 
+        expect(
+          find.byKey(const Key('map_control_go_to_local_btn')),
+          findsNothing,
+        );
         expect(layers.width, closeTo(kMapActionColumnButtonSize, 0.1));
         expect(checkIn.width, closeTo(kMapActionColumnButtonSize, 0.1));
         expect(layers.right, closeTo(checkIn.right, 0.1));
@@ -414,7 +447,7 @@ void main() {
     });
 
     testWidgets(
-      'modo produtor: sem check-in e layers ancorado no bottom inset',
+      'modo produtor: sem check-in e sem lupa, lápis ancorado no bottom inset',
       (tester) async {
         const safe = EdgeInsets.only(bottom: _kSafeBottom);
 
@@ -432,6 +465,10 @@ void main() {
         );
 
         expect(find.byKey(const Key('map_control_check_in')), findsNothing);
+        expect(
+          find.byKey(const Key('map_control_go_to_local_btn')),
+          findsNothing,
+        );
         final produtorLayers = _buttonBounds(tester, 'map_control_layers_btn');
 
         expect(
@@ -441,7 +478,7 @@ void main() {
             0.1,
           ),
         );
-        // Sem check-in a coluna encolhe: layers desce exatamente gap+button.
+        // Sem check-in a coluna encolhe: o lápis desce exatamente gap+button.
         expect(
           produtorLayers.bottom - consultorLayers.bottom,
           closeTo(

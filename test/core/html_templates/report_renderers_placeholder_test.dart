@@ -1215,11 +1215,11 @@ void main() {
       });
 
       expect(photoIndices(html), [0, 1, 2, 3]);
-      final withoutScripts = html.replaceAll(
-        RegExp(r'<script[\s\S]*?</script>'),
-        '',
-      );
-      expect(withoutScripts, isNot(contains(RegExp(r'data-sf-photo(?!=)'))));
+      // O CSS de impressão usa img[data-sf-photo]; isso não é foto sem número.
+      final markup = html
+          .replaceAll(RegExp(r'<script[\s\S]*?</script>'), '')
+          .replaceAll(RegExp(r'<style[\s\S]*?</style>'), '');
+      expect(markup, isNot(contains(RegExp(r'data-sf-photo(?!=)'))));
       expect(
         html,
         contains('<img data-sf-photo="0" src="https://example.com/capa.jpg"'),

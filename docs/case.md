@@ -65,15 +65,17 @@ Limite de talhões do módulo Desenho que a conta pode manter sincronizados na n
 
 O seletor **Visibilidade** escolhe o metal **daquela publicação**: Ouro, Prata ou Bronze. Não é um filtro “o plano da conta e os inferiores”.
 
-Sem plano pago o usuário cria o case. O seletor continua visível e travado. Nenhum metal é escolhido. O pin fica só no mapa do autor. Outros usuários não veem.
+Nenhum metal começa marcado, com ou sem plano pago. Sem metal, o pin fica só no mapa do autor. Outros usuários não veem. O autor toca Bronze, Prata ou Ouro quando quiser publicar. Tocar de novo no metal marcado tira a seleção e o pin volta a ser só dele.
 
-Com plano pago, o autor escolhe um metal que ainda tenha cota:
+Sem plano pago o seletor continua visível e travado. O pin fica só no mapa do autor.
+
+Com plano pago, o autor escolhe um metal que ainda tenha cota, só quando quiser que outras pessoas vejam:
 
 - Plano Bronze escolhe Bronze.
 - Plano Prata escolhe Bronze ou Prata.
 - Plano Ouro escolhe Bronze, Prata ou Ouro.
 
-Case que já existia sem metal continua privado até alguém escolher o metal. Comprar o plano não escolhe o metal sozinho.
+Case que já estava só no mapa do autor continua assim até alguém escolher o metal. Comprar o plano não escolhe o metal sozinho. Publicar um rascunho «Não gerado» coloca o pin no mapa do autor; o metal se escolhe ao editar.
 
 Tipos de conteúdo do mesmo case: Resultado, Antes/Depois e Avaliação. O lado a lado segue o metal da publicação.
 
@@ -141,21 +143,23 @@ Fonte: `ndviRefinedEnabledForUserPlan`.
 
 ## O que o app faz hoje
 
-Parcial em relação à regra acima (atualizado 28/11/2026).
+Parcial em relação à regra acima (atualizado 03/12/2026).
 
 - `UserPlan.free` (`id = free`) aparece como “Sem plano pago” e, por dentro, está marcado como Bronze sem expiração. A tela mostra “5 cases” e “0/5 para Prata”.
 - Cota por metal na publicação (Bronze 5 / Prata 5+5 / Ouro 5+5+10 conforme plano pago; free e expirado = 0 em todos; admin ilimitado).
-- Seletor **Visibilidade** travado sem plano pago; com plano, só metais permitidos pela conta são tocáveis; caso novo inicia no primeiro metal permitido.
-- Criar o case privado não exige plano pago. Sem plano pago (e plano expirado/inativo, seletor travado) criar grava `status = published` sem `liberado_em` e sem `publico_ate`. O pin fica só no mapa do autor. Publicar um rascunho «Não gerado» para outros usuários continua bloqueado quando a cota do metal é 0.
+- Seletor **Visibilidade** não começa com metal marcado. Sem plano pago (e plano expirado/inativo) fica travado. Com plano, só metais permitidos pela conta são tocáveis; nenhum vem selecionado. Tocar de novo no metal marcado tira a seleção.
+- Criar o case sem metal não exige plano pago e não gasta cota. Com ou sem plano pago, criar sem metal grava `status = published` sem `liberado_em` e sem `publico_ate`. O pin fica só no mapa do autor. Escolher o metal na criação ou na edição grava a janela e gasta a cota. Publicar um rascunho «Não gerado» coloca o pin no mapa do autor, sem janela; o metal se ativa ao editar. Cota 0 continua bloqueando a escolha do metal.
 - Publicar para outros usuários aplica a cota do metal escolhido (`visibilidade`); cota 0 bloqueia essa publicação. Não há teto único somando metais. Cota paga e admin permanecem como na tabela.
 - **`liberado_em` nulo:** pin só do autor (`ownerUserId`); produtor vinculado e mapa anônimo não veem, mesmo com metal Ouro. Rascunho ou publish bloqueado mantém `liberado_em` nulo. Fail-open de plano no notifier (`skipPlanLimit`) não grava `liberado_em` localmente.
 - Ao publicar com plano pago, metal válido e cota ok: o app grava `liberado_em` (UTC) e `publico_ate` (Ouro 6m, Prata 4m, Bronze 2m), alinhado à migration Supabase.
 - Pin no mapa (`MarketingCaseVisibility`): dono sempre vê o próprio `published`; sem `liberado_em` só o autor. Ouro liberado + janela ativa → todos (anônimo só Ouro via `isVisibleOnMapForAnonymous`). Prata + janela ativa → consultor e produtor logados; expirada só autor. Bronze + janela ativa → autor ou produtor com vínculo no `client_id` **e** consultor do vínculo Bronze+ (`list_bronze_pin_client_ids_for_producer`); consultor não vê bronze de terceiros. Grupos por `source_case_id`: no mapa só o pin do metal mais alto (`deduplicateHighestMetalPerGroup`).
 - Relatórios (`marketingCaseReportsListProvider`): Ouro publicado de outro autor (`user_id` preenchido) não entra na lista — fica só o pin no mapa. O Ouro do próprio autor continua na aba Marketing e em Consolidados. Prata e Bronze seguem a lista de sempre.
+- Edição do pin (`MarketingCaseVisibility.isEditableByCurrentUser`): só o autor edita e abre o relatório HTML. **Editar**, **excluir**, **publicar**, **Abrir relatório** e **Exportar HTML** existem só quando `marketing_cases.user_id` está vazio (rascunho local sem dono gravado) ou coincide com a sessão. Quem abre o pin de outro no mapa vê a ficha e o que a política do metal permitir (localização, Story, republicar como produtor); sem relatório HTML. O adapter (`showEditSheet`, `deleteCase`, `publishDraftCase`, `buildExportBundle`) recusa case de outro autor.
+- Ocorrência (`OccurrenceVisibility.isEditableByCurrentUser`): mesmo critério com `occurrences.user_id` e cópia de vínculo (`cached_by_user_id` preenchido = outra conta). Sem **Editar**, **Abrir relatório** nem **Exportar HTML** na ficha nem na aba Ocorrências dos Relatórios; a ficha do pin e localização no mapa permanecem.
 - Mapa sem login: `isVisibleOnMapForAnonymous` (Ouro liberado, janela ativa). Prata exige login.
 - O convite oferece Fazendas, Talhões e mapa, Ocorrências e Relatórios; Fazendas/Talhões/Relatórios ligados por padrão. **Ocorrências** só pode ser marcada com plano Bronze+ ativo (checkbox desligado e desabilitado sem plano; `createInvite` valida no app; RLS + RPC no Supabase).
 - Produtor lê ocorrências compartilhadas quando consultor **e** produtor passam `consultor_pode_compartilhar_ocorrencias` (Bronze+/admin ativo) — app checa plano do produtor antes do RPC; Supabase repete no RPC e na policy `occurrences_select_authorized`.
-- `ProducerLinkOccurrencePolicy.usuarioPodeAcessarOcorrenciasNoVinculo` / `assertProdutorPodeVerOcorrenciasCompartilhadas` no app; consultor usa o mesmo gate ao compartilhar.
+- `ProducerLinkOccurrencePolicy.usuarioPodeAcessarOcorrenciasNoVinculo` / `assertProdutorPodeVerOcorrenciasCompartilhadas` no app; consultor usa o mesmo gate ao compartilhar. A ficha só cita o plano Bronze quando o vínculo não está elegível; com plano ok e lista vazia, pede sincronizar. Ocorrência de outra conta abre só em visão.
 - NDVI refinado já segue o Ouro pago da conta logada. O plano do consultor não libera o refinado no talhão compartilhado.
 - **Talhões sincronizados na nuvem (ADR-066):** grátis/expirado = **0** (só local); Bronze **150**; Prata **500**; Ouro e admin = ilimitado. O app corta push de **ids novos** por ordem `created_at`, com isenção para case **publicado** (`marketing_cases.drawing_id`) e talhões em cliente com vínculo ativo `share_fields`. Upsert de id já na nuvem não consome vaga. Servidor: trigger `drawings_enforce_sync_quota` em `public.drawings` (migration `20261128130000`, deploy SoloForte Dart `pyoejhhkjlrjijiviryq`, 28/11/2026). No teto: SnackBar no mapa + CTA **Ver planos** → `/planos/meu-plano`.
 - **Plano desconhecido:** `PlanoTipo.fromString` lança `ArgumentError` para um valor fora de bronze/prata/ouro, e `UserPlan.fromJson` herda isso. É intencional: não vira “sem plano pago”. O `planoAtivoProvider` serve o plano em cache (TTL 24h) e, sem cache válido, lança `PlanoCacheUnavailableException` com log de “falha de parse”.

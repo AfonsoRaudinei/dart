@@ -771,7 +771,7 @@ echo ""
 # =============================================================================
 # REGRA-MAP-CHROME-1 — coluna direita do mapa com posição travada
 #
-# Coluna atual: camadas / check-in (sem botão +). Não reage ao detent do sheet.
+# Coluna atual: camadas / check-in (sem lupa, sem botão +). Não reage ao detent do sheet.
 # Posição: kMapActionColumnBottomInset + safe-area (+ compensação draw = 16+44).
 # =============================================================================
 echo -e "── ${CYAN}REGRA-MAP-CHROME-1${NC}: coluna direita do mapa — posição travada ───────────────"
@@ -793,12 +793,21 @@ elif grep -q "MapActionFabMenu" "$MAP_CONTROLS_OVERLAY"; then
   fail "REGRA-MAP-CHROME-1: MapActionFabMenu não pode voltar à coluna sem ADR"
 elif grep -q "map_control_actions_btn" "$MAP_CONTROLS_OVERLAY"; then
   fail "REGRA-MAP-CHROME-1: map_control_actions_btn não pode voltar à coluna sem ADR"
+elif grep -q "map_control_go_to_local_btn" "$MAP_CONTROLS_OVERLAY"; then
+  fail "REGRA-MAP-CHROME-1: map_control_go_to_local_btn não pode voltar à coluna"
 elif ! grep -q "kMapActionColumnSpacingAboveCheckIn + kMapActionColumnButtonSize" "$LAYOUT_CONSTANTS"; then
   fail "REGRA-MAP-CHROME-1: DrawModeCompensation deve ser SpacingAboveCheckIn + ButtonSize"
 elif grep -q "kMapActionColumnSpacingAboveActions" "$LAYOUT_CONSTANTS"; then
   fail "REGRA-MAP-CHROME-1: constante morta kMapActionColumnSpacingAboveActions não deve existir"
 else
-  pass "coluna direita ancorada (inset + gap 16 + buttonSize; sem sheet/+ morto)"
+  pass "coluna direita ancorada (inset + gap 16 + buttonSize; sem sheet/+ morto/lupa)"
+fi
+
+MAP_CHROME_REGRESSION_TEST="test/regression/map/controls_overlay_regression_test.dart"
+if [ ! -f "$MAP_CHROME_REGRESSION_TEST" ] || ! grep -q "BUG-012" "$MAP_CHROME_REGRESSION_TEST"; then
+  fail "REGRA-MAP-CHROME-1: $MAP_CHROME_REGRESSION_TEST ausente ou sem BUG-012"
+else
+  pass "regression shield BUG-012 (lupa Ir para local) documentado no teste de overlay"
 fi
 
 echo ""

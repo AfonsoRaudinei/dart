@@ -22,9 +22,10 @@ final occurrencesListProvider = FutureProvider.autoDispose<List<Occurrence>>((
     ref.watch(sessionControllerProvider);
   } catch (_) {}
   final repo = ref.watch(occurrenceRepositoryProvider);
-  final activeClientIds = await ref
-      .watch(occurrenceAccessReaderProvider)
-      .loadActiveClientIds();
+  // Vínculos em cache: recarregar a lista não espera o servidor.
+  final activeClientIds = await ref.watch(
+    occurrenceShareClientIdsProvider.future,
+  );
   if (activeClientIds.isEmpty) return repo.getAllOccurrences();
   return repo.getAllAuthorizedOccurrences(authorizedClientIds: activeClientIds);
 });
@@ -42,7 +43,13 @@ final _occurrencesLogoutInvalidationRegistration = () {
 Occurrence resolveLiveOccurrence(List<Occurrence>? list, Occurrence seed) {
   if (list == null) return seed;
   for (final item in list) {
-    if (item.id == seed.id) return item;
+    if (item.id != seed.id) continue;
+    // Registro de outra conta não vira editável só porque a lista local
+    // tem o mesmo id sem o carimbo.
+    if (seed.cachedByUserId != null && item.cachedByUserId == null) {
+      return seed;
+    }
+    return item;
   }
   return seed;
 }

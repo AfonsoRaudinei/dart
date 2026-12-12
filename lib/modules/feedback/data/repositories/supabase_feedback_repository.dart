@@ -69,7 +69,7 @@ class SupabaseFeedbackRepository implements IFeedbackRepository {
         'module': module.storageValue,
         'impact': impact.storageValue,
         'message': message,
-        'created_at': DateTime.now().toIso8601String(),
+        'created_at': DateTime.now().toUtc().toIso8601String(),
       }),
     );
   }

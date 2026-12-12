@@ -33,11 +33,11 @@ Fronteira:    altera? sim/não → se sim, ADR necessário
 
 - Riverpod: `@riverpod` — nunca StateNotifier novo
 - Navegação: `context.go('/map')` para retorno; rotas em `app_routes.dart`
-- Persistência: `user_id` + `sync_status`; schema SQLite v41
+- Persistência: `user_id` + `sync_status`; schema SQLite v62 (`database_helper.dart`)
 - Sheets: `lib/core/ui/sheets/soloforte_sheet.dart`
 - Scroll com FAB: `kFabSafeArea = 76dp`
 - **Se tocar sheets:** `rg showSoloForteSheet` + `rg 'backgroundColor: Colors.transparent'` (REGRA-SHEET-BLAST-1)
-- **Se tocar map chrome:** `kMapActionColumnBottomInset` — nunca `mapSheetChromeInsetProvider` (REGRA-MAP-CHROME-1)
+- **Se tocar map chrome:** `kMapActionColumnBottomInset` — nunca `mapSheetChromeInsetProvider` (REGRA-MAP-CHROME-1); **nunca** recolocar `map_control_go_to_local_btn` / lupa na coluna sem ADR (BUG-012)
 - **Host UI do mapa:** `lib/ui/screens/map/` + `lib/ui/components/map/` (política 4A) — `modules/map/` é só adapters/providers leves
 
 ### 4. Validação

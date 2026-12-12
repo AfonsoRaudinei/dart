@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:soloforte_app/core/design/sf_icons.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/presentation/relatorio_detail_screen.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/presentation/relatorio_form_screen.dart';
@@ -630,7 +629,7 @@ void main() {
     );
     expect(find.text('Vazio'), findsNothing);
 
-    await tester.tap(find.byIcon(SFIcons.chevronDown).first);
+    await tester.tap(find.byKey(const Key('sheet_client_search')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Produtor A · 1').last);
     await tester.pumpAndSettle();
@@ -857,11 +856,11 @@ void main() {
 
     await _selectSegment(tester, 'Ocorrências');
 
-    expect(find.text('Selecione um produtor'), findsOneWidget);
+    expect(find.text('Buscar produtor'), findsOneWidget);
     expect(find.text('Lista de Ocorrências'), findsNothing);
     expect(find.text('Exportar lista'), findsNothing);
 
-    await tester.tap(find.byIcon(SFIcons.chevronDown).first);
+    await tester.tap(find.byKey(const Key('sheet_client_search')));
     await tester.pumpAndSettle();
     expect(find.text('Produtor A · 1'), findsOneWidget);
     expect(find.text('Produtor B · 1'), findsOneWidget);
@@ -914,10 +913,10 @@ void main() {
         find.text('Escolha o produtor.'),
         findsOneWidget,
       );
-      expect(find.byIcon(SFIcons.chevronDown), findsOneWidget);
+      expect(find.byKey(const Key('sheet_client_search')), findsOneWidget);
       expect(find.text('Lista de Ocorrências'), findsNothing);
 
-      await tester.tap(find.byIcon(SFIcons.chevronDown).first);
+      await tester.tap(find.byKey(const Key('sheet_client_search')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Produtor A · 1').last);
       await tester.pumpAndSettle();
@@ -981,12 +980,12 @@ void main() {
     expect(find.byTooltip('Publicar'), findsOneWidget);
 
     await _tapViewerToolbar(tester, 'Publicar');
-    expect(find.text('Publicar case?'), findsOneWidget);
+    expect(find.text('Colocar no seu mapa?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Publicar'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Case publicado com sucesso!'), findsOneWidget);
+    expect(find.text('O pin ficou no seu mapa.'), findsOneWidget);
     expect(
       marketingRepo.cases.single.status.toValue(),
       'published',
@@ -1077,7 +1076,7 @@ void main() {
       await tester.pumpAndSettle();
       await _openReportCardByTitle(tester, 'Draft no limite');
       await _tapViewerToolbar(tester, 'Publicar');
-      expect(find.text('Publicar case?'), findsOneWidget);
+      expect(find.text('Colocar no seu mapa?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Publicar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));

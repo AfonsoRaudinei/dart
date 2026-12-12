@@ -377,9 +377,10 @@ body {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--sf-grouped-bg);
   object-fit: contain;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.10);
 }
 
 .sf-figure figcaption {
@@ -391,10 +392,24 @@ body {
 .sf-figure-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sf-space-2);
+  align-items: start;
+  gap: var(--sf-space-3);
 }
 
 .sf-figure-grid .sf-figure + .sf-figure { margin-top: 0; }
+
+/* Galeria em moldura única: fotos retrato e paisagem alinham sem buracos.
+   A foto inteira continua disponível ao tocar. Comparativos (mk-compare)
+   mantêm a proporção original. */
+.sf-figure-grid:not(.mk-compare) .sf-figure img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* Foto ímpar no fim ocupa a linha inteira. */
+.sf-figure-grid:not(.mk-compare) .sf-figure:last-child:nth-of-type(odd) {
+  grid-column: 1 / -1;
+}
 
 .sf-figure-hero + .sf-figure-grid,
 .sf-figure-hero + .sf-group-label { margin-top: var(--sf-space-4); }
@@ -444,6 +459,15 @@ body {
     object-fit: contain;
     border-radius: 0;
     background: transparent;
+  }
+}
+
+/* Foto ampliada na galeria: inteira, sem o corte da moldura. */
+@media screen {
+  .sf-doc:not(.sf-in-app) .sf-figure-grid:not(.mk-compare) .sf-figure .sf-lb-toggle:checked + label img {
+    aspect-ratio: auto;
+    object-fit: contain;
+    box-shadow: none;
   }
 }
 
@@ -1003,10 +1027,13 @@ body.sf-export-gallery-open { overflow: hidden; }
 @media print {
   @page { size: A4; margin: 18mm 16mm; }
 
-  html, body { background: var(--sf-white); }
+  html, body {
+    background: var(--sf-white);
+    overflow: visible;
+  }
   body { font-size: 11pt; }
 
-  .sf-doc { max-width: none; padding: 0; }
+  .sf-doc { max-width: none; padding: 0; overflow: visible; }
 
   .sf-letterhead::before {
     -webkit-print-color-adjust: exact;
@@ -1038,5 +1065,60 @@ body.sf-export-gallery-open { overflow: hidden; }
     position: static;
     background: none;
     padding: 0;
+  }
+
+  /* Foto inteira na folha. WebKit ignora break-inside dentro de grid
+     e parte a imagem na divisa. inline-table cabe e desce inteira. */
+  .sf-figure-grid {
+    display: block;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .sf-figure-grid .sf-figure {
+    display: inline-table;
+    width: 48%;
+    margin: 0 1% 10px 0;
+    font-size: 11pt;
+    line-height: 1.4;
+    vertical-align: top;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .sf-figure-grid:not(.mk-compare) .sf-figure:last-child:nth-of-type(odd) {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  /* Fora do grid, grid-column deixa de valer. Foto única e lado C
+     continuam na largura da folha. */
+  .mk-compare.uma-foto .sf-figure,
+  .sf-figure[style*="grid-column: 1 / -1"] {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .sf-figure > label,
+  .sf-figure img,
+  img[data-sf-photo] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .sf-figure img,
+  img[data-sf-photo] {
+    max-width: 100%;
+    max-height: 220mm;
+  }
+
+  .sf-figure-hero > label { text-align: center; }
+
+  .sf-figure-hero img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 220mm;
+    margin-inline: auto;
   }
 }

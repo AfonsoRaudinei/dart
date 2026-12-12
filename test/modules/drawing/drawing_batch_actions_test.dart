@@ -15,6 +15,9 @@ class _BatchRepository extends DrawingRepository {
   Future<List<DrawingFeature>> getAllFeatures() async => [...initial];
 
   @override
+  Future<List<DrawingFeature>> getActiveLinkedMirrors() async => [];
+
+  @override
   Future<void> saveFeature(DrawingFeature feature) async {
     saved.add(feature);
   }

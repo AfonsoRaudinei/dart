@@ -268,6 +268,55 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
     );
   }
 
+  Future<void> _excluirLancamento(
+    CarteiraLancamento lancamento,
+    String descricao,
+  ) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Excluir lançamento?'),
+        content: Text(
+          '$descricao\n\nEle deixa de contar nos totais desta categoria.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red[700]),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      // Soft delete (ADR-051): o lançamento sai das contas e sincroniza.
+      await ref
+          .read(carteiraRepositoryProvider)
+          .deleteLancamento(lancamento.id, lancamento.userId);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Não foi possível excluir. Tente de novo.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    invalidarAposLancamento(
+      ref,
+      clienteId: widget.clienteId,
+      categoriaId: widget.categoria.id,
+    );
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Lançamento excluído.')),
+    );
+  }
+
   String _rotuloTipoFechamento(CarteiraLancamento lancamento) {
     switch (lancamento.tipoFechamento) {
       case TipoFechamento.vendido:
@@ -283,6 +332,12 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
   }
 
   String _rotuloLancamento(CarteiraLancamento lancamento) {
+    if (lancamento.tipoFechamento == TipoFechamento.perdido) {
+      final pct = lancamento.closedPercent % 1 == 0
+          ? lancamento.closedPercent.toInt().toString()
+          : lancamento.closedPercent.toStringAsFixed(1);
+      return '$pct%';
+    }
     if (lancamento.quantidade > 0) {
       final qtd = lancamento.quantidade % 1 == 0
           ? lancamento.quantidade.toInt().toString()
@@ -291,9 +346,9 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
         final pct = lancamento.closedPercent % 1 == 0
             ? lancamento.closedPercent.toInt().toString()
             : lancamento.closedPercent.toStringAsFixed(1);
-        return '$qtd ${widget.categoria.unidadeLabel} ($pct%)';
+        return '${widget.categoria.rotuloTotal(qtd)} ($pct%)';
       }
-      return '$qtd ${widget.categoria.unidadeLabel}';
+      return widget.categoria.rotuloTotal(qtd);
     }
     if (lancamento.closedPercent > 0) {
       final pct = lancamento.closedPercent % 1 == 0
@@ -307,7 +362,6 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
   @override
   Widget build(BuildContext context) {
     final cor = _parseCor(widget.categoria.cor);
-    final unidade = widget.categoria.unidadeLabel;
 
     final metaAsync = ref.watch(metaCategoriaProvider(widget.categoria.id));
     final realizadoAsync = ref.watch(
@@ -333,6 +387,9 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
     final realizado = realizadoAsync.valueOrNull ?? 0.0;
     final pct = closedPctAsync.valueOrNull ?? 0.0;
     final totalHistorico = lancamentosAsync.valueOrNull?.length ?? 0;
+    final pctPerdido = CarteiraLancamento.somarPercentualPerdido(
+      lancamentosAsync.valueOrNull ?? const [],
+    ).clamp(0.0, 100.0);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -378,7 +435,7 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
               if (meta != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Meta: ${_qtd(meta.quantidade)} $unidade  ·  Realizado: ${_qtd(realizado)}',
+                  'Meta total: ${widget.categoria.rotuloTotal(_qtd(meta.quantidade))}  ·  Realizado: ${_qtd(realizado)}',
                   style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                 ),
                 const SizedBox(height: 6),
@@ -438,6 +495,14 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
                     style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                   ),
                 ),
+              if (pctPerdido > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '${pctPerdido.toStringAsFixed(0)}% perdido p/ concorrência'
+                  '  ·  ${(100 - pct).clamp(0.0, 100.0).toStringAsFixed(0)}% em aberto',
+                  style: TextStyle(fontSize: 12, color: Colors.red[700]),
+                ),
+              ],
               if (widget.registroLegado != null) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -529,6 +594,24 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
                                   ),
                                   onPressed: () =>
                                       _abrirLancamento(lancamento: l),
+                                ),
+                                IconButton(
+                                  tooltip: 'Excluir lançamento',
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 32,
+                                    minHeight: 32,
+                                  ),
+                                  icon: Icon(
+                                    Icons.delete_outline,
+                                    size: 16,
+                                    color: Colors.red[700],
+                                  ),
+                                  onPressed: () => _excluirLancamento(
+                                    l,
+                                    '$fmt · $valorLabel · $fechamentoLabel',
+                                  ),
                                 ),
                               ],
                             ),

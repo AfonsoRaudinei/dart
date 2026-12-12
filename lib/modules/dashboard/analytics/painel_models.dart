@@ -1,7 +1,7 @@
 import '../../../core/domain/map_models.dart';
 
 /// Janela móvel do painel. Não é persistida.
-const int kPainelWindowDays = 90;
+const int kPainelWindowDays = 30;
 
 class PainelWindow {
   const PainelWindow({required this.start, required this.end});
@@ -104,6 +104,97 @@ class BasemapRow {
   final String label;
 }
 
+class PainelClientOption {
+  const PainelClientOption({required this.id, required this.name});
+
+  final String id;
+  final String name;
+}
+
+/// Uma imagem NDVI. Não é série.
+class FieldNdvi {
+  const FieldNdvi({required this.imageDate, required this.ndviMean});
+
+  final DateTime imageDate;
+  final double ndviMean;
+}
+
+class FieldPestRow {
+  const FieldPestRow({
+    required this.fieldId,
+    required this.name,
+    required this.kind,
+    required this.total,
+    required this.baixo,
+    required this.medio,
+    required this.alto,
+    required this.semNivel,
+    required this.share,
+    this.farmName,
+    this.focus,
+  });
+
+  final String fieldId;
+  final String name;
+  final PestKind kind;
+  final int total;
+  final int baixo;
+  final int medio;
+  final int alto;
+  final int semNivel;
+  final double share;
+  final String? farmName;
+  final FieldFocus? focus;
+
+  String get label => switch (kind) {
+    PestKind.doenca => 'Doença',
+    PestKind.insetos => 'Insetos',
+    PestKind.daninhas => 'Ervas daninhas',
+  };
+}
+
+class FieldEvolutionRow {
+  const FieldEvolutionRow({
+    required this.fieldId,
+    required this.name,
+    required this.stage,
+    required this.at,
+    this.farmName,
+    this.ndviMean,
+    this.ndviDate,
+    this.focus,
+  });
+
+  final String fieldId;
+  final String name;
+  final String? farmName;
+  final String stage;
+  final DateTime at;
+  final double? ndviMean;
+  final DateTime? ndviDate;
+  final FieldFocus? focus;
+}
+
+class VisitLine {
+  const VisitLine({
+    required this.id,
+    required this.label,
+    required this.start,
+    required this.fieldName,
+    required this.emCampo,
+    this.end,
+    this.focus,
+  });
+
+  final String id;
+  final String label;
+  final DateTime start;
+  final DateTime? end;
+  final String fieldName;
+  final bool emCampo;
+  final FieldFocus? focus;
+}
+
 /// Foto calculada na hora. Não é fonte de verdade.
 class PainelSnapshot {
   const PainelSnapshot({
@@ -117,15 +208,27 @@ class PainelSnapshot {
     required this.semVisita,
     required this.talhoes,
     required this.camadas,
+    this.clientId,
+    this.clientName,
+    this.clients = const [],
+    this.pestsByField = const [],
+    this.evolution = const [],
+    this.visitLines = const [],
     this.occurrenceError,
     this.fieldError,
     this.visitError,
   });
 
   final PainelWindow window;
+  final String? clientId;
+  final String? clientName;
+  final List<PainelClientOption> clients;
   final List<PestCount> pests;
+  final List<FieldPestRow> pestsByField;
   final List<StageCount> stages;
+  final List<FieldEvolutionRow> evolution;
   final List<VisitCount> visits;
+  final List<VisitLine> visitLines;
   final int visitsEmCampo;
   final int visitsEncerradas;
   final List<FieldRow> comDano;

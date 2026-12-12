@@ -45,6 +45,29 @@ Future<String?> resolveSoloFortePhotoPath(SoloFortePhotoPickerOrigin origin) {
   return _resolvePhotoPath(origin);
 }
 
+/// Várias fotos da galeria numa sessão. Sem teto de quantidade: no iOS 14+
+/// o PHPicker fica aberto e no Android abre o picker múltiplo. Cancelar ou
+/// erro devolve lista vazia. Câmera e inversão vegetal continuam em
+/// [resolveSoloFortePhotoPath].
+Future<List<String>> resolveSoloForteGalleryPhotoPaths() async {
+  try {
+    final picked = await ImagePicker().pickMultiImage(
+      maxWidth: 1200,
+      maxHeight: 1200,
+      imageQuality: 85,
+      requestFullMetadata: false,
+    );
+    return picked.map((f) => f.path).toList();
+  } catch (e, st) {
+    AppLogger.error(
+      'SoloFortePhotoPicker failed for gallery',
+      error: e,
+      stackTrace: st,
+    );
+    return const [];
+  }
+}
+
 Future<String?> _resolvePhotoPath(SoloFortePhotoPickerOrigin origin) async {
   try {
     switch (origin) {
