@@ -60,6 +60,8 @@ class ReportPptxShellPacker {
   };
 
   /// Placeholder `pic` em `slideLayout9.xml` (EMU).
+  static const _picPlaceholderOffX = 2387228;
+  static const _picPlaceholderOffY = 612775;
   static const _picPlaceholderCx = 7307580;
   static const _picPlaceholderCy = 4114800;
   static const _emuPerPixel = 9525;
@@ -419,8 +421,10 @@ $runs</p:txBody>
       maxW: _picPlaceholderCx,
       maxH: _picPlaceholderCy,
     );
-    final offX = (_picPlaceholderCx - box.cx) ~/ 2;
-    final offY = (_picPlaceholderCy - box.cy) ~/ 2;
+    final offX =
+        _picPlaceholderOffX + (_picPlaceholderCx - box.cx) ~/ 2;
+    final offY =
+        _picPlaceholderOffY + (_picPlaceholderCy - box.cy) ~/ 2;
     return '''<p:pic>
 <p:nvPicPr><p:cNvPr id="$id" name="Picture $id"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><p:ph type="pic" idx="$idx"/></p:nvPr></p:nvPicPr>
 <p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
