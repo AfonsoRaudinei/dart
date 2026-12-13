@@ -53,7 +53,7 @@ void main() {
       expect(
         shouldRequestAppStoreReview(
           completedVisits: 4,
-          installedVersion: '1.41.0+390',
+          installedVersion: '1.41.0+391',
           requestedVersion: '1.41.0+386',
         ),
         isFalse,
