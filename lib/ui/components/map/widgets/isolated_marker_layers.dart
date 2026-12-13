@@ -17,6 +17,7 @@ import '../../../../core/domain/publicacao.dart';
 import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
 import '../../../../modules/dashboard/providers/location_providers.dart';
+import '../../../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../../../modules/marketing/domain/marketing_case_visibility.dart';
 import '../../../../modules/marketing/domain/marketing_map_pin_dedup.dart';
 import '../../../../modules/marketing/domain/marketing_visibility_policy.dart';
@@ -228,10 +229,11 @@ class IsolatedLocalPublicationMarkersLayer extends ConsumerWidget {
 /// cartão de leitura (nome e resultado maiores) a partir desse zoom.
 ///
 /// Ocultação automática enquanto [mapNdviOverlayFieldIdProvider] estiver ativo
-/// (overlay NDVI no talhão), sem alterar a preferência [showMarketingCasesProvider].
+/// (overlay NDVI no talhão) e enquanto [DrawingController.suppressesMapContextTaps]
+/// (desenho ocupa o mapa), sem alterar a preferência [showMarketingCasesProvider].
 ///
 /// Otimizações:
-/// ✅ Observa somente [showMarketingCasesProvider] para ligar ou ocultar
+/// ✅ Observa [showMarketingCasesProvider] para ligar ou ocultar
 /// ✅ Observa [publishedCasesProvider] (published + gate de plano)
 /// ✅ Não rebuilda o mapa inteiro quando cases mudam
 /// ✅ Filtra e ordena dentro do widget isolado
@@ -284,6 +286,11 @@ class _IsolatedMarketingMarkersLayerState
 
     final ndviFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
     if (ndviFieldId != null) return const SizedBox.shrink();
+
+    final hideForDrawing = ref.watch(
+      drawingControllerProvider.select((c) => c.suppressesMapContextTaps),
+    );
+    if (hideForDrawing) return const SizedBox.shrink();
 
     // Zoom: snapshot throttled quando disponível; fallback live até onMapReady.
     final snapshotZoom = ref.watch(
