@@ -37,7 +37,7 @@ class ReportHtmlPdfChannel {
     String html, {
     required PdfPageFormat format,
   }) async {
-    final result = await channel.invokeMethod<ByteData>('convertHtml', {
+    final bytes = await channel.invokeMethod<Uint8List>('convertHtml', {
       'html': html,
       'width': format.width,
       'height': format.height,
@@ -46,11 +46,7 @@ class ReportHtmlPdfChannel {
       'marginRight': format.marginRight,
       'marginBottom': format.marginBottom,
     });
-    if (result == null) {
-      throw StateError('PDF nativo retornou vazio.');
-    }
-    final bytes = result.buffer.asUint8List();
-    if (bytes.isEmpty) {
+    if (bytes == null || bytes.isEmpty) {
       throw StateError('PDF nativo retornou vazio.');
     }
     return bytes;
