@@ -4,16 +4,16 @@ import 'package:soloforte_app/modules/drawing/domain/services/drawing_feature_cr
 
 // Geometria mínima válida (quadrado ~1 km²)
 DrawingPolygon _squarePoly() => DrawingPolygon(
-      coordinates: [
-        [
-          [0.0, 0.0],
-          [0.01, 0.0],
-          [0.01, 0.01],
-          [0.0, 0.01],
-          [0.0, 0.0],
-        ],
-      ],
-    );
+  coordinates: [
+    [
+      [0.0, 0.0],
+      [0.01, 0.0],
+      [0.01, 0.01],
+      [0.0, 0.01],
+      [0.0, 0.0],
+    ],
+  ],
+);
 
 DrawingFeature _baseFeature() {
   const service = DrawingFeatureCrudService();
@@ -99,7 +99,10 @@ void main() {
   group('buildUpdate — sem mudanca de geometria', () {
     test('atualiza nome e syncStatus para pending_sync', () {
       final old = _baseFeature();
-      final (:updated, :deactivated) = service.buildUpdate(old, nome: 'Novo Nome');
+      final (:updated, :deactivated) = service.buildUpdate(
+        old,
+        nome: 'Novo Nome',
+      );
 
       expect(updated.properties.nome, equals('Novo Nome'));
       expect(updated.properties.syncStatus, equals(SyncStatus.pending_sync));
@@ -145,6 +148,30 @@ void main() {
       expect(deactivated, isNotNull);
       expect(deactivated!.id, equals(old.id));
       expect(deactivated.properties.ativo, isFalse);
+      expect(deactivated.properties.syncStatus, SyncStatus.local_only);
+    });
+
+    test('versão sincronizada desativada fica pending_sync', () {
+      final base = _baseFeature();
+      final old = DrawingFeature(
+        id: base.id,
+        geometry: base.geometry,
+        properties: base.properties.copyWith(syncStatus: SyncStatus.synced),
+      );
+      final before = old.properties.updatedAt;
+
+      final (:updated, :deactivated) = service.buildUpdate(
+        old,
+        newGeometry: _squarePoly(),
+        editorId: 'user-2',
+        editorType: AuthorType.consultor,
+      );
+
+      expect(updated.id, isNot(equals(old.id)));
+      expect(deactivated, isNotNull);
+      expect(deactivated!.properties.ativo, isFalse);
+      expect(deactivated.properties.syncStatus, SyncStatus.pending_sync);
+      expect(deactivated.properties.updatedAt.isAfter(before), isTrue);
     });
 
     test('versaoAnteriorId aponta para id original', () {
