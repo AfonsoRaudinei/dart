@@ -288,6 +288,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       isAuthenticated: isAuth,
       isPublicRoute: isPublicRoute,
     );
+    final showGuestStoryBack = shouldShowGuestStoryBack(
+      isAuthenticated: isAuth,
+      path: path,
+    );
 
     ref.listen<Map<String, FarmMapDownloadJob>>(
       farmMapDownloadControllerProvider,
@@ -328,7 +332,8 @@ class _AppShellState extends ConsumerState<AppShell> {
           // bottom: MediaQuery.padding.bottom + 16 respeita SafeArea
           // dinâmica de cada dispositivo (iPhone gesture bar = 34px,
           // Android sem barra = 0px), garantindo posição correta em todos.
-          if (showShellChrome && !(sideMenuOpen && routeLevel == RouteLevel.l0))
+          if ((showShellChrome || showGuestStoryBack) &&
+              !(sideMenuOpen && routeLevel == RouteLevel.l0))
             Positioned(
               bottom: MediaQuery.of(context).padding.bottom + 16,
               right: 16,
