@@ -163,7 +163,10 @@ class _DrawingEditLayerState extends State<DrawingEditLayer> {
           return Stack(
             children: [
               if (preview.isNotEmpty) PolylineLayer(polylines: preview),
-              MarkerLayer(markers: _buildSketchMarkers(sketchPoints)),
+              MarkerLayer(
+                rotate: true,
+                markers: _buildSketchMarkers(sketchPoints),
+              ),
             ],
           );
         }
@@ -194,7 +197,10 @@ class _DrawingEditLayerState extends State<DrawingEditLayer> {
               PolygonLayer(polygons: previewPolygons),
             if (previewPolylines.isNotEmpty)
               PolylineLayer(polylines: previewPolylines),
-            MarkerLayer(markers: _buildMarkers(displayGeometry)),
+            MarkerLayer(
+              rotate: true,
+              markers: _buildMarkers(displayGeometry),
+            ),
           ],
         );
       },

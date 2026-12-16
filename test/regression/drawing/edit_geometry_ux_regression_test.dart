@@ -53,6 +53,15 @@ void main() {
     expect(_vertexMarkerBottomCenterCount(editLayer), 3);
   });
 
+  test('handles de vértice contrarrotacionam com a câmera (rotate: true)', () {
+    final matches =
+        RegExp(r'MarkerLayer\(\s*\n\s*rotate:\s*true,')
+            .allMatches(editLayer)
+            .length;
+    expect(matches, 2);
+    expect(_vertexMarkerBottomCenterCount(editLayer), 3);
+  });
+
   test('gota mid-draw e edição: ponta no LatLng, não halo centrado', () {
     // Contrato img2: tip-up, corpo abaixo do dedo.
     expect(editLayer, contains('_VertexGotaMetrics'));
