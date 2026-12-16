@@ -317,6 +317,10 @@ class DrawingController extends ChangeNotifier {
   // Persistence state
   List<DrawingFeature> _features = [];
 
+  /// Geração da exclusão por id. O desfazer incrementa e o delete em voo
+  /// desiste de gravar o túmulo se a geração mudou.
+  final Map<String, int> _deleteGeneration = {};
+
   /// Serializa gravações de geometria: desativa a versão anterior e só então
   /// grava a nova. Evita duas versões ativas do mesmo talhão.
   bool _geometryWriteBusy = false;
@@ -1274,15 +1278,41 @@ class DrawingController extends ChangeNotifier {
         kept.add(feature);
         continue;
       }
-      stale.add(
-        DrawingFeature(
-          id: feature.id,
-          geometry: feature.geometry,
-          properties: feature.properties.copyWith(ativo: false),
-        ),
-      );
+      stale.add(_crudService.deactivateSuperseded(feature));
     }
-    return _VersionCollapse(kept: kept, stale: stale);
+
+    final geometryKept = <DrawingFeature>[];
+    final groups = <String, List<DrawingFeature>>{};
+    for (final feature in kept) {
+      groups.putIfAbsent(_geometryStackKey(feature), () => []).add(feature);
+    }
+    for (final group in groups.values) {
+      if (group.length == 1) {
+        geometryKept.add(group.single);
+        continue;
+      }
+      group.sort((a, b) {
+        final byTime = b.properties.updatedAt.compareTo(a.properties.updatedAt);
+        if (byTime != 0) return byTime;
+        final byVersao = b.properties.versao.compareTo(a.properties.versao);
+        if (byVersao != 0) return byVersao;
+        return b.id.compareTo(a.id);
+      });
+      geometryKept.add(group.first);
+      for (final loser in group.skip(1)) {
+        stale.add(_crudService.deactivateSuperseded(loser));
+      }
+    }
+    return _VersionCollapse(kept: geometryKept, stale: stale);
+  }
+
+  /// Mesmo cliente, mesmo tipo e a mesma geometria normalizada.
+  ///
+  /// Campo de teste (`tipo` diferente) em cima do talhão não entra aqui.
+  String _geometryStackKey(DrawingFeature feature) {
+    final geometry = DrawingUtils.normalizeGeometry(feature.geometry);
+    final clientId = feature.properties.clienteId?.trim() ?? '';
+    return '${feature.properties.tipo.name}|$clientId|${jsonEncode(geometry.toJson())}';
   }
 
   void _retargetSelectionAfterCollapse(List<DrawingFeature> loaded) {
@@ -1731,8 +1761,10 @@ class DrawingController extends ChangeNotifier {
     if (index == -1) return;
 
     final feature = _features[index];
+    final generation = (_deleteGeneration[id] ?? 0) + 1;
+    _deleteGeneration[id] = generation;
 
-    // 🔧 FIX-AUDIT: Se já sincronizado, manter na lista como deleted_local
+    // Se já sincronizado, manter na lista como deleted_local
     // para que o sync posterior propague a exclusão ao servidor.
     if (feature.properties.syncStatus == SyncStatus.synced ||
         feature.properties.syncStatus == SyncStatus.pending_sync) {
@@ -1749,31 +1781,91 @@ class DrawingController extends ChangeNotifier {
       _features.removeAt(index);
     }
 
-    _deleteFeatureAndUpdateClientArea(id, feature.properties.clienteId);
-
     if (_selectedFeature?.id == id) {
       _selectedFeature = null;
     }
     _isDirty = true;
     notifyListeners();
+    unawaited(_persistDelete(id, feature.properties.clienteId, generation));
   }
 
-  void _deleteFeatureAndUpdateClientArea(String id, String? clienteId) async {
+  Future<void> _persistDelete(
+    String id,
+    String? clienteId,
+    int generation,
+  ) async {
+    if (_deleteGeneration[id] != generation || _isDisposed) return;
     await _repository.deleteFeature(id);
+    if (_isDisposed) return;
+    if (_deleteGeneration[id] != generation) {
+      final index = _features.indexWhere((feature) => feature.id == id);
+      if (index != -1) {
+        await _repository.saveFeature(_features[index]);
+      }
+      return;
+    }
+    await _refreshClientAreaIfCurrent(id, clienteId, generation);
+  }
+
+  /// Restaura uma feature excluída (Undo action).
+  ///
+  /// O túmulo `deleted_local` continua na lista com o mesmo id. O desfazer
+  /// substitui essa linha e invalida o delete que ainda não terminou.
+  void restoreFeature(DrawingFeature feature) {
+    if (_isDisposed) return;
+    final generation = (_deleteGeneration[feature.id] ?? 0) + 1;
+    _deleteGeneration[feature.id] = generation;
+    final restored = _featureForUndo(feature);
+    final index = _features.indexWhere((item) => item.id == feature.id);
+    if (index == -1) {
+      _features.add(restored);
+    } else {
+      _features[index] = restored;
+    }
+    _selectedFeature = restored;
+    _isDirty = true;
+    notifyListeners();
+    unawaited(_persistRestore(restored, generation));
+  }
+
+  DrawingFeature _featureForUndo(DrawingFeature feature) {
+    final status = feature.properties.syncStatus;
+    final needsPush =
+        status == SyncStatus.synced ||
+        status == SyncStatus.pending_sync ||
+        status == SyncStatus.deleted_local;
+    return DrawingFeature(
+      id: feature.id,
+      geometry: feature.geometry,
+      properties: feature.properties.copyWith(
+        ativo: true,
+        updatedAt: DateTime.now(),
+        syncStatus: needsPush ? SyncStatus.pending_sync : status,
+      ),
+    );
+  }
+
+  Future<void> _persistRestore(DrawingFeature restored, int generation) async {
+    if (_deleteGeneration[restored.id] != generation || _isDisposed) return;
+    await _repository.saveFeature(restored);
+    if (_isDisposed) return;
+    await _refreshClientAreaIfCurrent(
+      restored.id,
+      restored.properties.clienteId,
+      generation,
+    );
+  }
+
+  Future<void> _refreshClientAreaIfCurrent(
+    String id,
+    String? clienteId,
+    int generation,
+  ) async {
+    if (_deleteGeneration[id] != generation || _isDisposed) return;
     if (clienteId == null || clienteId.isEmpty) return;
     final totalAreaHa = await _repository.getTotalAreaByClienteId(clienteId);
+    if (_deleteGeneration[id] != generation || _isDisposed) return;
     await _onClientAreaUpdate(clienteId, totalAreaHa);
-  }
-
-  /// Restaura uma feature excluída (Undo action)
-  void restoreFeature(DrawingFeature feature) {
-    if (!_features.any((f) => f.id == feature.id)) {
-      _features.add(feature);
-      _repository.saveFeature(feature);
-      _selectedFeature = feature;
-      _isDirty = true;
-      notifyListeners();
-    }
   }
 
   // ===========================================================================
