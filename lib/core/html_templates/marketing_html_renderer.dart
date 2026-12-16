@@ -7,11 +7,7 @@ import 'marketing_resultado_fotos_html.dart';
 import 'relatorio_html_renderer.dart';
 
 class MarketingHtmlRenderer {
-  /// Renderiza o HTML correto para o tipo do case.
-  ///
-  /// [data] = MarketingCase.toMap()/toJson() convertido pelo chamador.
-  /// [resolveUf] completa "Município" sem UF a partir de lat/lng do case
-  /// (padrão: geocodificação reversa nativa, tolerante a falha/offline).
+  /// HTML do case. [resolveUf] completa município sem UF; falha mantém o texto.
   static Future<String> render(
     Map<String, dynamic> rawData, {
     Future<Uint8List?> Function(String url)? fetchRemoteBytes,
@@ -216,7 +212,7 @@ class MarketingHtmlRenderer {
     final tamanhoHa = RelatorioHtmlRenderer.formatHectares(
       (data['tamanho_ha'] as num?)?.toDouble(),
     );
-    final contexto = _contexto(data, extra: nomeTalhao);
+    final contexto = _contexto(data);
 
     tpl = _resolveFlags(tpl, {
       'conclusao': conclusao.isNotEmpty,
@@ -313,12 +309,16 @@ class MarketingHtmlRenderer {
     return {...data, 'localizacao_texto': completo};
   }
 
-  /// Linha de contexto do timbre: `[extra ·] Município · data`.
-  /// O produto tem linha própria de destaque (`sf-product`) no timbre.
-  static String _contexto(Map<String, dynamic> data, {String extra = ''}) {
+  static String _contexto(Map<String, dynamic> data) {
     final dataCase = _parseDate(data['data_case'] as String?);
-    return [extra, data['localizacao_texto'] as String?]
-        .map((value) => value?.trim() ?? '')
+    const chaves = [
+      'produtor_fazenda',
+      'fazenda_nome',
+      'nome_talhao',
+      'localizacao_texto',
+    ];
+    return chaves
+        .map((key) => (data[key] as String?)?.trim() ?? '')
         .where((value) => value.isNotEmpty)
         .map(RelatorioHtmlRenderer.escapeHtml)
         .followedBy([if (dataCase.isNotEmpty) dataCase])
