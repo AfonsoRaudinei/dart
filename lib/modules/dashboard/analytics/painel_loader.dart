@@ -4,6 +4,7 @@ import '../../../core/contracts/i_field_lookup.dart';
 import '../../../core/contracts/i_ndvi_latest_lookup.dart';
 import '../../../core/contracts/i_occurrence_read.dart';
 import '../../../core/contracts/i_visit_session_lookup.dart';
+import '../../../core/domain/point_in_field_geometry.dart';
 import 'painel_aggregate.dart';
 import 'painel_models.dart';
 
@@ -79,12 +80,11 @@ Future<PainelSnapshot> loadPainelSnapshot({
   List<OccurrenceSummary>? occurrenceList;
   Object? occurrenceError;
   final farmList = <FarmSummary>[];
-  var farmsOk = true;
   try {
     final batch = await occurrences.getByClientId(selected.id);
-    occurrenceList = {for (final occurrence in batch) occurrence.id: occurrence}
-        .values
-        .toList();
+    occurrenceList = {
+      for (final occurrence in batch) occurrence.id: occurrence,
+    }.values.toList();
   } catch (error) {
     occurrenceError = error;
   }
@@ -92,10 +92,10 @@ Future<PainelSnapshot> loadPainelSnapshot({
   try {
     farmList.addAll(await farms.getFarmsByClient(selected.id));
   } catch (_) {
-    farmsOk = false;
+    // Sem fazendas, o talhão ainda entra pelo cliente ou pela ocorrência.
   }
 
-  if (fieldList != null && farmsOk) {
+  if (fieldList != null) {
     final farmIds = farmList.map((farm) => farm.id).toSet();
     final used = {
       for (final occurrence in occurrenceList ?? const <OccurrenceSummary>[])
@@ -104,8 +104,14 @@ Future<PainelSnapshot> loadPainelSnapshot({
     };
     fieldList = [
       for (final field in fieldList)
-        if (farmIds.contains(field.farmId) || used.contains(field.id)) field,
+        if (field.clientId == selected.id ||
+            farmIds.contains(field.farmId) ||
+            used.contains(field.id))
+          field,
     ];
+    if (occurrenceList != null) {
+      occurrenceList = _linkByPin(occurrenceList, fieldList);
+    }
   }
 
   if (visitList != null) {
@@ -137,6 +143,41 @@ Future<PainelSnapshot> loadPainelSnapshot({
   );
 }
 
+/// Ocorrência gravada sem talhão entra no talhão do cliente que contém o pino.
+/// Com desenhos sobrepostos vale o menor. Nada é gravado.
+List<OccurrenceSummary> _linkByPin(
+  List<OccurrenceSummary> occurrences,
+  List<FieldSummary> fields,
+) {
+  final smallestFirst = [...fields]
+    ..sort(
+      (a, b) =>
+          (a.areaHa ?? double.infinity).compareTo(b.areaHa ?? double.infinity),
+    );
+  return [
+    for (final occurrence in occurrences) _linkOne(occurrence, smallestFirst),
+  ];
+}
+
+OccurrenceSummary _linkOne(
+  OccurrenceSummary occurrence,
+  List<FieldSummary> fields,
+) {
+  final lat = occurrence.lat;
+  final lng = occurrence.lng;
+  if ((occurrence.fieldId?.trim() ?? '').isNotEmpty ||
+      lat == null ||
+      lng == null) {
+    return occurrence;
+  }
+  for (final field in fields) {
+    if (pointInFieldGeometry(field.geometry, lat: lat, lng: lng)) {
+      return occurrence.withFieldId(field.id);
+    }
+  }
+  return occurrence;
+}
+
 Future<Map<String, FieldNdvi>> _ndviForStages({
   required INdviLatestLookup? ndvi,
   required List<OccurrenceSummary>? occurrences,
@@ -154,17 +195,24 @@ Future<Map<String, FieldNdvi>> _ndviForStages({
   }
 
   final byField = <String, FieldNdvi>{};
-  for (final fieldId in fieldIds) {
-    try {
-      final image = await ndvi.getLatest(fieldId);
-      if (image == null) continue;
-      byField[fieldId] = FieldNdvi(
-        imageDate: image.imageDate,
-        ndviMean: image.ndviMean,
-      );
-    } catch (_) {
-      // Uma imagem que falhou não apaga o estádio do talhão.
-    }
-  }
+  // Em paralelo: cada talhão pode ir à rede.
+  await Future.wait(
+    fieldIds.map((fieldId) async {
+      try {
+        final image = await ndvi.getLatest(fieldId);
+        if (image == null) return;
+        // 0/0/0 é amostragem que falhou, não um talhão com NDVI zero.
+        if (image.ndviMin == 0 && image.ndviMax == 0 && image.ndviMean == 0) {
+          return;
+        }
+        byField[fieldId] = FieldNdvi(
+          imageDate: image.imageDate,
+          ndviMean: image.ndviMean,
+        );
+      } catch (_) {
+        // Uma imagem que falhou não apaga o estádio do talhão.
+      }
+    }),
+  );
   return byField;
 }
