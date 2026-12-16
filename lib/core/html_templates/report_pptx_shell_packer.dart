@@ -21,25 +21,36 @@ enum ReportPptxSlideKind {
   closing,
 }
 
+/// Foto editável de um slide (uma, ou duas lado a lado).
+class ReportPptxShellImage {
+  const ReportPptxShellImage({
+    required this.bytes,
+    this.ext = 'jpeg',
+    this.width = 0,
+    this.height = 0,
+    this.caption = '',
+  });
+
+  final Uint8List bytes;
+  final String ext;
+  final int width;
+  final int height;
+  final String caption;
+}
+
 /// Um slide a materializar no shell OOXML.
 class ReportPptxShellSlide {
   const ReportPptxShellSlide({
     required this.kind,
     required this.title,
     this.paragraphs = const [],
-    this.imageBytes,
-    this.imageExt,
-    this.imageWidth = 0,
-    this.imageHeight = 0,
+    this.images = const [],
   });
 
   final ReportPptxSlideKind kind;
   final String title;
   final List<String> paragraphs;
-  final Uint8List? imageBytes;
-  final String? imageExt;
-  final int imageWidth;
-  final int imageHeight;
+  final List<ReportPptxShellImage> images;
 }
 
 /// Monta `.pptx` a partir do shell em asset + slides tipados.
@@ -65,6 +76,20 @@ class ReportPptxShellPacker {
   static const _picPlaceholderCx = 7307580;
   static const _picPlaceholderCy = 4114800;
   static const _emuPerPixel = 9525;
+  static const _pairGap = 182880;
+  static const _pairCaptionH = 274320;
+
+  /// Degradê cinza do shell Humanizado. O slide exportado fica branco.
+  static const _grayShellBg =
+      '<p:bg><p:bgPr><a:gradFill rotWithShape="1"><a:gsLst>'
+      '<a:gs pos="0"><a:srgbClr val="F1F2F4"/></a:gs>'
+      '<a:gs pos="55000"><a:srgbClr val="D9DCE0"/></a:gs>'
+      '<a:gs pos="100000"><a:srgbClr val="C3C8CE"/></a:gs>'
+      '</a:gsLst><a:lin ang="2700000" scaled="0"/></a:gradFill>'
+      '<a:effectLst/></p:bgPr></p:bg>';
+  static const _whiteBg =
+      '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>'
+      '<a:effectLst/></p:bgPr></p:bg>';
 
   Uint8List packShell({
     required Uint8List shellZip,
@@ -85,24 +110,30 @@ class ReportPptxShellPacker {
           file.name == 'docProps/app.xml') {
         continue;
       }
-      archive.addFile(ArchiveFile.bytes(file.name, file.content as List<int>));
+      var bytes = file.content as List<int>;
+      if (file.name.endsWith('.xml') &&
+          (file.name.contains('slideMaster') ||
+              file.name.contains('slideLayout'))) {
+        final xml = utf8.decode(bytes).replaceAll(_grayShellBg, _whiteBg);
+        bytes = utf8.encode(xml);
+      }
+      archive.addFile(ArchiveFile.bytes(file.name, bytes));
     }
 
     var mediaIndex = 1;
     for (var i = 0; i < slides.length; i++) {
       final slide = slides[i];
       final slideNum = i + 1;
-      String? mediaName;
-      if (slide.imageBytes != null && slide.imageBytes!.isNotEmpty) {
-        final ext = slide.imageExt ?? 'jpeg';
-        mediaName = 'image$mediaIndex.$ext';
-        archive.addFile(
-          ArchiveFile.bytes('ppt/media/$mediaName', slide.imageBytes!),
-        );
+      final mediaNames = <String>[];
+      for (final image in slide.images) {
+        if (image.bytes.isEmpty) continue;
+        final mediaName = 'image$mediaIndex.${image.ext}';
+        archive.addFile(ArchiveFile.bytes('ppt/media/$mediaName', image.bytes));
+        mediaNames.add(mediaName);
         mediaIndex++;
       }
       final layout = _layoutByKind[slide.kind]!;
-      final hasImage = mediaName != null;
+      final hasImage = mediaNames.isNotEmpty;
       archive.addFile(
         ArchiveFile.bytes(
           'ppt/slides/slide$slideNum.xml',
@@ -112,7 +143,7 @@ class ReportPptxShellPacker {
       archive.addFile(
         ArchiveFile.bytes(
           'ppt/slides/_rels/slide$slideNum.xml.rels',
-          utf8.encode(_slideRelsXml(layout, mediaName)),
+          utf8.encode(_slideRelsXml(layout, mediaNames)),
         ),
       );
     }
@@ -291,14 +322,14 @@ class ReportPptxShellPacker {
     );
   }
 
-  String _slideRelsXml(String layout, String? mediaName) {
+  String _slideRelsXml(String layout, List<String> mediaNames) {
     final b = StringBuffer()
       ..writeln(
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/$layout"/>',
       );
-    if (mediaName != null) {
+    for (var i = 0; i < mediaNames.length; i++) {
       b.writeln(
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$mediaName"/>',
+        '<Relationship Id="rId${i + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mediaNames[i]}"/>',
       );
     }
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -339,13 +370,16 @@ $b</Relationships>''';
     } else if (slide.kind == ReportPptxSlideKind.photo ||
         slide.kind == ReportPptxSlideKind.closing) {
       shapes.writeln(_titlePlaceholder(id: 2, type: 'title', text: slide.title));
-      if (hasImage) {
+      if (slide.images.length >= 2) {
+        shapes.writeln(_pairPictures(slide.images));
+      } else if (hasImage) {
+        final image = slide.images.first;
         shapes.writeln(
           _picPlaceholder(
             id: 3,
             idx: 1,
-            imageWidth: slide.imageWidth,
-            imageHeight: slide.imageHeight,
+            imageWidth: image.width,
+            imageHeight: image.height,
           ),
         );
       }
@@ -370,11 +404,50 @@ $b</Relationships>''';
 
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
-<p:cSld><p:spTree>
+<p:cSld>$_whiteBg<p:spTree>
 $shapes
 </p:spTree></p:cSld>
 <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
 </p:sld>''';
+  }
+
+  /// Duas fotos da mesma grade, cada uma na sua metade, com a legenda embaixo.
+  String _pairPictures(List<ReportPptxShellImage> images) {
+    final colW = (_picPlaceholderCx - _pairGap) ~/ 2;
+    final imgMaxH = _picPlaceholderCy - _pairCaptionH - 45720;
+    final out = StringBuffer();
+    for (var i = 0; i < 2; i++) {
+      final image = images[i];
+      final box = _fitImage(
+        width: image.width,
+        height: image.height,
+        maxW: colW,
+        maxH: imgMaxH,
+      );
+      final colX = _picPlaceholderOffX + i * (colW + _pairGap);
+      final offX = colX + (colW - box.cx) ~/ 2;
+      final offY = _picPlaceholderOffY + (imgMaxH - box.cy) ~/ 2;
+      out.writeln(
+        '<p:pic><p:nvPicPr><p:cNvPr id="${10 + i}" name="Picture ${i + 1}"/>'
+        '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+        '<p:blipFill><a:blip r:embed="rId${i + 2}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+        '<p:spPr><a:xfrm><a:off x="$offX" y="$offY"/><a:ext cx="${box.cx}" cy="${box.cy}"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln><a:noFill/></a:ln></p:spPr></p:pic>',
+      );
+      if (image.caption.isEmpty) continue;
+      final capY = _picPlaceholderOffY + imgMaxH;
+      out.writeln(
+        '<p:sp><p:nvSpPr><p:cNvPr id="${20 + i}" name="Legenda ${i + 1}"/>'
+        '<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
+        '<p:spPr><a:xfrm><a:off x="$colX" y="$capY"/><a:ext cx="$colW" cy="$_pairCaptionH"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr>'
+        '<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"/>'
+        '<a:lstStyle/><a:p><a:pPr algn="ctr"/>'
+        '<a:r><a:rPr lang="pt-BR" sz="1400"><a:solidFill><a:srgbClr val="6E6E73"/></a:solidFill></a:rPr>'
+        '<a:t>${xmlEscape(image.caption)}</a:t></a:r></a:p></p:txBody></p:sp>',
+      );
+    }
+    return out.toString();
   }
 
   String _titlePlaceholder({
