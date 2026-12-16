@@ -302,7 +302,7 @@ lib/
 
 -----
 
-## ADRs ATIVOS (008–074)
+## ADRs ATIVOS (008–077)
 
 | ADR | Decisão |
 |---|---|
@@ -366,6 +366,7 @@ lib/
 | 074 | Plantio informado pelo produtor no talhão do consultor (SQLite v62, `producer_field_plantings`) |
 | 075 | Story do Resultado: cinco linhas opcionais na publicação (`story_linhas_json`, sem SQLite) |
 | 076 | Fazenda digitada no case de marketing (`fazenda_nome`, sem SQLite) |
+| 077 | Painel lê os talhões desenhados e liga a ocorrência pelo pino só em memória (sem schema) |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 
