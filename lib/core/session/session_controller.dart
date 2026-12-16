@@ -532,9 +532,9 @@ class SessionController extends _$SessionController {
   Future<void> logout() async {
     resetHydrateAfterAuth();
     _invalidateUserScopedProviders();
+    await forgetPushDevice();
     LocalSessionIdentity.clear();
 
-    await forgetPushDevice();
     await Supabase.instance.client.auth.signOut();
     // O stream onAuthStateChange seta state = SessionPublic() automaticamente.
   }
@@ -581,10 +581,10 @@ class SessionController extends _$SessionController {
     // 3. Invalidar providers
     resetHydrateAfterAuth();
     _invalidateUserScopedProviders();
+    await forgetPushDevice();
     LocalSessionIdentity.clear();
 
     // 4. SignOut (sessão já invalidada no servidor)
-    await forgetPushDevice();
     try {
       await client.auth.signOut();
     } catch (_) {
