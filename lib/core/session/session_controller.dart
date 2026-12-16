@@ -8,6 +8,7 @@ import '../infra/preferences_service.dart';
 import '../../core/network/network_policy.dart';
 import '../../core/state/map_state.dart';
 import '../database/database_helper.dart';
+import '../services/push_device_registrar.dart';
 import '../services/sync_orchestrator.dart';
 import 'local_session_identity.dart';
 import 'pending_signup_role_store.dart';
@@ -515,6 +516,7 @@ class SessionController extends _$SessionController {
         stackTrace: st,
       );
     }
+    unawaited(registerPushDeviceIfPermitted());
   }
 
   @visibleForTesting

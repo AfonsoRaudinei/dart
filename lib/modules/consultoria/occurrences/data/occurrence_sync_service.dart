@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -21,6 +22,7 @@ import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
 import 'occurrence_photo_upload.dart';
 import 'shared_pin_notice.dart';
+import 'shared_pin_push.dart';
 
 class OccurrenceSyncService {
   OccurrenceSyncService(
@@ -31,6 +33,7 @@ class OccurrenceSyncService {
     OccurrencePhotoRemote? photoRemote,
     PreferencesService? preferences,
     NotificationService? sharedPinNotifier,
+    this.takeRemotePinIds,
   }) : _injectedAudioRemote = audioRemote,
        _injectedPhotoRemote = photoRemote,
        _preferences = preferences,
@@ -48,6 +51,7 @@ class OccurrenceSyncService {
   final IOccurrenceAccessReader _accessReader;
   final PreferencesService? _preferences;
   final NotificationService? _sharedPinNotifier;
+  final Future<List<String>> Function()? takeRemotePinIds;
   final OccurrenceAudioRemote? _injectedAudioRemote;
   List<SharedPinArrival>? _sharedPinNewArrivals;
   OccurrenceAudioRemote? _lazyAudioRemote;
@@ -134,6 +138,13 @@ class OccurrenceSyncService {
       try {
         final payload = OccurrenceRemoteMapper.toRemote(occurrence, userId);
         await _upsertOccurrence(payload, occurrence.id);
+        if (shouldRequestSharedPinPush(
+          syncStatus: occurrence.syncStatus,
+          deleted: occurrence.deletedAt != null,
+          clientId: occurrence.clientId,
+        )) {
+          unawaited(requestSharedPinPush(_supabase, occurrenceId));
+        }
         final audioReady = await shouldUpsertOccurrenceAfterAudio(
           audio: _audioRemoteClient,
           userId: owner.isNotEmpty ? owner : userId,
@@ -421,7 +432,6 @@ class OccurrenceSyncService {
   }
 
   /// Uma notificação por pull. Sem preferências ou sem notificador, não faz nada.
-  /// Falha aqui não desfaz o que já foi gravado.
   Future<void> _publishSharedPinNotice(
     Iterable<Map<String, dynamic>> rows,
     String currentUserId,
@@ -430,38 +440,14 @@ class OccurrenceSyncService {
     final notifier = _sharedPinNotifier;
     final fresh = _sharedPinNewArrivals;
     if (prefs == null || notifier == null || fresh == null) return;
-
-    try {
-      final ready = prefs.getBool(sharedPinNoticeReadyKey) ?? false;
-      final announced =
-          prefs.getStringList(sharedPinAnnouncedIdsKey) ?? const <String>[];
-      final plan = planSharedPinPull(
-        baselineReady: ready,
-        announcedIds: announced,
-        rows: rows,
-        currentUserId: currentUserId,
-        fresh: fresh,
-      );
-      if (!ready) {
-        await prefs.setStringList(sharedPinAnnouncedIdsKey, plan.idsToStore);
-        await prefs.setBool(sharedPinNoticeReadyKey, true);
-        return;
-      }
-      final message = plan.message;
-      if (message == null) return;
-      await notifier.showSharedPinNotification(
-        title: 'SoloForte',
-        body: message,
-        payload: plan.payload,
-      );
-      await prefs.setStringList(sharedPinAnnouncedIdsKey, plan.idsToStore);
-    } catch (error) {
-      AppLogger.warning(
-        'Aviso de ponto compartilhado não foi publicado',
-        tag: 'OccurrenceSync',
-        error: error,
-      );
-    }
+    await publishSharedPinNotice(
+      prefs: prefs,
+      notifier: notifier,
+      fresh: fresh,
+      rows: rows,
+      currentUserId: currentUserId,
+      takeRemotePinIds: takeRemotePinIds,
+    );
   }
 
   /// Só depois da linha gravada. userId é o dono (`remote.user_id`).
