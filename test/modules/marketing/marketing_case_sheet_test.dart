@@ -17,11 +17,15 @@ import 'package:soloforte_app/core/ui/sheets/sheet_tokens.dart';
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
-import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_case_ouro_sheet_border.dart';
+import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_case_tier_sheet_border.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_case_sheet.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 
 void main() {
+  setUpAll(() {
+    MarketingCaseTierSheetBorder.debugFreezeBorderAnimation = true;
+  });
+
   group('MarketingCaseSheet', () {
     testWidgets('sheet Resultado: expand false + hero ROI líquido', (
       tester,
@@ -47,21 +51,28 @@ void main() {
       expect(find.text('ROI/ha'), findsNothing);
     });
 
-    testWidgets('mapa: sheet sem chips OURO nem Antes/Depois; Ouro tem moldura', (
-      tester,
-    ) async {
-      final ouro = MarketingCase.fromJson({
-        ..._antesDepoisCase().toJson(),
-        'visibilidade': 'ouro',
-      });
-      await tester.pumpWidget(_wrapSheet(marketingCase: ouro, themeId: null));
-      // Moldura Ouro repete animação — não usar pumpAndSettle.
-      await tester.pump();
+    testWidgets(
+      'mapa: sheet sem chips OURO nem Antes/Depois; moldura por plano',
+      (tester) async {
+        for (final tier in PlanoMarketing.values) {
+          final caso = MarketingCase.fromJson({
+            ..._antesDepoisCase().toJson(),
+            'visibilidade': tier.toValue(),
+          });
+          await tester.pumpWidget(
+            _wrapSheet(marketingCase: caso, themeId: null),
+          );
+          await tester.pump();
 
-      expect(find.text('OURO'), findsNothing);
-      expect(find.text('Antes/Depois'), findsNothing);
-      expect(find.byType(MarketingCaseOuroSheetBorder), findsOneWidget);
-    });
+          expect(find.text('OURO'), findsNothing);
+          expect(find.text('Antes/Depois'), findsNothing);
+          final frame = tester.widget<MarketingCaseTierSheetBorder>(
+            find.byType(MarketingCaseTierSheetBorder),
+          );
+          expect(frame.tier, tier);
+        }
+      },
+    );
 
     testWidgets('Antes/Depois exibe a conclusão técnica após os blocos', (
       tester,
