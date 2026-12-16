@@ -52,24 +52,39 @@ void main() {
     });
 
     testWidgets(
-      'mapa: sheet sem chips OURO nem Antes/Depois; moldura por plano',
+      'mapa: sheet sem chips de plano/tipo; moldura por plano (tipos de case)',
       (tester) async {
-        for (final tier in PlanoMarketing.values) {
-          final caso = MarketingCase.fromJson({
-            ..._antesDepoisCase().toJson(),
-            'visibilidade': tier.toValue(),
-          });
-          await tester.pumpWidget(
-            _wrapSheet(marketingCase: caso, themeId: null),
-          );
-          await tester.pump();
+        final builders = <MarketingCase Function()>[
+          _resultadoCase,
+          _antesDepoisCase,
+          () => _antesDepoisCase(tipo: CaseTipo.avaliacao),
+        ];
 
-          expect(find.text('OURO'), findsNothing);
-          expect(find.text('Antes/Depois'), findsNothing);
-          final frame = tester.widget<MarketingCaseTierSheetBorder>(
-            find.byType(MarketingCaseTierSheetBorder),
-          );
-          expect(frame.tier, tier);
+        for (final build in builders) {
+          final base = build();
+          final tipoChip = switch (base.tipo) {
+            CaseTipo.resultado => 'Resultado',
+            CaseTipo.antesDepois => 'Antes/Depois',
+            CaseTipo.avaliacao => 'Avaliação',
+          };
+
+          for (final tier in PlanoMarketing.values) {
+            final caso = MarketingCase.fromJson({
+              ...base.toJson(),
+              'visibilidade': tier.toValue(),
+            });
+            await tester.pumpWidget(
+              _wrapSheet(marketingCase: caso, themeId: null),
+            );
+            await tester.pump();
+
+            expect(find.text(tier.name.toUpperCase()), findsNothing);
+            expect(find.text(tipoChip), findsNothing);
+            final frame = tester.widget<MarketingCaseTierSheetBorder>(
+              find.byType(MarketingCaseTierSheetBorder),
+            );
+            expect(frame.tier, tier);
+          }
         }
       },
     );
