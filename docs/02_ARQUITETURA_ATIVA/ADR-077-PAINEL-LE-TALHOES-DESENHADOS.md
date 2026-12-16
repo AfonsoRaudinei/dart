@@ -18,5 +18,9 @@ desenhos. O Painel mostrava zero talhões e a ocorrência não descobria o talh�
 
 ## Consequências
 
-- Ocorrência nova com pino dentro de um desenho passa a gravar `field_id`.
-- Ocorrências antigas continuam sem `field_id` no banco e nas demais telas.
+- Ocorrência nova passa a gravar `field_id` quando o pino cai num desenho do
+  cliente escolhido; sem nenhum, num talhão sem dono conhecido. O de outro
+  cliente nunca entra. Sem cliente escolhido, só vincula se o ponto não for
+  disputado por dois donos. Vale o de menor área (`smallestFieldAt`), como no
+  Painel.
+- Ocorrências antigas continuam sem `field_id` no banco até serem editadas.
