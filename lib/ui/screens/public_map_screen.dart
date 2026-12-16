@@ -27,6 +27,11 @@ import '../../core/constants/layout_constants.dart';
 import '../../core/permissions/permission_provider.dart';
 import '../../core/permissions/location_permission_gate.dart';
 import '../../core/session/session_controller.dart';
+import '../../core/state/story_chrome_state.dart';
+
+/// GPS de entrada não recentraliza quando a volta da story já tem um ponto.
+bool shouldRecenterPublicMapOnGpsEntry({required bool hasStoryReturn}) =>
+    !hasStoryReturn;
 
 class PublicMapScreen extends ConsumerStatefulWidget {
   const PublicMapScreen({super.key});
@@ -38,29 +43,56 @@ class PublicMapScreen extends ConsumerStatefulWidget {
 class _PublicMapScreenState extends ConsumerState<PublicMapScreen> {
   final MapController _mapController = MapController();
   double _currentZoom = PublicMapEntryConstants.kPublicMapEntryZoom;
+  bool _mapReady = false;
+  LatLng? _storyFocus;
+
+  /// Case cujo sheet estava aberto antes da story. Lido só na criação:
+  /// o mapa que sai para a story não reabre nada.
+  String? _sheetDaStory;
 
   @override
   void initState() {
     super.initState();
+    _sheetDaStory = ref.read(storyReturnCaseIdProvider);
+    final storyPoint = ref.read(storyReturnPointProvider);
+    if (storyPoint != null) {
+      _storyFocus = storyPoint;
+      _currentZoom = PublicMapEntryConstants.kPublicMapLocationTapZoom;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _requestLocationPermission();
+      if (!mounted) return;
+      if (storyPoint != null) {
+        ref.read(storyReturnPointProvider.notifier).state = null;
+      }
+      _requestLocationPermission(
+        centerOnUser: shouldRecenterPublicMapOnGpsEntry(
+          hasStoryReturn: storyPoint != null,
+        ),
+      );
+      _applyStoryFocusIfReady();
     });
   }
 
-  Future<void> _requestLocationPermission() async {
+  Future<void> _requestLocationPermission({bool centerOnUser = true}) async {
     final permission = await ref.read(locationPermissionProvider.future);
+    if (!mounted) return;
     if (permission == LocationPermission.denied) {
       final newPermission = await LocationPermissionGate.request();
-      _handlePermissionResult(newPermission);
+      if (!mounted) return;
+      _handlePermissionResult(newPermission, centerOnUser: centerOnUser);
     } else {
-      _handlePermissionResult(permission);
+      _handlePermissionResult(permission, centerOnUser: centerOnUser);
     }
   }
 
-  Future<void> _handlePermissionResult(LocationPermission permission) async {
+  Future<void> _handlePermissionResult(
+    LocationPermission permission, {
+    required bool centerOnUser,
+  }) async {
     if (permission == LocationPermission.whileInUse ||
         permission == LocationPermission.always) {
       await ref.read(publicLocationNotifierProvider.notifier).requestLocation();
+      if (!mounted || !centerOnUser) return;
       _centerOnUserAtEntryZoom();
     } else if (permission == LocationPermission.deniedForever) {
       if (mounted) {
@@ -104,6 +136,41 @@ class _PublicMapScreenState extends ConsumerState<PublicMapScreen> {
   void dispose() {
     _mapController.dispose();
     super.dispose();
+  }
+
+  void _applyStoryFocusIfReady() {
+    if (!_mapReady || _storyFocus == null) return;
+    final point = _storyFocus!;
+    _storyFocus = null;
+    _mapController.move(
+      point,
+      PublicMapEntryConstants.kPublicMapLocationTapZoom,
+    );
+    if (!mounted) return;
+    setState(
+      () => _currentZoom = PublicMapEntryConstants.kPublicMapLocationTapZoom,
+    );
+  }
+
+  /// Volta da story: reabre o sheet quando o case ouro estiver na lista.
+  void _reabrirSheetDaStory() {
+    final id = _sheetDaStory;
+    if (id == null) return;
+    final cases = ref.read(marketingCasesProvider).valueOrNull;
+    if (cases == null) return;
+    final matches = cases.where(
+      (c) =>
+          c.id == id &&
+          MarketingCaseVisibility.isVisibleOnMapForAnonymous(marketingCase: c),
+    );
+    if (matches.isEmpty) return;
+    final mCase = matches.first;
+    _sheetDaStory = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(storyReturnCaseIdProvider.notifier).state = null;
+      MarketingCaseSheet.show(context, mCase);
+    });
   }
 
   Future<void> _centerOnUserAtEntryZoom() async {
@@ -163,6 +230,7 @@ class _PublicMapScreenState extends ConsumerState<PublicMapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _reabrirSheetDaStory();
     final locationState = ref.watch(publicLocationNotifierProvider);
     final tileConfig = _publicTileConfig;
     final publicationsAsync = ref.watch(publicPublicationsProvider);
@@ -182,8 +250,8 @@ class _PublicMapScreenState extends ConsumerState<PublicMapScreen> {
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: const LatLng(-23.5505, -46.6333), // SP Default
-              initialZoom: PublicMapEntryConstants.kPublicMapEntryZoom,
+              initialCenter: _storyFocus ?? const LatLng(-23.5505, -46.6333),
+              initialZoom: _currentZoom,
               minZoom: 3.0,
               maxZoom: tileConfig.maxZoom,
               // Norte sempre para cima — mesmo contrato do MapCanvas privado.
@@ -193,7 +261,9 @@ class _PublicMapScreenState extends ConsumerState<PublicMapScreen> {
                 flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
               ),
               onMapReady: () {
+                _mapReady = true;
                 _mapController.rotate(0);
+                _applyStoryFocusIfReady();
               },
               onPositionChanged: (camera, _) {
                 if (camera.zoom == _currentZoom) return;
