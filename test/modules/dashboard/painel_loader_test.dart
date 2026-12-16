@@ -93,6 +93,67 @@ void main() {
     expect(snapshot.pests, isEmpty);
     expect(snapshot.occurrenceError, isNull);
   });
+
+  test('ocorrência sem talhão entra pelo pino, no menor desenho', () async {
+    final snapshot = await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _PinOccurrences(),
+      fields: _DrawnFields(),
+      farms: _FakeFarms(empty: true),
+      visits: _FakeVisits(now),
+      clientId: 'c1',
+      now: now,
+    );
+
+    expect(snapshot.talhoes, 2);
+    expect(snapshot.comDano.single.name, 'Pivô');
+    expect(snapshot.pestsByField.map((r) => r.name), ['Pivô', 'Sem talhão']);
+  });
+}
+
+/// Pino `o1` dentro dos dois desenhos do cliente; `o2` só no de outro cliente.
+class _PinOccurrences extends _FakeOccurrences {
+  @override
+  Future<List<OccurrenceSummary>> getByClientId(String clientId) async {
+    OccurrenceSummary pin(String id, double lat, double lng) =>
+        OccurrenceSummary(
+          id: id,
+          type: 'doenca',
+          description: '',
+          lat: lat,
+          lng: lng,
+          registradaEm: DateTime.utc(2026, 5, 20),
+          metricasJson: '{"folha":{"severidade":2}}',
+        );
+    return [pin('o1', 0.5, 0.5), pin('o2', 5.5, 5.5)];
+  }
+}
+
+class _DrawnFields extends _FakeFields {
+  static FieldSummary _square(
+    String id,
+    String name,
+    String client,
+    double from,
+    double to,
+    double areaHa,
+  ) => FieldSummary(
+    id: id,
+    name: name,
+    farmId: '',
+    clientId: client,
+    areaHa: areaHa,
+    geometry:
+        '{"type":"Polygon","coordinates":[[[$from,$from],[$to,$from],'
+        '[$to,$to],[$from,$to],[$from,$from]]]}',
+  );
+
+  @override
+  Future<List<FieldSummary>> listAll() async => [
+    _square('g', 'Gleba', 'c1', 0, 2, 100),
+    _square('p', 'Pivô', 'c1', 0, 1, 25),
+    _square('x', 'Vizinho', 'c2', 5, 6, 10),
+  ];
 }
 
 class _FakeClients implements IClientLookup {

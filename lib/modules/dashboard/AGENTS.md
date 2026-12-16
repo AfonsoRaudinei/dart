@@ -46,6 +46,8 @@ Wire dos providers de contrato: app/bootstrap existente — **não** importar `m
 5. Áreas com dano (`severidade` / `incidência` no JSON, slider **≥ 2**)
 6. Áreas sem visita no período
 
+Talhões do cliente: pelo `clientId` do desenho, pela fazenda ou pelo `fieldId` da ocorrência. Ocorrência sem `fieldId` é ligada **em memória** ao menor talhão do cliente que contém o pino — o Painel não grava.
+
 Deep link: talhão com bbox → `context.go` em `/map?modo=foco&lat=…&lng=…`.
 
 ### Fora de escopo (não implementar no painel sem ADR)
