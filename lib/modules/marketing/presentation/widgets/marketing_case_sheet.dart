@@ -15,7 +15,6 @@ import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/case_tipo.dart';
 import '../../domain/enums/marketing_case_status.dart';
-import '../../domain/enums/plano_marketing.dart';
 import '../providers/marketing_providers.dart';
 import '../marketing_case_report_sheet_actions.dart';
 import 'comparativo_chart.dart';
@@ -23,7 +22,7 @@ import 'marketing_case_marker.dart';
 import 'marketing_case_resultado_read_only_section.dart';
 import 'marketing_case_story_entry_button.dart';
 import 'marketing_comparativo_read_only_section.dart';
-import 'marketing_case_ouro_sheet_border.dart';
+import 'marketing_case_tier_sheet_border.dart';
 import '../../../../core/ui/sheets/sheet_tokens.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 
@@ -105,8 +104,6 @@ class MarketingCaseSheet extends ConsumerWidget {
         Theme.of(context).extension<SoloForteThemeExtension>()?.themeId,
       );
 
-  bool get _isOuro => marketingCase.visibilidade == PlanoMarketing.ouro;
-
   String _campoTesteResumo(MarketingCase marketingCase) {
     final nome = marketingCase.nomeTalhao?.trim();
     final ha = marketingCase.tamanhoHa;
@@ -158,11 +155,7 @@ class MarketingCaseSheet extends ConsumerWidget {
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(sheetRadius),
             ),
-            border: _isOuro
-                ? null
-                : isIos
-                ? Border(top: BorderSide(color: v.sheetBorder))
-                : null,
+            border: null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,13 +384,11 @@ class MarketingCaseSheet extends ConsumerWidget {
             ],
           ),
         );
-        if (_isOuro) {
-          return MarketingCaseOuroSheetBorder(
-            topRadius: sheetRadius,
-            child: sheetBody,
-          );
-        }
-        return sheetBody;
+        return MarketingCaseTierSheetBorder(
+          tier: marketingCase.visibilidade,
+          topRadius: sheetRadius,
+          child: sheetBody,
+        );
       },
     );
   }
