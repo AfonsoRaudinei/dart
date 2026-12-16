@@ -34,9 +34,11 @@ class FieldLookupAdapter implements IFieldLookup {
 
   @override
   Future<List<FieldSummary>> listAll() async {
-    // drawing/ não tem listAll impl — geofence usa FieldLookupGeofenceAdapter
-    // ADR-024
-    return const [];
+    final all = await _store.getAll();
+    return all
+        .where((f) => f.properties.tipo != DrawingType.teste)
+        .map(_toSummary)
+        .toList();
   }
 
   FieldSummary _toSummary(DrawingFeature feature) {
@@ -44,6 +46,7 @@ class FieldLookupAdapter implements IFieldLookup {
       id: feature.id,
       name: feature.properties.nome,
       farmId: feature.properties.fazendaId ?? '',
+      clientId: feature.properties.clienteId,
       areaHa: feature.properties.areaHa,
       crop: feature.properties.cultura,
       harvest: feature.properties.safra,

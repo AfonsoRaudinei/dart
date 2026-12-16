@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/domain/point_in_field_geometry.dart';
 import 'package:soloforte_app/modules/drawing/data/data_sources/drawing_local_store.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/drawing/infra/field_lookup_adapter.dart';
@@ -29,6 +30,25 @@ void main() {
       final result = await adapter.listByFarmId(farmId);
 
       expect(result, isEmpty);
+    });
+  });
+
+  group('FieldLookupAdapter.listAll', () {
+    test('devolve os desenhos com geometria e cliente, sem testes', () async {
+      final adapter = FieldLookupAdapter(
+        _InMemoryDrawingStore([
+          _drawing(id: 'tal-1', farmId: 'farm-a', tipo: DrawingType.talhao),
+          _drawing(id: 'test-1', farmId: 'farm-a', tipo: DrawingType.teste),
+        ]),
+      );
+
+      final result = await adapter.listAll();
+
+      expect(result.map((f) => f.id).toList(), ['tal-1']);
+      expect(
+        pointInFieldGeometry(result.single.geometry, lat: 0.5, lng: 0.5),
+        isTrue,
+      );
     });
   });
 }
