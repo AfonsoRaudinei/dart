@@ -95,6 +95,51 @@ void main() {
       expect(await localStore.getById('drawing-roundtrip-1'), isNull);
     },
   );
+
+  test('pull não reativa túmulo local mais novo que o remoto', () async {
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final localStore = DrawingLocalStore(
+      identityStore: DrawingLocalIdentityStore(preferences: prefs),
+    );
+    final remoteStore = _RoundTripDrawingRemoteStore();
+    final service = DrawingSyncService(
+      localStore: localStore,
+      remoteStore: remoteStore,
+      testeRemoteStore: _NoopTesteExecucaoRemoteStore(),
+    );
+
+    final feature = _syncedFeature('drawing-tombstone-newer');
+    await localStore.insert(feature);
+    await localStore.update(
+      DrawingFeature(
+        id: feature.id,
+        geometry: feature.geometry,
+        properties: feature.properties.copyWith(
+          ativo: false,
+          updatedAt: DateTime.utc(2026, 8, 6, 12),
+        ),
+      ),
+    );
+
+    remoteStore.pullQueue = [
+      DrawingFeature(
+        id: feature.id,
+        geometry: feature.geometry,
+        properties: feature.properties.copyWith(
+          ativo: true,
+          syncStatus: SyncStatus.synced,
+          updatedAt: DateTime.utc(2026, 8, 6, 10),
+        ),
+      ),
+    ];
+
+    final result = await service.synchronize();
+    expect(result.errors, 0);
+    expect(await localStore.getAll(), isEmpty);
+    final stored = await localStore.getById('drawing-tombstone-newer');
+    expect(stored, isNotNull);
+    expect(stored!.properties.ativo, isFalse);
+  });
 }
 
 DrawingFeature _syncedFeature(String id) {
