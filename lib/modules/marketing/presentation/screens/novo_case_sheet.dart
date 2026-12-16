@@ -70,6 +70,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   late final CaseTipo _tipo;
   PlanoMarketing? _visibilidade;
   final _produtorCtrl = TextEditingController();
+  final _fazendaCtrl = TextEditingController();
   final _produtoCtrl = TextEditingController();
   final _localizacaoCtrl = TextEditingController();
   final _nomeVendedorCtrl = TextEditingController();
@@ -127,6 +128,12 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
         producerFarmLabel: initialContext.producerFarmLabel,
         clientName: initialContext.clientName,
       );
+      final fazendaVisita = initialContext.farmName?.trim() ?? '';
+      if (fazendaVisita.isNotEmpty) {
+        _fazendaCtrl.text = fazendaVisita;
+        final produtorVisita = initialContext.clientName?.trim() ?? '';
+        if (produtorVisita.isNotEmpty) _produtorCtrl.text = produtorVisita;
+      }
       _localizacaoCtrl.text = initialContext.locationLabel ?? '';
       _nomeTalhaoCtrl.text = initialContext.fieldName ?? '';
       _tamanhoHaCtrl.text = initialContext.fieldAreaHa?.toString() ?? '';
@@ -140,10 +147,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
     final clienteId = seed.clienteId?.trim();
     if (clienteId != null && clienteId.isNotEmpty) {
       _clientId = clienteId;
-    }
-    final fazenda = seed.fazendaNome?.trim();
-    if (fazenda != null && fazenda.isNotEmpty) {
-      _produtorCtrl.text = fazenda;
     }
     if (seed.nome.trim().isNotEmpty) {
       _nomeTalhaoCtrl.text = seed.nome.trim();
@@ -161,6 +164,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
   @override
   void dispose() {
     _produtorCtrl.dispose();
+    _fazendaCtrl.dispose();
     _produtoCtrl.dispose();
     _localizacaoCtrl.dispose();
     _nomeVendedorCtrl.dispose();
@@ -308,6 +312,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
         manualProdutor: _produtorCtrl.text,
         selectedClientName: _selectedClientNameForFallback,
       ),
+      fazendaNome: _optionalText(_fazendaCtrl.text),
       produtoUtilizado: _produtoCtrl.text.trim(),
       dataCase: _dataCase,
       produtividadeValor: produtividadeInformada,
@@ -663,12 +668,14 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                     novoCaseTextInput(
                       _produtorCtrl,
                       marketingProdutorFieldRequired(clientId: _clientId)
-                          ? 'Produtor / Fazenda *'
-                          : 'Produtor / Fazenda',
+                          ? 'Produtor *'
+                          : 'Produtor',
                       required: marketingProdutorFieldRequired(
                         clientId: _clientId,
                       ),
                     ),
+                    const NovoCaseFDivider(),
+                    novoCaseTextInput(_fazendaCtrl, 'Fazenda'),
                     const NovoCaseFDivider(),
                     novoCaseTextInput(
                       _produtoCtrl,
