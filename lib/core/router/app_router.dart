@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'auth_bootstrap_redirect.dart';
+import 'guest_story_redirect.dart';
 import 'router_notifier.dart';
 import '../access/app_access.dart';
 import '../../core/session/session_controller.dart';
@@ -88,16 +89,14 @@ GoRouter router(Ref ref) {
       final isAuth = notifier.isAuthenticated;
       final isRecovery = session is SessionPasswordRecovery;
 
-      final isPublicRoute =
-          path == AppRoutes.publicMap ||
-          path == AppRoutes.login ||
-          path == AppRoutes.register ||
-          path == AppRoutes.recoverPassword ||
-          path == AppRoutes.resetPassword;
+      // Parede de auth. A story do case não entra: o visitante abre
+      // /marketing/story e quem está logado não é mandado de volta ao /map.
+      final isPublicRoute = isAuthWallRoute(path);
 
-      // Sem sessão: redirecionar rotas privadas para mapa público
-      if (!isAuth && !isPublicRoute) {
-        return AppRoutes.publicMap;
+      // Sem sessão: rotas privadas voltam ao mapa público.
+      if (!isAuth) {
+        final guestRedirect = unauthenticatedRedirect(path);
+        if (guestRedirect != null) return guestRedirect;
       }
 
       // Recovery: forçar /reset-password em qualquer outra rota
