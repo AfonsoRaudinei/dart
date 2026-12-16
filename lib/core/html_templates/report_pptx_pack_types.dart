@@ -34,6 +34,7 @@ class ReportPptxPackSlide {
     this.kicker = '',
     this.paragraphs = const [],
     this.image,
+    this.image2,
     this.imageExt,
   });
 
@@ -41,6 +42,7 @@ class ReportPptxPackSlide {
   final String kicker;
   final List<ReportPptxPackParagraph> paragraphs;
   final ReportPptxPackImage? image;
+  final ReportPptxPackImage? image2;
   final String? imageExt;
 }
 
