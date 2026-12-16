@@ -50,7 +50,8 @@ void main() {
     final fields = tester.widgetList<TextFormField>(find.byType(TextFormField));
     final values = fields.map((field) => field.controller!.text).toList();
 
-    expect(values, contains('José Augusto Miranda / Fazenda Boa Vista'));
+    expect(values, contains('José Augusto Miranda'));
+    expect(values, contains('Fazenda Boa Vista'));
     expect(values, contains('Porto Nacional - TO'));
     expect(values, contains('Talhão Norte'));
     expect(values, contains('42.5'));
@@ -105,11 +106,20 @@ void main() {
       expect(
         tester
             .widget<TextFormField>(
-              find.widgetWithText(TextFormField, 'Produtor / Fazenda'),
+              find.widgetWithText(TextFormField, 'Produtor'),
             )
             .controller!
             .text,
-        'José Augusto Miranda / Fazenda Boa Vista',
+        'José Augusto Miranda',
+      );
+      expect(
+        tester
+            .widget<TextFormField>(
+              find.widgetWithText(TextFormField, 'Fazenda'),
+            )
+            .controller!
+            .text,
+        'Fazenda Boa Vista',
       );
 
       await tester.enterText(
@@ -123,11 +133,20 @@ void main() {
       expect(
         tester
             .widget<TextFormField>(
-              find.widgetWithText(TextFormField, 'Produtor / Fazenda'),
+              find.widgetWithText(TextFormField, 'Produtor'),
             )
             .controller!
             .text,
-        'José Augusto Miranda / Fazenda Boa Vista',
+        'José Augusto Miranda',
+      );
+      expect(
+        tester
+            .widget<TextFormField>(
+              find.widgetWithText(TextFormField, 'Fazenda'),
+            )
+            .controller!
+            .text,
+        'Fazenda Boa Vista',
       );
     },
   );
@@ -164,12 +183,12 @@ void main() {
     await tester.pump();
 
     final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(4), 'Número de Grãos');
-    await tester.enterText(fields.at(5), '10');
-    await tester.enterText(fields.at(6), '12');
+    await tester.enterText(fields.at(5), 'Número de Grãos');
+    await tester.enterText(fields.at(6), '10');
+    await tester.enterText(fields.at(7), '12');
     await tester.pump();
 
-    expect(tester.widget<TextFormField>(fields.at(6)).controller!.text, '12');
+    expect(tester.widget<TextFormField>(fields.at(7)).controller!.text, '12');
   });
 
   testWidgets('Resultado não exibe seletor branco duplicado de produtor', (
@@ -198,10 +217,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Buscar Produtor/Fazenda'), findsNothing);
-    expect(
-      find.widgetWithText(TextFormField, 'Produtor / Fazenda *'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(TextFormField, 'Produtor *'), findsOneWidget);
     expect(find.text('Buscar cliente (opcional)'), findsOneWidget);
     expect(find.byType(DropdownButton<String>), findsNothing);
   });
@@ -233,18 +249,16 @@ void main() {
     expect(find.text('Buscar cliente (opcional)'), findsOneWidget);
 
     await tester.enterText(
-        find.byKey(const Key('sheet_client_search')),
-        'Cliente',
-      );
+      find.byKey(const Key('sheet_client_search')),
+      'Cliente',
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cliente Selecionável').last);
     await tester.pumpAndSettle();
 
     expect(
       tester
-          .widget<TextFormField>(
-            find.widgetWithText(TextFormField, 'Produtor / Fazenda'),
-          )
+          .widget<TextFormField>(find.widgetWithText(TextFormField, 'Produtor'))
           .controller!
           .text,
       '',
@@ -281,18 +295,16 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-        find.byKey(const Key('sheet_client_search')),
-        'Cliente',
-      );
+      find.byKey(const Key('sheet_client_search')),
+      'Cliente',
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cliente Selecionável').last);
     await tester.pumpAndSettle();
 
     expect(
       tester
-          .widget<TextFormField>(
-            find.widgetWithText(TextFormField, 'Produtor / Fazenda'),
-          )
+          .widget<TextFormField>(find.widgetWithText(TextFormField, 'Produtor'))
           .controller!
           .text,
       '',
@@ -323,12 +335,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final produtorField = find.widgetWithText(
-        TextFormField,
-        'Produtor / Fazenda *',
-      );
-      final produtorController =
-          tester.widget<TextFormField>(produtorField).controller!;
+      final produtorField = find.widgetWithText(TextFormField, 'Produtor *');
+      final produtorController = tester
+          .widget<TextFormField>(produtorField)
+          .controller!;
       await tester.enterText(produtorField, 'Nome manual do produtor');
       await tester.pump();
 
@@ -353,15 +363,7 @@ class _FakeClientLookup implements IClientLookup {
 
   @override
   Future<List<ClientSummary>> listAtivos() async => const [
-    ClientSummary(
-      id: 'client-1',
-      name: 'Cliente Visita',
-      active: true,
-    ),
-    ClientSummary(
-      id: 'client-2',
-      name: 'Cliente Selecionável',
-      active: true,
-    ),
+    ClientSummary(id: 'client-1', name: 'Cliente Visita', active: true),
+    ClientSummary(id: 'client-2', name: 'Cliente Selecionável', active: true),
   ];
 }

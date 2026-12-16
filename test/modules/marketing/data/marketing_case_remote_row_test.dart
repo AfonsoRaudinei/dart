@@ -82,9 +82,31 @@ void main() {
 
       expect(row.containsKey('deletado_em'), isTrue);
       expect(row['deletado_em'], isNull);
+      expect(row.containsKey('fazenda_nome'), isTrue);
+      expect(row['fazenda_nome'], isNull);
       expect(row.containsKey('drawing_id'), isFalse);
     },
   );
+
+  test('toRemoteRow envia fazenda_nome digitada e null quando vazia', () {
+    final comFazenda = MarketingCaseRepositoryImpl.toRemoteRow(
+      _filledCase().copyWith(fazendaNome: 'Fazenda Sul'),
+      userId: 'user-1',
+      syncStatus: 'synced',
+    );
+    expect(comFazenda['fazenda_nome'], 'Fazenda Sul');
+
+    final semFazenda = MarketingCaseRepositoryImpl.toRemoteRow(
+      _filledCase(),
+      userId: 'user-1',
+      syncStatus: 'synced',
+    );
+    expect(semFazenda.containsKey('fazenda_nome'), isTrue);
+    expect(semFazenda['fazenda_nome'], isNull);
+
+    final restored = MarketingCase.fromJson(_filledCase().toJson());
+    expect(restored.fazendaNome, isNull);
+  });
 
   test('toRemoteRow envia drawing_id do campo de teste', () {
     final row = MarketingCaseRepositoryImpl.toRemoteRow(
