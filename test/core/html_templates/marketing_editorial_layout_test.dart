@@ -70,9 +70,10 @@ void _expectEditorialShell(String html, String reason) {
   }
   expect(
     html,
-    contains('<p class="sf-product">Bioestimulante X</p>'),
-    reason: '$reason: produto em destaque no timbre',
+    contains('<h1 class="sf-title">Bioestimulante X</h1>'),
+    reason: '$reason: produto no título',
   );
+  expect(html, isNot(contains('<p class="sf-product">')), reason: reason);
   expect(
     RegExp('João Silva - Fazenda Boa Vista').allMatches(html).length,
     1,
@@ -240,7 +241,13 @@ void main() {
 
     _expectEditorialShell(html, 'avaliacao');
     expect(html, contains('Case de avaliação'));
-    expect(html, contains('Talhão Norte · Palmas, TO · 14/10/2026'));
+    expect(
+      html,
+      contains(
+        'João Silva - Fazenda Boa Vista · Talhão Norte · Palmas, TO · 14/10/2026',
+      ),
+    );
+    expect(html, isNot(contains('>Talhão</span>')));
     expect(html, contains('Vigor na V6'));
     expect(html, contains('Média <strong>+20,0%</strong>'));
     expect(html, contains('id="sf-mk-av-1-a" class="sf-lb-toggle"'));
@@ -272,6 +279,25 @@ void main() {
     expect(html, contains('Foto única'));
     expect(html, contains('Folhas mais verdes.'));
     expect(html, isNot(contains(_emoji)));
+  });
+
+  test('contexto identifica produtor, fazenda, talhão e cidade', () async {
+    final html = await MarketingHtmlRenderer.render({
+      ..._base('antes_depois'),
+      'produtor_fazenda': 'Fátima',
+      'fazenda_nome': 'Fazenda Sul',
+      'nome_talhao': 'Talhão 3',
+      'localizacao_texto': 'Fátima Tocantins - TO',
+    });
+
+    expect(
+      html,
+      contains(
+        'Fátima · Fazenda Sul · Talhão 3 · Fátima Tocantins - TO · 14/10/2026',
+      ),
+    );
+    expect(html, contains('<h1 class="sf-title">Bioestimulante X</h1>'));
+    expect(RegExp('Fátima').allMatches(html).length, 2);
   });
 
   test('escapa texto livre do case', () async {
