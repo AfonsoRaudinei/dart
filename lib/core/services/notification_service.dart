@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'push_device_registrar.dart';
+
 class NotificationService {
   static final NotificationService _instance = NotificationService._();
   factory NotificationService() => _instance;
@@ -87,12 +89,18 @@ class NotificationService {
           >();
       if (ios == null) return false;
       final current = await ios.checkPermissions();
-      if (current?.isEnabled == true) return true;
+      if (current?.isEnabled == true) {
+        await registerPushDeviceIfPermitted();
+        return true;
+      }
       final granted = await ios.requestPermissions(
         alert: true,
         badge: true,
         sound: true,
       );
+      if (granted == true) {
+        await registerPushDeviceIfPermitted();
+      }
       return granted ?? false;
     }
 

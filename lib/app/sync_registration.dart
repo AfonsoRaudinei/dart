@@ -3,6 +3,7 @@ import '../core/session/local_session_identity.dart';
 import '../core/contracts/i_drawing_sync_quota.dart';
 import '../core/infra/preferences_service.dart';
 import '../core/services/notification_service.dart';
+import '../core/services/push_device_registrar.dart';
 import '../core/services/sync_orchestrator.dart';
 import '../core/database/database_helper.dart';
 import '../modules/consultoria/services/agronomic_sync_service.dart';
@@ -58,6 +59,7 @@ void registerSyncModules(
           : PreferencesOccurrencePhotoUploadLedger(preferences),
       preferences: preferences,
       sharedPinNotifier: NotificationService(),
+      takeRemotePinIds: takeRemoteSharedPinIds,
     ),
   );
   orchestrator.registerModule(AgendaSyncModule(supabase));
@@ -139,12 +141,14 @@ class OccurrenceSyncModule implements SyncModule {
     this.photoUploadLedger,
     this.preferences,
     this.sharedPinNotifier,
+    this.takeRemotePinIds,
   });
 
   final SupabaseClient supabase;
   final OccurrencePhotoUploadLedger? photoUploadLedger;
   final PreferencesService? preferences;
   final NotificationService? sharedPinNotifier;
+  final Future<List<String>> Function()? takeRemotePinIds;
 
   @override
   String get name => 'Ocorrências';
@@ -157,6 +161,7 @@ class OccurrenceSyncModule implements SyncModule {
     photoUploadLedger: photoUploadLedger,
     preferences: preferences,
     sharedPinNotifier: sharedPinNotifier,
+    takeRemotePinIds: takeRemotePinIds,
   ).syncOccurrences();
 }
 

@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:soloforte_app/core/infra/preferences_service.dart';
+import 'package:soloforte_app/core/services/notification_service.dart';
+import 'package:soloforte_app/core/utils/app_logger.dart';
+
 /// Preferências do aviso local de pin compartilhado (ADR-071).
 const sharedPinNoticeReadyKey = 'shared_pin_notice_ready';
 const sharedPinAnnouncedIdsKey = 'shared_pin_announced_ids';
@@ -219,6 +223,59 @@ String? _eligibleSharedId(SharedPinArrival arrival) {
   final id = arrival.remoteId.trim();
   if (id.isEmpty) return null;
   return id;
+}
+
+/// Uma notificação por pull. Falha aqui não desfaz o que já foi gravado.
+/// Pins que a Apple já mostrou entram na lista e não geram outro aviso.
+Future<void> publishSharedPinNotice({
+  required PreferencesService prefs,
+  required NotificationService notifier,
+  required List<SharedPinArrival> fresh,
+  required Iterable<Map<String, dynamic>> rows,
+  required String currentUserId,
+  Future<List<String>> Function()? takeRemotePinIds,
+}) async {
+  try {
+    final ready = prefs.getBool(sharedPinNoticeReadyKey) ?? false;
+    final stored =
+        prefs.getStringList(sharedPinAnnouncedIdsKey) ?? const <String>[];
+    final remoteSeen = await takeRemotePinIds?.call() ?? const <String>[];
+    final announced = capSharedPinAnnouncedIds([...stored, ...remoteSeen]);
+    final plan = planSharedPinPull(
+      baselineReady: ready,
+      announcedIds: announced,
+      rows: rows,
+      currentUserId: currentUserId,
+      fresh: fresh,
+    );
+    if (!ready) {
+      await prefs.setStringList(
+        sharedPinAnnouncedIdsKey,
+        capSharedPinAnnouncedIds([...plan.idsToStore, ...remoteSeen]),
+      );
+      await prefs.setBool(sharedPinNoticeReadyKey, true);
+      return;
+    }
+    final message = plan.message;
+    if (message == null) {
+      if (remoteSeen.isNotEmpty) {
+        await prefs.setStringList(sharedPinAnnouncedIdsKey, announced);
+      }
+      return;
+    }
+    await notifier.showSharedPinNotification(
+      title: 'SoloForte',
+      body: message,
+      payload: plan.payload,
+    );
+    await prefs.setStringList(sharedPinAnnouncedIdsKey, plan.idsToStore);
+  } catch (error) {
+    AppLogger.warning(
+      'Aviso de ponto compartilhado não foi publicado',
+      tag: 'OccurrenceSync',
+      error: error,
+    );
+  }
 }
 
 bool _focusCoordinate(double? lat, double? lng) {
