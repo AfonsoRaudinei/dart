@@ -43,6 +43,7 @@ FieldSummary mergeFieldSummariesForNdvi({
     harvest: drawing.harvest ?? consultoria.harvest,
     bbox: geoSource.bbox,
     geometry: geoSource.geometry,
+    clientId: drawing.clientId ?? consultoria.clientId,
   );
 }
 
