@@ -5,6 +5,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../session/local_session_identity.dart';
+
 const _channel = MethodChannel('soloforte/apns');
 
 String? _lastRegisteredUserId;
@@ -25,7 +27,7 @@ bool shouldUpsertPushToken({
 /// Sem permissão, sem sessão ou fora do iOS, não faz nada.
 Future<void> registerPushDeviceIfPermitted() async {
   if (!Platform.isIOS) return;
-  final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
+  final userId = LocalSessionIdentity.resolveUserId();
   if (userId.isEmpty) return;
   if (!await _notificationsAlreadyAllowed()) return;
 
@@ -59,7 +61,7 @@ Future<void> registerPushDeviceIfPermitted() async {
 
 /// Tira o aparelho da conta que está saindo. Sem isso o alerta continua nela.
 Future<void> forgetPushDevice() async {
-  final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
+  final userId = LocalSessionIdentity.resolveUserId();
   final token = _lastRegisteredToken;
   _lastRegisteredUserId = null;
   _lastRegisteredToken = null;
