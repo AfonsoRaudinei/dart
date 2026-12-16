@@ -144,19 +144,12 @@ Future<PainelSnapshot> loadPainelSnapshot({
 }
 
 /// Ocorrência gravada sem talhão entra no talhão do cliente que contém o pino.
-/// Com desenhos sobrepostos vale o menor. Nada é gravado.
+/// Nada é gravado.
 List<OccurrenceSummary> _linkByPin(
   List<OccurrenceSummary> occurrences,
   List<FieldSummary> fields,
 ) {
-  final smallestFirst = [...fields]
-    ..sort(
-      (a, b) =>
-          (a.areaHa ?? double.infinity).compareTo(b.areaHa ?? double.infinity),
-    );
-  return [
-    for (final occurrence in occurrences) _linkOne(occurrence, smallestFirst),
-  ];
+  return [for (final occurrence in occurrences) _linkOne(occurrence, fields)];
 }
 
 OccurrenceSummary _linkOne(
@@ -170,12 +163,8 @@ OccurrenceSummary _linkOne(
       lng == null) {
     return occurrence;
   }
-  for (final field in fields) {
-    if (pointInFieldGeometry(field.geometry, lat: lat, lng: lng)) {
-      return occurrence.withFieldId(field.id);
-    }
-  }
-  return occurrence;
+  final field = smallestFieldAt(fields, lat: lat, lng: lng);
+  return field == null ? occurrence : occurrence.withFieldId(field.id);
 }
 
 Future<Map<String, FieldNdvi>> _ndviForStages({
