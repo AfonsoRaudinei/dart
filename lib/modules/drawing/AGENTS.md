@@ -27,6 +27,7 @@
 Handles de vertice (sketch + edicao) em `presentation/widgets/drawing_edit_layer.dart`:
 
 - Gota tip-up 56x78: `Marker.alignment = Alignment.bottomCenter` — o LatLng fica no **topo** do widget (ponta da gota / topo do hitbox).
+- `MarkerLayer(rotate: true)` nos handles de sketch/edição — gota pendurada para baixo na tela quando a câmera gira (overlay de toque fica alinhado).
 - Ponto idle (`_VertexIdleDot`): topo do circulo no vertice (y ≈ 0.5); centro em `size/2` — corpo inteiro dentro do hitbox 56×78 (`HitTestBehavior.opaque`).
 - Label de segmento na edicao: `bottomCenter` + `padding top 4` — texto abaixo do midpoint.
 - `Alignment.topCenter` desloca o vertice ~altura do marker acima do contorno (bug IPA poligono).

@@ -294,6 +294,72 @@ void main() {
     expect(controller.selectedSketchVertexIndex, 1);
   });
 
+  testWidgets(
+    'edição: gota pendurada e arrastável com mapa rotacionado 90°',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _UpsertDrawingRepository(_feature());
+      final controller = DrawingController(repository: repository);
+      addTearDown(controller.dispose);
+      await controller.loadFeatures();
+      controller.selectFeature(controller.features.single);
+      controller.startEditMode();
+
+      final mapController = MapController();
+      await _pumpInteractiveHandles(
+        tester,
+        controller: controller,
+        mapController: mapController,
+        center: const LatLng(0, 0),
+        zoom: 13,
+        initialRotation: 90,
+      );
+
+      controller.selectEditVertex(0, 0);
+      await tester.pumpAndSettle();
+
+      final ring =
+          (controller.liveGeometry! as DrawingPolygon).coordinates.first;
+      final latLng = LatLng(ring[0][1], ring[0][0]);
+      final markerRect = tester.getRect(
+        find.byKey(const Key('drawing_vertex_0_0')),
+      );
+      final screen = mapController.camera.latLngToScreenPoint(latLng);
+
+      expectMarkerTopAnchorsLatLng(
+        mapController: mapController,
+        markerRect: markerRect,
+        latLng: latLng,
+      );
+      expect(
+        markerRect.center.dx,
+        closeTo(screen.x, 3),
+        reason: 'corpo da gota fica abaixo do vértice, não à esquerda',
+      );
+      expect(
+        markerRect.bottom,
+        greaterThan(screen.y + 20),
+        reason: 'corpo visível abaixo da ponta na tela',
+      );
+
+      final before = ring.first;
+      final hit = find.byKey(const Key('drawing_vertex_hit_0_0'));
+      await tester.dragFrom(
+        _vertexGotaDragStart(tester, hit),
+        const Offset(72, 56),
+      );
+      await tester.pumpAndSettle();
+
+      final after =
+          (controller.liveGeometry! as DrawingPolygon).coordinates.first.first;
+      expect(after, isNot(equals(before)));
+    },
+  );
+
   testWidgets('edição: arrasta gota com mapa interativo após seleção', (
     tester,
   ) async {
@@ -1136,6 +1202,7 @@ Future<void> _pumpInteractiveHandles(
   required MapController mapController,
   required LatLng center,
   required double zoom,
+  double initialRotation = 0,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -1147,6 +1214,7 @@ Future<void> _pumpInteractiveHandles(
               options: MapOptions(
                 initialCenter: center,
                 initialZoom: zoom,
+                initialRotation: initialRotation,
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all,
                 ),
