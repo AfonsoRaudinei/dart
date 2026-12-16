@@ -20,6 +20,9 @@ class MarketingCase {
   final double lng;
   final String localizacaoTexto;
   final String produtorFazenda;
+
+  /// Fazenda digitada na ficha (ADR-076). Null em case antigo.
+  final String? fazendaNome;
   final String produtoUtilizado;
   final DateTime? dataCase;
 
@@ -101,6 +104,7 @@ class MarketingCase {
     required this.lng,
     required this.localizacaoTexto,
     required this.produtorFazenda,
+    this.fazendaNome,
     required this.produtoUtilizado,
     this.dataCase,
     this.produtividadeValor,
@@ -154,6 +158,7 @@ class MarketingCase {
       lng: (json['lng'] as num).toDouble(),
       localizacaoTexto: json['localizacao_texto'] as String,
       produtorFazenda: json['produtor_fazenda'] as String,
+      fazendaNome: _textoOpcional(json['fazenda_nome']),
       produtoUtilizado: json['produto_utilizado'] as String,
       dataCase: json['data_case'] != null
           ? DateTime.parse(json['data_case'] as String)
@@ -225,6 +230,7 @@ class MarketingCase {
       'lng': lng,
       'localizacao_texto': localizacaoTexto,
       'produtor_fazenda': produtorFazenda,
+      'fazenda_nome': fazendaNome,
       'produto_utilizado': produtoUtilizado,
       'data_case': dataCase?.toIso8601String(),
       'produtividade_valor': produtividadeValor,
@@ -330,6 +336,7 @@ class MarketingCase {
     double? lng,
     String? localizacaoTexto,
     String? produtorFazenda,
+    String? fazendaNome,
     String? produtoUtilizado,
     DateTime? dataCase,
     double? produtividadeValor,
@@ -387,6 +394,7 @@ class MarketingCase {
       lng: lng ?? this.lng,
       localizacaoTexto: localizacaoTexto ?? this.localizacaoTexto,
       produtorFazenda: produtorFazenda ?? this.produtorFazenda,
+      fazendaNome: fazendaNome ?? this.fazendaNome,
       produtoUtilizado: produtoUtilizado ?? this.produtoUtilizado,
       dataCase: dataCase ?? this.dataCase,
       produtividadeValor: produtividadeValor ?? this.produtividadeValor,
@@ -456,4 +464,9 @@ class MarketingCase {
       return const [];
     }
   }
+}
+
+String? _textoOpcional(Object? value) {
+  final texto = (value as String?)?.trim() ?? '';
+  return texto.isEmpty ? null : texto;
 }
