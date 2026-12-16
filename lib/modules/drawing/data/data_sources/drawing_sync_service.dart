@@ -62,9 +62,9 @@ class DrawingSyncService {
     int errorCount = 0;
     var quotaOmitted = 0;
 
-    final quotaForGate =
-        _drawingSyncQuota ?? _resolveDrawingSyncQuota?.call();
-    final gate = _quotaGate ??
+    final quotaForGate = _drawingSyncQuota ?? _resolveDrawingSyncQuota?.call();
+    final gate =
+        _quotaGate ??
         (quotaForGate == null
             ? null
             : await DrawingSyncQuotaGate.open(
@@ -76,10 +76,9 @@ class DrawingSyncService {
 
     // 1. PUSH: Send pending sync features
     var pending = await _localStore.getPendingSync();
-    pending = [...pending]
-      ..sort(
-        (a, b) => a.properties.createdAt.compareTo(b.properties.createdAt),
-      );
+    pending = [
+      ...pending,
+    ]..sort((a, b) => a.properties.createdAt.compareTo(b.properties.createdAt));
 
     Map<String, String?> remoteActiveByClient = {};
     Set<String> remoteActiveIds = {};
@@ -127,8 +126,7 @@ class DrawingSyncService {
       try {
         await _pushRemoteWithQuotaPolicy(feature);
         final isNewRemote =
-            !remoteActiveIds.contains(feature.id) &&
-            (gate?.cloudLimit != null);
+            !remoteActiveIds.contains(feature.id) && (gate?.cloudLimit != null);
         try {
           final synced = DrawingFeature(
             id: feature.id,
@@ -140,9 +138,7 @@ class DrawingSyncService {
           );
           await _localStore.update(synced);
           resultUpdates.add(synced);
-          if (isNewRemote &&
-              gate != null &&
-              !(await gate.isExempt(feature))) {
+          if (isNewRemote && gate != null && !(await gate.isExempt(feature))) {
             occupiedCount++;
             remoteActiveIds.add(feature.id);
             remoteActiveByClient[feature.id] = feature.properties.clienteId;
@@ -260,6 +256,11 @@ class DrawingSyncService {
           );
         }
       } else {
+        // Túmulos locais mais novos que o remoto não voltam como polígono ativo.
+        if (!local.properties.ativo &&
+            !remote.properties.updatedAt.isAfter(local.properties.updatedAt)) {
+          continue;
+        }
         if (local.properties.syncStatus != SyncStatus.synced) {
           final conflict = DrawingFeature(
             id: local.id,
