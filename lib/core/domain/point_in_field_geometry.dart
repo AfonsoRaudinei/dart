@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../contracts/i_field_lookup.dart';
+
 /// Ponto dentro do GeoJSON do talhão (`Polygon`, `MultiPolygon` ou `Feature`).
 ///
 /// Coordenadas GeoJSON são `[lng, lat]`. Anel externo inclui, buracos
@@ -83,4 +85,22 @@ bool _pointInRing(
     if (crosses) inside = !inside;
   }
   return inside;
+}
+
+/// Talhão que contém o pino. Com desenhos sobrepostos vale o de menor área.
+/// Quem chama entrega só os talhões do cliente.
+FieldSummary? smallestFieldAt(
+  Iterable<FieldSummary> fields, {
+  required double lat,
+  required double lng,
+}) {
+  FieldSummary? best;
+  for (final field in fields) {
+    if (!pointInFieldGeometry(field.geometry, lat: lat, lng: lng)) continue;
+    if (best == null ||
+        (field.areaHa ?? double.infinity) < (best.areaHa ?? double.infinity)) {
+      best = field;
+    }
+  }
+  return best;
 }
