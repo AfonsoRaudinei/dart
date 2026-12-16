@@ -109,11 +109,14 @@ Deno.serve(async (req) => {
     return json({ sent: 0, skipped: "no_recipients" });
   }
 
-  const { data: devices } = await admin
+  const { data: devices, error: deviceError } = await admin
     .from("user_push_devices")
     .select("user_id, token")
     .eq("platform", "ios")
     .in("user_id", userIds);
+  if (deviceError) {
+    return json({ sent: 0, skipped: "devices_error" });
+  }
 
   const tokens = (devices ?? [])
     .map((row: { user_id?: string; token?: string }) => ({
@@ -142,6 +145,9 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (sent === 0) {
+    return json({ sent: 0, skipped: "apns_failed" });
+  }
   await markSent(admin, occurrenceId);
   return json({ sent });
 });
