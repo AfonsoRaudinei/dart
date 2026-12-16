@@ -19,6 +19,7 @@ class FieldSummary {
     this.harvest,
     this.bbox,
     this.geometry,
+    this.clientId,
   });
 
   final String id;
@@ -35,6 +36,10 @@ class FieldSummary {
   /// Nullable para retrocompatibilidade — adapters existentes podem omitir.
   /// ADR-024
   final String? geometry;
+
+  /// Cliente dono do talhão, quando a fonte grava. O desenho pode ter cliente
+  /// sem ter fazenda.
+  final String? clientId;
 }
 
 /// Contrato de consulta de dados de talhão para módulos externos.
