@@ -22,6 +22,7 @@ import '../../domain/marketing_visibility_policy.dart';
 import '../../domain/story_linhas_publicacao.dart';
 import '../../../planos/domain/entities/user_plan.dart';
 import '../../../planos/presentation/providers/plano_providers.dart';
+import '../providers/marketing_case_map_preview_provider.dart';
 import '../providers/marketing_providers.dart';
 import '../widgets/case_selectors_widget.dart';
 import '../models/novo_case_comparacao.dart';
@@ -66,7 +67,8 @@ class NovoCaseSheet extends ConsumerStatefulWidget {
   ConsumerState<NovoCaseSheet> createState() => _NovoCaseSheetState();
 }
 
-class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
+class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet>
+    with MarketingCaseMapPreviewBinding {
   final _formKey = GlobalKey<FormState>();
   final _uuid = const Uuid();
 
@@ -143,7 +145,21 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       _tamanhoHaCtrl.text = initialContext.fieldAreaHa?.toString() ?? '';
     }
     _applyCampoTesteSeed(widget.campoTeste);
+    bindMapPreview();
   }
+
+  @override
+  MarketingCaseMapPreview? buildMapPreview() => novoCaseMapPreview(
+    token: mapPreviewToken,
+    lat: widget.lat,
+    lng: widget.lng,
+    tipo: _tipo,
+    metal: _visibilidade,
+    produto: _produtoCtrl.text.trim(),
+    fotosResultado: _fotosResultado,
+    comparacao: _tipo == CaseTipo.antesDepois ? _comparacoes.firstOrNull : null,
+    fotoPinUrl: _fotoPinUrl,
+  );
 
   void _applyCampoTesteSeed(CampoTesteCaseSeed? seed) {
     if (seed == null) return;
@@ -183,6 +199,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
     _tamanhoHaCtrl.dispose();
     _culturaCtrl.dispose();
     _conclusaoCtrl.dispose();
+    unbindMapPreview();
     super.dispose();
   }
 
@@ -215,6 +232,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       _comparacoes[index] = comparacao;
       _fotoPinUrl = fotoPinNasComparacoes(_fotoPinUrl, _comparacoes);
     });
+    syncMapPreview();
   }
 
   void _handlePublicar() {
@@ -626,7 +644,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               PlanoMarketingSelector(
                 selectedPlano: selectedVisibilidadeUi,
                 enabledMetals: enabledMetals,
-                onChanged: (p) => setState(() => _visibilidade = p),
+                onChanged: (p) => setState(() {
+                  _visibilidade = p;
+                  syncMapPreview();
+                }),
               ),
               const SizedBox(height: 8),
               Text(
@@ -745,8 +766,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               if (_tipo == CaseTipo.resultado)
                 NovoCaseResultadoSection(
                   fotosResultado: _fotosResultado,
-                  onFotosChanged: (urls) =>
-                      setState(() => _fotosResultado = urls),
+                  onFotosChanged: (urls) => setState(() {
+                    _fotosResultado = urls;
+                    syncMapPreview();
+                  }),
                   prodSemProdutoCtrl: _prodSemProdutoCtrl,
                   prodComProdutoCtrl: _prodComProdutoCtrl,
                   custoProdutoPorHaCtrl: _custoProdutoPorHaCtrl,
@@ -782,8 +805,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                     _conclusaoCtrl.clear();
                   }),
                   fotoPinUrl: _fotoPinUrl,
-                  onFotoPinEscolhida: (url) =>
-                      setState(() => _fotoPinUrl = url),
+                  onFotoPinEscolhida: (url) => setState(() {
+                    _fotoPinUrl = url;
+                    syncMapPreview();
+                  }),
                 ),
               novoCaseSectionLabel('Vendedor (opcional)'),
               const SizedBox(height: 8),
