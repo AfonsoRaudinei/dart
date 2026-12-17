@@ -354,6 +354,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                   fieldId: live.fieldId,
                   fazendaId: null,
                   talhaoNome: null,
+                  clientId: live.clientId,
                   lat: coords?['lat'] ?? 0,
                   lng: coords?['long'] ?? 0,
                 )),

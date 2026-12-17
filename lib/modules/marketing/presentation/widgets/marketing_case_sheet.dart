@@ -15,7 +15,6 @@ import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/case_tipo.dart';
 import '../../domain/enums/marketing_case_status.dart';
-import '../../domain/enums/plano_marketing.dart';
 import '../providers/marketing_providers.dart';
 import '../marketing_case_report_sheet_actions.dart';
 import 'comparativo_chart.dart';
@@ -23,6 +22,7 @@ import 'marketing_case_marker.dart';
 import 'marketing_case_resultado_read_only_section.dart';
 import 'marketing_case_story_entry_button.dart';
 import 'marketing_comparativo_read_only_section.dart';
+import 'marketing_case_tier_sheet_border.dart';
 import '../../../../core/ui/sheets/sheet_tokens.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 
@@ -104,28 +104,6 @@ class MarketingCaseSheet extends ConsumerWidget {
         Theme.of(context).extension<SoloForteThemeExtension>()?.themeId,
       );
 
-  Color get _planoColor {
-    switch (marketingCase.visibilidade) {
-      case PlanoMarketing.ouro:
-        return const Color(0xFFFFB800);
-      case PlanoMarketing.prata:
-        return const Color(0xFF9EA9B2);
-      case PlanoMarketing.bronze:
-        return const Color(0xFFA0522D);
-    }
-  }
-
-  IconData get _planoIcon {
-    switch (marketingCase.visibilidade) {
-      case PlanoMarketing.ouro:
-        return Icons.workspace_premium_rounded;
-      case PlanoMarketing.prata:
-        return Icons.verified_rounded;
-      case PlanoMarketing.bronze:
-        return Icons.star_border_rounded;
-    }
-  }
-
   String _campoTesteResumo(MarketingCase marketingCase) {
     final nome = marketingCase.nomeTalhao?.trim();
     final ha = marketingCase.tamanhoHa;
@@ -138,17 +116,6 @@ class MarketingCaseSheet extends ConsumerWidget {
   }
 
   String _formatHa(double ha) => formatDecimalBr(ha);
-
-  String get _tipoLabel {
-    switch (marketingCase.tipo) {
-      case CaseTipo.resultado:
-        return 'Resultado';
-      case CaseTipo.antesDepois:
-        return 'Antes/Depois';
-      case CaseTipo.avaliacao:
-        return 'Avaliação';
-    }
-  }
 
   String _formatMoney(double value) {
     return 'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
@@ -182,15 +149,13 @@ class MarketingCaseSheet extends ConsumerWidget {
       snapSizes: const [0.45, 0.7, 0.95],
       shouldCloseOnMinExtent: true,
       builder: (context, scrollController) {
-        return Container(
+        final sheetBody = Container(
           decoration: BoxDecoration(
             color: sheetBg,
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(sheetRadius),
             ),
-            border: isIos
-                ? Border(top: BorderSide(color: v.sheetBorder))
-                : null,
+            border: null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -214,63 +179,6 @@ class MarketingCaseSheet extends ConsumerWidget {
                   controller: scrollController,
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
                   children: [
-                    // ── Badge de Plano + Tipo ──────────────────
-                    Row(
-                      children: [
-                        // Plano
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _planoColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: _planoColor.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(_planoIcon, color: _planoColor, size: 14),
-                              const SizedBox(width: 4),
-                              Text(
-                                marketingCase.visibilidade.name.toUpperCase(),
-                                style: TextStyle(
-                                  color: _planoColor,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Tipo
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (isIos ? v.iconStroke : context.themeAccent)
-                                .withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            _tipoLabel,
-                            style: TextStyle(
-                              color: isIos ? v.iconStroke : context.themeAccent,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
                     // ── Produto ────────────────────────────────
                     Text(
                       marketingCase.produtoUtilizado,
@@ -475,6 +383,11 @@ class MarketingCaseSheet extends ConsumerWidget {
               ),
             ],
           ),
+        );
+        return MarketingCaseTierSheetBorder(
+          tier: marketingCase.visibilidade,
+          topRadius: sheetRadius,
+          child: sheetBody,
         );
       },
     );

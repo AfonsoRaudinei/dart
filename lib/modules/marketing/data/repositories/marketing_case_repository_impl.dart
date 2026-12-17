@@ -25,6 +25,7 @@ class MarketingCaseRepositoryImpl implements IMarketingCaseRepository {
     'lng',
     'localizacao_texto',
     'produtor_fazenda',
+    'fazenda_nome',
     'produto_utilizado',
     'data_case',
     'produtividade_valor',
@@ -102,6 +103,7 @@ class MarketingCaseRepositoryImpl implements IMarketingCaseRepository {
       if (key == 'publico_ate' && value == null) return false;
       // Religar todas as linhas apaga o JSON antigo no upsert.
       if (key == 'story_linhas_json' && value == null) return false;
+      if (key == 'fazenda_nome' && value == null) return false;
       if (value == null) return true;
       if (key == 'client_id' && value is String && value.trim().isEmpty) {
         return true;
@@ -199,7 +201,11 @@ class MarketingCaseRepositoryImpl implements IMarketingCaseRepository {
       return getLocalCases();
     } catch (e) {
       // Erro de rede ou timeout → serve cache local
-      AppLogger.error('Erro inesperado, servindo cache', tag: 'MarketingRepo', error: e);
+      AppLogger.error(
+        'Erro inesperado, servindo cache',
+        tag: 'MarketingRepo',
+        error: e,
+      );
       return getLocalCases();
     }
   }

@@ -124,11 +124,7 @@ class DrawingFeatureCrudService {
         authorType: editorType,
         raioMetros: raioMetros,
       );
-      final deactivated = DrawingFeature(
-        id: oldFeature.id,
-        geometry: oldFeature.geometry,
-        properties: oldFeature.properties.copyWith(ativo: false),
-      );
+      final deactivated = deactivateSuperseded(oldFeature);
       return (updated: updated, deactivated: deactivated);
     }
 
@@ -143,6 +139,26 @@ class DrawingFeatureCrudService {
       ),
     );
     return (updated: updated, deactivated: null);
+  }
+
+  /// Desliga uma versão que outra geometria substituiu.
+  ///
+  /// Quem já subiu para a nuvem fica `pending_sync` com `updatedAt` novo,
+  /// para o pull não reativar o polígono antigo. `local_only` nunca subiu:
+  /// permanece só inativo, sem push.
+  DrawingFeature deactivateSuperseded(DrawingFeature feature) {
+    final onServer = feature.properties.syncStatus != SyncStatus.local_only;
+    return DrawingFeature(
+      id: feature.id,
+      geometry: feature.geometry,
+      properties: feature.properties.copyWith(
+        ativo: false,
+        updatedAt: DateTime.now(),
+        syncStatus: onServer
+            ? SyncStatus.pending_sync
+            : feature.properties.syncStatus,
+      ),
+    );
   }
 
   /// Aplica propriedades visuais (grupo, cor) sem alterar geometria nem versão.

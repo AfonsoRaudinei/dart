@@ -168,11 +168,7 @@ void main() {
     expect(find.byType(FotoPickerWidget), findsNWidgets(2));
     expect(find.text('Adicionar foto'), findsOneWidget);
 
-    await _preencher(
-      tester,
-      _campoComHint('Produtor / Fazenda *'),
-      'Fazenda Sul',
-    );
+    await _preencher(tester, _campoComHint('Produtor *'), 'Fazenda Sul');
     await _preencher(tester, _campoComHint('Produto Utilizado *'), 'Produto X');
     await _preencher(
       tester,

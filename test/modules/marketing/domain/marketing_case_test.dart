@@ -80,6 +80,7 @@ void main() {
       expect(restored.custoProdutoPorHa, 90);
       expect(restored.valorGrao, 110);
       expect(restored.clientId, 'client-1');
+      expect(restored.fazendaNome, isNull);
       expect(restored.dataCase, DateTime.utc(2026, 7, 11));
       expect(restored.parametros, hasLength(1));
       expect(restored.parametros.first.deltaPercent, 20);
@@ -111,6 +112,7 @@ void main() {
 
       expect(marketingCase.roi, isNull);
       expect(marketingCase.avaliacoes, isEmpty);
+      expect(marketingCase.fazendaNome, isNull);
     });
   });
 

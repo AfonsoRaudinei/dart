@@ -930,10 +930,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
-        final produtorField = find.widgetWithText(
-          TextFormField,
-          'Produtor / Fazenda',
-        );
+        final produtorField = find.widgetWithText(TextFormField, 'Produtor');
         await tester.enterText(produtorField, '');
         await tester.pump();
 

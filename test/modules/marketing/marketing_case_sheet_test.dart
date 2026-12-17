@@ -17,10 +17,15 @@ import 'package:soloforte_app/core/ui/sheets/sheet_tokens.dart';
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
+import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_case_tier_sheet_border.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_case_sheet.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 
 void main() {
+  setUpAll(() {
+    MarketingCaseTierSheetBorder.debugFreezeBorderAnimation = true;
+  });
+
   group('MarketingCaseSheet', () {
     testWidgets('sheet Resultado: expand false + hero ROI líquido', (
       tester,
@@ -45,6 +50,44 @@ void main() {
       expect(find.text('Ganho'), findsOneWidget);
       expect(find.text('ROI/ha'), findsNothing);
     });
+
+    testWidgets(
+      'mapa: sheet sem chips de plano/tipo; moldura por plano (tipos de case)',
+      (tester) async {
+        final builders = <MarketingCase Function()>[
+          _resultadoCase,
+          _antesDepoisCase,
+          () => _antesDepoisCase(tipo: CaseTipo.avaliacao),
+        ];
+
+        for (final build in builders) {
+          final base = build();
+          final tipoChip = switch (base.tipo) {
+            CaseTipo.resultado => 'Resultado',
+            CaseTipo.antesDepois => 'Antes/Depois',
+            CaseTipo.avaliacao => 'Avaliação',
+          };
+
+          for (final tier in PlanoMarketing.values) {
+            final caso = MarketingCase.fromJson({
+              ...base.toJson(),
+              'visibilidade': tier.toValue(),
+            });
+            await tester.pumpWidget(
+              _wrapSheet(marketingCase: caso, themeId: null),
+            );
+            await tester.pump();
+
+            expect(find.text(tier.name.toUpperCase()), findsNothing);
+            expect(find.text(tipoChip), findsNothing);
+            final frame = tester.widget<MarketingCaseTierSheetBorder>(
+              find.byType(MarketingCaseTierSheetBorder),
+            );
+            expect(frame.tier, tier);
+          }
+        }
+      },
+    );
 
     testWidgets('Antes/Depois exibe a conclusão técnica após os blocos', (
       tester,

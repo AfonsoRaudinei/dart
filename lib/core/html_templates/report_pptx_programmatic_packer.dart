@@ -47,17 +47,19 @@ class ReportPptxProgrammaticPacker {
 
   Uint8List pack(List<ReportPptxPackSlide> slides, ReportPptxPackImage logo) {
     final archive = Archive();
-    final media = <int, PackMediaEntry>{};
+    final media = <int, List<PackMediaEntry>>{};
     var mediaIndex = 1;
     for (var i = 0; i < slides.length; i++) {
-      final image = slides[i].image;
-      if (image == null) continue;
       final ext = slides[i].imageExt ?? 'jpeg';
-      media[i + 1] = PackMediaEntry(
-        name: 'image$mediaIndex.$ext',
-        bytes: image.bytes,
-      );
-      mediaIndex++;
+      final entries = <PackMediaEntry>[];
+      for (final image in [slides[i].image, slides[i].image2]) {
+        if (image == null) continue;
+        entries.add(
+          PackMediaEntry(name: 'image$mediaIndex.$ext', bytes: image.bytes),
+        );
+        mediaIndex++;
+      }
+      if (entries.isNotEmpty) media[i + 1] = entries;
     }
     final logoName = 'image$mediaIndex.png';
     void addUtf8(String name, String xml) {
@@ -92,20 +94,22 @@ class ReportPptxProgrammaticPacker {
     for (var i = 0; i < slides.length; i++) {
       final slideNum = i + 1;
       final slide = slides[i];
-      final relMedia = media[slideNum];
+      final relMedia = media[slideNum] ?? const <PackMediaEntry>[];
       addUtf8(
         'ppt/slides/slide$slideNum.xml',
-        _slideXml(slide, relMedia != null),
+        _slideXml(slide, relMedia.isNotEmpty),
       );
       addUtf8(
         'ppt/slides/_rels/slide$slideNum.xml.rels',
-        _slideRelsXml(relMedia?.name),
+        _slideRelsXml([for (final entry in relMedia) entry.name]),
       );
     }
-    for (final entry in media.values) {
-      archive.addFile(
-        ArchiveFile.bytes('ppt/media/${entry.name}', entry.bytes),
-      );
+    for (final entries in media.values) {
+      for (final entry in entries) {
+        archive.addFile(
+          ArchiveFile.bytes('ppt/media/${entry.name}', entry.bytes),
+        );
+      }
     }
     archive.addFile(ArchiveFile.bytes('ppt/media/$logoName', logo.bytes));
     final zip = ZipEncoder().encode(archive);
@@ -264,14 +268,14 @@ $_nvGrp
 </a:themeElements>
 </a:theme>''';
   }
-  String _slideRelsXml(String? mediaName) {
+  String _slideRelsXml(List<String> mediaNames) {
     final rels = StringBuffer()
       ..writeln(
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>',
       );
-    if (mediaName != null) {
+    for (var i = 0; i < mediaNames.length; i++) {
       rels.writeln(
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$mediaName"/>',
+        '<Relationship Id="rId${i + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mediaNames[i]}"/>',
       );
     }
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -287,12 +291,16 @@ $rels
     final bodyShape = slide.paragraphs.isEmpty
         ? ''
         : _textShape(id: 3, name: 'Text 3', x: _slideMarginX, y: _bodyY, cx: _contentWidth, cy: _bodyHeight, paragraphs: slide.paragraphs, bold: false, size: _bodySz, color: '1D1D1F');
+    final slots = slide.image2 == null ? 1 : 2;
     final imageShape = hasImage && slide.image != null
-        ? _pictureShape(id: 4, rId: 'rId2', image: slide.image!)
+        ? _pictureShape(id: 4, rId: 'rId2', image: slide.image!, slot: 0, slots: slots)
         : '';
+    final imageShape2 = slide.image2 == null
+        ? ''
+        : _pictureShape(id: 6, rId: 'rId3', image: slide.image2!, slot: 1, slots: 2);
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
         '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">\n'
-        '<p:cSld><p:spTree>\n$_nvGrp\n$kicker\n$titleShape\n$bodyShape\n$imageShape\n'
+        '<p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>\n$_nvGrp\n$kicker\n$titleShape\n$bodyShape\n$imageShape\n$imageShape2\n'
         '</p:spTree></p:cSld>\n<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>\n</p:sld>';
   }
   String _textShape({
@@ -336,9 +344,18 @@ $rels
         '</a:rPr><a:t xml:space="preserve">$xmlText</a:t></a:r>';
   }
   /// Ajusta a imagem à área útil (sem distorcer, sem ampliar além de 96 dpi).
-  String _pictureShape({required int id, required String rId, required ReportPptxPackImage image}) {
-    final box = _fit(width: image.width, height: image.height, maxW: _contentWidth, maxH: _pictureAreaHeight, capDpi: true);
-    final x = _slideMarginX + (_contentWidth - box.cx) ~/ 2;
+  String _pictureShape({
+    required int id,
+    required String rId,
+    required ReportPptxPackImage image,
+    int slot = 0,
+    int slots = 1,
+  }) {
+    const gap = 182880;
+    final maxW = slots == 1 ? _contentWidth : (_contentWidth - gap) ~/ slots;
+    final box = _fit(width: image.width, height: image.height, maxW: maxW, maxH: _pictureAreaHeight, capDpi: true);
+    final origin = _slideMarginX + slot * (maxW + gap);
+    final x = origin + (maxW - box.cx) ~/ 2;
     final y = _pictureAreaY + (_pictureAreaHeight - box.cy) ~/ 2;
     return '<p:pic><p:nvPicPr><p:cNvPr id="$id" name="Picture $id"/>'
         '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'

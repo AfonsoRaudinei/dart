@@ -108,12 +108,28 @@ class VisitCompletionObserver extends _$VisitCompletionObserver {
       }
 
       _dispatchReportGeneration(event: event, session: session);
-      unawaited(_noteStoreReview());
+      if (!session.cancelada) {
+        unawaited(_noteStoreReview());
+      }
     }
 
     if (next.ready && !_reconciled) {
       _reconciled = true;
       unawaited(_reconcileUnlinkedFinishedVisits());
+    }
+  }
+
+  Future<void> _noteStoreReview() async {
+    try {
+      await AppStoreReviewPrompt(
+        preferences: ref.read(preferencesServiceProvider),
+      ).noteVisitCompleted();
+    } catch (error) {
+      AppLogger.warning(
+        'Pedido de avaliação não foi registrado',
+        tag: _tag,
+        error: error,
+      );
     }
   }
 
@@ -179,20 +195,6 @@ class VisitCompletionObserver extends _$VisitCompletionObserver {
   ///
   /// Fire-and-forget: erros são logados mas NÃO propagados para não
   /// bloquear o fluxo de conclusão da visita.
-  Future<void> _noteStoreReview() async {
-    try {
-      await AppStoreReviewPrompt(
-        ref.read(preferencesServiceProvider),
-      ).noteVisitCompleted();
-    } catch (error) {
-      AppLogger.warning(
-        'Pedido de avaliação não foi registrado',
-        tag: _tag,
-        error: error,
-      );
-    }
-  }
-
   void _dispatchReportGeneration({
     required AgendaEventData event,
     required AgendaSessionData session,

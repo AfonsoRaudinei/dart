@@ -101,6 +101,41 @@ class OccurrenceSummary {
   /// Talhão da ocorrência, quando o relatório foi feito num talhão.
   /// ADR-060 — a agenda mostra "Talhão · Fazenda".
   final String? fieldId;
+
+  /// Cópia ligada a um talhão. Só para leitura derivada — não grava.
+  OccurrenceSummary withFieldId(String value) {
+    return OccurrenceSummary(
+      id: id,
+      type: type,
+      description: description,
+      lat: lat,
+      lng: lng,
+      fotoPath: fotoPath,
+      registradaEm: registradaEm,
+      fotoPaths: fotoPaths,
+      categoria: categoria,
+      severity: severity,
+      geometry: geometry,
+      status: status,
+      cultivar: cultivar,
+      estadioFenologico: estadioFenologico,
+      tipoOcorrencia: tipoOcorrencia,
+      recomendacoes: recomendacoes,
+      recomendacaoAcao: recomendacaoAcao,
+      recomendacaoDose: recomendacaoDose,
+      recomendacaoQuando: recomendacaoQuando,
+      metricasJson: metricasJson,
+      nutrientesJson: nutrientesJson,
+      categoriasJson: categoriasJson,
+      notasCategoriasJson: notasCategoriasJson,
+      fotosCategoriasJson: fotosCategoriasJson,
+      amostraCodigo: amostraCodigo,
+      amostraColetor: amostraColetor,
+      amostraTramite: amostraTramite,
+      amostraLaudoTexto: amostraLaudoTexto,
+      fieldId: value,
+    );
+  }
 }
 
 /// Contrato de leitura de ocorrências vinculadas a uma sessão de visita.

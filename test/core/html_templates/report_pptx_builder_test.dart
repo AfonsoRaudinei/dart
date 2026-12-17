@@ -519,6 +519,78 @@ void main() {
     });
   });
 
+  test('fundo do slide é branco', () async {
+    final archive = await _build(_sampleHtml);
+    for (final xml in _slideXmls(archive)) {
+      expect(xml, contains('srgbClr val="FFFFFF"'));
+      expect(xml, isNot(contains('F1F2F4')));
+    }
+    final master = _entry(archive, 'ppt/slideMasters/slideMaster1.xml');
+    expect(master, contains('srgbClr val="FFFFFF"'));
+    expect(master, isNot(contains('F1F2F4')));
+  });
+
+  test('fotos da mesma grade ficam lado a lado no mesmo slide', () async {
+    final html = _htmlWithBody(
+      '''
+<div class="sf-figure-grid mk-compare">
+  <figure class="sf-figure">
+    <img data-sf-photo="0" src="${_pngDataUri(80, 60)}" alt="Foto antes">
+    <figcaption>Antes</figcaption>
+  </figure>
+  <figure class="sf-figure">
+    <img data-sf-photo="1" src="${_pngDataUri(80, 60)}" alt="Foto depois">
+    <figcaption>Depois</figcaption>
+  </figure>
+</div>
+''',
+    );
+    final archive = await _build(html);
+    final pair = _slideXmls(archive).singleWhere(
+      (xml) => '<p:pic>'.allMatches(xml).length == 2,
+    );
+    expect(_slidePlainText(pair), contains('Antes'));
+    expect(_slidePlainText(pair), contains('Depois'));
+    final pics = XmlDocument.parse(pair).findAllElements('p:pic').toList();
+    final left = int.parse(
+      pics[0].findAllElements('a:off').first.getAttribute('x')!,
+    );
+    final right = int.parse(
+      pics[1].findAllElements('a:off').first.getAttribute('x')!,
+    );
+    expect(left, lessThan(right));
+    expect(pair, contains('srgbClr val="FFFFFF"'));
+  });
+
+  test('foto ímpar da grade fica sozinha e uma-foto não emparelha', () async {
+    final uri = _pngDataUri(40, 30);
+    final html = _htmlWithBody(
+      '''
+<div class="sf-figure-grid">
+  <figure class="sf-figure"><img data-sf-photo="0" src="$uri" alt="A"></figure>
+  <figure class="sf-figure"><img data-sf-photo="1" src="$uri" alt="B"></figure>
+  <figure class="sf-figure"><img data-sf-photo="2" src="$uri" alt="C"></figure>
+</div>
+<div class="sf-figure-grid uma-foto">
+  <figure class="sf-figure"><img data-sf-photo="3" src="$uri" alt="Sozinha"></figure>
+</div>
+''',
+    );
+    final archive = await _build(html);
+    final slides = _slideXmls(archive);
+    final paired = slides.where((xml) => '<p:pic>'.allMatches(xml).length == 2);
+    final alone = slides.where(
+      (xml) =>
+          xml.contains('<p:ph type="pic"') &&
+          (_slidePlainText(xml).contains('C') ||
+              _slidePlainText(xml).contains('Sozinha')),
+    );
+    expect(paired.length, 1);
+    expect(_slidePlainText(paired.single), contains('A'));
+    expect(_slidePlainText(paired.single), contains('B'));
+    expect(alone.length, 2);
+  });
+
   test('caracteres de controle ilegais em XML são removidos', () async {
     const html = '''
 <html><body>

@@ -53,5 +53,8 @@ Papel `authenticated` simulado no banco, sem ler valores:
   não aparecem no app, mas não estão fechados no servidor.
 - Quem recebe o vínculo (produtor ou outro consultor) ganha um aviso local na
   próxima sincronização quando chega ocorrência nova de outra conta. A primeira
-  sincronização depois desta entrega não avisa o histórico. Com o app fechado
-  não há aviso: o app não tem push remoto.
+  sincronização depois desta entrega não avisa o histórico.
+- Com o app fechado, o iOS recebe o mesmo texto por push remoto (`pin-push`),
+  só para pin novo. O aparelho grava o token em `user_push_devices` depois que
+  a permissão de notificação já existe. Sem a chave APNs no servidor, o envio
+  não sai e o aviso local continua. Android segue só no aviso local.

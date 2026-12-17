@@ -1,12 +1,16 @@
 import Flutter
 import ObjectiveC
 import UIKit
+import UserNotifications
 import WebKit
 import webview_flutter_wkwebview
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let reportHtmlPdfChannelName = "soloforte/report_html_pdf"
+  private var apnsToken: String?
+  private var apnsTokenResult: FlutterResult?
+  private var remotePinIds = Set<String>()
 
   override func application(
     _ application: UIApplication,
@@ -42,6 +46,7 @@ import webview_flutter_wkwebview
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerWebViewSnapshot(engineBridge)
+    registerApns(engineBridge)
 
     let messenger = engineBridge.pluginRegistry.registrar(forPlugin: "SoloForteReportHtmlPdf")!.messenger()
     let channel = FlutterMethodChannel(name: reportHtmlPdfChannelName, binaryMessenger: messenger)
@@ -177,6 +182,101 @@ import webview_flutter_wkwebview
           details: nil
         )
       )
+    }
+  }
+
+  private func registerApns(_ engineBridge: FlutterImplicitEngineBridge) {
+    let channel = FlutterMethodChannel(
+      name: "soloforte/apns",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else {
+        result(nil)
+        return
+      }
+      if call.method == "token" {
+        if let token = self.apnsToken {
+          result(token)
+        } else {
+          self.apnsTokenResult = result
+        }
+        UIApplication.shared.registerForRemoteNotifications()
+        return
+      }
+      if call.method == "takeRemotePinIds" {
+        self.collectDeliveredPinIds { ids in
+          let merged = self.remotePinIds.union(ids)
+          self.remotePinIds.removeAll()
+          result(Array(merged))
+        }
+        return
+      }
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+    let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+    apnsToken = token
+    apnsTokenResult?(token)
+    apnsTokenResult = nil
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+    apnsTokenResult?(nil)
+    apnsTokenResult = nil
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    rememberPin(notification.request.content.userInfo)
+    if notification.request.content.userInfo["occurrence_id"] != nil {
+      completionHandler([.banner, .list, .sound])
+      return
+    }
+    super.userNotificationCenter(center, willPresent: notification, withCompletionHandler: completionHandler)
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    rememberPin(response.notification.request.content.userInfo)
+    super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+  }
+
+  private func rememberPin(_ userInfo: [AnyHashable: Any]) {
+    let id = (userInfo["occurrence_id"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if !id.isEmpty {
+      remotePinIds.insert(id)
+    }
+  }
+
+  private func collectDeliveredPinIds(_ done: @escaping (Set<String>) -> Void) {
+    UNUserNotificationCenter.current().getDeliveredNotifications { notes in
+      var ids = Set<String>()
+      for note in notes {
+        let id = (note.request.content.userInfo["occurrence_id"] as? String)?
+          .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !id.isEmpty {
+          ids.insert(id)
+        }
+      }
+      DispatchQueue.main.async {
+        done(ids)
+      }
     }
   }
 }

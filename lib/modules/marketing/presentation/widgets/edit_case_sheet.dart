@@ -49,6 +49,8 @@ class EditCaseSheet extends ConsumerStatefulWidget {
 class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   final _formKey = GlobalKey<FormState>();
   final _produtorCtrl = TextEditingController();
+  final _fazendaCtrl = TextEditingController();
+  final _localizacaoCtrl = TextEditingController();
   final _produtoCtrl = TextEditingController();
   final _produtividadeCtrl = TextEditingController();
   final _nomeVendedorCtrl = TextEditingController();
@@ -81,6 +83,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     _clientId = caso.clientId;
     _produtividadeUnidade = caso.produtividadeUnidade;
     _produtorCtrl.text = caso.produtorFazenda;
+    _fazendaCtrl.text = caso.fazendaNome ?? '';
+    _localizacaoCtrl.text = caso.localizacaoTexto;
     _produtoCtrl.text = caso.produtoUtilizado;
     _produtividadeCtrl.text = caso.produtividadeValor?.toString() ?? '';
     _nomeVendedorCtrl.text = caso.nomeVendedor ?? '';
@@ -169,6 +173,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   @override
   void dispose() {
     _produtorCtrl.dispose();
+    _fazendaCtrl.dispose();
+    _localizacaoCtrl.dispose();
     _produtoCtrl.dispose();
     _produtividadeCtrl.dispose();
     _nomeVendedorCtrl.dispose();
@@ -239,11 +245,14 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
           _visibilidade ?? MarketingVisibilityPolicy.valorTecnicoSemSelecaoUi(),
       lat: casoOriginal.lat,
       lng: casoOriginal.lng,
-      localizacaoTexto: casoOriginal.localizacaoTexto,
+      localizacaoTexto: resultado
+          ? casoOriginal.localizacaoTexto
+          : _localizacaoCtrl.text.trim(),
       produtorFazenda: marketingEffectiveProdutorFazenda(
         manualProdutor: _produtorCtrl.text,
         selectedClientName: _selectedClientNameForFallback,
       ),
+      fazendaNome: _trimmedOrNull(_fazendaCtrl.text),
       produtoUtilizado: _produtoCtrl.text.trim(),
       dataCase: casoOriginal.dataCase,
       produtividadeValor: produtividadeValor,
@@ -627,15 +636,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                       ),
                     ],
                   ),
-                  if (!resultado) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      widget.caso.localizacaoTexto,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: hintColor),
-                    ),
-                  ],
                   const SizedBox(height: 20),
                   novoCaseSectionLabel('Tipo do case'),
                   const SizedBox(height: 10),
@@ -715,17 +715,27 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                       children: [
                         novoCaseTextInput(
                           _produtorCtrl,
-                          'Produtor / Fazenda',
+                          'Produtor',
                           required: marketingProdutorFieldRequired(
                             clientId: _clientId,
                           ),
                         ),
+                        const NovoCaseFDivider(),
+                        novoCaseTextInput(_fazendaCtrl, 'Fazenda'),
                         const NovoCaseFDivider(),
                         novoCaseTextInput(
                           _produtoCtrl,
                           'Produto utilizado',
                           required: true,
                         ),
+                        if (!resultado) ...[
+                          const NovoCaseFDivider(),
+                          novoCaseTextInput(
+                            _localizacaoCtrl,
+                            'Localização (ex: Jataizinho - PR)',
+                            required: true,
+                          ),
+                        ],
                         if (resultado) ...[
                           const NovoCaseFDivider(),
                           _resultado.campoLocalizacao(),

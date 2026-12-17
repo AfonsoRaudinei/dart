@@ -171,25 +171,49 @@ class ReportPptxBuilder {
     }
     final photoSlides = <_SlideBody>[];
     var mediaBytes = 0;
+    var includedPhotos = 0;
     var limitReached = false;
     var droppedByLimit = 0;
-    for (final photo in photos) {
-      if (limitReached || photoSlides.length >= kPptxMaxPhotos) {
-        droppedByLimit++;
+    for (final row in _photoRows(html, photos)) {
+      final ready = <({_SlideImage image, String label})>[];
+      for (final placed in row) {
+        if (limitReached || includedPhotos >= kPptxMaxPhotos) {
+          droppedByLimit++;
+          continue;
+        }
+        final image = await _photoBytes(placed.photo);
+        if (image == null || image.bytes.isEmpty) continue;
+        if (mediaBytes + image.bytes.length > kPptxMaxMediaBytes) {
+          limitReached = true;
+          droppedByLimit++;
+          continue;
+        }
+        mediaBytes += image.bytes.length;
+        includedPhotos++;
+        ready.add((image: image, label: placed.label));
+      }
+      if (ready.isEmpty) continue;
+      if (ready.length == 1) {
+        photoSlides.add(
+          _SlideBody(
+            title: ready.first.label,
+            image: ready.first.image,
+            imageExt: 'jpeg',
+            kind: ReportPptxSlideKind.photo,
+          ),
+        );
         continue;
       }
-      final image = await _photoBytes(photo);
-      if (image == null || image.bytes.isEmpty) continue;
-      if (mediaBytes + image.bytes.length > kPptxMaxMediaBytes) {
-        limitReached = true;
-        droppedByLimit++;
-        continue;
-      }
-      mediaBytes += image.bytes.length;
+      final left = ready[0].label;
+      final right = ready[1].label;
+      final title = [left, right].where((s) => s.isNotEmpty).join(' · ');
       photoSlides.add(
         _SlideBody(
-          title: photo.caption ?? 'Foto ${photo.index + 1}',
-          image: image,
+          title: title.isEmpty ? 'Fotos' : title,
+          image: ready[0].image,
+          imageCaption: left,
+          image2: ready[1].image,
+          imageCaption2: right,
           imageExt: 'jpeg',
           kind: ReportPptxSlideKind.photo,
         ),
@@ -308,6 +332,133 @@ class ReportPptxBuilder {
     flush();
     return pieces;
   }
+  /// Fotos da mesma `.sf-figure-grid` (duas colunas) saem juntas.
+  /// Fora da grade, ou com `uma-foto` / largura total, cada foto fica só.
+  List<List<_PlacedPhoto>> _photoRows(String html, List<ReportPhoto> photos) {
+    final byIndex = {for (final photo in photos) photo.index: photo};
+    final source = html.replaceAll(RegExp(r'<!--[\s\S]*?-->'), '');
+    final rows = <List<_PlacedPhoto>>[];
+    final tag = RegExp(
+      r'<(/?)(div|figure|img)\b([^>]*)>',
+      caseSensitive: false,
+    );
+    final grids = <int, _OpenGrid>{};
+    var depth = 0;
+    var figureStart = -1;
+
+    _OpenGrid? openGrid() {
+      for (var level = depth; level > 0; level--) {
+        final grid = grids[level];
+        if (grid != null) return grid;
+      }
+      return null;
+    }
+
+    void flush(_OpenGrid grid) {
+      final pending = grid.pending;
+      if (pending == null) return;
+      rows.add([pending]);
+      grid.pending = null;
+    }
+
+    void place(_PlacedPhoto item, {required bool pair}) {
+      final grid = openGrid();
+      if (!pair || grid == null || !grid.pair) {
+        if (grid != null) flush(grid);
+        rows.add([item]);
+        return;
+      }
+      final pending = grid.pending;
+      if (pending == null) {
+        grid.pending = item;
+        return;
+      }
+      rows.add([pending, item]);
+      grid.pending = null;
+    }
+
+    for (final match in tag.allMatches(source)) {
+      final closing = match.group(1) == '/';
+      final name = match.group(2)!.toLowerCase();
+      final attrs = match.group(3) ?? '';
+      if (name == 'img') {
+        if (closing || figureStart >= 0) continue;
+        final index = int.tryParse(
+          RegExp(r'data-sf-photo="(\d+)"').firstMatch(attrs)?.group(1) ?? '',
+        );
+        final photo = index == null ? null : byIndex[index];
+        if (photo == null) continue;
+        place(
+          _PlacedPhoto(
+            photo: photo,
+            label: photo.caption ?? 'Foto ${photo.index + 1}',
+          ),
+          pair: false,
+        );
+        continue;
+      }
+      if (name == 'figure') {
+        if (!closing) {
+          if (figureStart < 0) figureStart = match.start;
+          continue;
+        }
+        if (figureStart < 0) continue;
+        final block = source.substring(figureStart, match.end);
+        figureStart = -1;
+        final placed = _photoInFigure(block, byIndex);
+        if (placed == null) continue;
+        final full = block.contains('grid-column: 1 / -1') ||
+            block.contains('grid-column:1 / -1');
+        final grid = openGrid();
+        place(placed, pair: grid != null && grid.pair && !full);
+        continue;
+      }
+      if (!closing) {
+        depth++;
+        final classes = RegExp(
+          r'class="([^"]*)"',
+          caseSensitive: false,
+        ).firstMatch(attrs)?.group(1);
+        if (classes != null && classes.contains('sf-figure-grid')) {
+          grids[depth] = _OpenGrid(pair: !classes.contains('uma-foto'));
+        }
+        continue;
+      }
+      final grid = grids.remove(depth);
+      if (grid != null) flush(grid);
+      if (depth > 0) depth--;
+    }
+    for (final grid in grids.values) {
+      flush(grid);
+    }
+    return rows;
+  }
+
+  _PlacedPhoto? _photoInFigure(String block, Map<int, ReportPhoto> byIndex) {
+    final img = RegExp(
+      r'<img\b[^>]*>',
+      caseSensitive: false,
+    ).firstMatch(block);
+    if (img == null) return null;
+    final index = int.tryParse(
+      RegExp(r'data-sf-photo="(\d+)"').firstMatch(img.group(0)!)?.group(1) ??
+          '',
+    );
+    final photo = index == null ? null : byIndex[index];
+    if (photo == null) return null;
+    final caption = RegExp(
+      r'<figcaption\b[^>]*>([\s\S]*?)</figcaption>',
+      caseSensitive: false,
+    ).firstMatch(block);
+    final fromCaption = caption == null
+        ? ''
+        : _stripTags(caption.group(1) ?? '');
+    final label = fromCaption.isNotEmpty
+        ? fromCaption
+        : (photo.caption ?? 'Foto ${photo.index + 1}');
+    return _PlacedPhoto(photo: photo, label: label);
+  }
+
   Future<_SlideImage?> _photoBytes(ReportPhoto photo) async {
     try {
       Uint8List? raw;
@@ -386,6 +537,13 @@ class ReportPptxBuilder {
               width: slide.image!.width,
               height: slide.image!.height,
             ),
+      image2: slide.image2 == null
+          ? null
+          : ReportPptxPackImage(
+              bytes: slide.image2!.bytes,
+              width: slide.image2!.width,
+              height: slide.image2!.height,
+            ),
       imageExt: slide.imageExt,
     );
   }
@@ -408,10 +566,24 @@ class ReportPptxBuilder {
             kind: slide.kind,
             title: slide.title,
             paragraphs: _shellParagraphStrings(slide),
-            imageBytes: slide.image?.bytes,
-            imageExt: slide.imageExt,
-            imageWidth: slide.image?.width ?? 0,
-            imageHeight: slide.image?.height ?? 0,
+            images: [
+              if (slide.image != null)
+                ReportPptxShellImage(
+                  bytes: slide.image!.bytes,
+                  ext: slide.imageExt ?? 'jpeg',
+                  width: slide.image!.width,
+                  height: slide.image!.height,
+                  caption: slide.imageCaption,
+                ),
+              if (slide.image2 != null)
+                ReportPptxShellImage(
+                  bytes: slide.image2!.bytes,
+                  ext: slide.imageExt ?? 'jpeg',
+                  width: slide.image2!.width,
+                  height: slide.image2!.height,
+                  caption: slide.imageCaption2,
+                ),
+            ],
           ),
       ];
       return ReportPptxShellPacker(xmlEscape: _xmlEscape).packShell(
@@ -610,12 +782,27 @@ class ReportPptxBuilder {
   }
 }
 
+class _PlacedPhoto {
+  const _PlacedPhoto({required this.photo, required this.label});
+  final ReportPhoto photo;
+  final String label;
+}
+
+class _OpenGrid {
+  _OpenGrid({required this.pair});
+  final bool pair;
+  _PlacedPhoto? pending;
+}
+
 class _SlideBody {
   const _SlideBody({
     required this.title,
     this.kicker = '',
     this.paragraphs = const [],
     this.image,
+    this.imageCaption = '',
+    this.image2,
+    this.imageCaption2 = '',
     this.imageExt,
     this.kind = ReportPptxSlideKind.content,
   });
@@ -623,6 +810,9 @@ class _SlideBody {
   final String kicker;
   final List<_Paragraph> paragraphs;
   final _SlideImage? image;
+  final String imageCaption;
+  final _SlideImage? image2;
+  final String imageCaption2;
   final String? imageExt;
   final ReportPptxSlideKind kind;
 }

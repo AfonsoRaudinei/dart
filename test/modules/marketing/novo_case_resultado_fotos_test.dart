@@ -46,7 +46,7 @@ Future<void> _preencher(WidgetTester tester) async {
     await tester.enterText(campo, valor);
   }
 
-  await digitar('Produtor / Fazenda *', 'Produtor A');
+  await digitar('Produtor *', 'Produtor A');
   await digitar('Produto Utilizado *', 'Produto X');
   await digitar('Localização (ex: Jataizinho - PR) *', 'Palmas - TO');
   await digitar('Produção Testemunha (sem produto) *', '60');
@@ -95,6 +95,7 @@ void main() {
           drawingId: 'draw-1',
           nome: 'Teste A',
           areaHa: 2.5,
+          fazendaNome: 'Grupo do Polígono',
           photoPath: 'https://cdn.test/campo-teste.jpg',
         ),
         onPublicar: (c) => publicado = c,
@@ -107,6 +108,22 @@ void main() {
     );
     expect(picker.urls, ['https://cdn.test/campo-teste.jpg']);
     expect(find.text('Obrigatória'), findsNothing);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.widgetWithText(TextFormField, 'Produtor *'),
+          )
+          .controller!
+          .text,
+      isNot('Grupo do Polígono'),
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.widgetWithText(TextFormField, 'Fazenda'))
+          .controller!
+          .text,
+      isEmpty,
+    );
 
     await _preencher(tester);
     await _publicar(tester);

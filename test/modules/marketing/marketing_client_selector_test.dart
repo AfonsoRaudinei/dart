@@ -34,14 +34,14 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Produtor / Fazenda *'),
+      find.widgetWithText(TextFormField, 'Produtor *'),
       'Produtor livre',
     );
 
     expect(
       tester
           .widget<TextFormField>(
-            find.widgetWithText(TextFormField, 'Produtor / Fazenda *'),
+            find.widgetWithText(TextFormField, 'Produtor *'),
           )
           .controller!
           .text,
