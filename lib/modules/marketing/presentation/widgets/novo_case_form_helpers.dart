@@ -189,6 +189,31 @@ Widget novoCaseTextInput(
   );
 }
 
+/// Vendedor opcional — mesmo bloco no criar e no editar (avaliação / antes-depois).
+List<Widget> novoCaseVendedorOptionalFields({
+  required TextEditingController nomeVendedorCtrl,
+  required TextEditingController telefoneCtrl,
+}) {
+  return [
+    const SizedBox(height: 20),
+    novoCaseSectionLabel('Vendedor (opcional)'),
+    const SizedBox(height: 8),
+    novoCaseFieldBox(
+      child: Column(
+        children: [
+          novoCaseTextInput(nomeVendedorCtrl, 'Nome do Vendedor'),
+          const NovoCaseFDivider(),
+          novoCaseTextInput(
+            telefoneCtrl,
+            'Telefone',
+            keyboardType: TextInputType.phone,
+          ),
+        ],
+      ),
+    ),
+  ];
+}
+
 /// Divisor interno entre campos de um fieldBox.
 class NovoCaseFDivider extends StatelessWidget {
   const NovoCaseFDivider({super.key});
