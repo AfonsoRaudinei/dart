@@ -36,12 +36,30 @@ String? resolveVisibleDrawingId({
   final refGeom = _geometryJson(reference.geometry);
   final refClient = reference.properties.clienteId?.trim() ?? '';
   final refTipo = reference.properties.tipo;
+  final refNome = reference.properties.nome.trim().toLowerCase();
 
-  for (final feature in activeFeatures) {
-    if (feature.properties.tipo != refTipo) continue;
-    if ((feature.properties.clienteId?.trim() ?? '') != refClient) continue;
-    if (_geometryJson(feature.geometry) != refGeom) continue;
-    return feature.id;
+  String? findTwin({required bool requireNome}) {
+    String? fallback;
+    for (final feature in activeFeatures) {
+      if (feature.properties.tipo != refTipo) continue;
+      if ((feature.properties.clienteId?.trim() ?? '') != refClient) continue;
+      if (_geometryJson(feature.geometry) != refGeom) continue;
+      if (requireNome &&
+          feature.properties.nome.trim().toLowerCase() != refNome) {
+        continue;
+      }
+      if (requireNome) return feature.id;
+      fallback ??= feature.id;
+    }
+    return fallback;
+  }
+
+  final byNome = findTwin(requireNome: true);
+  if (byNome != null) return byNome;
+
+  // Tombsone legado (dedupe antigo sem nome na chave): mesmo shape, nome novo.
+  if (!reference.properties.ativo) {
+    return findTwin(requireNome: false);
   }
   return null;
 }

@@ -4,8 +4,8 @@ import 'package:soloforte_app/modules/drawing/domain/drawing_visible_field_id.da
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 
 void main() {
-  test('resolveVisibleDrawingId mapeia id inativo para gêmeo ativo', () {
-    final inactive = _feature(id: 'antigo', nome: 'Talhão 6');
+  test('resolveVisibleDrawingId mapeia tomstone inativo por geometria legada', () {
+    final inactive = _feature(id: 'antigo', nome: 'Talhão 6', ativo: false);
     final active = _feature(id: 'novo', nome: 'Th 2');
 
     expect(
@@ -15,6 +15,20 @@ void main() {
         storedById: inactive,
       ),
       'novo',
+    );
+  });
+
+  test('não redireciona para outro nome se o talhão ainda está ativo', () {
+    final sameNameInactive = _feature(id: 'antigo', nome: 'Talhão 6');
+    final active = _feature(id: 'novo', nome: 'Th 2');
+
+    expect(
+      resolveVisibleDrawingId(
+        fieldId: 'antigo',
+        activeFeatures: [active],
+        storedById: sameNameInactive,
+      ),
+      isNull,
     );
   });
 
@@ -29,6 +43,7 @@ DrawingFeature _feature({
   required String id,
   required String nome,
   String clienteId = 'cliente-1',
+  bool ativo = true,
 }) {
   return DrawingFeature(
     id: id,
@@ -52,7 +67,7 @@ DrawingFeature _feature({
       autorTipo: AuthorType.consultor,
       clienteId: clienteId,
       areaHa: 10,
-      ativo: true,
+      ativo: ativo,
       versao: 1,
       createdAt: DateTime(2026),
       updatedAt: DateTime(2026),

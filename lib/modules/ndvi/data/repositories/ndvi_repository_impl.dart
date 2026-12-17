@@ -418,6 +418,7 @@ class NdviRepositoryImpl implements INdviRepository {
   @override
   Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {
     await _local.retargetFieldId(fromFieldId, toFieldId);
+    await _cachePolicy.retargetField(fromFieldId, toFieldId);
   }
 
   @override
@@ -433,6 +434,9 @@ class NdviRepositoryImpl implements INdviRepository {
 class _NoOpNdviCachePolicy implements NdviCachePolicy {
   @override
   Future<void> clear(String fieldId) async {}
+
+  @override
+  Future<void> retargetField(String fromFieldId, String toFieldId) async {}
 
   @override
   Future<void> markSynced(String fieldId, String originFingerprint) async {}
