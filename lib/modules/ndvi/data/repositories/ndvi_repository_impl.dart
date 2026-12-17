@@ -416,6 +416,11 @@ class NdviRepositoryImpl implements INdviRepository {
   Future<void> save(NdviImage image) => _local.save(image);
 
   @override
+  Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {
+    await _local.retargetFieldId(fromFieldId, toFieldId);
+  }
+
+  @override
   Future<void> deleteByFieldId(String fieldId) async {
     await _local.deleteAll(fieldId);
     await _remote.deletePngsForField(fieldId);
