@@ -10,6 +10,8 @@ abstract interface class NdviCachePolicy {
   Future<void> markSynced(String fieldId, String originFingerprint);
 
   Future<void> clear(String fieldId);
+
+  Future<void> retargetField(String fromFieldId, String toFieldId);
 }
 
 String ndviOriginFingerprint(FieldSummary summary) {
@@ -58,6 +60,28 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
     await _prefs.remove(_fingerprintKey(fieldId));
     await _prefs.remove(_syncedAtKey(fieldId));
   }
+
+  @override
+  Future<void> retargetField(String fromFieldId, String toFieldId) async {
+    if (fromFieldId.isEmpty ||
+        toFieldId.isEmpty ||
+        fromFieldId == toFieldId) {
+      return;
+    }
+    final destFp = _prefs.getString(_fingerprintKey(toFieldId));
+    final destSync = _prefs.getString(_syncedAtKey(toFieldId));
+    if (destFp == null || destSync == null) {
+      final srcFp = _prefs.getString(_fingerprintKey(fromFieldId));
+      final srcSync = _prefs.getString(_syncedAtKey(fromFieldId));
+      if (srcFp != null) {
+        await _prefs.setString(_fingerprintKey(toFieldId), srcFp);
+      }
+      if (srcSync != null) {
+        await _prefs.setString(_syncedAtKey(toFieldId), srcSync);
+      }
+    }
+    await clear(fromFieldId);
+  }
 }
 
 /// Política em memória para testes unitários.
@@ -86,5 +110,22 @@ class InMemoryNdviCachePolicy implements NdviCachePolicy {
   Future<void> clear(String fieldId) async {
     fingerprints.remove(fieldId);
     syncedAt.remove(fieldId);
+  }
+
+  @override
+  Future<void> retargetField(String fromFieldId, String toFieldId) async {
+    if (fromFieldId.isEmpty ||
+        toFieldId.isEmpty ||
+        fromFieldId == toFieldId) {
+      return;
+    }
+    if (!fingerprints.containsKey(toFieldId) &&
+        fingerprints.containsKey(fromFieldId)) {
+      fingerprints[toFieldId] = fingerprints[fromFieldId]!;
+    }
+    if (!syncedAt.containsKey(toFieldId) && syncedAt.containsKey(fromFieldId)) {
+      syncedAt[toFieldId] = syncedAt[fromFieldId]!;
+    }
+    await clear(fromFieldId);
   }
 }

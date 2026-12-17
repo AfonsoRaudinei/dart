@@ -1,4 +1,4 @@
-# ADR-076 — NDVI e id visível do talhão (drawing)
+# ADR-078 — NDVI e id visível do talhão (drawing)
 
 **Status:** Aceito  
 **Data:** Dez/2026

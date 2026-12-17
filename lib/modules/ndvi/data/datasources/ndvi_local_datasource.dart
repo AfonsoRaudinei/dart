@@ -129,20 +129,29 @@ class NdviLocalDatasource {
       final dateKey = imageDate.length >= 10
           ? imageDate.substring(0, 10)
           : imageDate;
+      final destExists = await db.query(
+        _table,
+        columns: ['id'],
+        where: 'field_id = ? AND user_id = ? AND substr(image_date, 1, 10) = ?',
+        whereArgs: [toFieldId, userId, dateKey],
+        limit: 1,
+      );
+      batch.delete(
+        _table,
+        where: 'field_id = ? AND user_id = ? AND id = ?',
+        whereArgs: [fromFieldId, userId, row['id']],
+      );
+      if (destExists.isNotEmpty) continue;
+
       final map = Map<String, Object?>.from(row)
         ..['field_id'] = toFieldId
         ..['id'] = '${toFieldId}_$dateKey';
       batch.insert(
         _table,
         map,
-        conflictAlgorithm: ConflictAlgorithm.replace,
+        conflictAlgorithm: ConflictAlgorithm.abort,
       );
     }
-    batch.delete(
-      _table,
-      where: 'field_id = ? AND user_id = ?',
-      whereArgs: [fromFieldId, userId],
-    );
     await batch.commit(noResult: true);
   }
 
