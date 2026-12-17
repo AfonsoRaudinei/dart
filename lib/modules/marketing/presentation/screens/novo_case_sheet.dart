@@ -188,7 +188,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
 
   void _addComparacao() {
     setState(() {
-      _comparacoes.add(NovoCaseComparacao(id: _uuid.v4(), modo: _modo));
+      _comparacoes.add(novaComparacaoExtra(id: _uuid.v4(), modo: _modo));
     });
     HapticFeedback.lightImpact();
   }
