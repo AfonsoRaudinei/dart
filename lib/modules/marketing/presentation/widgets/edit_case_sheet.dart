@@ -21,6 +21,7 @@ import '../../domain/enums/produtividade_unidade.dart';
 import '../../domain/marketing_visibility_policy.dart';
 import '../../../planos/domain/entities/user_plan.dart';
 import '../../../planos/presentation/providers/plano_providers.dart';
+import '../providers/marketing_case_map_preview_provider.dart';
 import '../providers/marketing_providers.dart';
 import 'case_selectors_widget.dart';
 import 'edit_case_resultado_fields.dart';
@@ -46,7 +47,8 @@ class EditCaseSheet extends ConsumerStatefulWidget {
   ConsumerState<EditCaseSheet> createState() => _EditCaseSheetState();
 }
 
-class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
+class _EditCaseSheetState extends ConsumerState<EditCaseSheet>
+    with MarketingCaseMapPreviewBinding {
   final _formKey = GlobalKey<FormState>();
   final _produtorCtrl = TextEditingController();
   final _fazendaCtrl = TextEditingController();
@@ -102,14 +104,19 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       _fotoPinUrl = primeiraFotoPin(caso.avaliacoesLivres);
     }
     _hydrateSelectedClientNameFallback();
+    bindMapPreview();
   }
 
-  /// Blocos de `avaliacoes_json`. Um bloco "tem conteúdo" com ao menos uma
-  /// foto (A/B/C) ou um parâmetro com título. Se nenhum tem e o legado
-  /// (`foto_antes_url`/`foto_depois_url`/`parametros_json`) está preenchido,
-  /// o legado forma a Comparação 1 — herdando id e texto do primeiro bloco,
-  /// se houver (bloco só com texto não perde a observação). Demais blocos
-  /// seguem como estão.
+  @override
+  MarketingCaseMapPreview? buildMapPreview() => editCaseMapPreview(
+    token: mapPreviewToken,
+    caso: widget.caso,
+    metal: _visibilidade,
+    produto: _produtoCtrl.text.trim(),
+    fotosResultado: _fotosResultado,
+  );
+
+  /// Comparações do case; legado vira Comparação 1 quando os blocos estão vazios.
   List<NovoCaseComparacao> _comparacoesDoCase(MarketingCase caso) {
     final itens = caso.avaliacoesLivres;
     final fotoAntes = _urlOuNull(caso.fotoAntesUrl);
@@ -184,6 +191,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     _conclusaoCtrl.dispose();
     _conclusaoTecnicaCtrl.dispose();
     _resultado.dispose();
+    unbindMapPreview();
     super.dispose();
   }
 
@@ -566,7 +574,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     final PlanoMarketing? selectedVisibilidadeUi = seletorTravado
         ? null
         : _visibilidade;
-
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     // Modal já pinta prata iOS — evitar segundo painel opaco (“dois sheets”).
@@ -580,7 +587,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     final fieldText = v.titleColor;
     final fotoSection = _buildFotoSection();
     final resultado = _tipo == CaseTipo.resultado;
-
     return SafeArea(
       top: false,
       child: Material(
@@ -676,7 +682,10 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                   PlanoMarketingSelector(
                     selectedPlano: selectedVisibilidadeUi,
                     enabledMetals: enabledMetals,
-                    onChanged: (value) => setState(() => _visibilidade = value),
+                    onChanged: (value) => setState(() {
+                      _visibilidade = value;
+                      syncMapPreview();
+                    }),
                   ),
                   const SizedBox(height: 8),
                   Text(
