@@ -8,21 +8,25 @@ import 'package:soloforte_app/modules/marketing/presentation/providers/marketing
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_sem_metal_pin.dart';
 
 void main() {
-  testWidgets('recorta o megafone em círculo e usa o asset copiado', (
-    tester,
-  ) async {
+  testWidgets('mostra o megafone recortado preenchendo o pin', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: MarketingSemMetalPin())),
     );
 
-    expect(find.byType(ClipOval), findsOneWidget);
+    expect(find.byType(ClipOval), findsNothing);
     final image = tester.widget<Image>(find.byType(Image));
     expect(image.image, isA<AssetImage>());
     expect(
       (image.image as AssetImage).assetName,
       MarketingSemMetalPin.assetPath,
     );
-    expect(image.fit, BoxFit.cover);
+    expect(
+      MarketingSemMetalPin.assetPath,
+      'assets/images/marketing_pin_sem_metal.png',
+    );
+    expect(image.fit, BoxFit.contain);
+    expect(image.width, MarketingSemMetalPin.size);
+    expect(image.height, MarketingSemMetalPin.size);
   });
 
   testWidgets('toque no megafone dispara o callback', (tester) async {
