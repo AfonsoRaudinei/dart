@@ -84,6 +84,9 @@ final drawingControllerProvider = ChangeNotifierProvider<DrawingController>((
     onSyncQuotaOmitted: (count) {
       ref.read(drawingSyncQuotaOmittedProvider.notifier).state = count;
     },
+    onDuplicateStackNotice: (notice) {
+      ref.read(drawingDuplicateStackNoticeProvider.notifier).state = notice;
+    },
   );
 });
 
