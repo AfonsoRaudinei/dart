@@ -10,6 +10,7 @@ import 'package:soloforte_app/modules/dashboard/analytics/painel_aggregate.dart'
 import 'package:soloforte_app/modules/dashboard/analytics/painel_models.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_providers.dart';
 import 'package:soloforte_app/modules/dashboard/presentation/painel_screen.dart';
+import 'package:soloforte_app/ui/components/smart_button.dart';
 
 void main() {
   final now = DateTime.utc(2026, 6, 1, 12);
@@ -39,7 +40,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          painelSnapshotProvider.overrideWith((ref, clientId) async => snapshot),
+          painelSnapshotProvider.overrideWith(
+            (ref, clientId) async => snapshot,
+          ),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
@@ -90,7 +93,10 @@ void main() {
     );
 
     expect(find.text('Painel'), findsOneWidget);
-    expect(find.textContaining('Últimos $kPainelWindowDays dias'), findsOneWidget);
+    expect(
+      find.textContaining('Últimos $kPainelWindowDays dias'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('painel_pragas')), findsOneWidget);
     expect(find.byKey(const Key('painel_estadio')), findsOneWidget);
     expect(find.byKey(const Key('painel_visitas')), findsOneWidget);
@@ -221,7 +227,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          painelSnapshotProvider.overrideWith((ref, clientId) async => snapshot),
+          painelSnapshotProvider.overrideWith(
+            (ref, clientId) async => snapshot,
+          ),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
@@ -236,5 +244,64 @@ void main() {
     expect(mapUri, contains('modo=foco'));
     expect(mapUri, contains('lat=-15.200000'));
     expect(mapUri, contains('lng=-47.100000'));
+  });
+
+  testWidgets('voltar do painel do cliente retorna à lista, depois ao mapa', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: AppRoutes.painel,
+      routes: [
+        ShellRoute(
+          builder: (_, __, child) =>
+              Scaffold(body: child, floatingActionButton: const SmartButton()),
+          routes: [
+            GoRoute(
+              path: AppRoutes.painel,
+              builder: (_, __) => const PainelScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.map,
+              builder: (_, __) => const SizedBox(key: Key('stub-map')),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          painelSnapshotProvider.overrideWith(
+            (ref, clientId) async => buildPainelSnapshot(
+              window: window,
+              occurrences: const [],
+              fields: const [],
+              farms: const [],
+              visits: const [],
+              clients: const [PainelClientOption(id: 'c1', name: 'Ana')],
+              clientId: clientId,
+              clientName: clientId == null ? null : 'Ana',
+            ),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ana'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trocar cliente'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escolha o cliente'), findsOneWidget);
+    expect(find.byKey(const Key('stub-map')), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('stub-map')), findsOneWidget);
   });
 }

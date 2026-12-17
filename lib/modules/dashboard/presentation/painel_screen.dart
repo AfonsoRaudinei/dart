@@ -93,7 +93,8 @@ class _ClientPicker extends StatelessWidget {
           const _EmptyLine(message: 'Esse cliente não está na lista.')
         else if (snapshot.clients.isEmpty)
           const _EmptyLine(
-            message: 'Nenhum cliente ativo. Cadastre um cliente para ver o painel.',
+            message:
+                'Nenhum cliente ativo. Cadastre um cliente para ver o painel.',
           )
         else
           for (final client in snapshot.clients)
@@ -101,7 +102,8 @@ class _ClientPicker extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: PremiumCard(
                 child: InkWell(
-                  onTap: () => context.go(
+                  // push: o voltar do SmartButton retorna a esta lista.
+                  onTap: () => context.push(
                     '${AppRoutes.painel}?cliente=${Uri.encodeQueryComponent(client.id)}',
                   ),
                   child: Text(
