@@ -1005,6 +1005,13 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       );
       ref.read(drawingSyncQuotaOmittedProvider.notifier).state = 0;
     });
+    ref.listen<String?>(drawingDuplicateStackNoticeProvider, (previous, next) {
+      if (next == null || next.isEmpty || !context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(next)),
+      );
+      ref.read(drawingDuplicateStackNoticeProvider.notifier).state = null;
+    });
 
     // ADR-032 F3: Build orchestrado por MapBuildOrchestrator.
     // Todo o conteúdo do Stack (canvas, layers, overlays, controls, sheet)
