@@ -321,7 +321,32 @@ class MarketingCaseSheet extends ConsumerWidget {
                             marketingCase,
                             LocalSessionIdentity.resolveUserId(),
                           ))
-                        _NovaAvaliacaoPinAction(caseId: marketingCase.id),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SheetActionGroup(
+                            color: v.cardBackground,
+                            radius: v.cardRadius,
+                            children: [
+                              SheetActionRow(
+                                icon: Icons.add_circle_outline,
+                                label: '+ Nova avaliação',
+                                onTap: () {
+                                  final navigator = Navigator.of(context);
+                                  final host = navigator.context;
+                                  navigator.pop();
+                                  Future.microtask(() async {
+                                    if (!host.mounted) return;
+                                    await ref
+                                        .read(
+                                          marketingCaseReportsLookupProvider,
+                                        )
+                                        .showEditSheet(host, marketingCase.id);
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
                       if (_temConclusaoTecnica) ...[
                         const SizedBox(height: 12),
                         _buildConclusaoCard(context, titleColor: titleColor),
