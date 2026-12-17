@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/modules/drawing/domain/drawing_visible_field_id.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 
