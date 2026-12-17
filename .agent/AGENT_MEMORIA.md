@@ -127,6 +127,8 @@ Fonte canônica: `.cursor/rules/soloforte-designer.mdc`
 
 ## Histórico de decisões
 
+- **05/12/2026 — ocorrência entre consultores não chegava:** o servidor e o app exigiam Bronze+ também de quem recebe. Correção: consultor que recebe não precisa de plano (ADR-071, migration `20261205230000`; conferir se já foi aplicada em produção antes de dar como resolvido). Antes de mexer em envio ou sync, conferir a regra de leitura com o papel `authenticated` simulado.
+
 | Data | Decisão |
 |---|---|
 | Jul/2026 | GNSS multi-constelação via `geolocator` — OS delega constelações |

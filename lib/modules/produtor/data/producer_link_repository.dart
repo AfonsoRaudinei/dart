@@ -11,6 +11,7 @@ import '../../../core/access/producer_link_occurrence_policy.dart';
 import '../../../core/contracts/i_producer_invite_writer.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/session/local_session_identity.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../planos/domain/entities/user_plan.dart';
 import 'linked_consultant_geometry.dart';
 import 'producer_link_identity.dart';
@@ -18,6 +19,7 @@ import 'producer_link_models.dart';
 import 'producer_linked_client_read.dart';
 import 'producer_linked_drawings.dart';
 import 'producer_linked_report.dart';
+import 'producer_occurrence_share_read.dart';
 
 final producerLinkRepositoryProvider = Provider<ProducerLinkRepository>((ref) {
   return ProducerLinkRepository(Supabase.instance.client);
@@ -37,8 +39,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
   static const _tokenBytes = 6;
   static const _occurrenceSharePlanMessage =
       'Compartilhar ocorrências exige plano Bronze ou superior ativo.';
-  static const _occurrenceViewPlanMessage =
-      'Ver ocorrências compartilhadas exige plano Bronze ou superior ativo.';
+  static const _linkedOccurrenceLimit = 500;
 
   Future<ProducerInvite> createInvite(
     String clientId, {
@@ -170,46 +171,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
     }
   }
 
-  static bool _planoElegivelOcorrenciaNoVinculo(UserPlan plan) =>
-      ProducerLinkOccurrencePolicy.usuarioPodeAcessarOcorrenciasNoVinculo(
-        isAdmin: plan.isAdmin,
-        planId: plan.id,
-        ocultaPinsMarketingNoMapa: plan.ocultaPinsMarketingNoMapa,
-      );
-
-  @visibleForTesting
-  static void assertProdutorPodeVerOcorrenciasCompartilhadas(UserPlan plan) {
-    if (!_planoElegivelOcorrenciaNoVinculo(plan)) {
-      throw Exception(_occurrenceViewPlanMessage);
-    }
-  }
-
-  /// Bronze+ consultor e produtor; sem plano do produtor ou offline → vazio.
-  Future<Set<String>> _loadOccurrenceEligibleClientIds() async {
-    try {
-      final userId = _currentUserId();
-      final plan = await _loadUserPlanForOccurrenceGate(userId);
-      if (!_planoElegivelOcorrenciaNoVinculo(plan)) return const {};
-      final rows = await _client.rpc(
-        'list_occurrence_share_client_ids_for_producer',
-      );
-      return clientIdsFromOccurrenceShareRpc(rows);
-    } catch (_) {
-      return const {};
-    }
-  }
-
-  @visibleForTesting
-  static Set<String> clientIdsFromOccurrenceShareRpc(Object? rows) {
-    final ids = <String>{};
-    final list = rows is List ? rows : const [];
-    for (final row in list) {
-      if (row is! Map) continue;
-      final id = (row['client_id'] as String?)?.trim();
-      if (id != null && id.isNotEmpty) ids.add(id);
-    }
-    return ids;
-  }
+  Future<Set<String>> _loadOccurrenceEligibleClientIds() =>
+      fetchOccurrenceShareClientIds(_client);
 
   @visibleForTesting
   static String mapCreateInviteError(PostgrestException error) {
@@ -407,7 +370,10 @@ class ProducerLinkRepository implements ProducerLinkReader {
           .eq('producer_user_id', userId)
           .eq('status', 'active')
           .order('updated_at', ascending: false);
-      final links = receivedLinksOf(userId: userId, links: (rows as List).map((row) => ProducerClientLink.fromRemote(row)));
+      final links = receivedLinksOf(
+        userId: userId,
+        links: (rows as List).map((row) => ProducerClientLink.fromRemote(row)),
+      );
       for (final link in links) {
         await _cacheLink(link, syncStatus: 0);
       }
@@ -425,9 +391,14 @@ class ProducerLinkRepository implements ProducerLinkReader {
     required Iterable<ProducerClientLink> links,
   }) {
     final id = userId.trim();
-    return [for (final link in links)
-      if (id.isNotEmpty && link.status == 'active' && (link.producerUserId ?? '').trim() == id && link.consultorUserId.trim() != id)
-        link];
+    return [
+      for (final link in links)
+        if (id.isNotEmpty &&
+            link.status == 'active' &&
+            (link.producerUserId ?? '').trim() == id &&
+            link.consultorUserId.trim() != id)
+          link,
+    ];
   }
 
   Future<ProducerLinkedClient?> _loadLinkedClient(
@@ -559,7 +530,7 @@ class ProducerLinkRepository implements ProducerLinkReader {
             .eq('client_id', clientId)
             .isFilter('deleted_at', null)
             .order('created_at', ascending: false)
-            .limit(50),
+            .limit(_linkedOccurrenceLimit),
       );
       final clientRows = occurrenceRowsFromRemote(byClient);
       if (clientRows.isNotEmpty) return clientRows;
@@ -574,10 +545,15 @@ class ProducerLinkRepository implements ProducerLinkReader {
             .inFilter('field_id', fieldIds)
             .isFilter('deleted_at', null)
             .order('created_at', ascending: false)
-            .limit(50),
+            .limit(_linkedOccurrenceLimit),
       );
       return occurrenceRowsFromRemote(byField);
-    } catch (_) {
+    } catch (error) {
+      AppLogger.warning(
+        'Falha ao ler ocorrências compartilhadas',
+        tag: 'ProducerLink',
+        error: error,
+      );
       return const [];
     }
   }
@@ -816,7 +792,10 @@ class ProducerLinkRepository implements ProducerLinkReader {
       whereArgs: [userId, 'active'],
       orderBy: 'updated_at DESC',
     );
-    return receivedLinksOf(userId: userId, links: rows.map(ProducerClientLink.fromCache));
+    return receivedLinksOf(
+      userId: userId,
+      links: rows.map(ProducerClientLink.fromCache),
+    );
   }
 
   Future<void> _removeStaleCachedProducerLinks(

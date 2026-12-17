@@ -2,16 +2,18 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:soloforte_app/core/contracts/i_producer_invite_writer.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/widgets/producer_invite_dialog.dart';
 import 'package:soloforte_app/modules/planos/domain/entities/user_plan.dart';
 import 'package:soloforte_app/modules/planos/domain/enums/plano_origem.dart';
 import 'package:soloforte_app/modules/planos/domain/enums/plano_tipo.dart';
-import 'package:soloforte_app/modules/planos/domain/plano_occurrence_share.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_identity.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_repository.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_linked_report.dart';
+import 'package:soloforte_app/modules/produtor/data/producer_occurrence_share_read.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -33,7 +35,7 @@ void main() {
     });
 
     test('RPC client_id é parseado', () {
-      final ids = ProducerLinkRepository.clientIdsFromOccurrenceShareRpc([
+      final ids = clientIdsFromOccurrenceShareRpc([
         {'client_id': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},
         {'client_id': ''},
       ]);
@@ -60,43 +62,30 @@ void main() {
       );
     });
 
-    test('produtor free não pode ver ocorrências compartilhadas', () {
-      final free = UserPlan.free(userId: 'produtor-1');
-      expect(free.produtorPodeVerOcorrenciaCompartilhadaNoVinculo, isFalse);
-      expect(
-        () =>
-            ProducerLinkRepository.assertProdutorPodeVerOcorrenciasCompartilhadas(
-              free,
-            ),
-        throwsA(
-          predicate(
-            (e) =>
-                e is Exception &&
-                e.toString().contains('Ver ocorrências compartilhadas'),
-          ),
-        ),
+    test('quem recebe sem plano usa o que o servidor liberar', () async {
+      final paths = <String>[];
+      final client = SupabaseClient(
+        'http://localhost',
+        'anon',
+        httpClient: MockClient((request) async {
+          paths.add(request.url.path);
+          return http.Response(
+            '[{"client_id":"cliente-compartilhado"}]',
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }),
       );
-    });
+      addTearDown(client.dispose);
 
-    test('produtor bronze ativo pode ver', () {
-      final paid = UserPlan(
-        id: 'p2',
-        userId: 'produtor-1',
-        plano: PlanoTipo.bronze,
-        origem: PlanoOrigem.pagamento,
-        ativo: true,
-        iniciouEm: DateTime.utc(2026, 1, 1),
-        expiraEm: DateTime.now().add(const Duration(days: 365)),
-        criadoEm: DateTime.utc(2026, 1, 1),
-      );
-      expect(paid.produtorPodeVerOcorrenciaCompartilhadaNoVinculo, isTrue);
-      expect(
-        () =>
-            ProducerLinkRepository.assertProdutorPodeVerOcorrenciasCompartilhadas(
-              paid,
-            ),
-        returnsNormally,
-      );
+      final ids = await fetchOccurrenceShareClientIds(client);
+
+      expect(ids, {'cliente-compartilhado'});
+      // Sem leitura de plano no aparelho antes de perguntar ao servidor.
+      expect(paths, [
+        '/rest/v1/rpc/list_occurrence_share_client_ids_for_producer',
+      ]);
     });
   });
 
