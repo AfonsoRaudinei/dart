@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/state/map_ui_providers.dart';
 import '../../core/state/story_chrome_state.dart';
+import '../../core/state/map_long_press_hand_enabled.dart';
 import '../../core/state/map_state.dart';
 import '../../core/config/map_config.dart';
 import '../../core/providers/connectivity_provider.dart';
@@ -119,6 +120,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
   }
 
   bool _canShowLongPressHint() {
+    if (!ref.read(mapLongPressHandEnabledProvider)) return false;
     if (_actionsSheetOpen) return false;
     return mapLongPressHintEnvironmentReady(
       mapReady: ref.read(mapReadyStateProvider),
@@ -157,6 +159,9 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         _syncLongPressHint();
       },
     );
+    ref.listen<bool>(mapLongPressHandEnabledProvider, (prev, next) {
+      _syncLongPressHint();
+    });
   }
 
   void _listenVisitCheckInMapFocusRequests() {
