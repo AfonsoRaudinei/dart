@@ -32,7 +32,18 @@ Fonte: `AGENTS.md` (raiz) · `.agent/AGENT_REGRAS.md`
 - `loadFeatures` **não** tombstona só por geometria igual (dedupe automático removido).
 - `versaoAnteriorId` ainda desativa a versão anterior numa **edição** de geometria.
 - Mesma pilha (`drawingGeometryDedupStackKey`: nome + cliente + tipo + geometria): todos ficam ativos; aviso `buildDuplicateStackNotice` + SnackBar no mapa.
-- Save-time: Camada 2 (`drawing_geometry_identity.dart`) evita novas duplicatas; NDVI usa id visível (ADR-078).
+- NDVI usa id visível (ADR-078).
+
+## Guarda de geometria duplicada (save-time, Camada 2)
+
+Antes de persistir desenho novo ou importação (`addFeature` / `addFeaturesFromGeometry`):
+
+- Comparar `drawingGeometryIdentityKey` (tipo + `cliente_id` + geometria normalizada, **sem** nome) com talhões **ativos** em memória.
+- Se já existir: não inserir; focar o existente e avisar na UI (`Esse contorno já está no mapa`).
+- Import multi: pular partes duplicadas e listar ignorados.
+- `duplicateSelectedFeatures` **não** passa pela guarda (geometria deslocada + ação explícita).
+
+Domínio: `lib/modules/drawing/domain/drawing_geometry_identity.dart`.
 
 ## Qualidade obrigatoria
 
