@@ -65,7 +65,7 @@ Limite de talhões do módulo Desenho que a conta pode manter sincronizados na n
 
 O seletor **Visibilidade** escolhe o metal **daquela publicação**: Ouro, Prata ou Bronze. Não é um filtro “o plano da conta e os inferiores”.
 
-Nenhum metal começa marcado, com ou sem plano pago. Sem metal, o mapa do autor mostra o ícone de megafone no ponto; outros usuários não veem. O autor toca Bronze, Prata ou Ouro quando quiser publicar. Tocar de novo no metal marcado tira a seleção e o pin volta a ser só dele, com o megafone.
+Nenhum metal começa marcado, com ou sem plano pago. Sem metal, depois de salvar, o mapa do autor mostra o troféu no ponto; outros usuários não veem. O autor toca Bronze, Prata ou Ouro quando quiser publicar. Tocar de novo no metal marcado tira a seleção e o pin volta a ser só dele, com o troféu.
 
 Sem plano pago o seletor continua visível e travado. O pin fica só no mapa do autor.
 
