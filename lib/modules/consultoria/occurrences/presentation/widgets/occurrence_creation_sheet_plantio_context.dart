@@ -139,6 +139,8 @@ extension _OccurrenceCreationSheetPlantioContext
           _plantioAutofill = {..._plantioAutofill, 'fieldId': fieldId!};
         }
       });
+      // O rascunho precisa lembrar o que foi preenchido sozinho.
+      _persistDraft();
     });
   }
 
