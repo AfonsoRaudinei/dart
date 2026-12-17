@@ -27,6 +27,13 @@ Aplica a Cloud Agent, Grok, supervisor, executor e revisor. **Usuarios humanos**
 
 Fonte: `AGENTS.md` (raiz) · `.agent/AGENT_REGRAS.md`
 
+## Colapso pós-load (Camada 3)
+
+- `loadFeatures` **não** tombstona só por geometria igual (dedupe automático removido).
+- `versaoAnteriorId` ainda desativa a versão anterior numa **edição** de geometria.
+- Mesma pilha (`drawingGeometryDedupStackKey`: nome + cliente + tipo + geometria): todos ficam ativos; aviso `buildDuplicateStackNotice` + SnackBar no mapa.
+- Save-time: Camada 2 (`drawing_geometry_identity.dart`) evita novas duplicatas; NDVI usa id visível (ADR-078).
+
 ## Qualidade obrigatoria
 
 - Estado de desenho deve ser previsivel e testavel.
