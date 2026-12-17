@@ -18,6 +18,7 @@ class NovoResultadoCaseSheet extends StatelessWidget {
   final VoidCallback onClose;
   final void Function(MarketingCase) onPublicar;
   final bool compactHeader;
+  final Widget? topAction;
 
   const NovoResultadoCaseSheet({
     super.key,
@@ -28,6 +29,7 @@ class NovoResultadoCaseSheet extends StatelessWidget {
     required this.onClose,
     required this.onPublicar,
     this.compactHeader = false,
+    this.topAction,
   });
 
   @override
@@ -41,6 +43,7 @@ class NovoResultadoCaseSheet extends StatelessWidget {
       onClose: onClose,
       onPublicar: onPublicar,
       compactHeader: compactHeader,
+      topAction: topAction,
     );
   }
 }
@@ -53,6 +56,7 @@ class NovoAntesDepoisCaseSheet extends StatelessWidget {
   final VoidCallback onClose;
   final void Function(MarketingCase) onPublicar;
   final bool compactHeader;
+  final Widget? topAction;
 
   const NovoAntesDepoisCaseSheet({
     super.key,
@@ -63,6 +67,7 @@ class NovoAntesDepoisCaseSheet extends StatelessWidget {
     required this.onClose,
     required this.onPublicar,
     this.compactHeader = false,
+    this.topAction,
   });
 
   @override
@@ -76,6 +81,7 @@ class NovoAntesDepoisCaseSheet extends StatelessWidget {
       onClose: onClose,
       onPublicar: onPublicar,
       compactHeader: compactHeader,
+      topAction: topAction,
     );
   }
 }
