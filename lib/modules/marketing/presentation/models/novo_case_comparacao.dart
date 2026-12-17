@@ -87,6 +87,14 @@ class NovoCaseFotoSlot {
   }
 }
 
+/// Comparação extra: já nasce com a data de agora.
+NovoCaseComparacao novaComparacaoExtra({
+  required String id,
+  required ModoComparativoAvaliacao modo,
+}) {
+  return NovoCaseComparacao(id: id, modo: modo, dataComparacao: DateTime.now());
+}
+
 /// Bloco de comparação no formulário (estado local do sheet).
 class NovoCaseComparacao {
   final String id;
@@ -94,6 +102,9 @@ class NovoCaseComparacao {
   final String texto;
   final List<ParametroComparativo> parametros;
   final String? parametroSelecionadoId;
+  final DateTime? dataComparacao;
+  final double? latitude;
+  final double? longitude;
 
   NovoCaseComparacao({
     required this.id,
@@ -103,6 +114,9 @@ class NovoCaseComparacao {
     this.texto = '',
     List<ParametroComparativo>? parametros,
     this.parametroSelecionadoId,
+    this.dataComparacao,
+    this.latitude,
+    this.longitude,
     ModoComparativoAvaliacao modo = ModoComparativoAvaliacao.antesDepois,
   }) : fotos = List<NovoCaseFotoSlot>.unmodifiable(
          _fotosIniciais(fotos, fotoAntesUrl, fotoDepoisUrl, modo),
@@ -134,6 +148,9 @@ class NovoCaseComparacao {
     String? fotoDepoisUrl,
     bool clearFotoAntes = false,
     bool clearFotoDepois = false,
+    DateTime? dataComparacao,
+    double? latitude,
+    double? longitude,
   }) {
     var nextFotos = fotos ?? this.fotos;
     final atualizaUrlLegada =
@@ -164,6 +181,9 @@ class NovoCaseComparacao {
       parametroSelecionadoId: clearParametroSelecionado
           ? null
           : parametroSelecionadoId ?? this.parametroSelecionadoId,
+      dataComparacao: dataComparacao ?? this.dataComparacao,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 

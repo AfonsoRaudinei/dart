@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
 import 'package:soloforte_app/core/ui/sheets/sheet_close_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 
@@ -10,6 +12,7 @@ import '../../domain/entities/parametro_comparativo.dart';
 import 'comparativo_chart.dart';
 import 'conclusao_bloco_widget.dart';
 import 'foto_picker_widget.dart';
+import 'novo_case_data_picker.dart';
 import 'novo_case_form_helpers.dart';
 import 'parametro_card.dart';
 
@@ -89,6 +92,7 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
               key: ValueKey(comparacao.id),
               titulo: titulo,
               showRemove: index > 0,
+              showDataComparacao: index > 0,
               comparacao: comparacao,
               onRemove: () => onRemoveComparacao(index),
               modo: modo,
@@ -136,6 +140,7 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
 class _ComparacaoBloco extends StatefulWidget {
   final String titulo;
   final bool showRemove;
+  final bool showDataComparacao;
   final NovoCaseComparacao comparacao;
   final ModoComparativoAvaliacao modo;
   final VoidCallback onRemove;
@@ -154,6 +159,7 @@ class _ComparacaoBloco extends StatefulWidget {
     super.key,
     required this.titulo,
     required this.showRemove,
+    required this.showDataComparacao,
     required this.comparacao,
     required this.modo,
     required this.onRemove,
@@ -176,6 +182,8 @@ class _ComparacaoBloco extends StatefulWidget {
 class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
   final Map<String, TextEditingController> _rotulos = {};
   late final TextEditingController _textoCtrl;
+  bool _capturandoLocal = false;
+  String? _erroLocal;
 
   @override
   void initState() {
@@ -287,9 +295,64 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
     );
   }
 
+  Future<void> _usarLocalizacaoAtual() async {
+    if (_capturandoLocal) return;
+    setState(() {
+      _capturandoLocal = true;
+      _erroLocal = null;
+    });
+    try {
+      final ligada = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
+      if (!ligada) {
+        setState(() {
+          _capturandoLocal = false;
+          _erroLocal = 'Não achamos sua posição. Confira se o GPS está ligado.';
+        });
+        return;
+      }
+      var permissao = await Geolocator.checkPermission();
+      if (!mounted) return;
+      if (permissao == LocationPermission.denied) {
+        permissao = await LocationPermissionGate.request();
+        if (!mounted) return;
+      }
+      if (permissao == LocationPermission.denied ||
+          permissao == LocationPermission.deniedForever) {
+        setState(() {
+          _capturandoLocal = false;
+          _erroLocal = 'Não achamos sua posição. Confira se o GPS está ligado.';
+        });
+        return;
+      }
+      final posicao = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      if (!mounted) return;
+      widget.onChanged(
+        widget.comparacao.copyWith(
+          latitude: posicao.latitude,
+          longitude: posicao.longitude,
+        ),
+      );
+      setState(() => _capturandoLocal = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _capturandoLocal = false;
+        _erroLocal = 'Não achamos sua posição. Confira se o GPS está ligado.';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final comparacao = widget.comparacao;
+    final v = SoloForteSheetVisuals.of(context);
+    final localRegistrado =
+        comparacao.latitude != null && comparacao.longitude != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -316,6 +379,47 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
               ),
           ],
         ),
+        if (widget.showDataComparacao) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Data desta comparação',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+              color: novoCaseSecondaryTextColor(context),
+            ),
+          ),
+          const SizedBox(height: 6),
+          NovoCaseDataPicker(
+            data: comparacao.dataComparacao,
+            onChanged: (data) {
+              widget.onChanged(comparacao.copyWith(dataComparacao: data));
+            },
+          ),
+        ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _capturandoLocal ? null : _usarLocalizacaoAtual,
+          icon: const Icon(Icons.my_location_outlined),
+          label: Text(
+            _capturandoLocal ? 'Buscando posição...' : 'Usar localização atual',
+          ),
+          style: novoCaseGhostOutlinedButtonStyle(context),
+        ),
+        if (localRegistrado) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Localização registrada.',
+            style: TextStyle(fontSize: 12, color: v.subtitleColor),
+          ),
+        ],
+        if (_erroLocal != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            _erroLocal!,
+            style: TextStyle(fontSize: 12, color: v.subtitleColor),
+          ),
+        ],
         const SizedBox(height: 8),
         ...widget.parametros.map(
           (parametro) => ParametroCard(
@@ -616,6 +720,9 @@ AvaliacaoItem avaliacaoItemDaComparacao(
     cultura: culturaLimpa == null || culturaLimpa.isEmpty ? null : culturaLimpa,
     parametros: comparacao.parametros,
     observacoes: texto.isEmpty ? null : texto,
+    dataComparacao: comparacao.dataComparacao,
+    latitude: comparacao.latitude,
+    longitude: comparacao.longitude,
   );
 }
 
