@@ -17,6 +17,11 @@ class AvaliacaoItem {
   /// ainda contém a URL carrega o valor; os demais ficam sem.
   final String? fotoPinUrl;
 
+  /// Data desta comparação. Comparação 1 usa a data do case e fica nula.
+  final DateTime? dataComparacao;
+  final double? latitude;
+  final double? longitude;
+
   const AvaliacaoItem({
     required this.id,
     required this.titulo,
@@ -30,6 +35,9 @@ class AvaliacaoItem {
     this.parametros = const [],
     this.observacoes,
     this.fotoPinUrl,
+    this.dataComparacao,
+    this.latitude,
+    this.longitude,
   });
 
   double get mediaGanhoPercent {
@@ -43,6 +51,7 @@ class AvaliacaoItem {
 
   Map<String, dynamic> toJson() {
     final pin = fotoPinUrl?.trim();
+    final data = dataComparacao;
     return {
       'id': id,
       'titulo': titulo,
@@ -56,6 +65,9 @@ class AvaliacaoItem {
       'parametros': parametros.map((item) => item.toJson()).toList(),
       'observacoes': observacoes,
       if (pin != null && pin.isNotEmpty) 'foto_pin_url': pin,
+      if (data != null) 'data_comparacao': data.toIso8601String(),
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
     };
   }
 
@@ -83,6 +95,9 @@ class AvaliacaoItem {
           : const [],
       observacoes: json['observacoes'] as String?,
       fotoPinUrl: _urlOpcional(json['foto_pin_url']),
+      dataComparacao: _dataOpcional(json['data_comparacao']),
+      latitude: _coordOpcional(json['latitude']),
+      longitude: _coordOpcional(json['longitude']),
     );
   }
 
@@ -99,6 +114,9 @@ class AvaliacaoItem {
     List<ParametroComparativo>? parametros,
     String? observacoes,
     String? fotoPinUrl,
+    DateTime? dataComparacao,
+    double? latitude,
+    double? longitude,
     bool clearNomeLadoC = false,
     bool clearFotoLadoA = false,
     bool clearFotoLadoB = false,
@@ -126,6 +144,9 @@ class AvaliacaoItem {
       parametros: parametros ?? this.parametros,
       observacoes: clearObservacoes ? null : observacoes ?? this.observacoes,
       fotoPinUrl: clearFotoPinUrl ? null : fotoPinUrl ?? this.fotoPinUrl,
+      dataComparacao: dataComparacao ?? this.dataComparacao,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
@@ -153,5 +174,26 @@ class AvaliacaoItem {
     final raw = json[key];
     if (raw is! String) return null;
     return raw.trim();
+  }
+
+  /// Chave ausente, nula, vazia ou inválida vira null. Não usa parse sem guarda.
+  static DateTime? _dataOpcional(Object? raw) {
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    return DateTime.tryParse(trimmed);
+  }
+
+  static double? _coordOpcional(Object? raw) {
+    if (raw is num) {
+      final value = raw.toDouble();
+      return value.isFinite ? value : null;
+    }
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final value = double.tryParse(trimmed);
+    if (value == null || !value.isFinite) return null;
+    return value;
   }
 }
