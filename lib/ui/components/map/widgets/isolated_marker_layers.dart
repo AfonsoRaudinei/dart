@@ -22,7 +22,6 @@ import '../../../../modules/marketing/domain/entities/marketing_case.dart';
 import '../../../../modules/marketing/domain/marketing_case_visibility.dart';
 import '../../../../modules/marketing/domain/marketing_map_pin_dedup.dart';
 import '../../../../modules/marketing/domain/marketing_visibility_policy.dart';
-import '../../../../modules/marketing/presentation/providers/marketing_case_map_preview_provider.dart';
 import '../../../../modules/marketing/presentation/providers/marketing_providers.dart';
 import '../../../../modules/marketing/presentation/widgets/marketing_case_marker.dart';
 import '../../../../modules/marketing/presentation/widgets/marketing_case_sheet.dart';
@@ -285,11 +284,8 @@ class _IsolatedMarketingMarkersLayerState
   Widget build(BuildContext context) {
     _reabrirSheetDaStory();
 
-    // Host observa a prévia antes de qualquer early-return.
-    final preview = ref.watch(marketingCaseMapPreviewProvider);
-
     final showCases = ref.watch(showMarketingCasesProvider);
-    if (!showCases && preview == null) return const SizedBox.shrink();
+    if (!showCases) return const SizedBox.shrink();
 
     final ndviFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
     if (ndviFieldId != null) return const SizedBox.shrink();
@@ -312,9 +308,7 @@ class _IsolatedMarketingMarkersLayerState
               const <String>{})
         : const <String>{};
 
-    final publishedCases = !showCases
-        ? const <MarketingCase>[]
-        : ref
+    final publishedCases = ref
               .watch(publishedCasesProvider)
               .where(
                 (c) =>
@@ -358,19 +352,13 @@ class _IsolatedMarketingMarkersLayerState
     // Sem metal: o autor já passou no filtro; não aplica o piso do bronze técnico.
     final visibleCases = deduped
         .where((c) {
-          if (preview?.replaceCaseId != null &&
-              c.id == preview!.replaceCaseId) {
-            return false;
-          }
           if (c.liberadoEm == null) return true;
           final tier = c.visibilidade;
           return MarketingCaseMarker.isVisibleAtZoom(tier, currentZoom);
         })
         .toList(growable: false);
 
-    if (visibleCases.isEmpty && preview == null) {
-      return const SizedBox.shrink();
-    }
+    if (visibleCases.isEmpty) return const SizedBox.shrink();
 
     // rotate: true — pin permanece vertical se a câmera rotacionar.
     // alignment topCenter — widget acima do ponto; ponteiro na base aponta
@@ -380,17 +368,15 @@ class _IsolatedMarketingMarkersLayerState
       builder: (_, __, ___) {
         return MarkerLayer(
           rotate: true,
-          markers: [
-            ...visibleCases.map(
-              (mCase) => _marketingMarker(
-                context: context,
-                mCase: mCase,
-                currentZoom: currentZoom,
-              ),
-            ),
-            if (preview != null)
-              _previewMarker(preview: preview, currentZoom: currentZoom),
-          ],
+          markers: visibleCases
+              .map(
+                (mCase) => _marketingMarker(
+                  context: context,
+                  mCase: mCase,
+                  currentZoom: currentZoom,
+                ),
+              )
+              .toList(growable: false),
         );
       },
     );
@@ -441,46 +427,6 @@ class _IsolatedMarketingMarkersLayerState
           HapticFeedback.lightImpact();
           MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);
         },
-      ),
-    );
-  }
-
-  Marker _previewMarker({
-    required MarketingCaseMapPreview preview,
-    required double currentZoom,
-  }) {
-    if (preview.semMetal) {
-      return Marker(
-        key: const ValueKey('mkt_preview'),
-        point: LatLng(preview.lat, preview.lng),
-        width: MarketingSemMetalPin.size,
-        height: MarketingSemMetalPin.size,
-        alignment: Alignment.center,
-        child: const MarketingSemMetalPin(),
-      );
-    }
-    final mCase = preview.pinCase;
-    return Marker(
-      key: const ValueKey('mkt_preview'),
-      point: LatLng(preview.lat, preview.lng),
-      width: MarketingCaseMarker.pinWidth(
-        mCase.visibilidade,
-        zoom: currentZoom,
-      ),
-      height:
-          MarketingCaseMarker.pinHeight(
-            mCase.visibilidade,
-            zoom: currentZoom,
-            aspect: MarketingCaseMarker.cachedAspect(
-              MarketingCaseMarker.primaryPhotoUrl(mCase),
-            ),
-          ) +
-          MarketingCaseMarker.pointerHeight,
-      alignment: Alignment.topCenter,
-      child: MarketingCaseMarker(
-        marketingCase: mCase,
-        zoom: currentZoom,
-        onTap: () {},
       ),
     );
   }
