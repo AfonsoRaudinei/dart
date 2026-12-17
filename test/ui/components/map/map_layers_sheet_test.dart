@@ -9,6 +9,7 @@ import 'package:soloforte_app/core/services/connectivity_service.dart';
 import 'package:soloforte_app/core/session/session_controller.dart';
 import 'package:soloforte_app/core/session/session_models.dart';
 import 'package:soloforte_app/core/state/map_ui_providers.dart';
+import 'package:soloforte_app/core/state/map_long_press_hand_enabled.dart';
 import 'package:soloforte_app/core/state/map_state.dart';
 import 'package:soloforte_app/ui/components/map/map_layer_preferences_section.dart';
 import 'package:soloforte_app/ui/components/map/map_layers_sheet.dart';
@@ -176,6 +177,43 @@ void main() {
       await tester.pump();
 
       expect(container.read(showMarketingCasesProvider), isFalse);
+    });
+
+    testWidgets('alterna dica de toque no mapa em Configurações do mapa', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferencesService = PreferencesService(
+        await SharedPreferences.getInstance(),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            preferencesServiceProvider.overrideWithValue(preferencesService),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: MapLayerPreferencesSection()),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MapLayerPreferencesSection)),
+      );
+      expect(container.read(mapLongPressHandEnabledProvider), isTrue);
+      expect(
+        find.byKey(const Key('map_settings_long_press_hand')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('map_settings_long_press_hand')));
+      await tester.pump();
+
+      expect(container.read(mapLongPressHandEnabledProvider), isFalse);
     });
 
     testWidgets('não exibe toggle de chuva/radar no sheet de camadas', (
