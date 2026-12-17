@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/local_geotiff_service.dart';
+import '../../../core/state/map_long_press_hand_enabled.dart';
 import '../../../core/state/map_state.dart';
 
 /// Ajustes de mapa que se fazem uma vez. A ficha do mapa não mostra mais isto.
@@ -14,6 +15,7 @@ class MapLayerPreferencesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final showPins = ref.watch(showMarkersProvider);
     final showCases = ref.watch(showMarketingCasesProvider);
+    final longPressHand = ref.watch(mapLongPressHandEnabledProvider);
     final labels = ref.watch(mapSatelliteLabelsEnabledProvider);
     final borders = ref.watch(mapStateBoundariesEnabledProvider);
     final wms = ref.watch(externalWmsLayerProvider);
@@ -47,6 +49,22 @@ class MapLayerPreferencesSection extends ConsumerWidget {
           onChanged: (enabled) {
             HapticFeedback.selectionClick();
             ref.read(showMarketingCasesProvider.notifier).setEnabled(enabled);
+          },
+        ),
+        SwitchListTile(
+          key: const Key('map_settings_long_press_hand'),
+          title: const Text('Dica de toque no mapa'),
+          subtitle: Text(
+            longPressHand
+                ? 'Mostra a mãozinha em área livre: toque e segure para registrar ocorrência.'
+                : 'A mãozinha fica oculta; o toque longo no mapa continua funcionando.',
+          ),
+          value: longPressHand,
+          onChanged: (enabled) {
+            HapticFeedback.selectionClick();
+            ref
+                .read(mapLongPressHandEnabledProvider.notifier)
+                .setEnabled(enabled);
           },
         ),
         SwitchListTile(
