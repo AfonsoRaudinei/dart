@@ -38,6 +38,7 @@ extension _OccurrenceCreationSheetPlantioContext
   /// Chamado no build: resolve o contexto e guarda o card somente leitura.
   void _watchPlantioContext() {
     final fieldId = _plantioFieldId(watch: true);
+    _discardAutofillFromOtherField(fieldId);
     final context = fieldId == null
         ? null
         : ref
@@ -50,7 +51,47 @@ extension _OccurrenceCreationSheetPlantioContext
               .valueOrNull;
     final effective = _effectivePlantioContext(context);
     _plantioSummary = _isAreaVisitada || _isPlantio ? null : effective;
-    _schedulePlantioContextEffects(context, effective);
+    _schedulePlantioContextEffects(fieldId, context, effective);
+  }
+
+  /// Na criação o talhão muda com o cliente: o que veio do anterior sai.
+  void _discardAutofillFromOtherField(String? fieldId) {
+    final source = _plantioAutofill['fieldId'];
+    if (widget.initialOccurrence != null || source == null) return;
+    if (source == fieldId) return;
+    // Ainda resolvendo o talhão: não é uma troca.
+    if (fieldId == null &&
+        ref.read(occurrenceLocationProvider(_locationQuery)).isLoading) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _patchForm(_clearPlantioAutofill);
+    });
+  }
+
+  /// Apaga só o que continua igual ao preenchido: o digitado fica.
+  void _clearPlantioAutofill() {
+    void clear(TextEditingController controller, String key) {
+      if (controller.text == _plantioAutofill[key]) controller.clear();
+    }
+
+    DateTime? keep(DateTime? date, String key) =>
+        _isoDate(date) == _plantioAutofill[key] ? null : date;
+
+    clear(_culturaCtrl, 'cultura');
+    clear(_cultivarCtrl, 'cultivar');
+    clear(_safraCtrl, 'safra');
+    clear(_cicloDiasCtrl, 'ciclo');
+    _dataPlantio = keep(_dataPlantio, 'inicio');
+    _dataFimPlantio = keep(_dataFimPlantio, 'fim');
+    _dataEmergencia = keep(_dataEmergencia, 'emergencia');
+    if (_estadioSugerido) {
+      _estadio = null;
+      _estadioSugerido = false;
+    }
+    _plantioAutofill = const {};
+    _plantioContextApplied = false;
+    _estadioSuggestionDone = false;
   }
 
   /// Edição mescla: valores da ocorrência primeiro, vazios do contexto.
@@ -66,6 +107,7 @@ extension _OccurrenceCreationSheetPlantioContext
   }
 
   void _schedulePlantioContextEffects(
+    String? fieldId,
     OccurrencePlantioContext? context,
     OccurrencePlantioContext? effective,
   ) {
@@ -80,7 +122,7 @@ extension _OccurrenceCreationSheetPlantioContext
     if (suggest) _estadioSuggestionDone = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (fillPlantio) _fillPlantioFromContext(context);
+      if (fillPlantio) _fillPlantioFromContext(fieldId!, context);
       final estadio = suggest && _estadio == null
           ? suggestedEstadioForDae(
               dae: occurrenceCalendarAgeDays(
@@ -94,26 +136,44 @@ extension _OccurrenceCreationSheetPlantioContext
         if (estadio != null) {
           _estadio = estadio;
           _estadioSugerido = true;
+          _plantioAutofill = {..._plantioAutofill, 'fieldId': fieldId!};
         }
       });
     });
   }
 
   /// Plantio novo no talhão: campos vazios recebem o plantio vigente.
-  void _fillPlantioFromContext(OccurrencePlantioContext context) {
-    void fill(TextEditingController controller, String? value) {
+  void _fillPlantioFromContext(
+    String fieldId,
+    OccurrencePlantioContext context,
+  ) {
+    final filled = <String, String>{'fieldId': fieldId};
+    void fill(TextEditingController controller, String key, String? value) {
       if (controller.text.trim().isEmpty && value != null) {
+        filled[key] = value;
         controller.text = value;
       }
     }
 
-    fill(_culturaCtrl, context.cultura);
-    fill(_cultivarCtrl, context.cultivar);
-    fill(_safraCtrl, context.safra);
-    fill(_cicloDiasCtrl, context.cicloDias?.toString());
-    _dataPlantio ??= parseOccurrenceIsoDate(context.dataPlantio);
-    _dataFimPlantio ??= parseOccurrenceIsoDate(context.dataFimPlantio);
-    _dataEmergencia ??= parseOccurrenceIsoDate(context.dataEmergencia);
+    DateTime? fillDate(DateTime? current, String key, String? iso) {
+      if (current != null) return current;
+      final date = parseOccurrenceIsoDate(iso);
+      if (date != null) filled[key] = _isoDate(date)!;
+      return date;
+    }
+
+    fill(_culturaCtrl, 'cultura', context.cultura);
+    fill(_cultivarCtrl, 'cultivar', context.cultivar);
+    fill(_safraCtrl, 'safra', context.safra);
+    fill(_cicloDiasCtrl, 'ciclo', context.cicloDias?.toString());
+    _dataPlantio = fillDate(_dataPlantio, 'inicio', context.dataPlantio);
+    _dataFimPlantio = fillDate(_dataFimPlantio, 'fim', context.dataFimPlantio);
+    _dataEmergencia = fillDate(
+      _dataEmergencia,
+      'emergencia',
+      context.dataEmergencia,
+    );
+    _plantioAutofill = {..._plantioAutofill, ...filled};
   }
 
   void _selectEstadio(EstadioData? estadio) => _patchForm(() {

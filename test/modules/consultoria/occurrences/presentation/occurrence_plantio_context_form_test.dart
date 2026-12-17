@@ -19,6 +19,7 @@ import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence_
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/models/occurrence_talhao_prefill.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/providers/occurrence_location_provider.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/providers/occurrence_plantio_context_provider.dart';
+import 'package:soloforte_app/modules/consultoria/occurrences/presentation/widgets/occurrence_client_selector.dart';
 import 'package:soloforte_app/core/domain/soy_phenology.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
@@ -165,6 +166,7 @@ Future<void> _pumpSheet(
   IDrawingFieldWriter? writer,
   TalhaoPlantioSnapshot? talhao,
   bool locationUnresolved = false,
+  OccurrenceLocationLabel? Function(String? clientId)? locationForClient,
 }) async {
   tester.view.physicalSize = const Size(430, 3600);
   tester.view.devicePixelRatio = 1.0;
@@ -190,6 +192,10 @@ Future<void> _pumpSheet(
         ),
         if (locationUnresolved)
           occurrenceLocationProvider.overrideWith((ref, query) async => null),
+        if (locationForClient != null)
+          occurrenceLocationProvider.overrideWith(
+            (ref, query) async => locationForClient(query.clientId),
+          ),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -324,6 +330,69 @@ void main() {
       expect(submitted!.fieldId, 'field-3');
       expect(submitted!.cultivar, 'Neo 790');
       expect(submitted!.dataPlantio, '2026-10-27');
+      expect(writer.calls, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'trocar de cliente apaga o plantio preenchido do talhão anterior e '
+    'mantém o digitado',
+    (tester) async {
+      OccurrenceFormData? submitted;
+      final writer = _RecordingWriter();
+      await _pumpSheet(
+        tester,
+        plantios: [
+          _plantio(
+            'p-1',
+            createdAt: DateTime(2026, 10, 28),
+            safra: _safraAtual,
+          ),
+        ],
+        initialCategory: 'plantio',
+        writer: writer,
+        onConfirm: (data) async => submitted = data,
+        // Sem cliente o pino cai num talhão; o cliente escolhido não tem um.
+        locationForClient: (clientId) => clientId == null
+            ? const OccurrenceLocationLabel(
+                fieldId: 'field-3',
+                fieldName: 'Talhão 3',
+                farmName: 'Boa Vista',
+              )
+            : null,
+      );
+
+      final cultivar = find.widgetWithText(TextField, 'Neo 790');
+      expect(cultivar, findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Soja'), 'Milho');
+      await tester.pump();
+
+      tester
+          .widget<OccurrenceClientSelector>(
+            find.byType(OccurrenceClientSelector),
+          )
+          .onChanged(
+            const ClientSummary(id: 'c-2', name: 'Outro', active: true),
+          );
+      await tester.pumpAndSettle();
+
+      expect(cultivar, findsNothing);
+      // Plantio sem data exige algo digitado para salvar.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Sementes por metro'),
+        '12',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Salvar'));
+      await tester.pump();
+
+      expect(submitted, isNotNull);
+      expect(submitted!.cultura, 'Milho');
+      expect(submitted!.cultivar, isNull);
+      expect(submitted!.dataPlantio, isNull);
+      expect(submitted!.dataEmergencia, isNull);
+      expect(submitted!.cicloDias, isNull);
+      expect(submitted!.fieldId, isNull);
       expect(writer.calls, isEmpty);
     },
   );

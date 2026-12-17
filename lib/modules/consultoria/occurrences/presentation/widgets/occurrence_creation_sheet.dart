@@ -117,6 +117,9 @@ class _OccurrenceCreationSheetState
   bool _estadioSuggestionDone = false;
   bool _plantioContextApplied = false;
 
+  /// Talhão de origem e valores preenchidos sozinhos (ver plantio_context).
+  Map<String, String> _plantioAutofill = const {};
+
   /// Card "Dados do plantio" do último build; null = bloco editável.
   OccurrencePlantioContext? _plantioSummary;
   bool _estadioCardExpanded = false;
