@@ -129,6 +129,9 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
         fotoDepoisUrl: fotoDepois,
         texto: primeiro?.observacoes ?? '',
         parametros: parametros,
+        dataComparacao: primeiro?.dataComparacao,
+        latitude: primeiro?.latitude,
+        longitude: primeiro?.longitude,
       ),
       for (final item in itens.skip(1)) _comparacaoDoItem(item),
     ];
@@ -159,6 +162,9 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       ],
       texto: item.observacoes ?? '',
       parametros: item.parametros,
+      dataComparacao: item.dataComparacao,
+      latitude: item.latitude,
+      longitude: item.longitude,
     );
   }
 
@@ -396,7 +402,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
 
   void _addComparacao() {
     setState(
-      () => _comparacoes.add(NovoCaseComparacao(id: _uuid.v4(), modo: _modo)),
+      () => _comparacoes.add(novaComparacaoExtra(id: _uuid.v4(), modo: _modo)),
     );
     HapticFeedback.lightImpact();
   }
