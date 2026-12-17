@@ -662,9 +662,32 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
     }
 
     if (!mounted) return;
-    if (savedFeatures.isEmpty) return;
 
-    final saved = savedFeatures.first;
+    final duplicateNotice = widget.controller.takeDuplicateContourNotice();
+    final skippedDuplicates =
+        widget.controller.takeImportSkippedDuplicateLabels();
+    if (skippedDuplicates.isNotEmpty) {
+      final message = skippedDuplicates.length == 1
+          ? '${skippedDuplicates.first}: esse contorno já está no mapa.'
+          : 'Já no mapa (ignorados): ${skippedDuplicates.join(', ')}';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } else if (duplicateNotice != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(duplicateNotice)),
+      );
+    }
+
+    final saved = savedFeatures.isNotEmpty
+        ? savedFeatures.first
+        : widget.controller.selectedFeature;
+    if (saved == null) return;
+    if (savedFeatures.isEmpty &&
+        duplicateNotice == null &&
+        skippedDuplicates.isEmpty) {
+      return;
+    }
     if (pendingTipo == DrawingType.teste) {
       await showTesteExecucaoSheet(
         context: context,

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart' show MapCamera;
 import 'package:latlong2/latlong.dart';
 import '../../domain/drawing_duplicate_stack_notice.dart';
+import '../../domain/drawing_geometry_identity.dart';
 import '../../domain/drawing_visible_field_id.dart';
 import '../../domain/models/drawing_models.dart';
 import '../../domain/drawing_utils.dart';
@@ -793,6 +794,23 @@ class DrawingController extends ChangeNotifier {
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
+  String? _duplicateContourNotice;
+  List<String> _importSkippedDuplicateLabels = const [];
+
+  /// Mensagem única após redirecionar para talhão já existente (consumir na UI).
+  String? takeDuplicateContourNotice() {
+    final message = _duplicateContourNotice;
+    _duplicateContourNotice = null;
+    return message;
+  }
+
+  /// Rótulos dos polígonos ignorados num import KML multi (consumir na UI).
+  List<String> takeImportSkippedDuplicateLabels() {
+    final labels = List<String>.from(_importSkippedDuplicateLabels);
+    _importSkippedDuplicateLabels = const [];
+    return labels;
+  }
+
   void clearError() {
     // ⚡ OTIMIZAÇÃO: Só notificar se algo realmente mudou
     if (_errorMessage == null && _validationResult.isValid) {
@@ -965,6 +983,19 @@ class DrawingController extends ChangeNotifier {
       }
     }
 
+    _importSkippedDuplicateLabels = const [];
+
+    final existingContour = findActiveFeatureWithSameGeometry(
+      candidates: _features,
+      tipo: tipo,
+      clienteId: clienteId,
+      geometry: geometry,
+    );
+    if (existingContour != null) {
+      _focusExistingContour(existingContour);
+      return existingContour;
+    }
+
     final newFeature = await _crudService.saveFeature(
       geometry: geometry,
       nome: nome,
@@ -984,7 +1015,12 @@ class DrawingController extends ChangeNotifier {
     );
 
     _features.add(newFeature);
-    _selectedFeature = newFeature;
+    _completeNewGeometrySaveUi(newFeature);
+    return newFeature;
+  }
+
+  void _completeNewGeometrySaveUi(DrawingFeature feature) {
+    _selectedFeature = feature;
     _isDirty = true;
     _stateMachine.confirm();
     _importOrchestrator.clearPendingImportOrigin();
@@ -997,7 +1033,11 @@ class DrawingController extends ChangeNotifier {
     _previewGeometry = null;
     _interactionMode = DrawingInteraction.normal;
     notifyListeners();
-    return newFeature;
+  }
+
+  void _focusExistingContour(DrawingFeature existing) {
+    _duplicateContourNotice = 'Esse contorno já está no mapa.';
+    _completeNewGeometrySaveUi(existing);
   }
 
   /// Adiciona uma ou várias features a partir de uma geometria composta.
@@ -1060,9 +1100,22 @@ class DrawingController extends ChangeNotifier {
 
     final names = DrawingUtils.buildSequentialFieldNames(nome, parts.length);
     final created = <DrawingFeature>[];
+    final skippedLabels = <String>[];
+    _importSkippedDuplicateLabels = const [];
 
     for (var i = 0; i < parts.length; i++) {
       final partGeometry = DrawingUtils.normalizeGeometry(parts[i]);
+      final existingContour = findActiveFeatureWithSameGeometry(
+        candidates: _features,
+        tipo: tipo,
+        clienteId: clienteId,
+        geometry: partGeometry,
+      );
+      if (existingContour != null) {
+        skippedLabels.add(names[i]);
+        continue;
+      }
+
       final newFeature = await _crudService.saveFeature(
         geometry: partGeometry,
         nome: names[i],
@@ -1082,24 +1135,33 @@ class DrawingController extends ChangeNotifier {
       created.add(newFeature);
     }
 
+    if (skippedLabels.isNotEmpty) {
+      _importSkippedDuplicateLabels = skippedLabels;
+    }
+
+    if (created.isEmpty) {
+      if (skippedLabels.isNotEmpty) {
+        final anchor = findActiveFeatureWithSameGeometry(
+          candidates: _features,
+          tipo: tipo,
+          clienteId: clienteId,
+          geometry: DrawingUtils.normalizeGeometry(parts.first),
+        );
+        if (anchor != null) {
+          _focusExistingContour(anchor);
+        } else {
+          notifyListeners();
+        }
+      }
+      return const [];
+    }
+
     if (clienteId != null && clienteId.isNotEmpty) {
       final total = await _repository.getTotalAreaByClienteId(clienteId);
       await _onClientAreaUpdate(clienteId, total);
     }
 
-    _selectedFeature = created.first;
-    _isDirty = true;
-    _stateMachine.confirm();
-    _importOrchestrator.clearPendingImportOrigin();
-    _intersectionWarningMessage = null;
-    _reviewAreaHa = 0.0;
-    _reviewPerimeterKm = 0.0;
-    _reviewGeometrySnapshot = null;
-    _clearSketchState();
-    _manualSketch = null;
-    _previewGeometry = null;
-    _interactionMode = DrawingInteraction.normal;
-    notifyListeners();
+    _completeNewGeometrySaveUi(created.first);
     return created;
   }
 
