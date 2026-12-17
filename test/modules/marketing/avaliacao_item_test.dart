@@ -114,5 +114,72 @@ void main() {
       expect(vazio.nomeLadoC, isEmpty);
       expect(vazio.fotoLadoCPath, 'c.jpg');
     });
+
+    test('fromJson sem chaves novas deixa data e coordenadas nulas', () {
+      final item = AvaliacaoItem.fromJson(const {
+        'id': 'av-1',
+        'titulo': 'Avaliação 1',
+      });
+
+      expect(item.dataComparacao, isNull);
+      expect(item.latitude, isNull);
+      expect(item.longitude, isNull);
+      expect(item.toJson().containsKey('data_comparacao'), isFalse);
+      expect(item.toJson().containsKey('latitude'), isFalse);
+      expect(item.toJson().containsKey('longitude'), isFalse);
+    });
+
+    test('fromJson com data ou coordenada inválida vira null', () {
+      final item = AvaliacaoItem.fromJson(const {
+        'id': 'av-1',
+        'titulo': 'Avaliação 1',
+        'data_comparacao': 'nao-e-data',
+        'latitude': '',
+        'longitude': 'abc',
+      });
+
+      expect(item.dataComparacao, isNull);
+      expect(item.latitude, isNull);
+      expect(item.longitude, isNull);
+    });
+
+    test('round-trip JSON preserva data e coordenadas', () {
+      final original = AvaliacaoItem(
+        id: 'av-1',
+        titulo: 'Comparação 2',
+        dataComparacao: DateTime.utc(2026, 3, 15, 12),
+        latitude: -23.55,
+        longitude: -46.63,
+      );
+
+      final json = original.toJson();
+      expect(json['data_comparacao'], '2026-03-15T12:00:00.000Z');
+      expect(json['latitude'], -23.55);
+      expect(json['longitude'], -46.63);
+
+      final restored = AvaliacaoItem.fromJson(json);
+      expect(restored.dataComparacao, original.dataComparacao);
+      expect(restored.latitude, original.latitude);
+      expect(restored.longitude, original.longitude);
+    });
+
+    test('copyWith de fotoPinUrl preserva data e coordenadas', () {
+      final original = AvaliacaoItem(
+        id: 'av-1',
+        titulo: 'Comparação 2',
+        dataComparacao: DateTime.utc(2026, 4, 1),
+        latitude: -10.1,
+        longitude: -48.2,
+      );
+
+      final stamped = original.copyWith(
+        fotoPinUrl: 'https://example.com/a.jpg',
+      );
+
+      expect(stamped.fotoPinUrl, 'https://example.com/a.jpg');
+      expect(stamped.dataComparacao, original.dataComparacao);
+      expect(stamped.latitude, original.latitude);
+      expect(stamped.longitude, original.longitude);
+    });
   });
 }
