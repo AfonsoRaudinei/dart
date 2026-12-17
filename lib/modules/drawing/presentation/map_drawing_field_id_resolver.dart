@@ -16,17 +16,6 @@ Future<String?> resolveVisibleMapDrawingFieldId(
   );
 }
 
-Future<String?> resolveVisibleMapDrawingFieldIdFromWidget(
-  WidgetRef ref,
-  String fieldId,
-) {
-  return _resolveVisibleMapDrawingFieldId(
-    fieldId,
-    readActiveFeatures: () => ref.read(drawingControllerProvider).features,
-    readStoredById: (id) => ref.read(drawingRepositoryProvider).getFeatureById(id),
-  );
-}
-
 Future<String?> _resolveVisibleMapDrawingFieldId(
   String fieldId, {
   required List<DrawingFeature> Function() readActiveFeatures,
@@ -48,10 +37,3 @@ Future<String?> _resolveVisibleMapDrawingFieldId(
     storedById: stored,
   );
 }
-
-final effectiveMapDrawingFieldIdProvider = FutureProvider.family<String?, String>(
-  (ref, fieldId) {
-    ref.watch(drawingControllerProvider);
-    return resolveVisibleMapDrawingFieldId(ref, fieldId);
-  },
-);

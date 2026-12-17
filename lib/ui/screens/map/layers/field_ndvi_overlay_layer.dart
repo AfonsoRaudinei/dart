@@ -9,8 +9,8 @@ import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
-import 'package:soloforte_app/modules/drawing/presentation/map_drawing_field_id_resolver.dart';
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
+import 'package:soloforte_app/ui/screens/map/providers/visible_map_field_id_provider.dart';
 import 'package:soloforte_app/ui/components/map/map_ndvi_color_legend.dart';
 
 const double _kFieldNdviLegendGap = 8;
@@ -28,7 +28,7 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final fieldId = ref.watch(effectiveMapDrawingFieldIdProvider(rawFieldId)).valueOrNull;
+    final fieldId = ref.watch(visibleMapFieldIdProvider(rawFieldId)).valueOrNull;
     if (fieldId == null || fieldId.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -73,7 +73,7 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final fieldId = ref.watch(effectiveMapDrawingFieldIdProvider(rawFieldId)).valueOrNull;
+    final fieldId = ref.watch(visibleMapFieldIdProvider(rawFieldId)).valueOrNull;
     if (fieldId == null || fieldId.isEmpty) {
       return const SizedBox.shrink();
     }
