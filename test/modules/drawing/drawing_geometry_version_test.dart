@@ -119,7 +119,7 @@ void main() {
   );
 
   test(
-    'carga esconde geometria idêntica mais antiga do mesmo cliente',
+    'carga não desativa duplicata idêntica mais antiga do mesmo cliente',
     () async {
       final older = _feature(
         id: 'talhao-velho',
@@ -140,12 +140,14 @@ void main() {
       await controller.loadFeatures();
       await _drainLoads();
 
-      expect(controller.features.map((feature) => feature.id), ['talhao-novo']);
-      final hidden = repository.rows.singleWhere(
-        (feature) => feature.id == 'talhao-velho',
+      expect(
+        controller.features.map((feature) => feature.id).toSet(),
+        {'talhao-velho', 'talhao-novo'},
       );
-      expect(hidden.properties.ativo, isFalse);
-      expect(hidden.properties.syncStatus, SyncStatus.pending_sync);
+      expect(
+        repository.active.map((feature) => feature.id).toSet(),
+        {'talhao-velho', 'talhao-novo'},
+      );
     },
   );
 
