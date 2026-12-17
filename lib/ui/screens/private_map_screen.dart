@@ -18,6 +18,7 @@ import '../../core/providers/connectivity_provider.dart';
 import '../../core/services/offline_tile_cache_service.dart';
 import '../../modules/auth/services/auth_service.dart';
 import '../../core/utils/app_logger.dart';
+import '../../modules/drawing/presentation/map_drawing_field_id_resolver.dart';
 import '../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
 import '../../modules/drawing/presentation/widgets/drawing_sync_quota_snackbar.dart';
@@ -282,9 +283,12 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     await controller.loadFeatures();
     if (!mounted) return;
 
+    final resolvedId =
+        await resolveVisibleMapDrawingFieldId(ref, drawingId) ?? drawingId;
+
     DrawingFeature? feature;
     for (final item in controller.features) {
-      if (item.id == drawingId) {
+      if (item.id == resolvedId) {
         feature = item;
         break;
       }

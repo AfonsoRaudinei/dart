@@ -9,6 +9,7 @@ import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
+import 'package:soloforte_app/modules/drawing/presentation/map_drawing_field_id_resolver.dart';
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/ui/components/map/map_ndvi_color_legend.dart';
 
@@ -20,10 +21,15 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fieldId = ref.watch(mapNdviOverlayFieldIdProvider);
+    final rawFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
     final monochrome = ref.watch(mapNdviMonochromeEnabledProvider);
     final summary = ref.watch(mapNdviOverlaySummaryProvider).asData?.value;
-    if (fieldId == null || !mapNdviSummaryCoversField(summary)) {
+    if (rawFieldId == null || !mapNdviSummaryCoversField(summary)) {
+      return const SizedBox.shrink();
+    }
+
+    final fieldId = ref.watch(effectiveMapDrawingFieldIdProvider(rawFieldId)).valueOrNull;
+    if (fieldId == null || fieldId.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -56,14 +62,19 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fieldId = ref.watch(mapNdviOverlayFieldIdProvider);
+    final rawFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
     final monochrome = ref.watch(mapNdviMonochromeEnabledProvider);
-    if (fieldId == null || monochrome) {
+    if (rawFieldId == null || monochrome) {
       return const SizedBox.shrink();
     }
 
     final summary = ref.watch(mapNdviOverlaySummaryProvider).asData?.value;
     if (!mapNdviSummaryCoversField(summary)) {
+      return const SizedBox.shrink();
+    }
+
+    final fieldId = ref.watch(effectiveMapDrawingFieldIdProvider(rawFieldId)).valueOrNull;
+    if (fieldId == null || fieldId.isEmpty) {
       return const SizedBox.shrink();
     }
 
