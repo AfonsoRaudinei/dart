@@ -203,8 +203,10 @@ void main() {
           'lib/ui/components/map/map_bottom_sheet.dart',
         ).readAsStringSync();
 
-        expect(drawingSheetSource, contains('final saved = savedFeatures.first'));
         expect(drawingSheetSource, contains('savedFeature: saved'));
+        // Guarda geométrica: duplicata redireciona para selectedFeature existente.
+        expect(drawingSheetSource, contains('savedFeatures.isNotEmpty'));
+        expect(drawingSheetSource, contains('widget.controller.selectedFeature'));
         expect(
           drawingSheetSource,
           contains('typedef DrawingSheetSavedCallback'),
