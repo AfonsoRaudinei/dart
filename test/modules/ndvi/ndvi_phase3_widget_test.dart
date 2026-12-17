@@ -250,6 +250,36 @@ class _InMemoryLocal implements NdviLocalDatasource {
     final model = NdviImageModel.fromEntity(image);
     _saved['${model.fieldId}|${model.imageDate}'] = model;
   }
+
+  @override
+  Future<void> retargetFieldId(String fromFieldId, String toFieldId) async {
+    if (fromFieldId == toFieldId) return;
+    final moved = <String, NdviImageModel>{};
+    for (final entry in _saved.entries) {
+      if (entry.value.fieldId != fromFieldId) continue;
+      moved[entry.key] = entry.value;
+    }
+    for (final entry in moved.entries) {
+      _saved.remove(entry.key);
+      final model = entry.value;
+      final retargeted = NdviImageModel(
+        id: model.id,
+        fieldId: toFieldId,
+        imageDate: model.imageDate,
+        ndviMin: model.ndviMin,
+        ndviMax: model.ndviMax,
+        ndviMean: model.ndviMean,
+        imageUrl: model.imageUrl,
+        localPath: model.localPath,
+        source: model.source,
+        fetchedAt: model.fetchedAt,
+        syncStatus: model.syncStatus,
+        cloudCoverage: model.cloudCoverage,
+        sentinelDegradedReason: model.sentinelDegradedReason,
+      );
+      _saved['$toFieldId|${model.imageDate}'] = retargeted;
+    }
+  }
 }
 
 class _RecordingRemote implements NdviRemoteDatasource {

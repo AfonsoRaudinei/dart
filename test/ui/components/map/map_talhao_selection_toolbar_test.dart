@@ -8,6 +8,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/contracts/i_drawing_field_writer.dart';
 import 'package:soloforte_app/core/contracts/i_drawing_field_writer_provider.dart';
+import 'package:soloforte_app/core/contracts/i_drawing_visible_field_resolver.dart';
+import 'package:soloforte_app/core/contracts/i_drawing_visible_field_resolver_provider.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget_provider.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
@@ -486,6 +490,14 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
+            overrides: [
+              drawingVisibleFieldResolverProvider.overrideWithValue(
+                const _PassthroughVisibleFieldResolver(),
+              ),
+              ndviFieldCacheRetargetProvider.overrideWithValue(
+                const _NoOpNdviCacheRetarget(),
+              ),
+            ],
             child: Consumer(
               builder: (context, ref, _) {
                 capturedRef = ref;
@@ -498,18 +510,31 @@ void main() {
         expect(capturedRef.read(mapNdviOverlayFieldIdProvider), isNull);
         expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isFalse);
 
-        DrawingCompactSelectionActions.showMonochromeMap(capturedRef, feature);
+        await DrawingCompactSelectionActions.showMonochromeMap(
+          capturedRef,
+          feature,
+        );
+        await tester.pump();
         expect(capturedRef.read(mapNdviOverlayFieldIdProvider), 'f1');
         expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isTrue);
 
-        DrawingCompactSelectionActions.showMonochromeMap(capturedRef, feature);
+        await DrawingCompactSelectionActions.showMonochromeMap(
+          capturedRef,
+          feature,
+        );
+        await tester.pump();
         expect(capturedRef.read(mapNdviOverlayFieldIdProvider), 'f1');
         expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isFalse);
 
-        DrawingCompactSelectionActions.showMonochromeMap(capturedRef, feature);
+        await DrawingCompactSelectionActions.showMonochromeMap(
+          capturedRef,
+          feature,
+        );
+        await tester.pump();
         expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isTrue);
 
-        DrawingCompactSelectionActions.showNdviMap(capturedRef, feature);
+        await DrawingCompactSelectionActions.showNdviMap(capturedRef, feature);
+        await tester.pump();
         expect(capturedRef.read(mapNdviOverlayFieldIdProvider), 'f1');
         expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isFalse);
       },
@@ -539,6 +564,12 @@ void main() {
             drawingControllerProvider.overrideWith((ref) => controller),
             iDrawingFieldWriterProvider.overrideWithValue(writer),
             ndviLatestLookupProvider.overrideWithValue(_NdviLookup()),
+            drawingVisibleFieldResolverProvider.overrideWithValue(
+              const _PassthroughVisibleFieldResolver(),
+            ),
+            ndviFieldCacheRetargetProvider.overrideWithValue(
+              const _NoOpNdviCacheRetarget(),
+            ),
             ndviImagesProvider.overrideWith(
               (ref, fieldId) async => [_ndviImage(sceneDate)],
             ),
@@ -704,4 +735,18 @@ void main() {
       expect(find.byKey(const Key('map_talhao_toolbar_status')), findsNothing);
     });
   });
+}
+
+class _PassthroughVisibleFieldResolver implements IDrawingVisibleFieldResolver {
+  const _PassthroughVisibleFieldResolver();
+
+  @override
+  Future<String?> resolveVisibleFieldId(String fieldId) async => fieldId;
+}
+
+class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
+  const _NoOpNdviCacheRetarget();
+
+  @override
+  Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}
 }
