@@ -1,20 +1,20 @@
-import '../../../../core/infra/preferences_service.dart';
 import '../../../components/map/map_sheet_state.dart';
 import '../providers/map_armed_mode_provider.dart';
-import 'map_long_press_prefs.dart';
 
-/// Condições para exibir o hint de long press (sem efeitos colaterais).
+/// Condições para exibir a mão de toque longo (sem efeitos colaterais).
+///
+/// A mão fica no mapa livre. Some com sheet, modal, desenho ou modo armado.
 bool mapLongPressHintEnvironmentReady({
-  required PreferencesService prefs,
   required bool mapReady,
   required ArmedMode armedMode,
   required MapSheetState? sheetState,
   required bool isModalOpen,
+  required bool drawingSuppressesTaps,
 }) {
-  if (!shouldShowMapLongPressHint(prefs)) return false;
   if (!mapReady) return false;
   if (armedMode != ArmedMode.none) return false;
   if (sheetState != null) return false;
   if (isModalOpen) return false;
+  if (drawingSuppressesTaps) return false;
   return true;
 }
