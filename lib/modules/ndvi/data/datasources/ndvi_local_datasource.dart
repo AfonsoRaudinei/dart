@@ -125,9 +125,13 @@ class NdviLocalDatasource {
       whereArgs: [fromFieldId, userId],
     );
     for (final row in rows) {
+      final imageDate = row['image_date'] as String? ?? '';
+      final dateKey = imageDate.length >= 10
+          ? imageDate.substring(0, 10)
+          : imageDate;
       final map = Map<String, Object?>.from(row)
-        ..remove('id')
-        ..['field_id'] = toFieldId;
+        ..['field_id'] = toFieldId
+        ..['id'] = '${toFieldId}_$dateKey';
       batch.insert(
         _table,
         map,

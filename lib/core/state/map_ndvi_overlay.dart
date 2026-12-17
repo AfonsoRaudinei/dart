@@ -182,7 +182,8 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
 
 bool _mapNdviRequestStillCurrent(Ref ref, String fieldId, String? dateKey) {
   final overlayId = ref.read(mapNdviOverlayFieldIdProvider);
-  if (overlayId != fieldId && overlayId != null) return false;
+  if (overlayId == null || overlayId.isEmpty) return false;
+  if (overlayId != fieldId) return false;
   final selection = ref.read(mapNdviSelectedDateProvider);
   final currentKey = selection != null && selection.fieldId == fieldId
       ? selection.dateKey
