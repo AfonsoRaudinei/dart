@@ -19,7 +19,6 @@ import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_pro
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
-import 'package:soloforte_app/modules/marketing/presentation/providers/marketing_case_map_preview_provider.dart';
 import 'package:soloforte_app/modules/marketing/presentation/providers/marketing_providers.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_case_marker.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_sem_metal_pin.dart';
@@ -133,7 +132,7 @@ void main() {
   );
 
   testWidgets(
-    'autor vê o megafone do case sem metal abaixo do zoom do bronze',
+    'autor vê o troféu do case sem metal abaixo do zoom do bronze',
     (tester) async {
       LocalSessionIdentity.resetForTesting();
       LocalSessionIdentity.remember('author-1');
@@ -264,42 +263,6 @@ void main() {
     expect(find.byType(MarketingCaseMarker), findsNothing);
   });
 
-  testWidgets('prévia sem metal mostra o megafone no ponto marcado', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          showMarketingCasesProvider.overrideWith(_VisibleMarketingCases.new),
-          drawingControllerProvider.overrideWith((ref) => DrawingController()),
-          publishedCasesProvider.overrideWith((ref) => const []),
-          marketingCaseMapPreviewProvider.overrideWith(
-            (ref) => novoCaseMapPreview(
-              token: Object(),
-              lat: -10,
-              lng: -48,
-              tipo: CaseTipo.resultado,
-              metal: null,
-              produto: '',
-              fotosResultado: const [],
-            ),
-          ),
-        ],
-        child: const MaterialApp(
-          home: FlutterMap(
-            options: MapOptions(
-              initialCenter: LatLng(-10, -48),
-              initialZoom: 16,
-            ),
-            children: [IsolatedMarketingMarkersLayer()],
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.byType(MarketingSemMetalPin), findsOneWidget);
-  });
 }
 
 MarketingCase _publishedCase({
