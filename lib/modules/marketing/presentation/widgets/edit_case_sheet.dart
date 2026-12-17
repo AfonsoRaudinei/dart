@@ -21,7 +21,6 @@ import '../../domain/enums/produtividade_unidade.dart';
 import '../../domain/marketing_visibility_policy.dart';
 import '../../../planos/domain/entities/user_plan.dart';
 import '../../../planos/presentation/providers/plano_providers.dart';
-import '../providers/marketing_case_map_preview_provider.dart';
 import '../providers/marketing_providers.dart';
 import 'case_selectors_widget.dart';
 import 'edit_case_resultado_fields.dart';
@@ -47,8 +46,7 @@ class EditCaseSheet extends ConsumerStatefulWidget {
   ConsumerState<EditCaseSheet> createState() => _EditCaseSheetState();
 }
 
-class _EditCaseSheetState extends ConsumerState<EditCaseSheet>
-    with MarketingCaseMapPreviewBinding {
+class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   final _formKey = GlobalKey<FormState>();
   final _produtorCtrl = TextEditingController();
   final _fazendaCtrl = TextEditingController();
@@ -104,17 +102,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet>
       _fotoPinUrl = primeiraFotoPin(caso.avaliacoesLivres);
     }
     _hydrateSelectedClientNameFallback();
-    bindMapPreview();
   }
-
-  @override
-  MarketingCaseMapPreview? buildMapPreview() => editCaseMapPreview(
-    token: mapPreviewToken,
-    caso: widget.caso,
-    metal: _visibilidade,
-    produto: _produtoCtrl.text.trim(),
-    fotosResultado: _fotosResultado,
-  );
 
   /// Comparações do case; legado vira Comparação 1 quando os blocos estão vazios.
   List<NovoCaseComparacao> _comparacoesDoCase(MarketingCase caso) {
@@ -191,7 +179,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet>
     _conclusaoCtrl.dispose();
     _conclusaoTecnicaCtrl.dispose();
     _resultado.dispose();
-    unbindMapPreview();
     super.dispose();
   }
 
@@ -682,10 +669,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet>
                   PlanoMarketingSelector(
                     selectedPlano: selectedVisibilidadeUi,
                     enabledMetals: enabledMetals,
-                    onChanged: (value) => setState(() {
-                      _visibilidade = value;
-                      syncMapPreview();
-                    }),
+                    onChanged: (value) => setState(() => _visibilidade = value),
                   ),
                   const SizedBox(height: 8),
                   Text(
