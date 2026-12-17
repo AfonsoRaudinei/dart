@@ -223,6 +223,74 @@ void main() {
       expect(html, isNot(contains('Conclusão técnica')));
     });
 
+    test(
+      'antes/depois exibe data e local próprio da comparação no bloco HTML',
+      () async {
+        final data = caseComBlocos();
+        data['lat'] = -10.0;
+        data['lng'] = -48.0;
+        data['avaliacoes_json'] = jsonEncode([
+          {
+            'id': 'av-dated',
+            'titulo': 'Comparação com data',
+            'nome_lado_a': 'A',
+            'nome_lado_b': 'B',
+            'foto_lado_a_path': urlA1,
+            'foto_lado_b_path': urlB1,
+            'data_comparacao': '2026-07-15T12:00:00.000Z',
+            'latitude': -10.25,
+            'longitude': -48.5,
+          },
+        ]);
+        final html = await MarketingHtmlRenderer.render(
+          data,
+          fetchRemoteBytes: fetchPorUrl,
+        );
+
+        expect(html, contains('sf-caption'));
+        expect(html, contains('15/07/2026'));
+        expect(html, contains('localizacao-inline'));
+        expect(html, contains('Ponto registrado no mapa'));
+      },
+    );
+
+    test(
+      'tipo avaliacao legado não injeta metadados por comparação no bloco livre',
+      () async {
+        final data = {
+          'tipo': 'avaliacao',
+          'produtor_fazenda': 'Cliente',
+          'produto_utilizado': 'Produto',
+          'localizacao_texto': 'Palmas',
+          'avaliacoes_json': jsonEncode([
+            {
+              'id': 'av-dated',
+              'titulo': 'Avaliação datada',
+              'nome_lado_a': 'A',
+              'nome_lado_b': 'B',
+              'foto_lado_a_path': urlA1,
+              'data_comparacao': '2026-07-15T12:00:00.000Z',
+              'latitude': -10.25,
+              'longitude': -48.5,
+            },
+          ]),
+          'nome_vendedor': 'Vendedor',
+          'criado_em': '2026-06-03T12:00:00.000Z',
+          'status': 'published',
+        };
+        final html = await MarketingHtmlRenderer.render(
+          data,
+          fetchRemoteBytes: fetchPorUrl,
+        );
+
+        expect(html, isNot(contains('15/07/2026')));
+        expect(
+          RegExp(r'mk-avaliacao[\s\S]*localizacao-inline').hasMatch(html),
+          isFalse,
+        );
+      },
+    );
+
     test('sem avaliacoes_json segue o layout legado Antes/Depois', () async {
       final data = caseComBlocos()..remove('avaliacoes_json');
       data['foto_depois_url'] = urlB1;
