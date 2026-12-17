@@ -249,8 +249,43 @@ void main() {
 
         expect(html, contains('sf-caption'));
         expect(html, contains('15/07/2026'));
-        expect(html, contains('localizacao-inline'));
-        expect(html, contains('Ponto registrado no mapa'));
+        expect(
+          'localizacao-inline'.allMatches(html).length,
+          greaterThanOrEqualTo(2),
+        );
+        expect(html, contains('-10.250000'));
+        expect(html, contains('-48.500000'));
+      },
+    );
+
+    test(
+      'local da comparação igual ao case não duplica linha no bloco',
+      () async {
+        final data = caseComBlocos();
+        data['lat'] = -10.25;
+        data['lng'] = -48.5;
+        data['avaliacoes_json'] = jsonEncode([
+          {
+            'id': 'av-same',
+            'titulo': 'Comparação no pin',
+            'nome_lado_a': 'A',
+            'nome_lado_b': 'B',
+            'foto_lado_a_path': urlA1,
+            'foto_lado_b_path': urlB1,
+            'latitude': -10.25,
+            'longitude': -48.5,
+          },
+        ]);
+        final html = await MarketingHtmlRenderer.render(
+          data,
+          fetchRemoteBytes: fetchPorUrl,
+        );
+
+        expect(
+          'localizacao-inline'.allMatches(html).length,
+          1,
+          reason: 'só a linha de localização do case',
+        );
       },
     );
 
