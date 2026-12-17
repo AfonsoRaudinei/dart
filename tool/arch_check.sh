@@ -20,6 +20,7 @@
 #   REGRA-RESTORE-1 — push agronômico PT-only (BUG-011 restore pós-reinstall)
 #   REGRA-SHEET-CONTRAST-1 / REGRA-SHEET-VISUALS-1 — cores de sheet via Visuals (ratchet)
 #   REGRA-TEST-CLOCK — bombas-relógio em test/ (WARNING-ONLY — tool/test_clock_bomb_check.sh)
+#   REGRA-AGENTE-DRAWINGS-1 — docs + testes enforcement anti-gravação drawings
 # =============================================================================
 
 set -uo pipefail
@@ -1143,6 +1144,52 @@ elif ! grep -q "app_release_policy" "$RELEASE_POLICY_MIGRATION"; then
   fail "ADR-072: $RELEASE_POLICY_MIGRATION sem tabela app_release_policy"
 else
   pass "migration app_release_policy presente (ADR-072)"
+fi
+
+echo ""
+
+# =============================================================================
+# REGRA-AGENTE-DRAWINGS-1 — agentes não gravam drawings (Camada 1 + 4)
+# =============================================================================
+echo -e "── ${CYAN}REGRA-AGENTE-DRAWINGS-1${NC}: docs e enforcement duplicate save ─────"
+echo ""
+
+DRAWINGS_ENFORCE_TEST="test/regression/drawing/drawing_duplicate_save_enforcement_test.dart"
+DRAWINGS_DOCS_TEST="test/regression/agents/regra_agente_drawings_docs_test.dart"
+DRAWINGS_AGENT_DOC_PATHS=(
+  "AGENTS.md"
+  ".agent/AGENT_REGRAS.md"
+  "lib/modules/drawing/AGENTS.md"
+)
+
+for doc in "${DRAWINGS_AGENT_DOC_PATHS[@]}"; do
+  if [ ! -f "$doc" ]; then
+    fail "REGRA-AGENTE-DRAWINGS-1: $doc ausente"
+  elif ! grep -q "REGRA-AGENTE-DRAWINGS-1" "$doc"; then
+    fail "REGRA-AGENTE-DRAWINGS-1: $doc sem REGRA-AGENTE-DRAWINGS-1"
+  elif ! grep -qi "drawings" "$doc"; then
+    fail "REGRA-AGENTE-DRAWINGS-1: $doc não menciona drawings"
+  else
+    pass "$doc documenta REGRA-AGENTE-DRAWINGS-1"
+  fi
+done
+
+if [ ! -f "$DRAWINGS_ENFORCE_TEST" ]; then
+  fail "REGRA-AGENTE-DRAWINGS-1: $DRAWINGS_ENFORCE_TEST ausente (Camada 4)"
+else
+  pass "regression duplicate save enforcement presente"
+fi
+
+if [ ! -f "$DRAWINGS_DOCS_TEST" ]; then
+  fail "REGRA-AGENTE-DRAWINGS-1: $DRAWINGS_DOCS_TEST ausente (Camada 4)"
+else
+  pass "regression docs agente drawings presente"
+fi
+
+if [ ! -f "lib/modules/drawing/domain/drawing_geometry_identity.dart" ]; then
+  fail "REGRA-AGENTE-DRAWINGS-1: drawing_geometry_identity.dart ausente (guarda Camada 2)"
+else
+  pass "drawing_geometry_identity.dart presente"
 fi
 
 echo ""
