@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/contracts/i_drawing_visible_field_resolver.dart';
+import 'package:soloforte_app/core/contracts/i_drawing_visible_field_resolver_provider.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget_provider.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_field_refresh.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_field_refresh_provider.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
@@ -37,6 +41,12 @@ void main() {
         ndviLatestLookupProvider.overrideWithValue(lookup),
         ndviFieldRefreshProvider.overrideWith(
           (ref) => NdviFieldRefreshAdapter(ref),
+        ),
+        drawingVisibleFieldResolverProvider.overrideWithValue(
+          _PassthroughVisibleFieldResolver(),
+        ),
+        ndviFieldCacheRetargetProvider.overrideWithValue(
+          _NoOpNdviCacheRetarget(),
         ),
       ],
     );
@@ -79,6 +89,16 @@ class _CountingLookup implements INdviLatestLookup {
   }
 }
 
+class _PassthroughVisibleFieldResolver implements IDrawingVisibleFieldResolver {
+  @override
+  Future<String?> resolveVisibleFieldId(String fieldId) async => fieldId;
+}
+
+class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
+  @override
+  Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}
+}
+
 class _CountingRepository implements INdviRepository {
   int latestCalls = 0;
   final List<String> ensured = [];
@@ -100,6 +120,9 @@ class _CountingRepository implements INdviRepository {
 
   @override
   Future<void> deleteByFieldId(String fieldId) async {}
+
+  @override
+  Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}
 
   @override
   Future<NdviImage?> ensureImageForDate(

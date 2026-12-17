@@ -149,6 +149,32 @@ void main() {
     },
   );
 
+  test('carga mantém talhões com nomes diferentes na mesma geometria', () async {
+    final talhao6 = _feature(
+      id: 'talhao-6',
+      nome: 'Talhão 6',
+      clienteId: 'cliente-1',
+      syncStatus: SyncStatus.synced,
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final th2 = _feature(
+      id: 'th-2',
+      nome: 'Th 2',
+      clienteId: 'cliente-1',
+      syncStatus: SyncStatus.synced,
+      updatedAt: DateTime(2026, 6, 1),
+    );
+    final repository = _MemoryDrawingRepository([talhao6, th2]);
+    final controller = DrawingController(repository: repository);
+    addTearDown(controller.dispose);
+
+    await controller.loadFeatures();
+    await _drainLoads();
+
+    expect(controller.features.map((f) => f.id).toSet(), {'talhao-6', 'th-2'});
+    expect(repository.active, hasLength(2));
+  });
+
   test('campo de teste na mesma área do talhão permanece', () async {
     final talhao = _feature(
       id: 'talhao',
@@ -334,6 +360,7 @@ DrawingFeature _feature({
   int versao = 1,
   String? versaoAnteriorId,
   String? clienteId,
+  String nome = 'Talhão Novo',
   DrawingType tipo = DrawingType.talhao,
   SyncStatus syncStatus = SyncStatus.local_only,
   DateTime? updatedAt,
@@ -353,7 +380,7 @@ DrawingFeature _feature({
       ],
     ),
     properties: DrawingProperties(
-      nome: 'Talhão Novo',
+      nome: nome,
       tipo: tipo,
       origem: DrawingOrigin.desenho_manual,
       status: DrawingStatus.rascunho,

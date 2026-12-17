@@ -63,6 +63,9 @@ class _RecordingRepository implements INdviRepository {
   }
 
   @override
+  Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}
+
+  @override
   Future<NdviImage?> ensureImageForDate(
     String fieldId,
     String imageDate,
