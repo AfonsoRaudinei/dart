@@ -114,6 +114,72 @@ void main() {
       expect(find.text('Comparação 1'), findsOneWidget);
     });
 
+    test('antes/depois blocos preservam data_comparacao no domínio', () {
+      final caso = _antesDepoisCase(
+        blocos: [
+          {
+            ..._bloco(
+              'av-1',
+              'Comparação 1',
+              fotos: ['https://example.com/a.jpg'],
+            ),
+            'data_comparacao': '2026-07-15T12:00:00.000Z',
+            'latitude': -10.5,
+            'longitude': -48.5,
+          },
+        ],
+      );
+      final item = caso.avaliacoesLivres.single;
+      expect(item.dataComparacao, isNotNull);
+      expect(item.latitude, -10.5);
+    });
+
+    testWidgets(
+      'Antes/Depois: data, local próprio e + Nova avaliação para o publicador',
+      (tester) async {
+        final lookup = _FakeMarketingLookup();
+        final caso = _antesDepoisCase(
+          blocos: [
+            {
+              ..._bloco(
+                'av-1',
+                'Comparação 1',
+                fotos: ['https://example.com/a.jpg'],
+              ),
+              'data_comparacao': '2026-07-15T12:00:00.000Z',
+              'latitude': -10.5,
+              'longitude': -48.5,
+            },
+          ],
+        );
+
+        await tester.pumpWidget(
+          _wrapSheet(marketingCase: caso, themeId: null, lookup: lookup),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollable = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(
+          find.text('15/07/2026'),
+          120,
+          scrollable: scrollable,
+        );
+        expect(find.text('15/07/2026'), findsOneWidget);
+        expect(find.text('Ponto desta comparação'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('+ Nova avaliação'),
+          240,
+          scrollable: scrollable,
+        );
+        await tester.tap(find.text('+ Nova avaliação'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MarketingCaseSheet), findsNothing);
+        expect(lookup.showEditSheetCalls, 1);
+        expect(lookup.lastEditCaseId, 'case-sheet-ad');
+      },
+    );
+
     testWidgets('Antes/Depois sem conclusão técnica não mostra o card', (
       tester,
     ) async {
@@ -524,6 +590,7 @@ Widget _wrapSheet({
   required MarketingCase marketingCase,
   required String? themeId,
   double textScale = 1.0,
+  IMarketingCaseReportsLookup? lookup,
 }) {
   final extensions = themeId == null
       ? const <ThemeExtension<dynamic>>[]
@@ -532,7 +599,7 @@ Widget _wrapSheet({
   return ProviderScope(
     overrides: [
       marketingCaseReportsLookupProvider.overrideWithValue(
-        _FakeMarketingLookup(),
+        lookup ?? _FakeMarketingLookup(),
       ),
       marketingCaseRepositoryProvider.overrideWithValue(_NoopMarketingRepo()),
       marketingCasesProvider.overrideWith((ref) {
@@ -630,6 +697,9 @@ MarketingCase _resultadoCase() {
 }
 
 class _FakeMarketingLookup implements IMarketingCaseReportsLookup {
+  int showEditSheetCalls = 0;
+  String? lastEditCaseId;
+
   @override
   Future<MarketingCaseReportExportBundle> buildExportBundle(
     String caseId, {
@@ -658,7 +728,10 @@ class _FakeMarketingLookup implements IMarketingCaseReportsLookup {
       false;
 
   @override
-  Future<void> showEditSheet(BuildContext context, String caseId) async {}
+  Future<void> showEditSheet(BuildContext context, String caseId) async {
+    showEditSheetCalls++;
+    lastEditCaseId = caseId;
+  }
 }
 
 class _EmptyCasesNotifier extends MarketingCasesNotifier {
