@@ -60,6 +60,20 @@ Código + SQL live + IPA 224 **não** são 100% da trilha. 100% exige live count
 
 ---
 
+## REGRA-AGENTE-DRAWINGS-1 — geometria e dados de mapa (agentes)
+
+> Fecha o vetor “o agente gerou de novo o mesmo polígono”. Incidente: Morro Verde, Dez/2026.
+
+| Proibido | Permitido |
+|---|---|
+| Gravar em `drawings` (app, SQLite, Supabase) sem pedido **explícito** do Raudinei | Ler código, logs, `SELECT` read-only no remoto |
+| Reimportar KML/KMZ, clonar talhão ou “recriar mapa” para testar NDVI | Fixtures só em `test/` |
+| `INSERT` / `UPDATE` / `UPSERT` / `DELETE` em produção | Executor implementa **código** de guarda; não dados live |
+
+Espelho em `AGENTS.md` (raiz) e `lib/modules/drawing/AGENTS.md`.
+
+---
+
 ## Memória persistente
 
 Ler: `.agent/AGENT_MEMORIA.md` (**canônico**). `prompt/AGENT_MEMORIA.md` só redireciona.

@@ -102,6 +102,19 @@ Nunca assumir onde um arquivo está. Sempre auditar primeiro.
 - ✅ `user_id` obrigatório em todas as entidades persistidas
 - ✅ `sync_status`: `local_only | pending_sync | synced | sync_error | deleted_local`
 
+### REGRA-AGENTE-DRAWINGS-1 — Agentes não gravam geometria de usuário
+
+> Incidente Dez/2026: dedupe automático + sync tombstoneou talhões duplicados no mapa (Morro Verde).
+> Agentes (Cloud, Grok, executor) **não** reproduzem isso para “testar” NDVI ou corrigir incidentes.
+
+- ❌ Gravar em `drawings` (app, SQLite local, Supabase `public.drawings`) **sem pedido explícito do Raudinei**
+- ❌ Reimportar KML/KMZ, clonar talhão ou “recriar o mapa” para testar NDVI, overlay ou sync
+- ❌ `INSERT` / `UPDATE` / `UPSERT` / `DELETE` em dados de **produção** (qualquer tabela do tenant live)
+- ✅ Investigação de mapa: somente leitura — `SELECT` remoto read-only, `getById` / logs / diff de código
+- ✅ Geometria de teste: só em `test/` (fixtures, fakes, SQLite em memória) — nunca no banco do usuário
+
+Detalhe do bounded context: `lib/modules/drawing/AGENTS.md` · Operacional: `.agent/AGENT_REGRAS.md`
+
 ### Git
 
 - ❌ Nunca `git add .` ou `git add -A`

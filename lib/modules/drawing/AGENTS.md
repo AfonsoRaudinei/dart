@@ -15,6 +15,18 @@
 - Misturar estado de desenho com estado global do mapa sem contrato claro.
 - Persistir geometria com dados ficticios ou sem usuario.
 
+## REGRA-AGENTE-DRAWINGS-1 (agentes — não usuarios do app)
+
+Aplica a Cloud Agent, Grok, supervisor, executor e revisor. **Usuarios humanos** seguem o fluxo normal do app.
+
+- Proibido gravar em `drawings` (SQLite, sync Supabase) **sem pedido explicito do Raudinei**
+- Proibido reimportar KML/KMZ, clonar talhao ou “recriar o mapa” para testar NDVI ou sync
+- Proibido `INSERT` / `UPDATE` em dados de producao
+- Investigacao: somente leitura (`SELECT` read-only, inspecionar repo/local store no codigo)
+- Testes: geometria so em `test/modules/drawing/` — nunca no banco do usuario
+
+Fonte: `AGENTS.md` (raiz) · `.agent/AGENT_REGRAS.md`
+
 ## Qualidade obrigatoria
 
 - Estado de desenho deve ser previsivel e testavel.
