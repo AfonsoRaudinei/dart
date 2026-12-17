@@ -72,9 +72,6 @@ const double kMapMeasurementUnitChipMinHeight = 34.0;
 /// Área mínima de toque do toggle de detalhes de medição.
 const double kMapMeasurementDetailsToggleMinSize = 36.0;
 
-/// Offset acima do FAB para posicionar o hint de long press.
-const double kMapLongPressHintBottomOffset = 24.0;
-
 /// Gap entre camadas (superior) e check-in (inferior) — layout canônico 16dp.
 ///
 /// Coluna atual (pós-remoção do botão +): layers → check-in → SmartButton.
