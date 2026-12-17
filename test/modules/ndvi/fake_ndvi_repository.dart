@@ -32,6 +32,16 @@ class FakeNdviRepository implements INdviRepository {
   }
 
   @override
+  Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {
+    if (fromFieldId == toFieldId) return;
+    final moved = _storage.remove(fromFieldId);
+    if (moved == null) return;
+    final target = _storage[toFieldId] ?? [];
+    target.addAll(moved);
+    _storage[toFieldId] = target;
+  }
+
+  @override
   Future<NdviImage?> ensureImageForDate(String fieldId, String imageDate) async {
     final list = _storage[fieldId] ?? [];
     for (final image in list) {
