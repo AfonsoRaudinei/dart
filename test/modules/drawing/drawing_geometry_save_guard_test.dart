@@ -91,7 +91,37 @@ void main() {
       expect(second?.id, equals(first!.id));
       expect(repo.savedFeatures, hasLength(1));
       expect(controller.takeDuplicateContourNotice(), isNotNull);
+      expect(controller.errorMessage, isNull);
       expect(controller.features, hasLength(1));
+    });
+
+    test('desenho manual idêntico redireciona sem erro de sobreposição', () async {
+      final (controller, repo) = await _controller();
+
+      await controller.addFeature(
+        geometry: _square(),
+        nome: 'Talhão A',
+        tipo: DrawingType.talhao,
+        origem: DrawingOrigin.desenho_manual,
+        autorId: 'user-1',
+        autorTipo: AuthorType.consultor,
+        clienteId: 'cli-1',
+      );
+
+      final redirected = await controller.addFeature(
+        geometry: _square(),
+        nome: 'Talhão B',
+        tipo: DrawingType.talhao,
+        origem: DrawingOrigin.desenho_manual,
+        autorId: 'user-1',
+        autorTipo: AuthorType.consultor,
+        clienteId: 'cli-1',
+      );
+
+      expect(redirected, isNotNull);
+      expect(repo.savedFeatures, hasLength(1));
+      expect(controller.errorMessage, isNull);
+      expect(controller.takeDuplicateContourNotice(), isNotNull);
     });
 
     test('addFeaturesFromGeometry pula partes já existentes', () async {

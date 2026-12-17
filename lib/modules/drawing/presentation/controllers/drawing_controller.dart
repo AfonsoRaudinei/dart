@@ -965,6 +965,19 @@ class DrawingController extends ChangeNotifier {
     int? cor,
   }) async {
     geometry = DrawingUtils.normalizeGeometry(geometry);
+    _importSkippedDuplicateLabels = const [];
+
+    final existingBeforeValidation = findActiveFeatureWithSameGeometry(
+      candidates: _features,
+      tipo: tipo,
+      clienteId: clienteId,
+      geometry: geometry,
+    );
+    if (existingBeforeValidation != null) {
+      _focusExistingContour(existingBeforeValidation);
+      return existingBeforeValidation;
+    }
+
     validateGeometry(geometry);
     if (!_validationResult.isValid) {
       if (_isImportedOrigin(origem) &&
@@ -981,19 +994,6 @@ class DrawingController extends ChangeNotifier {
         notifyListeners();
         return null;
       }
-    }
-
-    _importSkippedDuplicateLabels = const [];
-
-    final existingContour = findActiveFeatureWithSameGeometry(
-      candidates: _features,
-      tipo: tipo,
-      clienteId: clienteId,
-      geometry: geometry,
-    );
-    if (existingContour != null) {
-      _focusExistingContour(existingContour);
-      return existingContour;
     }
 
     final newFeature = await _crudService.saveFeature(
