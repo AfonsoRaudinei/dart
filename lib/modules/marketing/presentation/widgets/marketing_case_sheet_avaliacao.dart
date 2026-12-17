@@ -264,33 +264,6 @@ class _ComparacaoBlocosReadOnly extends StatelessWidget {
       _fotosPreenchidasDoBloco(item);
 }
 
-class _NovaAvaliacaoPinAction extends ConsumerWidget {
-  final String caseId;
-
-  const _NovaAvaliacaoPinAction({required this.caseId});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final v = SoloForteSheetVisuals.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: SheetActionGroup(
-        color: v.cardBackground,
-        radius: v.cardRadius,
-        children: [
-          SheetActionRow(
-            icon: Icons.add_circle_outline,
-            label: '+ Nova avaliação',
-            onTap: () => ref
-                .read(marketingCaseReportsLookupProvider)
-                .showEditSheet(context, caseId),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Fotos preenchidas do bloco (A, B, C) com o rótulo de cada lado.
 List<_FotoComRotulo> _fotosPreenchidasDoBloco(AvaliacaoItem item) {
   final fotos = <_FotoComRotulo>[];
