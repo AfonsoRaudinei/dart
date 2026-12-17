@@ -11,7 +11,7 @@ O **Painel analítico** (`/painel`, `PainelScreen`) é um snapshot calculado na 
 - **Derivado**: `PainelSnapshot` vem de `buildPainelSnapshot` + `loadPainelSnapshot`; janela móvel `kPainelWindowDays` (30 dias), ancorada em `DateTime.now()` no provider.
 - **Somente leitura**: nenhum write, sync push, SQLite novo nem Supabase.
 - **Sem dados inventados**: estado vazio e erro usam copy de próximo passo / `userFacingError`; zero KPI fictício.
-- **Público**: item de menu só para **consultor**; rota **L1** (`AppRoutes.painel` → SmartButton volta ao mapa).
+- **Público**: item de menu só para **consultor**; rota **L1**. A lista de clientes abre o painel com `context.push`: o SmartButton volta à lista e, da lista, ao mapa.
 
 ### Camadas do código (painel)
 
