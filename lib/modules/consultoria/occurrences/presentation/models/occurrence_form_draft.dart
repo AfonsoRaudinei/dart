@@ -35,6 +35,7 @@ class OccurrenceFormDraft {
   final String amostraColetor;
   final String amostraLaudo;
   final String? amostraTramiteStorage;
+  final Map<String, String> plantioAutofill;
 
   const OccurrenceFormDraft({
     this.clientId,
@@ -70,6 +71,7 @@ class OccurrenceFormDraft {
     this.amostraColetor = '',
     this.amostraLaudo = '',
     this.amostraTramiteStorage,
+    this.plantioAutofill = const {},
   });
 
   static String pinKeyFor(double latitude, double longitude) =>
@@ -155,6 +157,7 @@ class OccurrenceFormDraft {
     String? amostraColetor,
     String? amostraLaudo,
     String? amostraTramiteStorage,
+    Map<String, String>? plantioAutofill,
   }) {
     return OccurrenceFormDraft(
       clientId: clientId ?? this.clientId,
@@ -194,6 +197,7 @@ class OccurrenceFormDraft {
       amostraLaudo: amostraLaudo ?? this.amostraLaudo,
       amostraTramiteStorage:
           amostraTramiteStorage ?? this.amostraTramiteStorage,
+      plantioAutofill: plantioAutofill ?? this.plantioAutofill,
     );
   }
 }

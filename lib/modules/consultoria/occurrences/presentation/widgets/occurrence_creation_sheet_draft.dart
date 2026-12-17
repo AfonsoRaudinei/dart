@@ -10,6 +10,7 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
     final draft = ref.read(occurrenceDraftProvider(_draftPinKey));
     if (draft == null || draft.isEffectivelyEmpty) return;
 
+    _plantioAutofill = draft.plantioAutofill;
     _cultivarCtrl.text = draft.cultivar;
     _culturaCtrl.text = draft.cultura;
     _safraCtrl.text = draft.safra;
@@ -112,6 +113,7 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
 
     final draft = OccurrenceFormDraft(
       clientId: _selectedClient?.id,
+      plantioAutofill: _plantioAutofill,
       cultivar: _cultivarCtrl.text,
       cultura: _culturaCtrl.text,
       safra: _safraCtrl.text,
