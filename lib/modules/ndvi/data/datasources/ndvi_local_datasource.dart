@@ -108,6 +108,40 @@ class NdviLocalDatasource {
     );
   }
 
+  Future<void> retargetFieldId(String fromFieldId, String toFieldId) async {
+    if (fromFieldId.isEmpty ||
+        toFieldId.isEmpty ||
+        fromFieldId == toFieldId) {
+      return;
+    }
+    final userId = _userId;
+    if (userId.isEmpty) return;
+
+    final db = await _db;
+    final batch = db.batch();
+    final rows = await db.query(
+      _table,
+      where: 'field_id = ? AND user_id = ?',
+      whereArgs: [fromFieldId, userId],
+    );
+    for (final row in rows) {
+      final map = Map<String, Object?>.from(row)
+        ..remove('id')
+        ..['field_id'] = toFieldId;
+      batch.insert(
+        _table,
+        map,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    batch.delete(
+      _table,
+      where: 'field_id = ? AND user_id = ?',
+      whereArgs: [fromFieldId, userId],
+    );
+    await batch.commit(noResult: true);
+  }
+
   Future<void> deleteAll(String fieldId) async {
     final userId = _userId;
     if (userId.isEmpty) return;
