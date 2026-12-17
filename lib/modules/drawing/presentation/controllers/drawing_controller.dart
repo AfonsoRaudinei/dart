@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart' show MapCamera;
 import 'package:latlong2/latlong.dart';
+import '../../domain/drawing_visible_field_id.dart';
 import '../../domain/models/drawing_models.dart';
 import '../../domain/drawing_utils.dart';
 import '../../domain/drawing_state.dart';
@@ -1284,7 +1285,7 @@ class DrawingController extends ChangeNotifier {
     final geometryKept = <DrawingFeature>[];
     final groups = <String, List<DrawingFeature>>{};
     for (final feature in kept) {
-      groups.putIfAbsent(_geometryStackKey(feature), () => []).add(feature);
+      groups.putIfAbsent(drawingGeometryDedupStackKey(feature), () => []).add(feature);
     }
     for (final group in groups.values) {
       if (group.length == 1) {
@@ -1306,15 +1307,6 @@ class DrawingController extends ChangeNotifier {
     return _VersionCollapse(kept: geometryKept, stale: stale);
   }
 
-  /// Mesmo cliente, mesmo tipo e a mesma geometria normalizada.
-  ///
-  /// Campo de teste (`tipo` diferente) em cima do talhão não entra aqui.
-  String _geometryStackKey(DrawingFeature feature) {
-    final geometry = DrawingUtils.normalizeGeometry(feature.geometry);
-    final clientId = feature.properties.clienteId?.trim() ?? '';
-    return '${feature.properties.tipo.name}|$clientId|${jsonEncode(geometry.toJson())}';
-  }
-
   void _retargetSelectionAfterCollapse(List<DrawingFeature> loaded) {
     final selectedId = _selectedFeature?.id;
     if (selectedId == null) return;
@@ -1326,6 +1318,18 @@ class DrawingController extends ChangeNotifier {
         _selectedFeature = feature;
         return;
       }
+    }
+
+    final replacement = resolveVisibleDrawingId(
+      fieldId: selectedId,
+      activeFeatures: _features,
+      storedById: byId[selectedId],
+    );
+    if (replacement != null) {
+      _selectedFeature = _features.firstWhere(
+        (feature) => feature.id == replacement,
+      );
+      return;
     }
     _selectedFeature = null;
   }
