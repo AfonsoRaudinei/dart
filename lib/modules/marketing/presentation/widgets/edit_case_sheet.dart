@@ -862,24 +862,9 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    novoCaseSectionLabel('Vendedor (opcional)'),
-                    const SizedBox(height: 8),
-                    novoCaseFieldBox(
-                      child: Column(
-                        children: [
-                          novoCaseTextInput(
-                            _nomeVendedorCtrl,
-                            'Nome do Vendedor',
-                          ),
-                          const NovoCaseFDivider(),
-                          novoCaseTextInput(
-                            _telefoneCtrl,
-                            'Telefone',
-                            keyboardType: TextInputType.phone,
-                          ),
-                        ],
-                      ),
+                    ...novoCaseVendedorOptionalFields(
+                      nomeVendedorCtrl: _nomeVendedorCtrl,
+                      telefoneCtrl: _telefoneCtrl,
                     ),
                   ],
                   const SizedBox(height: 24),
