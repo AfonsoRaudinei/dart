@@ -149,13 +149,36 @@ class _AvaliacaoLivreReadOnlyCardState
   }
 }
 
+bool _coordenadaComparacaoDistintaDoCase(
+  AvaliacaoItem item,
+  MarketingCase marketingCase,
+) {
+  final lat = item.latitude;
+  final lng = item.longitude;
+  if (lat == null || lng == null) return false;
+  const eps = 1e-5;
+  return (lat - marketingCase.lat).abs() > eps ||
+      (lng - marketingCase.lng).abs() > eps;
+}
+
+String _formatComparacaoDatePtBr(DateTime date) {
+  final local = date.toLocal();
+  final day = local.day.toString().padLeft(2, '0');
+  final month = local.month.toString().padLeft(2, '0');
+  return '$day/$month/${local.year}';
+}
+
 class _ComparacaoBlocosReadOnly extends StatelessWidget {
+  final MarketingCase marketingCase;
   final List<AvaliacaoItem> avaliacoes;
   final Color titleColor;
+  final Color hintColor;
 
   const _ComparacaoBlocosReadOnly({
+    required this.marketingCase,
     required this.avaliacoes,
     required this.titleColor,
+    required this.hintColor,
   });
 
   @override
@@ -166,7 +189,7 @@ class _ComparacaoBlocosReadOnly extends StatelessWidget {
         for (final item in avaliacoes) ...[
           if (item.titulo.trim().isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 4),
               child: Text(
                 item.titulo.trim(),
                 style: TextStyle(
@@ -176,6 +199,50 @@ class _ComparacaoBlocosReadOnly extends StatelessWidget {
                 ),
               ),
             ),
+          if (item.dataComparacao != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 13,
+                    color: hintColor,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _formatComparacaoDatePtBr(item.dataComparacao!),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: hintColor,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_coordenadaComparacaoDistintaDoCase(item, marketingCase)) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.place_outlined, size: 14, color: hintColor),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      'Ponto desta comparação',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: hintColor,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (item.titulo.trim().isNotEmpty ||
+              item.dataComparacao != null)
+            const SizedBox(height: 4),
           _FotosCarrossel(fotos: _fotosDoBloco(item), titleColor: titleColor),
           if (item.observacoes != null &&
               item.observacoes!.trim().isNotEmpty) ...[

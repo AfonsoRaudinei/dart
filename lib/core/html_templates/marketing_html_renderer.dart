@@ -7,6 +7,7 @@ import 'marketing_resultado_fotos_html.dart';
 import 'relatorio_html_renderer.dart';
 
 part 'marketing_html_contexto.dart';
+part 'marketing_html_avaliacao_data.dart';
 
 class MarketingHtmlRenderer {
   /// HTML do case. [resolveUf] completa município sem UF; falha mantém o texto.
@@ -188,6 +189,9 @@ class MarketingHtmlRenderer {
         blocos,
         fetchRemoteBytes: fetchRemoteBytes,
         ocultarLadosSemFoto: true,
+        exibirMetadadosComparacao: true,
+        caseLat: RelatorioHtmlRenderer.readCoordinate(data['lat']),
+        caseLng: RelatorioHtmlRenderer.readCoordinate(data['lng']),
       ),
     );
     return RelatorioHtmlRenderer.completeRender(
@@ -413,6 +417,9 @@ class MarketingHtmlRenderer {
     List<_MarketingAvaliacaoData> blocos, {
     Future<Uint8List?> Function(String url)? fetchRemoteBytes,
     bool ocultarLadosSemFoto = false,
+    bool exibirMetadadosComparacao = false,
+    double? caseLat,
+    double? caseLng,
   }) async {
     final partes = await Future.wait([
       for (var i = 0; i < blocos.length; i++)
@@ -421,6 +428,9 @@ class MarketingHtmlRenderer {
           i + 1,
           fetchRemoteBytes: fetchRemoteBytes,
           ocultarLadosSemFoto: ocultarLadosSemFoto,
+          exibirMetadadosComparacao: exibirMetadadosComparacao,
+          caseLat: caseLat,
+          caseLng: caseLng,
         ),
     ]);
     return partes.join();
@@ -431,6 +441,9 @@ class MarketingHtmlRenderer {
     int ordem, {
     Future<Uint8List?> Function(String url)? fetchRemoteBytes,
     bool ocultarLadosSemFoto = false,
+    bool exibirMetadadosComparacao = false,
+    double? caseLat,
+    double? caseLng,
   }) async {
     final nomeA = RelatorioHtmlRenderer.escapeHtml(data.nomeLadoA);
     final nomeB = RelatorioHtmlRenderer.escapeHtml(data.nomeLadoB);
@@ -475,13 +488,31 @@ class MarketingHtmlRenderer {
     final mediaHtml = data.parametros.isEmpty
         ? ''
         : '<span class="mk-avaliacao-media">Média <strong>${_formatSigned(data.mediaGanhoPercent)}%</strong></span>';
+    final tituloEsc = RelatorioHtmlRenderer.escapeHtml(titulo);
+    final dataComparacaoHtml =
+        exibirMetadadosComparacao && data.dataComparacao != null
+        ? '<span class="sf-caption">${RelatorioHtmlRenderer.escapeHtml(_formatDateSafe(data.dataComparacao!))}</span>'
+        : '';
+    final tituloGrupoHtml = dataComparacaoHtml.isEmpty
+        ? '<span class="mk-avaliacao-title">$tituloEsc</span>'
+        : '<div><span class="mk-avaliacao-title">$tituloEsc</span>$dataComparacaoHtml</div>';
+    final localComparacaoHtml = exibirMetadadosComparacao &&
+            _coordenadaComparacaoDistintaDoCase(
+              data.latitude,
+              data.longitude,
+              caseLat,
+              caseLng,
+            )
+        ? '<div class="sf-row localizacao-inline"><span class="sf-row-label">Localização</span><span class="sf-row-value">${RelatorioHtmlRenderer.mapLocationAnchor(data.latitude!, data.longitude!)}</span></div>'
+        : '';
 
     return '''
     <article class="mk-avaliacao avaliacao-block">
       <div class="mk-avaliacao-head">
-        <span class="mk-avaliacao-title">${RelatorioHtmlRenderer.escapeHtml(titulo)}</span>
+        $tituloGrupoHtml
         $mediaHtml
       </div>
+      $localComparacaoHtml
       $fotosHtml
       ${parametrosHtml.isEmpty ? '' : '<div class="sf-sheet">$parametrosHtml</div>'}
       ${observacoes.isEmpty ? '' : '<div class="sf-note"><p class="sf-note-label">Observações</p><p class="sf-prose">${RelatorioHtmlRenderer.escapeHtml(observacoes)}</p></div>'}
@@ -569,6 +600,18 @@ class MarketingHtmlRenderer {
     } catch (_) {
       return iso ?? '';
     }
+  }
+
+  static bool _coordenadaComparacaoDistintaDoCase(
+    double? lat,
+    double? lng,
+    double? caseLat,
+    double? caseLng,
+  ) {
+    if (lat == null || lng == null) return false;
+    if (caseLat == null || caseLng == null) return true;
+    const eps = 1e-5;
+    return (lat - caseLat).abs() > eps || (lng - caseLng).abs() > eps;
   }
 
   /// `formatDate` exige `initializeDateFormatting('pt_BR')`; sem ela, cai
@@ -765,123 +808,3 @@ class _MarketingRoiData {
   }
 }
 
-class _MarketingParametroData {
-  final String titulo;
-  final double testemunha;
-  final double teste;
-  final String? unidade;
-
-  const _MarketingParametroData({
-    required this.titulo,
-    required this.testemunha,
-    required this.teste,
-    this.unidade,
-  });
-
-  double get deltaPercent =>
-      testemunha != 0 ? ((teste - testemunha) / testemunha) * 100 : 0.0;
-
-  static List<_MarketingParametroData> listFrom(dynamic raw) {
-    if (raw == null) return const [];
-    try {
-      final decoded = raw is String ? jsonDecode(raw) : raw;
-      if (decoded is! List) return const [];
-      return decoded
-          .whereType<Map>()
-          .map((item) {
-            final map = Map<String, dynamic>.from(item);
-            return _MarketingParametroData(
-              titulo: map['titulo'] as String? ?? '',
-              testemunha: _num(map['testemunha']) ?? 0.0,
-              teste: _num(map['teste']) ?? 0.0,
-              unidade: map['unidade'] as String?,
-            );
-          })
-          .where((item) => item.titulo.trim().isNotEmpty)
-          .toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  static double? _num(dynamic value) {
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value.replaceAll(',', '.'));
-    return null;
-  }
-}
-
-class _MarketingAvaliacaoData {
-  final String titulo;
-  final String nomeLadoA;
-  final String nomeLadoB;
-  final String nomeLadoC;
-  final String? fotoLadoAPath;
-  final String? fotoLadoBPath;
-  final String? fotoLadoCPath;
-  final String? cultura;
-  final List<_MarketingParametroData> parametros;
-  final String? observacoes;
-
-  const _MarketingAvaliacaoData({
-    required this.titulo,
-    required this.nomeLadoA,
-    required this.nomeLadoB,
-    required this.nomeLadoC,
-    this.fotoLadoAPath,
-    this.fotoLadoBPath,
-    this.fotoLadoCPath,
-    this.cultura,
-    this.parametros = const [],
-    this.observacoes,
-  });
-
-  bool get temTexto => observacoes?.trim().isNotEmpty == true;
-
-  bool get temConteudo =>
-      parametros.isNotEmpty ||
-      [
-        fotoLadoAPath,
-        fotoLadoBPath,
-        fotoLadoCPath,
-      ].any((foto) => foto?.trim().isNotEmpty == true);
-
-  double get mediaGanhoPercent {
-    if (parametros.isEmpty) return 0.0;
-    final total = parametros.fold<double>(
-      0,
-      (sum, item) => sum + item.deltaPercent,
-    );
-    return total / parametros.length;
-  }
-
-  static List<_MarketingAvaliacaoData> listFrom(dynamic raw) {
-    if (raw == null) return const [];
-    try {
-      final decoded = raw is String ? jsonDecode(raw) : raw;
-      if (decoded is! List) return const [];
-      return decoded.whereType<Map>().map((item) {
-        final map = Map<String, dynamic>.from(item);
-        return _MarketingAvaliacaoData(
-          titulo: map['titulo'] as String? ?? '',
-          nomeLadoA: _nonEmpty(map['nome_lado_a'] as String?, 'Lado A'),
-          nomeLadoB: _nonEmpty(map['nome_lado_b'] as String?, 'Lado B'),
-          nomeLadoC: _nonEmpty(map['nome_lado_c'] as String?, 'Lado C'),
-          fotoLadoAPath: map['foto_lado_a_path'] as String?,
-          fotoLadoBPath: map['foto_lado_b_path'] as String?,
-          fotoLadoCPath: map['foto_lado_c_path'] as String?,
-          cultura: map['cultura'] as String?,
-          parametros: _MarketingParametroData.listFrom(map['parametros']),
-          observacoes: map['observacoes'] as String?,
-        );
-      }).toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  static String _nonEmpty(String? value, String fallback) {
-    final trimmed = value?.trim();
-    return trimmed == null || trimmed.isEmpty ? fallback : trimmed;
-  }
-}

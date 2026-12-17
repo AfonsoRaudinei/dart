@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soloforte_app/core/contracts/i_marketing_case_reports_lookup_provider.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import '../../../../ui/screens/map/providers/pin_position_correction_provider.dart';
@@ -15,6 +16,7 @@ import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/case_tipo.dart';
 import '../../domain/enums/marketing_case_status.dart';
+import '../../domain/marketing_case_visibility.dart';
 import '../providers/marketing_providers.dart';
 import '../marketing_case_report_sheet_actions.dart';
 import 'comparativo_chart.dart';
@@ -302,8 +304,10 @@ class MarketingCaseSheet extends ConsumerWidget {
                       ],
                       if (marketingCase.avaliacoesLivres.isNotEmpty)
                         _ComparacaoBlocosReadOnly(
+                          marketingCase: marketingCase,
                           avaliacoes: marketingCase.avaliacoesLivres,
                           titleColor: titleColor,
+                          hintColor: hintColor,
                         )
                       else if (marketingCase.fotoAntesUrl != null ||
                           marketingCase.fotoDepoisUrl != null)
@@ -311,6 +315,37 @@ class MarketingCaseSheet extends ConsumerWidget {
                           context,
                           titleColor: titleColor,
                           isIos: isIos,
+                        ),
+                      if (marketingCase.tipo == CaseTipo.antesDepois &&
+                          MarketingCaseVisibility.isEditableByCurrentUser(
+                            marketingCase,
+                            LocalSessionIdentity.resolveUserId(),
+                          ))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SheetActionGroup(
+                            color: v.cardBackground,
+                            radius: v.cardRadius,
+                            children: [
+                              SheetActionRow(
+                                icon: Icons.add_circle_outline,
+                                label: '+ Nova avaliação',
+                                onTap: () {
+                                  final navigator = Navigator.of(context);
+                                  final host = navigator.context;
+                                  navigator.pop();
+                                  Future.microtask(() async {
+                                    if (!host.mounted) return;
+                                    await ref
+                                        .read(
+                                          marketingCaseReportsLookupProvider,
+                                        )
+                                        .showEditSheet(host, marketingCase.id);
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       if (_temConclusaoTecnica) ...[
                         const SizedBox(height: 12),
