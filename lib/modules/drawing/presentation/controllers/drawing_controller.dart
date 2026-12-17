@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart' show MapCamera;
 import 'package:latlong2/latlong.dart';
+import '../../domain/drawing_duplicate_stack_notice.dart';
 import '../../domain/drawing_visible_field_id.dart';
 import '../../domain/models/drawing_models.dart';
 import '../../domain/drawing_utils.dart';
@@ -58,6 +59,7 @@ class DrawingController extends ChangeNotifier {
   late final Future<void> Function(String clienteId, double totalAreaHa)
   _onClientAreaUpdate;
   final void Function(int quotaOmitted)? _onSyncQuotaOmitted;
+  final void Function(String? notice)? _onDuplicateStackNotice;
 
   // Services puros — injectáveis para testes
   final DrawingFeatureCrudService _crudService;
@@ -79,8 +81,10 @@ class DrawingController extends ChangeNotifier {
     Future<void> Function(String clienteId, double totalAreaHa)?
     onClientAreaUpdate,
     void Function(int quotaOmitted)? onSyncQuotaOmitted,
+    void Function(String? notice)? onDuplicateStackNotice,
   }) : _repository = repository ?? DrawingRepository(),
        _onSyncQuotaOmitted = onSyncQuotaOmitted,
+       _onDuplicateStackNotice = onDuplicateStackNotice,
        _crudService = crudService ?? const DrawingFeatureCrudService(),
        _vertexService = vertexService ?? const DrawingVertexEditService(),
        _booleanOpsService =
@@ -243,6 +247,7 @@ class DrawingController extends ChangeNotifier {
           feature,
     ];
     _retargetSelectionAfterCollapse(loaded);
+    _onDuplicateStackNotice?.call(buildDuplicateStackNotice(_features));
     notifyListeners();
   }
 
@@ -1282,29 +1287,10 @@ class DrawingController extends ChangeNotifier {
       stale.add(_crudService.deactivateSuperseded(feature));
     }
 
-    final geometryKept = <DrawingFeature>[];
-    final groups = <String, List<DrawingFeature>>{};
-    for (final feature in kept) {
-      groups.putIfAbsent(drawingGeometryDedupStackKey(feature), () => []).add(feature);
-    }
-    for (final group in groups.values) {
-      if (group.length == 1) {
-        geometryKept.add(group.single);
-        continue;
-      }
-      group.sort((a, b) {
-        final byTime = b.properties.updatedAt.compareTo(a.properties.updatedAt);
-        if (byTime != 0) return byTime;
-        final byVersao = b.properties.versao.compareTo(a.properties.versao);
-        if (byVersao != 0) return byVersao;
-        return b.id.compareTo(a.id);
-      });
-      geometryKept.add(group.first);
-      for (final loser in group.skip(1)) {
-        stale.add(_crudService.deactivateSuperseded(loser));
-      }
-    }
-    return _VersionCollapse(kept: geometryKept, stale: stale);
+    // Camada 3: não tombstonar só por geometria/nome igual — legado fica ativo
+    // até o usuário apagar. Pilhas duplicadas disparam aviso via
+    // [buildDuplicateStackNotice] no fim de [loadFeatures].
+    return _VersionCollapse(kept: kept, stale: stale);
   }
 
   void _retargetSelectionAfterCollapse(List<DrawingFeature> loaded) {
