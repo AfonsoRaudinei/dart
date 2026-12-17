@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soloforte_app/core/contracts/i_marketing_case_reports_lookup_provider.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import '../../../../ui/screens/map/providers/pin_position_correction_provider.dart';
@@ -15,6 +16,7 @@ import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/case_tipo.dart';
 import '../../domain/enums/marketing_case_status.dart';
+import '../../domain/marketing_case_visibility.dart';
 import '../providers/marketing_providers.dart';
 import '../marketing_case_report_sheet_actions.dart';
 import 'comparativo_chart.dart';
@@ -302,8 +304,10 @@ class MarketingCaseSheet extends ConsumerWidget {
                       ],
                       if (marketingCase.avaliacoesLivres.isNotEmpty)
                         _ComparacaoBlocosReadOnly(
+                          marketingCase: marketingCase,
                           avaliacoes: marketingCase.avaliacoesLivres,
                           titleColor: titleColor,
+                          hintColor: hintColor,
                         )
                       else if (marketingCase.fotoAntesUrl != null ||
                           marketingCase.fotoDepoisUrl != null)
@@ -312,6 +316,12 @@ class MarketingCaseSheet extends ConsumerWidget {
                           titleColor: titleColor,
                           isIos: isIos,
                         ),
+                      if (marketingCase.tipo == CaseTipo.antesDepois &&
+                          MarketingCaseVisibility.isEditableByCurrentUser(
+                            marketingCase,
+                            LocalSessionIdentity.resolveUserId(),
+                          ))
+                        _NovaAvaliacaoPinAction(caseId: marketingCase.id),
                       if (_temConclusaoTecnica) ...[
                         const SizedBox(height: 12),
                         _buildConclusaoCard(context, titleColor: titleColor),
