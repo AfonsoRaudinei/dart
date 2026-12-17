@@ -46,6 +46,8 @@ import 'core/utils/app_logger.dart';
 import 'core/contracts/i_agenda_ai_recommendation_context_lookup_provider.dart';
 import 'core/contracts/i_agenda_ai_visit_writer_provider.dart';
 import 'core/contracts/i_ndvi_field_presenter_provider.dart';
+import 'core/contracts/i_drawing_visible_field_resolver_provider.dart';
+import 'core/contracts/i_ndvi_field_cache_retarget_provider.dart';
 import 'core/contracts/i_ndvi_field_refresh_provider.dart';
 import 'core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'core/contracts/i_ndvi_refined_entitlement_provider.dart';
@@ -80,6 +82,8 @@ import 'modules/agenda/infra/agenda_session_bridge_adapter.dart';
 import 'modules/agenda/infra/agenda_domain_adapters.dart';
 import 'modules/agenda/infra/agenda_ai_visit_writer_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_presenter_adapter.dart';
+import 'modules/drawing/infra/drawing_visible_field_resolver_adapter.dart';
+import 'modules/ndvi/infra/ndvi_field_cache_retarget_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_refresh_adapter.dart';
 import 'modules/ndvi/infra/ndvi_latest_lookup_adapter.dart';
 import 'modules/ndvi/presentation/providers/ndvi_providers.dart';
@@ -208,6 +212,12 @@ Future<void> main() async {
               ),
               ndviFieldRefreshProvider.overrideWith(
                 (ref) => NdviFieldRefreshAdapter(ref),
+              ),
+              ndviFieldCacheRetargetProvider.overrideWith(
+                (ref) => NdviFieldCacheRetargetAdapter(ref),
+              ),
+              drawingVisibleFieldResolverProvider.overrideWith(
+                (ref) => DrawingVisibleFieldResolverAdapter(ref),
               ),
               ndviRefinedEntitlementProvider.overrideWith((ref) {
                 final plano = ref.watch(planoAtivoProvider).valueOrNull;
