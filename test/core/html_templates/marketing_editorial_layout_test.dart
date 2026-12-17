@@ -70,10 +70,16 @@ void _expectEditorialShell(String html, String reason) {
   }
   expect(
     html,
-    contains('<h1 class="sf-title">Bioestimulante X</h1>'),
-    reason: '$reason: produto no título',
+    contains(
+      '<h1 class="sf-title">João Silva - Fazenda Boa Vista</h1>',
+    ),
+    reason: '$reason: produtor no título',
   );
-  expect(html, isNot(contains('<p class="sf-product">')), reason: reason);
+  expect(
+    html,
+    contains('<p class="sf-product">Bioestimulante X</p>'),
+    reason: '$reason: produto na linha abaixo do título',
+  );
   expect(
     RegExp('João Silva - Fazenda Boa Vista').allMatches(html).length,
     1,
@@ -243,9 +249,7 @@ void main() {
     expect(html, contains('Case de avaliação'));
     expect(
       html,
-      contains(
-        'João Silva - Fazenda Boa Vista · Talhão Norte · Palmas, TO · 14/10/2026',
-      ),
+      contains('Talhão Norte · Palmas, TO · 14/10/2026'),
     );
     expect(html, isNot(contains('>Talhão</span>')));
     expect(html, contains('Vigor na V6'));
