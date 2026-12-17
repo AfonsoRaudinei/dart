@@ -152,7 +152,7 @@ void main() {
             ),
             mapCameraSnapshotProvider.overrideWith(
               (ref) => MapCameraSnapshot(
-                center: LatLng(-10, -48),
+                center: const LatLng(-10, -48),
                 zoom: 10,
                 visibleBounds: LatLngBounds(
                   const LatLng(-11, -49),
@@ -204,7 +204,7 @@ void main() {
           ),
           mapCameraSnapshotProvider.overrideWith(
             (ref) => MapCameraSnapshot(
-              center: LatLng(-10, -48),
+              center: const LatLng(-10, -48),
               zoom: 10,
               visibleBounds: LatLngBounds(
                 const LatLng(-11, -49),
