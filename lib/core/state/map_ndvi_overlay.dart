@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../contracts/i_drawing_visible_field_resolver_provider.dart';
+import '../contracts/i_ndvi_field_cache_retarget_provider.dart';
 import '../contracts/i_ndvi_latest_lookup_provider.dart';
 import '../contracts/ndvi_latest_summary.dart';
 import '../utils/ndvi_civil_date.dart';
@@ -110,13 +112,27 @@ final mapNdviOverlayDateErrorProvider =
 final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
   ref,
 ) async {
-  final fieldId = ref.watch(mapNdviOverlayFieldIdProvider);
+  final rawFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
   final selection = ref.watch(mapNdviSelectedDateProvider);
   final lookup = ref.watch(ndviLatestLookupProvider);
+  final resolver = ref.watch(drawingVisibleFieldResolverProvider);
 
-  if (fieldId == null || fieldId.isEmpty) return null;
+  if (rawFieldId == null || rawFieldId.isEmpty) return null;
 
-  final dateKey = selection != null && selection.fieldId == fieldId
+  final resolvedFieldId =
+      await resolver.resolveVisibleFieldId(rawFieldId) ?? rawFieldId;
+  if (resolvedFieldId != rawFieldId) {
+    await ref
+        .read(ndviFieldCacheRetargetProvider)
+        .retargetFieldCache(rawFieldId, resolvedFieldId);
+    if (ref.read(mapNdviOverlayFieldIdProvider) == rawFieldId) {
+      ref.read(mapNdviOverlayFieldIdProvider.notifier).state = resolvedFieldId;
+    }
+  }
+  final fieldId = resolvedFieldId;
+
+  final dateKey = selection != null &&
+          (selection.fieldId == fieldId || selection.fieldId == rawFieldId)
       ? selection.dateKey
       : null;
 
@@ -165,7 +181,8 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
 });
 
 bool _mapNdviRequestStillCurrent(Ref ref, String fieldId, String? dateKey) {
-  if (ref.read(mapNdviOverlayFieldIdProvider) != fieldId) return false;
+  final overlayId = ref.read(mapNdviOverlayFieldIdProvider);
+  if (overlayId != fieldId && overlayId != null) return false;
   final selection = ref.read(mapNdviSelectedDateProvider);
   final currentKey = selection != null && selection.fieldId == fieldId
       ? selection.dateKey
