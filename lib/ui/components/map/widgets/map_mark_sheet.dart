@@ -261,7 +261,8 @@ class _MapMarkSheetState extends ConsumerState<MapMarkSheet> {
       );
     }
 
-    final sheet = switch (tipo) {
+    final topAction = _DrawCampoTesteButton(onPressed: _startCampoTeste);
+    return switch (tipo) {
       CaseTipo.resultado => NovoResultadoCaseSheet(
         lat: lat,
         lng: lng,
@@ -270,6 +271,7 @@ class _MapMarkSheetState extends ConsumerState<MapMarkSheet> {
         onClose: widget.onClose,
         onPublicar: publicar,
         compactHeader: true,
+        topAction: topAction,
       ),
       CaseTipo.antesDepois => NovoAntesDepoisCaseSheet(
         lat: lat,
@@ -279,6 +281,7 @@ class _MapMarkSheetState extends ConsumerState<MapMarkSheet> {
         onClose: widget.onClose,
         onPublicar: publicar,
         compactHeader: true,
+        topAction: topAction,
       ),
       CaseTipo.avaliacao => NovoAntesDepoisCaseSheet(
         lat: lat,
@@ -288,18 +291,9 @@ class _MapMarkSheetState extends ConsumerState<MapMarkSheet> {
         onClose: widget.onClose,
         onPublicar: publicar,
         compactHeader: true,
+        topAction: topAction,
       ),
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-          child: _DrawCampoTesteButton(onPressed: _startCampoTeste),
-        ),
-        Expanded(child: sheet),
-      ],
-    );
   }
 
   Widget _occurrenceForm({required double lat, required double lng}) {

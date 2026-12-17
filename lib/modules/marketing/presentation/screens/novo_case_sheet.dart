@@ -46,6 +46,9 @@ class NovoCaseSheet extends ConsumerStatefulWidget {
   final void Function(MarketingCase) onPublicar;
   final bool compactHeader;
 
+  /// Ação exibida no topo do formulário; rola junto com o conteúdo.
+  final Widget? topAction;
+
   const NovoCaseSheet({
     super.key,
     required this.lat,
@@ -56,6 +59,7 @@ class NovoCaseSheet extends ConsumerStatefulWidget {
     required this.onClose,
     required this.onPublicar,
     this.compactHeader = false,
+    this.topAction,
   });
 
   @override
@@ -613,6 +617,10 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                 showClose: !widget.compactHeader,
               ),
               SizedBox(height: widget.compactHeader ? 8 : 20),
+              if (widget.topAction != null) ...[
+                widget.topAction!,
+                const SizedBox(height: 14),
+              ],
               novoCaseSectionLabel('Visibilidade'),
               const SizedBox(height: 6),
               PlanoMarketingSelector(
