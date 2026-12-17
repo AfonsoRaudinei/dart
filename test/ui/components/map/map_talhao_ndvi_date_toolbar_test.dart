@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:soloforte_app/core/contracts/i_drawing_visible_field_resolver.dart';
+import 'package:soloforte_app/core/contracts/i_drawing_visible_field_resolver_provider.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget_provider.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_field_presenter.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_field_presenter_provider.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
@@ -161,6 +165,12 @@ void main() {
           ndviImagesProvider.overrideWith((ref, fieldId) async => dates),
           ndviLatestLookupProvider.overrideWithValue(lookup ?? _Lookup()),
           ndviFieldPresenterProvider.overrideWithValue(presenter),
+          drawingVisibleFieldResolverProvider.overrideWithValue(
+            const _PassthroughVisibleFieldResolver(),
+          ),
+          ndviFieldCacheRetargetProvider.overrideWithValue(
+            const _NoOpNdviCacheRetarget(),
+          ),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -465,4 +475,18 @@ void main() {
       const MapNdviDateSelection(fieldId: 'f1', dateKey: '2026-10-16'),
     );
   });
+}
+
+class _PassthroughVisibleFieldResolver implements IDrawingVisibleFieldResolver {
+  const _PassthroughVisibleFieldResolver();
+
+  @override
+  Future<String?> resolveVisibleFieldId(String fieldId) async => fieldId;
+}
+
+class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
+  const _NoOpNdviCacheRetarget();
+
+  @override
+  Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}
 }
