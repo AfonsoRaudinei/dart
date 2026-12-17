@@ -8,7 +8,6 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../core/infra/preferences_service.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/state/map_ui_providers.dart';
 import '../../core/state/story_chrome_state.dart';
@@ -84,8 +83,6 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
   String? _handledMapFirstUri;
   bool _actionsSheetOpen = false;
   bool _showLongPressHint = false;
-  bool _longPressHintSessionRecorded = false;
-  Timer? _longPressHintTimer;
 
   @override
   void initState() {
@@ -103,7 +100,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       if (ref.read(storyReturnPointProvider) == null) {
         _requestLocationPermission();
       }
-      _tryShowLongPressHint();
+      _syncLongPressHint();
 
       // Bootstrap silencioso: garantir perfil completo.
       // Fire-and-forget — sem await, sem loading, sem rebuild.
@@ -122,79 +119,44 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
   }
 
   bool _canShowLongPressHint() {
+    if (_actionsSheetOpen) return false;
     return mapLongPressHintEnvironmentReady(
-      prefs: ref.read(preferencesServiceProvider),
       mapReady: ref.read(mapReadyStateProvider),
       armedMode: ref.read(armedModeProvider),
       sheetState: ref.read(mapSheetStateProvider),
       isModalOpen: ref.read(isModalOpenProvider),
+      drawingSuppressesTaps: ref
+          .read(drawingControllerProvider)
+          .suppressesMapContextTaps,
     );
   }
 
-  void _tryShowLongPressHint() {
+  void _syncLongPressHint() {
     if (!mounted) return;
-    if (_showLongPressHint || _longPressHintSessionRecorded) return;
-    if (!_canShowLongPressHint()) return;
-    _startLongPressHint();
-  }
-
-  void _startLongPressHint() {
-    final prefs = ref.read(preferencesServiceProvider);
-    if (!_longPressHintSessionRecorded) {
-      _longPressHintSessionRecorded = true;
-      unawaited(recordMapLongPressHintSession(prefs));
-    }
-
-    setState(() => _showLongPressHint = true);
-    _longPressHintTimer?.cancel();
-    _longPressHintTimer = Timer(
-      const Duration(seconds: kMapLongPressHintVisibleSeconds),
-      _dismissLongPressHint,
-    );
-  }
-
-  void _dismissLongPressHint() {
-    if (!mounted || !_showLongPressHint) return;
-    _longPressHintTimer?.cancel();
-    _longPressHintTimer = null;
-    setState(() => _showLongPressHint = false);
-  }
-
-  void _onLongPressHintAcknowledged() {
-    final prefs = ref.read(preferencesServiceProvider);
-    unawaited(markMapLongPressHintAcknowledged(prefs));
-    _dismissLongPressHint();
-  }
-
-  void _onMapUserInteraction() {
-    _dismissLongPressHint();
+    final show = _canShowLongPressHint();
+    if (show == _showLongPressHint) return;
+    setState(() => _showLongPressHint = show);
   }
 
   void _listenLongPressHintLifecycle() {
     ref.listen<bool>(mapReadyStateProvider, (prev, next) {
-      if (next) _tryShowLongPressHint();
+      _syncLongPressHint();
     });
     ref.listen<MapSheetState?>(mapSheetStateProvider, (prev, next) {
-      if (next != null) {
-        _dismissLongPressHint();
-      } else {
-        _tryShowLongPressHint();
-      }
+      _syncLongPressHint();
     });
     ref.listen<bool>(isModalOpenProvider, (prev, next) {
-      if (next) {
-        _dismissLongPressHint();
-      } else {
-        _tryShowLongPressHint();
-      }
+      _syncLongPressHint();
     });
     ref.listen<ArmedMode>(armedModeProvider, (prev, next) {
-      if (next != ArmedMode.none) {
-        _dismissLongPressHint();
-      } else {
-        _tryShowLongPressHint();
-      }
+      _syncLongPressHint();
     });
+    ref.listen(
+      drawingControllerProvider.select((c) => c.suppressesMapContextTaps),
+      (prev, next) {
+        _syncLongPressHint();
+      },
+    );
   }
 
   void _listenVisitCheckInMapFocusRequests() {
@@ -452,7 +414,6 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     // 🛡 ADR-008: ref é invalidado em deactivate() (antes de dispose()).
     // Usar referência cacheada em _drawingController, capturada no build().
     // NUNCA usar ref.read() aqui — causa BadState crash.
-    _longPressHintTimer?.cancel();
     _drawingController?.cancelOperation(notify: false);
     MapLocationHandler.stopFollowing(mapController: _mapController);
     MapCameraSnapshotThrottle.cancel();
@@ -536,12 +497,6 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       return;
     }
 
-    final prefs = ref.read(preferencesServiceProvider);
-    if (!hasUsedMapLongPress(prefs)) {
-      unawaited(markMapLongPressUsed(prefs));
-    }
-    _dismissLongPressHint();
-
     HapticFeedback.mediumImpact();
     _openMapMarkSheet(latLng);
   }
@@ -553,6 +508,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
   }) {
     if (_actionsSheetOpen) return;
     setState(() => _actionsSheetOpen = true);
+    _syncLongPressHint();
     MapMarkSheet.show(
       context: context,
       ref: ref,
@@ -562,6 +518,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     ).whenComplete(() {
       if (!mounted) return;
       setState(() => _actionsSheetOpen = false);
+      _syncLongPressHint();
     });
   }
 
@@ -1100,8 +1057,6 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         downloadOfflineArea: _downloadOfflineArea,
         absorbMapPointers: _actionsSheetOpen,
         showLongPressHint: _showLongPressHint,
-        onLongPressHintAcknowledged: _onLongPressHintAcknowledged,
-        onMapUserInteraction: _onMapUserInteraction,
       ),
     );
   }
