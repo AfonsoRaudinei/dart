@@ -85,6 +85,14 @@ void main() {
       },
     );
 
+    test('case sem metal não usa o piso de zoom do bronze técnico', () {
+      expect(
+        MarketingCaseMarker.isVisibleAtZoom(PlanoMarketing.bronze, 10),
+        isFalse,
+      );
+      expect(MarketingCaseMarker.minZoomForTier(PlanoMarketing.bronze), 14.0);
+    });
+
     test('aplica zoom mínimo progressivo por plano', () {
       expect(
         MarketingCaseMarker.isVisibleAtZoom(PlanoMarketing.ouro, 7.9),
