@@ -4,15 +4,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/core/state/map_state.dart';
+import 'package:soloforte_app/core/state/map_ui_providers.dart';
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
+import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
+import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
+import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
+import 'package:soloforte_app/modules/marketing/presentation/providers/marketing_case_map_preview_provider.dart';
+import 'package:soloforte_app/modules/marketing/presentation/providers/marketing_providers.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_case_marker.dart';
+import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_sem_metal_pin.dart';
+import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
 import 'package:soloforte_app/ui/components/map/widgets/isolated_marker_layers.dart';
 
 class _HiddenMarketingCases extends ShowMarketingCases {
@@ -119,6 +130,199 @@ void main() {
       expect(find.byType(MarketingCaseMarker), findsNothing);
       expect(container.read(showMarketingCasesProvider), isTrue);
     },
+  );
+
+  testWidgets(
+    'autor vê o megafone do case sem metal abaixo do zoom do bronze',
+    (tester) async {
+      LocalSessionIdentity.resetForTesting();
+      LocalSessionIdentity.remember('author-1');
+      addTearDown(LocalSessionIdentity.resetForTesting);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            showMarketingCasesProvider.overrideWith(_VisibleMarketingCases.new),
+            drawingControllerProvider.overrideWith(
+              (ref) => DrawingController(),
+            ),
+            currentUserRoleProvider.overrideWithValue(UserRole.consultor),
+            publishedCasesProvider.overrideWith(
+              (ref) => [_publishedCase(ownerUserId: 'author-1')],
+            ),
+            mapCameraSnapshotProvider.overrideWith(
+              (ref) => MapCameraSnapshot(
+                center: LatLng(-10, -48),
+                zoom: 10,
+                visibleBounds: LatLngBounds(
+                  const LatLng(-11, -49),
+                  const LatLng(-9, -47),
+                ),
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            home: FlutterMap(
+              options: MapOptions(
+                initialCenter: LatLng(-10, -48),
+                initialZoom: 10,
+              ),
+              children: [IsolatedMarketingMarkersLayer()],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(MarketingSemMetalPin), findsOneWidget);
+      expect(find.byType(MarketingCaseMarker), findsNothing);
+    },
+  );
+
+  testWidgets('case Bronze com metal continua oculto abaixo do zoom 14', (
+    tester,
+  ) async {
+    LocalSessionIdentity.resetForTesting();
+    LocalSessionIdentity.remember('author-1');
+    addTearDown(LocalSessionIdentity.resetForTesting);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          showMarketingCasesProvider.overrideWith(_VisibleMarketingCases.new),
+          drawingControllerProvider.overrideWith((ref) => DrawingController()),
+          currentUserRoleProvider.overrideWithValue(UserRole.consultor),
+          publishedCasesProvider.overrideWith(
+            (ref) => [
+              _publishedCase(
+                ownerUserId: 'author-1',
+                visibilidade: PlanoMarketing.bronze,
+                liberadoEm: DateTime.utc(2026, 6, 1),
+                publicoAte: DateTime.utc(2026, 8, 1),
+              ),
+            ],
+          ),
+          mapCameraSnapshotProvider.overrideWith(
+            (ref) => MapCameraSnapshot(
+              center: LatLng(-10, -48),
+              zoom: 10,
+              visibleBounds: LatLngBounds(
+                const LatLng(-11, -49),
+                const LatLng(-9, -47),
+              ),
+            ),
+          ),
+        ],
+        child: const MaterialApp(
+          home: FlutterMap(
+            options: MapOptions(
+              initialCenter: LatLng(-10, -48),
+              initialZoom: 10,
+            ),
+            children: [IsolatedMarketingMarkersLayer()],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(MarketingSemMetalPin), findsNothing);
+    expect(find.byType(MarketingCaseMarker), findsNothing);
+  });
+
+  testWidgets('case sem metal de outro autor não aparece no mapa privado', (
+    tester,
+  ) async {
+    LocalSessionIdentity.resetForTesting();
+    LocalSessionIdentity.remember('author-1');
+    addTearDown(LocalSessionIdentity.resetForTesting);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          showMarketingCasesProvider.overrideWith(_VisibleMarketingCases.new),
+          drawingControllerProvider.overrideWith((ref) => DrawingController()),
+          currentUserRoleProvider.overrideWithValue(UserRole.consultor),
+          publishedCasesProvider.overrideWith(
+            (ref) => [_publishedCase(ownerUserId: 'outro')],
+          ),
+        ],
+        child: const MaterialApp(
+          home: FlutterMap(
+            options: MapOptions(
+              initialCenter: LatLng(-10, -48),
+              initialZoom: 16,
+            ),
+            children: [IsolatedMarketingMarkersLayer()],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(MarketingSemMetalPin), findsNothing);
+    expect(find.byType(MarketingCaseMarker), findsNothing);
+  });
+
+  testWidgets('prévia sem metal mostra o megafone no ponto marcado', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          showMarketingCasesProvider.overrideWith(_VisibleMarketingCases.new),
+          drawingControllerProvider.overrideWith((ref) => DrawingController()),
+          publishedCasesProvider.overrideWith((ref) => const []),
+          marketingCaseMapPreviewProvider.overrideWith(
+            (ref) => novoCaseMapPreview(
+              token: Object(),
+              lat: -10,
+              lng: -48,
+              tipo: CaseTipo.resultado,
+              metal: null,
+              produto: '',
+              fotosResultado: const [],
+            ),
+          ),
+        ],
+        child: const MaterialApp(
+          home: FlutterMap(
+            options: MapOptions(
+              initialCenter: LatLng(-10, -48),
+              initialZoom: 16,
+            ),
+            children: [IsolatedMarketingMarkersLayer()],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(MarketingSemMetalPin), findsOneWidget);
+  });
+}
+
+MarketingCase _publishedCase({
+  required String ownerUserId,
+  PlanoMarketing visibilidade = PlanoMarketing.bronze,
+  DateTime? liberadoEm,
+  DateTime? publicoAte,
+}) {
+  final now = DateTime.utc(2026, 6, 1);
+  return MarketingCase(
+    id: 'case-sem-metal',
+    tipo: CaseTipo.resultado,
+    visibilidade: visibilidade,
+    lat: -10,
+    lng: -48,
+    localizacaoTexto: 'Local',
+    produtorFazenda: 'Fazenda',
+    produtoUtilizado: 'Produto',
+    ownerUserId: ownerUserId,
+    liberadoEm: liberadoEm,
+    publicoAte: publicoAte,
+    criadoEm: now,
+    atualizadoEm: now,
   );
 }
 
