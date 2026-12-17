@@ -166,6 +166,8 @@ Comunicação cross-module **APENAS** via `lib/core/contracts/`:
 | `IOccurrenceAccessReader` | 041 | produtor | map |
 | `IProducerCropCalendar` | 062 | produtor (lê `drawings`, escreve via `IDrawingFieldWriter`) | produtor |
 | `IDrawingSyncQuota` | 066 | planos (`cloudTalhaoLimit` + carimbo admin) | drawing (sync push) |
+| `IDrawingVisibleFieldResolver` | 076 | drawing | ndvi, ui/map, `core/state` |
+| `INdviFieldCacheRetarget` | 076 | ndvi | `core/state/map_ndvi_overlay` |
 
 Estoque (ADR-067) não depende de outro módulo e não expõe contrato. O saldo fica em `lib/modules/estoque/`.
 
@@ -365,6 +367,7 @@ lib/
 | 073 | Ocorrências e cases no calendário da agenda (somente leitura, sem schema) |
 | 074 | Plantio informado pelo produtor no talhão do consultor (SQLite v62, `producer_field_plantings`) |
 | 075 | Story do Resultado: cinco linhas opcionais na publicação (`story_linhas_json`, sem SQLite) |
+| 076 | NDVI e id visível do talhão após dedupe de geometria (sem SQLite novo) |
 | 076 | Fazenda digitada no case de marketing (`fazenda_nome`, sem SQLite) |
 | 077 | Painel lê os talhões desenhados e liga a ocorrência pelo pino só em memória (sem schema) |
 
