@@ -716,6 +716,7 @@ class OccurrenceRemoteMapper {
       'external_analysis_id': occurrence.externalAnalysisId,
       'analysis_payload': _decodeJson(occurrence.analysisPayloadJson),
       'deleted_at': isDeleted ? DateTime.now().toUtc().toIso8601String() : null,
+      'group_id': occurrence.groupId,
     };
   }
 
@@ -788,6 +789,7 @@ class OccurrenceRemoteMapper {
       'external_analysis_id': remote['external_analysis_id'],
       'analysis_payload_json': _encodeJson(remote['analysis_payload']),
       'deleted_at': remote['deleted_at'],
+      'group_id': remote['group_id'] as String?,
     };
   }
 
