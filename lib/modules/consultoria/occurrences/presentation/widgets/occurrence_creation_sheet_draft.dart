@@ -6,6 +6,7 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
 
   void _restoreDraftIfAny() {
     if (widget.initialOccurrence != null) return;
+    if (widget.continuationOccurrenceId != null) return;
 
     final draft = ref.read(occurrenceDraftProvider(_draftPinKey));
     if (draft == null || draft.isEffectivelyEmpty) return;
@@ -110,6 +111,7 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
 
   void _persistDraft() {
     if (widget.initialOccurrence != null) return;
+    if (widget.continuationOccurrenceId != null) return;
 
     final draft = OccurrenceFormDraft(
       clientId: _selectedClient?.id,
@@ -169,6 +171,7 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
 
   void _applyTalhaoPrefillFields() {
     if (widget.initialOccurrence != null) return;
+    if (widget.continuationOccurrenceId != null) return;
     final draft = ref.read(occurrenceDraftProvider(_draftPinKey));
     final patch = applyTalhaoPrefill(
       prefill: widget.talhaoPrefill,
