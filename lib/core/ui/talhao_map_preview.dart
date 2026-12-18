@@ -288,6 +288,7 @@ class TalhaoMapPreviewWidget extends StatelessWidget {
             key: const Key('ndvi-polygon-overlay'),
             imageProvider: ndviImage,
             vertices: vertices,
+            boundsVertices: _framingPoints,
           ),
         PolygonLayer(
           polygons: [
@@ -506,15 +507,19 @@ class _PolygonClippedNdviOverlay extends StatelessWidget {
     super.key,
     required this.imageProvider,
     required this.vertices,
+    required this.boundsVertices,
   });
 
   final ImageProvider<Object> imageProvider;
   final List<LatLng> vertices;
 
+  /// Extensão que a imagem cobre: todas as partes do talhão, não só [vertices].
+  final List<LatLng> boundsVertices;
+
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
-    final bounds = LatLngBounds.fromPoints(vertices);
+    final bounds = LatLngBounds.fromPoints(boundsVertices);
     final northWest = camera.getOffsetFromOrigin(bounds.northWest);
     final southEast = camera.getOffsetFromOrigin(bounds.southEast);
     final polygon = [

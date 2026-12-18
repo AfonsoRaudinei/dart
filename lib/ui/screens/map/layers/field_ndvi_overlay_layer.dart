@@ -10,6 +10,7 @@ import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 import 'package:soloforte_app/ui/screens/map/providers/visible_map_field_id_provider.dart';
 import 'package:soloforte_app/ui/components/map/map_ndvi_color_legend.dart';
 
@@ -34,16 +35,16 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
     }
 
     final controller = ref.watch(drawingControllerProvider);
-    final vertices = ndviOverlayVerticesForField(controller.features, fieldId);
+    final rings = ndviOverlayRingsForField(controller.features, fieldId);
     final hasProcessedGreenMask = monochrome && _hasExistingGreenMask(summary!);
     final image = ndviOverlayImageProvider(summary!, monochrome: monochrome);
-    if (vertices.length < 3 || image == null) {
+    if (rings.isEmpty || image == null) {
       return const SizedBox.shrink();
     }
 
     return _ClippedFieldNdviOverlay(
       imageProvider: image,
-      vertices: vertices,
+      rings: rings,
       applyMonochromeFilter: monochrome && !hasProcessedGreenMask,
     );
   }
@@ -79,14 +80,14 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
     }
 
     final controller = ref.watch(drawingControllerProvider);
-    final vertices = ndviOverlayVerticesForField(controller.features, fieldId);
+    final rings = ndviOverlayRingsForField(controller.features, fieldId);
     final image = ndviOverlayImageProvider(summary!, monochrome: false);
-    if (vertices.length < 3 || image == null) {
+    if (rings.isEmpty || image == null) {
       return const SizedBox.shrink();
     }
 
     final camera = MapCamera.of(context);
-    final imageRect = fieldNdviRasterImageRect(camera, vertices);
+    final imageRect = fieldNdviRasterImageRect(camera, rings);
     final placement = placeNdviColorLegend(
       rotationRad: camera.rotationRad,
       viewportWidth: camera.nonRotatedSize.x,
@@ -109,6 +110,7 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
           right: placement.right,
           child: MapNdviColorLegend(
             labelsToTheRight: placement.labelsToTheRight,
+            refined: ndviIsRefinedSource(summary.source),
           ),
         ),
       ],
@@ -116,21 +118,26 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
   }
 }
 
-List<LatLng> ndviOverlayVerticesForField(
+/// Anel externo de cada parte do talhão. A imagem cobre todas elas: usar só a
+/// primeira espremia o raster inteiro dentro de um pedaço.
+List<List<LatLng>> ndviOverlayRingsForField(
   List<DrawingFeature> features,
   String fieldId,
 ) {
   for (final feature in features) {
     if (feature.id != fieldId) continue;
     final geometry = feature.geometry;
-    if (geometry is DrawingPolygon && geometry.coordinates.isNotEmpty) {
-      return _ndviOverlayRing(geometry.coordinates.first);
-    }
-    if (geometry is DrawingMultiPolygon &&
-        geometry.coordinates.isNotEmpty &&
-        geometry.coordinates.first.isNotEmpty) {
-      return _ndviOverlayRing(geometry.coordinates.first.first);
-    }
+    final outerRings = switch (geometry) {
+      DrawingPolygon() => geometry.coordinates.take(1),
+      DrawingMultiPolygon() => geometry.coordinates.expand(
+        (polygon) => polygon.take(1),
+      ),
+      _ => const <List<List<double>>>[],
+    };
+    return [
+      for (final ring in outerRings.map(_ndviOverlayRing))
+        if (ring.length >= 3) ring,
+    ];
   }
   return const [];
 }
@@ -164,8 +171,8 @@ ImageProvider<Object>? ndviOverlayImageProvider(
 }
 
 @visibleForTesting
-Rect fieldNdviRasterImageRect(MapCamera camera, List<LatLng> vertices) {
-  final bounds = LatLngBounds.fromPoints(vertices);
+Rect fieldNdviRasterImageRect(MapCamera camera, List<List<LatLng>> rings) {
+  final bounds = LatLngBounds.fromPoints([for (final ring in rings) ...ring]);
   final northWest = camera.getOffsetFromOrigin(bounds.northWest);
   final southEast = camera.getOffsetFromOrigin(bounds.southEast);
   final imageLeft = math.min(northWest.dx, southEast.dx);
@@ -178,12 +185,12 @@ Rect fieldNdviRasterImageRect(MapCamera camera, List<LatLng> vertices) {
 class _ClippedFieldNdviOverlay extends StatelessWidget {
   const _ClippedFieldNdviOverlay({
     required this.imageProvider,
-    required this.vertices,
+    required this.rings,
     this.applyMonochromeFilter = false,
   });
 
   final ImageProvider<Object> imageProvider;
-  final List<LatLng> vertices;
+  final List<List<LatLng>> rings;
   final bool applyMonochromeFilter;
 
   static const ColorFilter _monochromeColorFilter = ColorFilter.matrix(<double>[
@@ -212,10 +219,11 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
-    final polygon = [
-      for (final vertex in vertices) camera.getOffsetFromOrigin(vertex),
+    final polygons = [
+      for (final ring in rings)
+        [for (final vertex in ring) camera.getOffsetFromOrigin(vertex)],
     ];
-    final imageRect = fieldNdviRasterImageRect(camera, vertices);
+    final imageRect = fieldNdviRasterImageRect(camera, rings);
     final imageLeft = imageRect.left;
     final imageTop = imageRect.top;
     final imageWidth = imageRect.width;
@@ -238,7 +246,7 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
     return MobileLayerTransformer(
       child: ClipPath(
         key: const Key('map-ndvi-overlay'),
-        clipper: _FieldNdviClipper(polygon),
+        clipper: _FieldNdviClipper(polygons),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -369,20 +377,21 @@ NdviLegendScreenPlacement placeNdviColorLegend({
 }
 
 class _FieldNdviClipper extends CustomClipper<Path> {
-  const _FieldNdviClipper(this.points);
+  const _FieldNdviClipper(this.polygons);
 
-  final List<Offset> points;
+  final List<List<Offset>> polygons;
 
   @override
   Path getClip(Size size) {
     final path = Path();
-    if (points.length < 3) return path;
-    path.addPolygon(points, true);
+    for (final points in polygons) {
+      path.addPolygon(points, true);
+    }
     return path;
   }
 
   @override
   bool shouldReclip(covariant _FieldNdviClipper oldClipper) {
-    return oldClipper.points != points;
+    return oldClipper.polygons != polygons;
   }
 }
