@@ -28,6 +28,7 @@ import '../widgets/producer_invite_dialog.dart';
 import '../widgets/client_perfil_diagnostico_sheet.dart';
 import '../widgets/client_perfil_abordagem_sheet.dart';
 import '../widgets/client_perfil_destaque_card.dart';
+import 'package:soloforte_app/ui/components/shared_clients/leave_shared_client.dart';
 import 'package:soloforte_app/ui/components/shared_clients/shared_cadastro_notice.dart';
 
 Future<bool> showClientDeleteConfirmation(
@@ -106,6 +107,21 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         const SnackBar(content: Text('Não foi possível excluir o cliente.')),
       );
     }
+  }
+
+  Future<void> _sairDoCompartilhamento(Client client) async {
+    final leave = await confirmLeaveCopiedSharedCadastro(context);
+    if (!leave || !mounted) return;
+    final message = await leaveCopiedSharedCadastro(ref, client.id);
+    if (!mounted) return;
+    if (message != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    ref.invalidate(clientDetailProvider(client.id));
+    ref.invalidate(clientsListProvider);
   }
 
   void _showCreateFarmSheet(BuildContext context, Client client) {
@@ -233,6 +249,13 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                       Center(
                         child: SharedCadastroNoticeBanner(
                           sharedByName: client.sharedByName,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => _sairDoCompartilhamento(client),
+                          child: const Text('Sair do compartilhamento'),
                         ),
                       ),
                     ],
