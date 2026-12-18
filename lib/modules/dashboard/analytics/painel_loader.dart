@@ -167,6 +167,10 @@ OccurrenceSummary _linkOne(
   return field == null ? occurrence : occurrence.withFieldId(field.id);
 }
 
+/// Talhões consultados ao mesmo tempo: cada um pode ir ao satélite, que tem
+/// limite de uso.
+const int kPainelNdviConcurrency = 3;
+
 Future<Map<String, FieldNdvi>> _ndviForStages({
   required INdviLatestLookup? ndvi,
   required List<OccurrenceSummary>? occurrences,
@@ -184,15 +188,16 @@ Future<Map<String, FieldNdvi>> _ndviForStages({
   }
 
   final byField = <String, FieldNdvi>{};
-  // Em paralelo: cada talhão pode ir à rede.
-  await Future.wait(
-    fieldIds.map((fieldId) async {
+  final pending = fieldIds.toList();
+  Future<void> worker() async {
+    while (pending.isNotEmpty) {
+      final fieldId = pending.removeAt(0);
       try {
         final image = await ndvi.getLatest(fieldId);
-        if (image == null) return;
+        if (image == null) continue;
         // 0/0/0 é amostragem que falhou, não um talhão com NDVI zero.
         if (image.ndviMin == 0 && image.ndviMax == 0 && image.ndviMean == 0) {
-          return;
+          continue;
         }
         byField[fieldId] = FieldNdvi(
           imageDate: image.imageDate,
@@ -201,7 +206,11 @@ Future<Map<String, FieldNdvi>> _ndviForStages({
       } catch (_) {
         // Uma imagem que falhou não apaga o estádio do talhão.
       }
-    }),
-  );
+    }
+  }
+
+  await Future.wait([
+    for (var i = 0; i < kPainelNdviConcurrency; i++) worker(),
+  ]);
   return byField;
 }

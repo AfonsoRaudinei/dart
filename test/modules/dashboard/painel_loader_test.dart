@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_farm_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup.dart';
+import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_loader.dart';
 
 void main() {
@@ -109,6 +111,60 @@ void main() {
     expect(snapshot.comDano.single.name, 'Pivô');
     expect(snapshot.pestsByField.map((r) => r.name), ['Pivô', 'Sem talhão']);
   });
+
+  test('NDVI consulta todos os talhões, poucos de cada vez', () async {
+    final ndvi = _CountingNdvi();
+    await loadPainelSnapshot(
+      clients: _FakeClients(),
+      occurrences: _StagedOccurrences(),
+      fields: _FakeFields(),
+      farms: _FakeFarms(),
+      visits: _FakeVisits(now),
+      ndvi: ndvi,
+      clientId: 'c1',
+      now: now,
+    );
+
+    expect(ndvi.asked, {for (var i = 0; i < 10; i++) 'f$i'});
+    expect(ndvi.peak, kPainelNdviConcurrency);
+  });
+}
+
+/// Dez talhões com estádio. Nos pares não há imagem e o `f3` falha.
+class _StagedOccurrences extends _FakeOccurrences {
+  @override
+  Future<List<OccurrenceSummary>> getByClientId(String clientId) async => [
+    for (var i = 0; i < 10; i++)
+      OccurrenceSummary(
+        id: 'o$i',
+        type: 'doenca',
+        description: '',
+        registradaEm: DateTime.utc(2026, 5, 20),
+        fieldId: 'f$i',
+        estadioFenologico: 'R3',
+      ),
+  ];
+}
+
+class _CountingNdvi implements INdviLatestLookup {
+  final asked = <String>{};
+  int peak = 0;
+  int _running = 0;
+
+  @override
+  Future<NdviLatestSummary?> getLatest(
+    String fieldId, {
+    String? imageDate,
+    DateTime? onOrBefore,
+  }) async {
+    asked.add(fieldId);
+    _running++;
+    if (_running > peak) peak = _running;
+    await Future<void>.delayed(Duration.zero);
+    _running--;
+    if (fieldId == 'f3') throw Exception('sem rede');
+    return null;
+  }
 }
 
 /// Pino `o1` dentro dos dois desenhos do cliente; `o2` só no de outro cliente.
