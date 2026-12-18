@@ -734,7 +734,15 @@ class _NdviLegend extends StatelessWidget {
     return Wrap(
       spacing: 12,
       runSpacing: 8,
-      children: items.map((item) => _LegendChip(item: item)).toList(),
+      children: [
+        for (final item in items) _LegendChip(item: item),
+        const _LegendChip(
+          item: _LegendItem(
+            color: Colors.transparent,
+            label: kNdviCloudLegendLabel,
+          ),
+        ),
+      ],
     );
   }
 }
