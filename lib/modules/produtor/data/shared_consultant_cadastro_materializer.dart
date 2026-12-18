@@ -1,5 +1,6 @@
 import 'package:soloforte_app/core/contracts/i_shared_consultant_cadastro_writer.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/core/utils/app_logger.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import 'producer_link_models.dart';
@@ -107,6 +108,8 @@ class SharedConsultantCadastroMaterializer {
     required Set<String> occurrenceEligibleClientIds,
   }) async {
     if (!await _loggedInAsConsultor()) return;
+    Object? firstError;
+    StackTrace? firstStack;
     for (final link in links) {
       try {
         await materializeLink(
@@ -115,7 +118,19 @@ class SharedConsultantCadastroMaterializer {
             link.clientId,
           ),
         );
-      } catch (_) {}
+      } catch (error, stackTrace) {
+        AppLogger.error(
+          'Falha ao copiar cadastro compartilhado.',
+          tag: 'SharedConsultantCadastroMaterializer',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        firstError ??= error;
+        firstStack ??= stackTrace;
+      }
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstStack ?? StackTrace.current);
     }
   }
 
