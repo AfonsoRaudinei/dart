@@ -70,6 +70,7 @@ Future<String> buildRelatorioVisitHtml(
   relatorioJson['talhoes'] = await enrichRelatorioTalhoesWithNdvi(
     ref,
     relatorio.talhoes,
+    visitDate: relatorio.periodEnd,
   );
 
   return VisitaHtmlRenderer.render(

@@ -74,6 +74,7 @@ class _CountingLookup implements INdviLatestLookup {
   Future<NdviLatestSummary?> getLatest(
     String fieldId, {
     String? imageDate,
+    DateTime? onOrBefore,
   }) async {
     calls++;
     return NdviLatestSummary(

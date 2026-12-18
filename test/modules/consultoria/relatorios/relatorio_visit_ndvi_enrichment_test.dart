@@ -10,7 +10,11 @@ class _NeverCompletingLookup implements INdviLatestLookup {
   int calls = 0;
 
   @override
-  Future<NdviLatestSummary?> getLatest(String fieldId, {String? imageDate}) {
+  Future<NdviLatestSummary?> getLatest(
+    String fieldId, {
+    String? imageDate,
+    DateTime? onOrBefore,
+  }) {
     calls++;
     return Completer<NdviLatestSummary?>().future;
   }
@@ -18,10 +22,30 @@ class _NeverCompletingLookup implements INdviLatestLookup {
 
 class _ThrowingLookup implements INdviLatestLookup {
   @override
-  Future<NdviLatestSummary?> getLatest(String fieldId, {String? imageDate}) {
+  Future<NdviLatestSummary?> getLatest(
+    String fieldId, {
+    String? imageDate,
+    DateTime? onOrBefore,
+  }) {
     throw StateError('ndvi-fetch falhou');
   }
 }
+
+class _RecordingLookup implements INdviLatestLookup {
+  final List<DateTime?> limits = [];
+
+  @override
+  Future<NdviLatestSummary?> getLatest(
+    String fieldId, {
+    String? imageDate,
+    DateTime? onOrBefore,
+  }) async {
+    limits.add(onOrBefore);
+    return null;
+  }
+}
+
+final _visitDate = DateTime(2026, 10, 20);
 
 const _talhoes = [
   TalhaoVisitado(talhaoId: 't1', nomeTalhao: 'Talhão 1'),
@@ -54,6 +78,7 @@ void main() {
       final result = await enrichTalhoesWithNdviLookup(
         lookup,
         talhoes,
+        visitDate: _visitDate,
         perFieldTimeout: const Duration(milliseconds: 80),
         totalBudget: const Duration(milliseconds: 120),
       );
@@ -65,17 +90,34 @@ void main() {
       _expectNoNdvi(result, talhoes);
     });
 
+    test('pede a imagem até a data da visita, não a última', () async {
+      final lookup = _RecordingLookup();
+
+      await enrichTalhoesWithNdviLookup(
+        lookup,
+        _talhoes,
+        visitDate: _visitDate,
+      );
+
+      expect(lookup.limits, [_visitDate, _visitDate, _visitDate]);
+    });
+
     test('lookup que lança segue sem imagem', () async {
       final result = await enrichTalhoesWithNdviLookup(
         _ThrowingLookup(),
         _talhoes,
+        visitDate: _visitDate,
       );
 
       _expectNoNdvi(result);
     });
 
     test('lookup null segue sem imagem', () async {
-      final result = await enrichTalhoesWithNdviLookup(null, _talhoes);
+      final result = await enrichTalhoesWithNdviLookup(
+        null,
+        _talhoes,
+        visitDate: _visitDate,
+      );
 
       _expectNoNdvi(result);
     });
