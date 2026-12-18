@@ -124,8 +124,8 @@ create policy "fields_select_linked_producer"
         join public.producer_client_links l on l.client_id = f.cliente_id
        where f.id = fields.fazenda_id
          and l.producer_user_id = auth.uid()
-         and l.status = 'active'
-         and l.share_fields
+        and l.status = 'active'
+        and (l.share_fields or l.share_occurrences)
     )
   );
 
