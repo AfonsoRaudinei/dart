@@ -45,7 +45,7 @@ class _RecordingFieldRefresh implements INdviFieldRefresh {
 
   @override
   Future<void> clearCacheAndReload(String fieldId) async {
-    await _repository.deleteByFieldId(fieldId);
+    await _repository.refreshByFieldId(fieldId);
   }
 }
 
@@ -58,7 +58,7 @@ class _RecordingRepository implements INdviRepository {
   String? deletedFieldId;
 
   @override
-  Future<void> deleteByFieldId(String fieldId) async {
+  Future<void> refreshByFieldId(String fieldId) async {
     deletedFieldId = fieldId;
   }
 
@@ -182,7 +182,7 @@ void main() {
             _RecordingFieldRefresh(recordingRepo),
           ),
           ndviImagesProvider(fieldId).overrideWith((ref) => images),
-          ndviEnsureCurrentDateProvider(fieldId).overrideWith((ref) async {}),
+          ndviEnsureCurrentDateProvider(fieldId).overrideWith((ref) async => null),
         ],
         child: const MaterialApp(
           home: Scaffold(
@@ -208,7 +208,7 @@ void main() {
     );
     expect(find.text('Máscara verde'), findsNothing);
 
-    // Botão de refresh chama deleteByFieldId
+    // Botão de refresh chama refreshByFieldId
     expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
     await tester.tap(find.byIcon(Icons.refresh_rounded));
     await tester.pump();
@@ -218,6 +218,14 @@ void main() {
 }
 
 class _InMemoryLocal implements NdviLocalDatasource {
+  @override
+  Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
+    await deleteAll(fieldId);
+    for (final image in images) {
+      await save(image);
+    }
+  }
+
   final Map<String, NdviImageModel> _saved = {};
 
   @override
@@ -312,7 +320,10 @@ class _RecordingRemote implements NdviRemoteDatasource {
   }
 
   @override
-  Future<void> deletePngsForField(String fieldId) async {}
+  Future<void> prunePngsForField(
+    String fieldId, {
+    required Set<String> keepPaths,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

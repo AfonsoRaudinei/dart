@@ -8,6 +8,14 @@ import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 
 class FakeLocalDataSource implements NdviLocalDatasource {
+  @override
+  Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
+    await deleteAll(fieldId);
+    for (final image in images) {
+      await save(image);
+    }
+  }
+
   NdviImageModel? lastSaved;
   NdviImageModel? nextReturn;
   List<NdviImageModel> nextList = const [];
@@ -92,7 +100,10 @@ class FakeRemoteDataSource implements NdviRemoteDatasource {
   String? lastGeometry;
 
   @override
-  Future<void> deletePngsForField(String fieldId) async {}
+  Future<void> prunePngsForField(
+    String fieldId, {
+    required Set<String> keepPaths,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -442,7 +453,7 @@ void main() {
   );
 
   test(
-    'deleteByFieldId limpa _sentinelRetried e permite nova tentativa de sentinel',
+    'refreshByFieldId limpa _sentinelRetried e permite nova tentativa de sentinel',
     () async {
       const fieldId = 'F1';
       const date = '2026-09-12';
@@ -475,15 +486,16 @@ void main() {
       await repository.ensureImageForDate(fieldId, date);
       expect(remote.fetchCount, 1);
 
-      // deleteByFieldId limpa o gate daquele fieldId
-      await repository.deleteByFieldId(fieldId);
+      // refreshByFieldId baixa de novo e limpa o gate daquele fieldId
+      await repository.refreshByFieldId(fieldId);
+      expect(remote.fetchCount, 2);
 
       // Re-sementeia planet no cache local para testar a tentativa de upgrade
       local.seed(planetModel);
 
       // 3ª tentativa: deve tentar o sentinel novamente porque _sentinelRetried foi limpo
       await repository.ensureImageForDate(fieldId, date);
-      expect(remote.fetchCount, 2);
+      expect(remote.fetchCount, 3);
     },
   );
 
@@ -596,7 +608,7 @@ void main() {
     },
   );
 
-  test('getByFieldId: 404 com motivo grava registro sem PNG', () async {
+  test('getByFieldId: 404 com motivo devolve registro sem PNG', () async {
     const fieldId = 'F1';
     lookup.nextReturn = const FieldSummary(
       id: fieldId,
@@ -624,28 +636,7 @@ void main() {
     expect(remote.fetchCount, 1);
   });
 
-  test('getByFieldId: 404 com motivo grava registro sem PNG', () async {
-    const fieldId = 'F1';
-    lookup.nextReturn = const FieldSummary(
-      id: fieldId,
-      name: 'Teste',
-      farmId: 'FAZ1',
-      bbox: [-50.0, -20.0, -49.0, -19.0],
-    );
-    remote.nextResult = const NdviRemoteFetchResult(
-      degradedReason: 'cdse_process_failed',
-    );
-
-    final result = await repository.getByFieldId(fieldId);
-
-    expect(result, hasLength(1));
-    expect(result.single.localPath, isNull);
-    expect(result.single.source, 'unavailable');
-    expect(result.single.sentinelDegradedReason, 'cdse_process_failed');
-    expect(remote.fetchCount, 1);
-  });
-
-  test('ensureImageForDate não refaz fetch de registro unavailable', () async {
+  test('ensureImageForDate tenta de novo data gravada como unavailable', () async {
     const fieldId = 'F1';
     lookup.nextReturn = const FieldSummary(
       id: fieldId,
@@ -668,10 +659,24 @@ void main() {
       ),
     );
 
+    remote.nextReturn = const NdviImageModel(
+      id: 'F1_2026-10-18',
+      fieldId: fieldId,
+      imageDate: '2026-10-18',
+      ndviMin: 0.1,
+      ndviMax: 0.8,
+      ndviMean: 0.5,
+      source: 'sentinel',
+      fetchedAt: '2026-10-19T00:00:00.000',
+      syncStatus: 0,
+      localPath: '/tmp/nova.png',
+    );
+
     final image = await repository.ensureImageForDate(fieldId, '2026-10-18');
 
-    expect(image?.source, 'unavailable');
-    expect(remote.fetchCount, 0);
+    expect(remote.fetchCount, 1);
+    expect(image?.source, 'sentinel');
+    expect(image?.localPath, '/tmp/nova.png');
   });
 
   test('getByFieldId: retorno remoto null degrada para lista vazia', () async {

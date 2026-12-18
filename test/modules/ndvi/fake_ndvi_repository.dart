@@ -27,7 +27,7 @@ class FakeNdviRepository implements INdviRepository {
   }
 
   @override
-  Future<void> deleteByFieldId(String fieldId) async {
+  Future<void> refreshByFieldId(String fieldId) async {
     _storage.remove(fieldId);
   }
 

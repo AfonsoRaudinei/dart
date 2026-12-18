@@ -100,8 +100,10 @@ class NdviRemoteDatasource {
     );
   }
 
-  Future<void> deletePngsForField(String fieldId) =>
-      _fileStore.deletePngsForField(fieldId);
+  Future<void> prunePngsForField(
+    String fieldId, {
+    required Set<String> keepPaths,
+  }) => _fileStore.prunePngsForField(fieldId, keepPaths: keepPaths);
 
   String? _degradedReasonFromBody(Object? data) {
     if (data is! Map) return null;
@@ -175,12 +177,17 @@ class NdviRemoteDatasource {
   }
 }
 
+/// PNG recém-gravado pode ainda não ter linha no cache; a limpeza espera.
+const Duration kNdviPngPruneGrace = Duration(minutes: 5);
+
 class NdviImageFileStore {
   final Future<Directory> Function()? _directoryProvider;
 
   const NdviImageFileStore({Future<Directory> Function()? directoryProvider})
     : _directoryProvider = directoryProvider;
 
+  /// Cada download tem nome próprio. O Flutter guarda a imagem decodificada pelo
+  /// caminho do arquivo: regravar o mesmo nome mantinha a antiga na tela.
   Future<String> saveBase64Png({
     required String imageBase64,
     required String fieldId,
@@ -196,6 +203,7 @@ class NdviImageFileStore {
       'ndvi_color',
       _safePathSegment(fieldId),
       _safePathSegment(imageDate),
+      DateTime.now().microsecondsSinceEpoch.toString(),
     ].join('_');
     final file = File(p.join(dir.path, '$fileName.png'));
     await file.writeAsBytes(base64Decode(imageBase64), flush: true);
@@ -207,7 +215,11 @@ class NdviImageFileStore {
     return sanitized.isEmpty ? 'unknown' : sanitized;
   }
 
-  Future<void> deletePngsForField(String fieldId) async {
+  /// Apaga PNGs e máscaras do talhão que o cache não usa mais.
+  Future<void> prunePngsForField(
+    String fieldId, {
+    required Set<String> keepPaths,
+  }) async {
     final docs = _directoryProvider == null
         ? await getApplicationDocumentsDirectory()
         : await _directoryProvider();
@@ -215,15 +227,33 @@ class NdviImageFileStore {
     if (!dir.existsSync()) return;
 
     final segment = _safePathSegment(fieldId);
-    final prefix = 'ndvi_color_${segment}_';
+    final colorPrefix = 'ndvi_color_${segment}_';
+    final maskPrefix = 'ndvi_green_mask_${segment}_';
+    final keepNames = keepPaths.map(p.basename).toSet();
+    final limit = DateTime.now().subtract(kNdviPngPruneGrace);
+
     for (final entity in dir.listSync()) {
       if (entity is! File) continue;
       final name = p.basename(entity.path);
-      if (name.startsWith(prefix) && name.endsWith('.png')) {
-        try {
-          await entity.delete();
-        } catch (_) {}
+      if (!name.endsWith('.png')) continue;
+
+      final String colorName;
+      if (name.startsWith(colorPrefix)) {
+        colorName = name;
+      } else if (name.startsWith(maskPrefix)) {
+        final rest = name
+            .substring(maskPrefix.length)
+            .replaceFirst(RegExp(r'_refined\.png$'), '.png');
+        colorName = '$colorPrefix$rest';
+      } else {
+        continue;
       }
+      if (keepNames.contains(colorName)) continue;
+
+      try {
+        if (entity.lastModifiedSync().isAfter(limit)) continue;
+        await entity.delete();
+      } catch (_) {}
     }
   }
 }

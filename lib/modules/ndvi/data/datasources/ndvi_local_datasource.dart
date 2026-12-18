@@ -108,6 +108,28 @@ class NdviLocalDatasource {
     );
   }
 
+  /// Troca o índice do talhão de uma vez. Se algo falhar, o anterior fica.
+  Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
+    final userId = _userId;
+    if (userId.isEmpty) return;
+
+    final db = await _db;
+    await db.transaction((txn) async {
+      await txn.delete(
+        _table,
+        where: 'field_id = ? AND user_id = ?',
+        whereArgs: [fieldId, userId],
+      );
+      for (final image in images) {
+        await txn.insert(
+          _table,
+          NdviImageModel.fromEntity(image).toMap()..['user_id'] = userId,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
   Future<void> retargetFieldId(String fromFieldId, String toFieldId) async {
     if (fromFieldId.isEmpty ||
         toFieldId.isEmpty ||

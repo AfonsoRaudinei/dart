@@ -13,7 +13,14 @@ class NdviFieldRefreshAdapter implements INdviFieldRefresh {
   Future<void> clearCacheAndReload(String fieldId) async {
     _ref.read(mapNdviRetainedSummaryProvider.notifier).keep(null);
     _ref.read(mapNdviOverlayDateErrorProvider.notifier).report(null);
-    await _ref.read(ndviRepositoryProvider).deleteByFieldId(fieldId);
+    final refreshing = _ref.read(ndviRefreshingFieldsProvider.notifier);
+    if (refreshing.state.contains(fieldId)) return;
+    refreshing.state = {...refreshing.state, fieldId};
+    try {
+      await _ref.read(ndviRepositoryProvider).refreshByFieldId(fieldId);
+    } finally {
+      refreshing.state = {...refreshing.state}..remove(fieldId);
+    }
     _ref.invalidate(ndviImagesProvider(fieldId));
     _ref.invalidate(ndviLatestProvider(fieldId));
     _ref.invalidate(ndviEnsureCurrentDateProvider(fieldId));

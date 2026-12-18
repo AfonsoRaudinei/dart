@@ -9,6 +9,14 @@ import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 
 class FakeLocalDataSource implements NdviLocalDatasource {
+  @override
+  Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
+    await deleteAll(fieldId);
+    for (final image in images) {
+      await save(image);
+    }
+  }
+
   final Map<String, NdviImageModel> _saved = {};
   List<NdviImageModel> seeded = const [];
 
@@ -68,7 +76,10 @@ class FakeRemoteDataSource implements NdviRemoteDatasource {
   }
 
   @override
-  Future<void> deletePngsForField(String fieldId) async {}
+  Future<void> prunePngsForField(
+    String fieldId, {
+    required Set<String> keepPaths,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

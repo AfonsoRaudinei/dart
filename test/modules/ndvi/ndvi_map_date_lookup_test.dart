@@ -119,7 +119,7 @@ class _CountingRepository implements INdviRepository {
   }
 
   @override
-  Future<void> deleteByFieldId(String fieldId) async {}
+  Future<void> refreshByFieldId(String fieldId) async {}
 
   @override
   Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}

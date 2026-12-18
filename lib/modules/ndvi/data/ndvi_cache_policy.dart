@@ -3,9 +3,23 @@ import 'package:soloforte_app/core/infra/preferences_service.dart';
 
 const Duration kNdviCacheTtl = Duration(hours: 24);
 
-/// Controla TTL e invalidação do cache NDVI por talhão.
+/// Situação do cache de um talhão frente à geometria, ao plano e ao TTL.
+enum NdviCacheStatus {
+  fresh,
+
+  /// Passou do TTL. As imagens continuam corretas, só podem faltar cenas novas.
+  expired,
+
+  /// Mudou entre padrão e Ouro. As imagens continuam no lugar certo.
+  tierChanged,
+
+  /// Outra geometria, ou origem desconhecida: a imagem não serve para o mapa.
+  originChanged,
+}
+
+/// Controla TTL e validade do cache NDVI por talhão.
 abstract interface class NdviCachePolicy {
-  Future<bool> shouldInvalidate(String fieldId, String originFingerprint);
+  Future<NdviCacheStatus> check(String fieldId, String originFingerprint);
 
   Future<void> markSynced(String fieldId, String originFingerprint);
 
@@ -20,10 +34,57 @@ String ndviOriginFingerprint(FieldSummary summary) {
   return '$bbox|$geometry';
 }
 
+const _standardTierSuffix = '|standard';
+const _refinedTierSuffix = '|refined';
+
 /// Tier no fingerprint invalida cache ao mudar entitlement Ouro ↔ padrão.
-String ndviOriginFingerprintWithTier(FieldSummary summary, bool refined) {
-  final tier = refined ? 'refined' : 'standard';
-  return '${ndviOriginFingerprint(summary)}|$tier';
+/// [refined] nulo = plano ainda não resolvido: o fingerprint sai sem tier.
+String ndviOriginFingerprintWithTier(FieldSummary summary, bool? refined) {
+  final origin = ndviOriginFingerprint(summary);
+  if (refined == null) return origin;
+  return '$origin${refined ? _refinedTierSuffix : _standardTierSuffix}';
+}
+
+({String origin, String? tier}) _splitFingerprint(String fingerprint) {
+  for (final suffix in const [_standardTierSuffix, _refinedTierSuffix]) {
+    if (fingerprint.endsWith(suffix)) {
+      return (
+        origin: fingerprint.substring(0, fingerprint.length - suffix.length),
+        tier: suffix,
+      );
+    }
+  }
+  return (origin: fingerprint, tier: null);
+}
+
+NdviCacheStatus _resolveStatus({
+  required String? storedFingerprint,
+  required DateTime? syncedAt,
+  required String currentFingerprint,
+  required DateTime now,
+  required Duration ttl,
+}) {
+  if (storedFingerprint == null || syncedAt == null) {
+    return NdviCacheStatus.originChanged;
+  }
+  final stored = _splitFingerprint(storedFingerprint);
+  final current = _splitFingerprint(currentFingerprint);
+  if (stored.origin != current.origin) return NdviCacheStatus.originChanged;
+  // Plano carregando ou offline não é troca de plano.
+  if (stored.tier != null &&
+      current.tier != null &&
+      stored.tier != current.tier) {
+    return NdviCacheStatus.tierChanged;
+  }
+  return now.difference(syncedAt) > ttl
+      ? NdviCacheStatus.expired
+      : NdviCacheStatus.fresh;
+}
+
+/// Sem plano resolvido, mantém o tier já gravado para a mesma geometria.
+String _fingerprintToStore(String? stored, String current) {
+  if (stored == null || _splitFingerprint(current).tier != null) return current;
+  return _splitFingerprint(stored).origin == current ? stored : current;
 }
 
 class PreferencesNdviCachePolicy implements NdviCachePolicy {
@@ -35,20 +96,28 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
   String _syncedAtKey(String fieldId) => 'ndvi_sync_$fieldId';
 
   @override
-  Future<bool> shouldInvalidate(String fieldId, String originFingerprint) async {
-    final storedFingerprint = _prefs.getString(_fingerprintKey(fieldId));
-    final syncedAtRaw = _prefs.getString(_syncedAtKey(fieldId));
-    if (storedFingerprint == null || syncedAtRaw == null) return true;
-    if (storedFingerprint != originFingerprint) return true;
-
-    final syncedAt = DateTime.tryParse(syncedAtRaw);
-    if (syncedAt == null) return true;
-    return DateTime.now().difference(syncedAt) > kNdviCacheTtl;
+  Future<NdviCacheStatus> check(
+    String fieldId,
+    String originFingerprint,
+  ) async {
+    return _resolveStatus(
+      storedFingerprint: _prefs.getString(_fingerprintKey(fieldId)),
+      syncedAt: DateTime.tryParse(
+        _prefs.getString(_syncedAtKey(fieldId)) ?? '',
+      ),
+      currentFingerprint: originFingerprint,
+      now: DateTime.now(),
+      ttl: kNdviCacheTtl,
+    );
   }
 
   @override
   Future<void> markSynced(String fieldId, String originFingerprint) async {
-    await _prefs.setString(_fingerprintKey(fieldId), originFingerprint);
+    final key = _fingerprintKey(fieldId);
+    await _prefs.setString(
+      key,
+      _fingerprintToStore(_prefs.getString(key), originFingerprint),
+    );
     await _prefs.setString(
       _syncedAtKey(fieldId),
       DateTime.now().toIso8601String(),
@@ -92,17 +161,25 @@ class InMemoryNdviCachePolicy implements NdviCachePolicy {
   DateTime Function() clock = DateTime.now;
 
   @override
-  Future<bool> shouldInvalidate(String fieldId, String originFingerprint) async {
-    final storedFingerprint = fingerprints[fieldId];
-    final synced = syncedAt[fieldId];
-    if (storedFingerprint == null || synced == null) return true;
-    if (storedFingerprint != originFingerprint) return true;
-    return clock().difference(synced) > ttl;
+  Future<NdviCacheStatus> check(
+    String fieldId,
+    String originFingerprint,
+  ) async {
+    return _resolveStatus(
+      storedFingerprint: fingerprints[fieldId],
+      syncedAt: syncedAt[fieldId],
+      currentFingerprint: originFingerprint,
+      now: clock(),
+      ttl: ttl,
+    );
   }
 
   @override
   Future<void> markSynced(String fieldId, String originFingerprint) async {
-    fingerprints[fieldId] = originFingerprint;
+    fingerprints[fieldId] = _fingerprintToStore(
+      fingerprints[fieldId],
+      originFingerprint,
+    );
     syncedAt[fieldId] = clock();
   }
 
