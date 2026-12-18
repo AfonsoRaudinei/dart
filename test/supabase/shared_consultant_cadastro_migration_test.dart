@@ -31,4 +31,9 @@ void main() {
     expect(sql, contains('to authenticated'));
     expect(sql, contains("set search_path = ''"));
   });
+
+  test('produtor lê talhão com fazenda de ocorrência ou de mapa', () {
+    expect(sql, contains('fields_select_linked_producer'));
+    expect(sql, contains('(l.share_fields or l.share_occurrences)'));
+  });
 }
