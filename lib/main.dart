@@ -23,6 +23,7 @@ import 'core/contracts/i_producer_crop_calendar_provider.dart';
 import 'core/contracts/i_visit_photo_read_provider.dart';
 import 'core/contracts/i_agenda_session_bridge_provider.dart';
 import 'core/contracts/i_drawing_field_writer_provider.dart';
+import 'core/contracts/i_drawing_owned_copy_writer_provider.dart';
 import 'core/contracts/i_producer_invite_writer_provider.dart';
 import 'core/contracts/i_shared_consultant_cadastro_writer_provider.dart';
 import 'core/contracts/i_producer_property_gateway_provider.dart';
@@ -102,6 +103,7 @@ import 'modules/visitas/data/repositories/visit_repository.dart';
 import 'modules/visitas/infra/visit_session_lookup_adapter.dart';
 import 'modules/visitas/infra/visit_session_writer_adapter.dart';
 import 'modules/drawing/infra/drawing_field_writer_adapter.dart';
+import 'modules/drawing/infra/drawing_owned_copy_writer_adapter.dart';
 import 'modules/drawing/infra/field_lookup_adapter.dart';
 import 'modules/drawing/data/data_sources/drawing_local_store.dart';
 import 'modules/drawing/infra/teste_execucao_lookup_adapter.dart';
@@ -361,13 +363,20 @@ Future<void> main() async {
                   ref.watch(drawingRepositoryProvider),
                 );
               }),
+              iDrawingOwnedCopyWriterProvider.overrideWith((ref) {
+                return DrawingOwnedCopyWriterAdapter(
+                  ref.watch(drawingLocalStoreProvider),
+                );
+              }),
               producerInviteWriterProvider.overrideWith((ref) {
                 return ProducerInviteWriterAdapter(
                   ref.watch(producerLinkRepositoryProvider),
                 );
               }),
               sharedConsultantCadastroWriterProvider.overrideWith((ref) {
-                return SharedConsultantCadastroWriterAdapter();
+                return SharedConsultantCadastroWriterAdapter(
+                  drawingCopyWriter: ref.watch(iDrawingOwnedCopyWriterProvider),
+                );
               }),
               producerPropertyGatewayProvider.overrideWith((ref) {
                 return ProducerPropertyGatewayAdapter(
