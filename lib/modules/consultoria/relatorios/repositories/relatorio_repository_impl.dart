@@ -26,6 +26,13 @@ class RelatorioRepositoryImpl implements IRelatorioRepository {
 
   // ── ESCRITA ───────────────────────────────────────────────────────────
 
+  /// Relatório copiado do vínculo. Entra na lista desta conta.
+  Future<void> saveCopiedSharedReport(RelatorioTecnico relatorio) {
+    return save(
+      relatorio.copyWith(syncStatus: RelatorioSyncStatus.pending_sync),
+    );
+  }
+
   @override
   Future<void> save(RelatorioTecnico relatorio) async {
     final db = await _dbHelper.database;
@@ -126,8 +133,7 @@ class RelatorioRepositoryImpl implements IRelatorioRepository {
     if (authorizedClientIds.isEmpty) return const [];
 
     final db = await _dbHelper.database;
-    final placeholders =
-        List.filled(authorizedClientIds.length, '?').join(',');
+    final placeholders = List.filled(authorizedClientIds.length, '?').join(',');
     final rows = await db.query(
       RelatorioTable.tableName,
       where:
