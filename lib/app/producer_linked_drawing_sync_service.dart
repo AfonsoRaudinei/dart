@@ -64,15 +64,20 @@ class ProducerLinkedDrawingSyncService {
     required ProducerLinkRepository linkRepository,
     DrawingLocalStore? localStore,
     DrawingRemoteStore? remoteStore,
+    @visibleForTesting
+    Future<List<dynamic>> Function(String clientId)? fetchLinkedDrawingRows,
   }) : _client = supabase,
        _linkRepository = linkRepository,
        _localStore = localStore ?? DrawingLocalStore(),
-       _remoteStore = remoteStore ?? DrawingRemoteStore(supabase: supabase);
+       _remoteStore = remoteStore ?? DrawingRemoteStore(supabase: supabase),
+       _fetchLinkedDrawingRows = fetchLinkedDrawingRows;
 
   final SupabaseClient _client;
   final ProducerLinkRepository _linkRepository;
   final DrawingLocalStore _localStore;
   final DrawingRemoteStore _remoteStore;
+  final Future<List<dynamic>> Function(String clientId)?
+  _fetchLinkedDrawingRows;
 
   Future<void> pullLinkedDrawings() async {
     final userId = LocalSessionIdentity.resolveUserId();
@@ -82,22 +87,33 @@ class ProducerLinkedDrawingSyncService {
         .loadAuthorizedClientIdsForDrawings();
     if (clientIds.isEmpty) return;
 
+    final materialized = await _localStore
+        .loadMaterializedSharedSourceClientIds();
+
     var pulled = 0;
     for (final clientId in clientIds) {
       try {
+        if (materialized.contains(clientId)) {
+          await _localStore.deleteLinkedMirrorsForClient(clientId);
+          continue;
+        }
         final rows = await SyncRetryRunner.execute(
-          operation: () => _client
-              .from('drawings')
-              .select(
-                'id, user_id, geometry, properties, deleted_at, created_at, updated_at',
-              )
-              .eq('properties->>cliente_id', clientId)
-              .order('updated_at', ascending: false),
+          operation: () {
+            final fetch = _fetchLinkedDrawingRows;
+            if (fetch != null) return fetch(clientId);
+            return _client
+                .from('drawings')
+                .select(
+                  'id, user_id, geometry, properties, deleted_at, created_at, updated_at',
+                )
+                .eq('properties->>cliente_id', clientId)
+                .order('updated_at', ascending: false);
+          },
           tag: 'ProducerLinkedDrawingSync',
           stage: 'drawing_pull_linked_client',
           entityId: clientId,
         );
-        for (final raw in rows as List) {
+        for (final raw in rows) {
           final row = Map<String, dynamic>.from(raw as Map);
           final id = (row['id'] as String?)?.trim() ?? '';
           if (id.isEmpty) continue;
