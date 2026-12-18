@@ -132,10 +132,7 @@ class AgronomicSyncService {
     required bool markSynced,
   }) async {
     final clientId = row['id'] as String;
-    final payload = clientLocalToRemote(
-      row,
-      includeNullDeletedAt: true,
-    );
+    final payload = clientLocalToRemote(row, includeNullDeletedAt: true);
 
     await NetworkPolicy.withRetry(
       () => _supabase
@@ -160,10 +157,7 @@ class AgronomicSyncService {
     final db = await DatabaseHelper.instance.database;
     await db.update(
       'clients',
-      {
-        'sync_status': statusSynced,
-        'user_id': userId,
-      },
+      {'sync_status': statusSynced, 'user_id': userId},
       where: 'id = ?',
       whereArgs: [clientId],
     );
@@ -503,6 +497,8 @@ class AgronomicSyncService {
     });
   }
 
+  /// Cadastro copiado de outro consultor sobe com id novo. O perfil só entra
+  /// depois que esta conta diagnosticar. ADR-079.
   @visibleForTesting
   static Map<String, dynamic> clientRemoteToLocal(Map<String, dynamic> row) {
     final now = DateTime.now().toIso8601String();
