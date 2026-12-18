@@ -29,6 +29,15 @@ if [ "${#ARGS[@]}" -eq 0 ]; then
   exit 1
 fi
 
+echo "→ Deno tests (ndvi-fetch)…"
+if ! command -v deno >/dev/null; then
+  echo "❌ deno não encontrado. Instale: https://deno.com — sem testes não publica."
+  exit 1
+fi
+deno test --no-lock --allow-env --allow-read \
+  --import-map="$ROOT/supabase/functions/ndvi-fetch/testing/import_map.json" \
+  "$ROOT/supabase/functions/ndvi-fetch/"
+
 echo "→ supabase secrets set (${#ARGS[@]} chaves)…"
 supabase secrets set "${ARGS[@]}"
 echo "→ supabase functions deploy ndvi-fetch (--use-api, sem Docker local)"
