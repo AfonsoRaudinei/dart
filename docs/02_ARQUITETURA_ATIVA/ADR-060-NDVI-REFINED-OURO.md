@@ -35,3 +35,4 @@ adicional (mesma resolução 10 m).
 3. `available_dates` traz uma data a cada janela fixa de 5 dias, a de menor nuvem. Uma data fora da lista, mas com cena no catálogo, continua abrindo.
 4. `requested_date_unavailable` só é usado quando o catálogo veio completo. Falha de rede, limite de uso ou página perdida devolve o motivo passageiro.
 5. `ndvi_min`, `ndvi_max` e `ndvi_mean` vêm do NDVI de cada pixel (`sampleType: "UINT8"`), não da cor da imagem.
+6. As cores e faixas das legendas do app ficam em `NdviColorClass`. `ndvi_fetch_contract_test.dart` falha se elas divergirem dos evalscripts.
