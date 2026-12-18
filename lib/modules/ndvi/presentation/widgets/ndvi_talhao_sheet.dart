@@ -28,7 +28,13 @@ class NdviTalhaoSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final v = SoloForteSheetVisuals.of(context);
-    ref.watch(ndviEnsureCurrentDateProvider(fieldId));
+    final dateAsync = ref.watch(ndviEnsureCurrentDateProvider(fieldId));
+    final refreshing = ref.watch(
+      ndviRefreshingFieldsProvider.select((ids) => ids.contains(fieldId)),
+    );
+    final stale = ref.watch(
+      ndviStaleFieldsProvider.select((ids) => ids.contains(fieldId)),
+    );
     final ndviAsync = ref.watch(ndviImagesProvider(fieldId));
     final isIos = v.isIos;
     final scheme = Theme.of(context).colorScheme;
@@ -62,6 +68,9 @@ class NdviTalhaoSheet extends ConsumerWidget {
                   final index = ref.watch(ndviDateIndexProvider(fieldId));
                   final safeIndex = index.clamp(0, images.length - 1);
                   final current = images[safeIndex];
+                  final pendingDate =
+                      !ndviImageHasRenderableData(current) &&
+                      normalizeNdviSource(current.source) != 'unavailable';
                   final modeKey =
                       '$fieldId:${current.id}:${current.imageDate.toIso8601String()}';
                   final displayMode = ref.watch(
@@ -104,12 +113,23 @@ class NdviTalhaoSheet extends ConsumerWidget {
                             ),
                             IconButton(
                               tooltip: 'Recarregar imagens',
-                              icon: Icon(
-                                Icons.refresh_rounded,
-                                color: titleColor,
-                                size: 20,
-                              ),
-                              onPressed: () => refreshNdviForField(ref, fieldId),
+                              icon: refreshing
+                                  ? const SizedBox(
+                                      key: Key('ndvi_refreshing'),
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.refresh_rounded,
+                                      color: titleColor,
+                                      size: 20,
+                                    ),
+                              onPressed: refreshing
+                                  ? null
+                                  : () => refreshNdviForField(ref, fieldId),
                             ),
                           ],
                         ),
@@ -153,10 +173,23 @@ class NdviTalhaoSheet extends ConsumerWidget {
                               ),
                             _InfoPill(
                               icon: Icons.storage_outlined,
-                              label: _imageStatusLabel(current),
+                              label: pendingDate && dateAsync.isLoading
+                                  ? 'Baixando'
+                                  : _imageStatusLabel(current),
                             ),
                           ],
                         ),
+
+                        if (stale) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Não foi possível atualizar agora. '
+                            'Mostrando as imagens salvas.',
+                            key: const Key('ndvi_stale_notice'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: subtitleColor),
+                          ),
+                        ],
 
                         const SizedBox(height: 12),
 
@@ -274,7 +307,16 @@ class NdviTalhaoSheet extends ConsumerWidget {
                             child: Stack(
                               children: [
                                 Positioned.fill(
-                                  child: _buildImage(ref, current, displayMode),
+                                  child: pendingDate
+                                      ? _PendingDate(
+                                          status: dateAsync,
+                                          onRetry: () => ref.invalidate(
+                                            ndviEnsureCurrentDateProvider(
+                                              fieldId,
+                                            ),
+                                          ),
+                                        )
+                                      : _buildImage(ref, current, displayMode),
                                 ),
                                 Positioned(
                                   top: 12,
@@ -532,6 +574,58 @@ class _ImageUnavailable extends StatelessWidget {
         Icons.satellite_alt_outlined,
         color: v.iconStroke,
         size: 48,
+      ),
+    );
+  }
+}
+
+/// Data listada pelo satélite cuja imagem ainda não está no aparelho.
+class _PendingDate extends StatelessWidget {
+  const _PendingDate({required this.status, required this.onRetry});
+
+  final AsyncValue<NdviImage?> status;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    final textStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: v.isIos ? v.titleColor : null,
+    );
+    if (status.isLoading) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 12),
+          Text('Baixando a imagem desta data…', style: textStyle),
+        ],
+      );
+    }
+
+    final message = status.hasError
+        ? 'Não foi possível baixar esta data. Verifique a conexão.'
+        : ndviDegradedReasonLabel(
+                status.valueOrNull?.sentinelDegradedReason,
+              ) ??
+              'Imagem indisponível nesta data.';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 44, 16, 8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            message,
+            key: const Key('ndvi_date_error'),
+            textAlign: TextAlign.center,
+            style: textStyle,
+          ),
+          TextButton(
+            key: const Key('ndvi_date_retry'),
+            onPressed: onRetry,
+            child: const Text('Tentar novamente'),
+          ),
+        ],
       ),
     );
   }

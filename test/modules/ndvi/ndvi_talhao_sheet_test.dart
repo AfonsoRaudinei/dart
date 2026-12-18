@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -304,5 +306,88 @@ void main() {
     expect(find.text('Preview RGB (Planet)'), findsOneWidget);
     expect(find.text('Online'), findsOneWidget);
     expect(find.text(datePillOlder), findsOneWidget);
+  });
+
+  group('data sem imagem no aparelho', () {
+    final stub = NdviImage(
+      id: 'F1_2026-12-10',
+      fieldId: fieldId,
+      imageDate: DateTime(2026, 12, 10),
+      ndviMin: 0,
+      ndviMax: 0,
+      ndviMean: 0,
+      source: 'sentinel',
+      fetchedAt: DateTime(2026, 12, 11),
+      syncStatus: 0,
+    );
+
+    Future<void> pumpSheet(
+      WidgetTester tester,
+      Future<NdviImage?> Function() ensure, {
+      Set<String> stale = const {},
+    }) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ndviImagesProvider(fieldId).overrideWith((ref) => [stub]),
+            ndviEnsureCurrentDateProvider(
+              fieldId,
+            ).overrideWith((ref) => ensure()),
+            ndviStaleFieldsProvider.overrideWith((ref) => stale),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: NdviTalhaoSheet(fieldId: fieldId, fieldName: fieldName),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('mostra que está baixando', (tester) async {
+      await pumpSheet(tester, () => Completer<NdviImage?>().future);
+      expect(find.text('Baixando a imagem desta data…'), findsOneWidget);
+      expect(find.byKey(const Key('ndvi_date_retry')), findsNothing);
+    });
+
+    testWidgets('erro de rede mostra aviso e tenta só esta data', (
+      tester,
+    ) async {
+      var calls = 0;
+      await pumpSheet(tester, () async {
+        calls++;
+        throw Exception('sem rede');
+      });
+      expect(find.byKey(const Key('ndvi_date_error')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('ndvi_date_retry')));
+      await tester.pump();
+      await tester.pump();
+      expect(calls, 2);
+    });
+
+    testWidgets('falha do satélite mostra o motivo', (tester) async {
+      await pumpSheet(
+        tester,
+        () async => NdviImage(
+          id: 'F1_2026-12-10',
+          fieldId: fieldId,
+          imageDate: DateTime(2026, 12, 10),
+          ndviMin: 0,
+          ndviMax: 0,
+          ndviMean: 0,
+          source: 'unavailable',
+          fetchedAt: DateTime(2026, 12, 11),
+          syncStatus: 0,
+          sentinelDegradedReason: 'cdse_process_failed',
+        ),
+        stale: {fieldId},
+      );
+      expect(find.text('Processamento NDVI falhou nesta data.'), findsOneWidget);
+      expect(find.byKey(const Key('ndvi_stale_notice')), findsOneWidget);
+    });
   });
 }
