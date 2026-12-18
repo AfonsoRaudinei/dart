@@ -13,6 +13,7 @@ import '../../core/utils/user_facing_error.dart';
 import '../../modules/produtor/data/producer_link_models.dart';
 import '../../modules/consultoria/clients/presentation/providers/clients_providers.dart';
 import '../../modules/produtor/data/producer_link_repository.dart';
+import '../../modules/produtor/data/shared_consultant_cadastro_materializer.dart';
 import 'shared_clients/shared_clients_section.dart';
 import '../screens/map/layers/linked_consultant_field_layer.dart';
 
@@ -129,6 +130,8 @@ class _ConsultantReceiveCodeCardState
         _success = false;
         _message = error is FormatException
             ? error.message
+            : error is SharedCadastroCopyAfterAcceptException
+            ? SharedCadastroCopyAfterAcceptException.message
             : userFacingError(error, action: 'Não foi possível vincular');
       });
     } finally {
@@ -294,6 +297,8 @@ class _ConsultantShareAcceptDialogState
               Text(
                 _error is FormatException
                     ? (_error! as FormatException).message
+                    : _error is SharedCadastroCopyAfterAcceptException
+                    ? SharedCadastroCopyAfterAcceptException.message
                     : userFacingError(
                         _error,
                         action: 'Não foi possível vincular',
