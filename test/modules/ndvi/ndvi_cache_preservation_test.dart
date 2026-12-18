@@ -323,7 +323,7 @@ void main() {
         image: _scene('2026-12-15', path: '/tmp/c.png'),
       );
       await repo.getByFieldId('F1');
-      expect(policy.fingerprints['F1'], endsWith('|refined'));
+      expect(policy.fingerprints['F1'], endsWith('|refined_v2'));
     });
 
     test('upgrade real para Ouro troca as imagens', () async {
