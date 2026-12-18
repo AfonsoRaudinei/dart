@@ -44,6 +44,12 @@ class Client {
   final DateTime? updatedAt;
   final DateTime? deletedAt;
 
+  /// Nome de quem compartilhou. Só existe enquanto o aviso está ativo.
+  final String? sharedByName;
+
+  /// Cadastro copiado de outro consultor e o aviso ainda vale. ADR-079.
+  final bool sharedCadastroNotice;
+
   const Client({
     required this.id,
     required this.name,
@@ -76,6 +82,8 @@ class Client {
     this.perfilAtualizadoEm,
     this.updatedAt,
     this.deletedAt,
+    this.sharedByName,
+    this.sharedCadastroNotice = false,
   });
 
   factory Client.fromMap(Map<String, Object?> map) {
@@ -199,6 +207,8 @@ class Client {
     DateTime? perfilAtualizadoEm,
     DateTime? updatedAt,
     DateTime? deletedAt,
+    String? sharedByName,
+    bool? sharedCadastroNotice,
   }) {
     return Client(
       id: id ?? this.id,
@@ -235,6 +245,48 @@ class Client {
       perfilAtualizadoEm: perfilAtualizadoEm ?? this.perfilAtualizadoEm,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      sharedByName: sharedByName ?? this.sharedByName,
+      sharedCadastroNotice: sharedCadastroNotice ?? this.sharedCadastroNotice,
+    );
+  }
+
+  Client withSharedCadastroNotice({
+    required bool noticeActive,
+    String? sharedByName,
+  }) {
+    return Client(
+      id: id,
+      name: name,
+      phone: phone,
+      city: city,
+      state: state,
+      email: email,
+      observation: observation,
+      photoPath: photoPath,
+      active: active,
+      createdAt: createdAt,
+      farms: farms,
+      dataNascimento: dataNascimento,
+      cpfCnpj: cpfCnpj,
+      areaTotal: areaTotal,
+      tipoPropriedade: tipoPropriedade,
+      sistemaIrrigacao: sistemaIrrigacao,
+      soloTipo: soloTipo,
+      regiaoAgricola: regiaoAgricola,
+      safraAtual: safraAtual,
+      usaAssistenciaTecnica: usaAssistenciaTecnica,
+      tecnicoResponsavel: tecnicoResponsavel,
+      perfilDominante: perfilDominante,
+      perfilSecundario: perfilSecundario,
+      perfilPontosPragmatico: perfilPontosPragmatico,
+      perfilPontosAnalitico: perfilPontosAnalitico,
+      perfilPontosAfavel: perfilPontosAfavel,
+      perfilPontosExpressivo: perfilPontosExpressivo,
+      perfilAtualizadoEm: perfilAtualizadoEm,
+      updatedAt: updatedAt,
+      deletedAt: deletedAt,
+      sharedByName: sharedByName,
+      sharedCadastroNotice: noticeActive,
     );
   }
 }
