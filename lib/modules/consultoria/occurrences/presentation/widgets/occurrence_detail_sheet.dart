@@ -37,8 +37,10 @@ import 'occurrence_detail_pin_correction.dart';
 import 'occurrence_detail_audio_section.dart';
 import 'occurrence_detail_photo_section.dart';
 import '../../../relatorio_visita/data/occurrence_audio_remote.dart';
+import 'occurrence_list_sheet.dart';
 
 part 'occurrence_detail_sheet_rows.dart';
+part 'occurrence_detail_continuation.dart';
 
 /// Aplica os campos do formulário de edição sobre [current], preservando
 /// campos que o formulário não edita (status, andamento, responsável).
@@ -750,12 +752,26 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                             OccurrenceHideFromMapButton(occurrenceId: live.id),
                           ],
                         ),
+                      if (live.groupId?.trim().isNotEmpty == true)
+                        OccurrenceGroupHistoryBlock(
+                          groupId: live.groupId!.trim(),
+                          currentOccurrenceId: live.id,
+                        ),
                       if (!isReadOnly)
                         SheetActionGroup(
                           padding: const EdgeInsets.only(top: 12),
                           color: cardBg,
                           radius: cardRadius,
                           children: [
+                            SheetActionRow(
+                              icon: Icons.add_circle_outline,
+                              label: 'Nova ocorrência',
+                              onTap: () => openOccurrenceContinuationSheet(
+                                context,
+                                ref,
+                                live,
+                              ),
+                            ),
                             SheetActionRow(
                               label: 'Excluir ocorrência',
                               destructive: true,
