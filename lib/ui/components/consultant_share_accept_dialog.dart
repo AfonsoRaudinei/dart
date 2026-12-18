@@ -11,7 +11,9 @@ import '../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../core/ui/sheets/soloforte_sheet.dart';
 import '../../core/utils/user_facing_error.dart';
 import '../../modules/produtor/data/producer_link_models.dart';
+import '../../modules/consultoria/clients/presentation/providers/clients_providers.dart';
 import '../../modules/produtor/data/producer_link_repository.dart';
+import 'shared_clients/shared_clients_section.dart';
 import '../screens/map/layers/linked_consultant_field_layer.dart';
 
 /// Linha curta na lista Clientes. O campo do código só aparece quando a
@@ -115,10 +117,11 @@ class _ConsultantReceiveCodeCardState
       if (!mounted) return;
       ref.invalidate(linkedConsultantMapClientsProvider);
       ref.invalidate(occurrenceShareClientIdsProvider);
+      ref.invalidate(clientsListProvider);
+      ref.invalidate(materializedSharedSourceIdsProvider);
       setState(() {
         _success = true;
-        _message =
-            'Vínculo aceito. O cliente aparece na lista e os talhões no mapa.';
+        _message = 'Vínculo aceito. O cadastro entra na sua lista de clientes.';
       });
     } catch (error) {
       if (!mounted) return;
@@ -252,6 +255,8 @@ class _ConsultantShareAcceptDialogState
     try {
       await ref.read(producerLinkRepositoryProvider).acceptToken(token);
       _tokenController.clear();
+      ref.invalidate(clientsListProvider);
+      ref.invalidate(materializedSharedSourceIdsProvider);
       await _reload();
     } catch (error) {
       if (!mounted) return;
