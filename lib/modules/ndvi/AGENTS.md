@@ -45,3 +45,11 @@
 - ADR-022 — modulo NDVI + `IFieldLookup`
 - ADR-042 — lookup encadeado, cache, fetch lazy, Planet preview
 - ADR-080 — cache preservado em falha, retry por data, plano nao resolvido
+
+## Testes da Edge Function
+
+`index_test.ts` executa o handler real com a rede trocada por dubles. Roda no CI (`edge_functions.yml`) e no script de publicacao.
+
+```bash
+deno test --no-lock --allow-env --allow-read --import-map=supabase/functions/ndvi-fetch/testing/import_map.json supabase/functions/ndvi-fetch/
+```
