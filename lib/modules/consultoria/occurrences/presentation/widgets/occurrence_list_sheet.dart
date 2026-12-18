@@ -285,6 +285,28 @@ class _OccurrenceListSheetState extends ConsumerState<OccurrenceListSheet> {
   }
 }
 
+class OccurrenceHistoryListTile extends StatelessWidget {
+  const OccurrenceHistoryListTile({
+    super.key,
+    required this.occurrence,
+    required this.onTap,
+    this.isCurrent = false,
+  });
+
+  final Occurrence occurrence;
+  final VoidCallback onTap;
+  final bool isCurrent;
+
+  @override
+  Widget build(BuildContext context) {
+    return _OccurrenceListItem(
+      occurrence: occurrence,
+      isSelected: isCurrent,
+      onTap: onTap,
+    );
+  }
+}
+
 class _OccurrenceListItem extends StatelessWidget {
   final Occurrence occurrence;
   final bool isSelected;
