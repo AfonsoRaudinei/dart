@@ -24,6 +24,7 @@ import 'core/contracts/i_visit_photo_read_provider.dart';
 import 'core/contracts/i_agenda_session_bridge_provider.dart';
 import 'core/contracts/i_drawing_field_writer_provider.dart';
 import 'core/contracts/i_producer_invite_writer_provider.dart';
+import 'core/contracts/i_shared_consultant_cadastro_writer_provider.dart';
 import 'core/contracts/i_producer_property_gateway_provider.dart';
 import 'core/contracts/i_field_lookup_provider.dart';
 import 'core/contracts/i_teste_execucao_lookup_provider.dart';
@@ -58,6 +59,7 @@ import 'modules/consultoria/clients/data/clients_repository.dart';
 import 'modules/consultoria/clients/infra/client_lookup_adapter.dart';
 import 'modules/consultoria/clients/infra/farm_lookup_adapter.dart';
 import 'modules/consultoria/clients/infra/producer_property_gateway_adapter.dart';
+import 'modules/consultoria/clients/infra/shared_consultant_cadastro_writer_adapter.dart';
 import 'modules/consultoria/clients/infra/visit_client_lookup_adapter.dart';
 import 'modules/consultoria/farms/data/repositories/farm_repository.dart';
 import 'modules/consultoria/clients/infra/active_visit_context_lookup_adapter.dart';
@@ -230,8 +232,9 @@ Future<void> main() async {
               }),
               drawingSyncQuotaProvider.overrideWith((ref) {
                 return DrawingSyncQuotaAdapter.fromProviders(
-                  planWithAdmin:
-                      ref.watch(userPlanWithAdminProvider).valueOrNull,
+                  planWithAdmin: ref
+                      .watch(userPlanWithAdminProvider)
+                      .valueOrNull,
                   planoAtivo: ref.watch(planoAtivoProvider).valueOrNull,
                   user: Supabase.instance.client.auth.currentUser,
                 );
@@ -362,6 +365,9 @@ Future<void> main() async {
                 return ProducerInviteWriterAdapter(
                   ref.watch(producerLinkRepositoryProvider),
                 );
+              }),
+              sharedConsultantCadastroWriterProvider.overrideWith((ref) {
+                return SharedConsultantCadastroWriterAdapter();
               }),
               producerPropertyGatewayProvider.overrideWith((ref) {
                 return ProducerPropertyGatewayAdapter(
