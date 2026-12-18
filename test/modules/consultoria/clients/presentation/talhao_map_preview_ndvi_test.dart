@@ -103,6 +103,39 @@ void main() {
     expect(find.text('Sem NDVI'), findsNothing);
   });
 
+  testWidgets('talhão com várias partes: a imagem cobre todas', (tester) async {
+    Future<Size> imageSize(List<LatLng> bounds) async {
+      await tester.pumpWidget(
+        _host(
+          TalhaoMapPreviewWidget(
+            key: ValueKey(bounds.length),
+            vertices: _triangle,
+            boundsVertices: bounds,
+            nome: 'Th 10',
+            areaHa: 95,
+            showNdvi: true,
+            ndviIsColormap: true,
+            ndviLocalPath: png.path,
+          ),
+        ),
+      );
+      await tester.pump();
+      final overlay = find.byKey(const Key('ndvi-polygon-overlay'));
+      return tester.getSize(
+        find.descendant(of: overlay, matching: find.byType(Image)),
+      );
+    }
+
+    final first = _triangle.first;
+    final withFarPart = [
+      ..._triangle,
+      LatLng(first.latitude, first.longitude + 0.2),
+    ];
+    final single = await imageSize(_triangle);
+    final multi = await imageSize(withFarPart);
+    expect(multi.width / multi.height, greaterThan(single.width / single.height));
+  });
+
   testWidgets('planet_preview não georreferencia e mostra Preview RGB', (
     tester,
   ) async {
