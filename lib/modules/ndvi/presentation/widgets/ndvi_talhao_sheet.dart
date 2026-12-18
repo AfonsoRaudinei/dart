@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_providers.dart';
 import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_date_nav_provider.dart';
@@ -328,8 +329,14 @@ class NdviTalhaoSheet extends ConsumerWidget {
                           ),
                         ),
 
-                        const SizedBox(height: 12),
-                        _NdviLegend(displayMode: displayMode),
+                        // Preview RGB não é NDVI: as classes não valem para ele.
+                        if (ndviIsColormapSource(current.source)) ...[
+                          const SizedBox(height: 12),
+                          _NdviLegend(
+                            displayMode: displayMode,
+                            refined: ndviIsRefinedSource(current.source),
+                          ),
+                        ],
 
                         const SizedBox(height: 16),
 
@@ -705,8 +712,9 @@ class _ModeBadge extends StatelessWidget {
 
 class _NdviLegend extends StatelessWidget {
   final NdviDisplayMode displayMode;
+  final bool refined;
 
-  const _NdviLegend({required this.displayMode});
+  const _NdviLegend({required this.displayMode, required this.refined});
 
   @override
   Widget build(BuildContext context) {
@@ -715,10 +723,12 @@ class _NdviLegend extends StatelessWidget {
             _LegendItem(color: Colors.white, label: 'Vegetacao'),
             _LegendItem(color: Colors.black, label: 'Nao vegetacao'),
           ]
-        : const [
-            _LegendItem(color: Color(0xFFE53935), label: 'Baixo'),
-            _LegendItem(color: Color(0xFFFDD835), label: 'Medio'),
-            _LegendItem(color: Color(0xFF43A047), label: 'Alto'),
+        : [
+            for (final item in NdviColorClass.values)
+              _LegendItem(
+                color: Color(item.argb(refined: refined)),
+                label: '${item.label} (${item.range})',
+              ),
           ];
 
     return Wrap(

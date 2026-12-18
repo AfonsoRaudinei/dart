@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
 
 void main() {
   final edgeFunction = File(
@@ -14,6 +15,39 @@ void main() {
     expect(edgeFunction, contains('ndvi_mean'));
     expect(edgeFunction, contains('is_ndvi'));
     expect(edgeFunction, contains('image_base64'));
+  });
+
+  test('legenda do app usa as cores que a funcao pinta', () {
+    List<int> paintedColors(String constName) {
+      final start = edgeFunction.indexOf('const $constName = `');
+      expect(start, isNonNegative, reason: constName);
+      final script = edgeFunction.substring(
+        start,
+        edgeFunction.indexOf('`;', start),
+      );
+      final colors = RegExp(
+        r'return \[([\d.]+), ([\d.]+), ([\d.]+), sample\.dataMask\]',
+      ).allMatches(script).map((match) {
+        final rgb = [
+          for (var i = 1; i <= 3; i++)
+            (double.parse(match.group(i)!) * 255).round(),
+        ];
+        return 0xFF000000 | rgb[0] << 16 | rgb[1] << 8 | rgb[2];
+      }).toList();
+      // A primeira e o cinza de divisao por zero, fora das classes.
+      return colors.skip(1).toList();
+    }
+
+    List<int> legendColors({required bool refined}) => [
+      for (final item in NdviColorClass.values.reversed)
+        item.argb(refined: refined),
+    ];
+
+    expect(paintedColors('NDVI_EVALSCRIPT'), legendColors(refined: false));
+    expect(
+      paintedColors('NDVI_REFINED_EVALSCRIPT'),
+      legendColors(refined: true),
+    );
   });
 
   test('Planet fallback e marcado como preview RGB, nao NDVI', () {

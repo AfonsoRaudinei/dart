@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_display_mode_provider.dart';
 import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_providers.dart';
@@ -140,9 +141,9 @@ void main() {
       expect(find.text('01/01/2026'), findsOneWidget);
       expect(find.text('Auto'), findsOneWidget);
       expect(find.text('Indisponivel'), findsOneWidget);
-      expect(find.text('Baixo'), findsOneWidget);
-      expect(find.text('Medio'), findsOneWidget);
-      expect(find.text('Alto'), findsOneWidget);
+      for (final item in NdviColorClass.values) {
+        expect(find.text('${item.label} (${item.range})'), findsOneWidget);
+      }
 
       var control = tester.widget<SegmentedButton<NdviDisplayMode>>(
         find.byType(SegmentedButton<NdviDisplayMode>),
