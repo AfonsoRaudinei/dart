@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
 
 /// Faixa compacta das cinco classes de NDVI, ao lado do raster.
 ///
 /// Recolhida mostra só as cinco cores. Um toque ou um arrasto horizontal
-/// curto abre ou esconde os rótulos, de cima para baixo: Alto, Bom,
-/// Intermediário, Baixo e Muito Baixo, cada um na cor da sua classe.
+/// curto abre ou esconde os rótulos, de cima para baixo, com o nome e a faixa
+/// de NDVI de cada [NdviColorClass].
 class MapNdviColorLegend extends StatefulWidget {
-  const MapNdviColorLegend({super.key, this.labelsToTheRight = true});
+  const MapNdviColorLegend({
+    super.key,
+    this.labelsToTheRight = true,
+    this.refined = false,
+  });
 
   /// Texto à direita dos blocos. No mapa isso é a legenda à esquerda do raster.
   final bool labelsToTheRight;
+
+  /// Imagem do plano Ouro: a faixa 0,2 a 0,4 tem outra cor.
+  final bool refined;
 
   static const double swatchWidth = 16;
   static const double blockHeight = 20;
@@ -17,12 +25,6 @@ class MapNdviColorLegend extends StatefulWidget {
 
   /// Altura da faixa recolhida, usada para centralizar no polígono.
   static const double stripHeight = blockHeight * 5 + verticalPadding * 2;
-
-  static const Color muitoBaixo = Color(0xFF922300);
-  static const Color baixo = Color(0xFFFD6000);
-  static const Color intermediario = Color(0xFFFED000);
-  static const Color bom = Color(0xFF95DA48);
-  static const Color alto = Color(0xFF008B35);
 
   @override
   State<MapNdviColorLegend> createState() => _MapNdviColorLegendState();
@@ -39,7 +41,7 @@ class _MapNdviColorLegendState extends State<MapNdviColorLegend> {
 
   @override
   Widget build(BuildContext context) {
-    final swatches = const _NdviLegendSwatches();
+    final swatches = _NdviLegendSwatches(refined: widget.refined);
     final labels = _open
         ? _NdviLegendLabels(againstSwatchesOnTheRight: !widget.labelsToTheRight)
         : null;
@@ -85,33 +87,20 @@ class _MapNdviColorLegendState extends State<MapNdviColorLegend> {
 }
 
 class _NdviLegendSwatches extends StatelessWidget {
-  const _NdviLegendSwatches();
+  const _NdviLegendSwatches({required this.refined});
+
+  final bool refined;
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _NdviLegendSwatch(
-          key: Key('map_ndvi_legend_swatch_alto'),
-          color: MapNdviColorLegend.alto,
-        ),
-        _NdviLegendSwatch(
-          key: Key('map_ndvi_legend_swatch_bom'),
-          color: MapNdviColorLegend.bom,
-        ),
-        _NdviLegendSwatch(
-          key: Key('map_ndvi_legend_swatch_intermediario'),
-          color: MapNdviColorLegend.intermediario,
-        ),
-        _NdviLegendSwatch(
-          key: Key('map_ndvi_legend_swatch_baixo'),
-          color: MapNdviColorLegend.baixo,
-        ),
-        _NdviLegendSwatch(
-          key: Key('map_ndvi_legend_swatch_muito_baixo'),
-          color: MapNdviColorLegend.muitoBaixo,
-        ),
+        for (final item in NdviColorClass.values)
+          _NdviLegendSwatch(
+            key: Key('map_ndvi_legend_swatch_${item.name}'),
+            color: Color(item.argb(refined: refined)),
+          ),
       ],
     );
   }
@@ -209,55 +198,55 @@ class _NdviLegendLabels extends StatelessWidget {
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start,
         children: [
-          _NdviLegendLabel(
-            'Alto',
-            color: MapNdviColorLegend.alto,
-            align: align,
-          ),
-          _NdviLegendLabel('Bom', color: MapNdviColorLegend.bom, align: align),
-          _NdviLegendLabel(
-            'Intermediário',
-            color: MapNdviColorLegend.intermediario,
-            align: align,
-          ),
-          _NdviLegendLabel(
-            'Baixo',
-            color: MapNdviColorLegend.baixo,
-            align: align,
-          ),
-          _NdviLegendLabel(
-            'Muito Baixo',
-            color: MapNdviColorLegend.muitoBaixo,
-            align: align,
-          ),
+          for (final item in NdviColorClass.values)
+            _NdviLegendLabel(item, align: align),
         ],
       ),
     );
   }
 }
 
+/// Texto escuro: amarelo e verde-claro não se leem sobre o fundo branco.
 class _NdviLegendLabel extends StatelessWidget {
-  const _NdviLegendLabel(this.text, {required this.color, required this.align});
+  const _NdviLegendLabel(this.item, {required this.align});
 
-  final String text;
-  final Color color;
+  final NdviColorClass item;
   final Alignment align;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: MapNdviColorLegend.blockHeight,
-      child: Align(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
         alignment: align,
-        child: Text(
-          text,
-          maxLines: 1,
-          style: TextStyle(
-            color: color,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            height: 1.1,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: align == Alignment.centerRight
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.label,
+              maxLines: 1,
+              style: const TextStyle(
+                color: Color(0xFF1D1D1F),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                height: 1,
+              ),
+            ),
+            Text(
+              item.range,
+              maxLines: 1,
+              style: const TextStyle(
+                color: Color(0xFF55555A),
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+                height: 1,
+              ),
+            ),
+          ],
         ),
       ),
     );

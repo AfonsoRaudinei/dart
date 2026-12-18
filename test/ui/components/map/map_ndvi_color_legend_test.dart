@@ -1,27 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
 import 'package:soloforte_app/ui/components/map/map_ndvi_color_legend.dart';
 
 void main() {
-  const classes = <({String label, String key, Color color})>[
-    (label: 'Alto', key: 'alto', color: MapNdviColorLegend.alto),
-    (label: 'Bom', key: 'bom', color: MapNdviColorLegend.bom),
-    (
-      label: 'Intermediário',
-      key: 'intermediario',
-      color: MapNdviColorLegend.intermediario,
-    ),
-    (label: 'Baixo', key: 'baixo', color: MapNdviColorLegend.baixo),
-    (
-      label: 'Muito Baixo',
-      key: 'muito_baixo',
-      color: MapNdviColorLegend.muitoBaixo,
-    ),
-  ];
+  const classes = NdviColorClass.values;
 
   Future<void> pumpLegend(
     WidgetTester tester, {
     bool labelsToTheRight = true,
+    bool refined = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -33,6 +21,7 @@ void main() {
               child: MapNdviColorLegend(
                 key: ValueKey(labelsToTheRight),
                 labelsToTheRight: labelsToTheRight,
+                refined: refined,
               ),
             ),
           ),
@@ -43,12 +32,21 @@ void main() {
 
   void expectAllLabels({required bool visible}) {
     for (final c in classes) {
-      expect(
-        find.text(c.label),
-        visible ? findsOneWidget : findsNothing,
-        reason: c.label,
-      );
+      final matcher = visible ? findsOneWidget : findsNothing;
+      expect(find.text(c.label), matcher, reason: c.label);
+      expect(find.text(c.range), matcher, reason: c.range);
     }
+  }
+
+  Color swatchColor(WidgetTester tester, NdviColorClass item) {
+    final paint = tester.widget<CustomPaint>(
+      find.descendant(
+        of: find.byKey(Key('map_ndvi_legend_swatch_${item.name}')),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    // ignore: avoid_dynamic_calls
+    return (paint.painter! as dynamic).color as Color;
   }
 
   testWidgets('recolhida mostra as cinco cores e nenhum rótulo', (
@@ -56,19 +54,29 @@ void main() {
   ) async {
     await pumpLegend(tester);
 
+    expect(classes, hasLength(5));
     for (final c in classes) {
-      final swatch = find.byKey(Key('map_ndvi_legend_swatch_${c.key}'));
-      expect(swatch, findsOneWidget, reason: c.key);
-      final paint = tester.widget<CustomPaint>(
-        find.descendant(of: swatch, matching: find.byType(CustomPaint)),
-      );
-      // ignore: avoid_dynamic_calls
-      expect((paint.painter! as dynamic).color, c.color, reason: c.key);
+      expect(swatchColor(tester, c), Color(c.argb(refined: false)));
     }
     expectAllLabels(visible: false);
   });
 
-  testWidgets('aberta mostra os cinco rótulos, cada um na cor da classe', (
+  testWidgets('imagem Ouro troca só a cor da faixa 0,2 a 0,4', (tester) async {
+    await pumpLegend(tester, refined: true);
+
+    for (final c in classes) {
+      final standard = Color(c.argb(refined: false));
+      expect(
+        swatchColor(tester, c),
+        c == NdviColorClass.intermediario
+            ? const Color(0xFFD9EB59)
+            : standard,
+        reason: c.name,
+      );
+    }
+  });
+
+  testWidgets('aberta mostra nome e faixa na ordem das cores', (
     tester,
   ) async {
     await pumpLegend(tester);
@@ -80,18 +88,15 @@ void main() {
     double? previousLabelTop;
     for (final c in classes) {
       final swatchTop = tester
-          .getTopLeft(find.byKey(Key('map_ndvi_legend_swatch_${c.key}')))
+          .getTopLeft(find.byKey(Key('map_ndvi_legend_swatch_${c.name}')))
           .dy;
       final labelTop = tester.getTopLeft(find.text(c.label)).dy;
       if (previousSwatchTop != null) {
-        expect(swatchTop, greaterThan(previousSwatchTop), reason: c.key);
+        expect(swatchTop, greaterThan(previousSwatchTop), reason: c.name);
         expect(labelTop, greaterThan(previousLabelTop!), reason: c.label);
       }
       previousSwatchTop = swatchTop;
       previousLabelTop = labelTop;
-      final text = tester.widget<Text>(find.text(c.label));
-      expect(text.style?.color, c.color, reason: c.label);
-      expect(text.style?.fontWeight, FontWeight.w700, reason: c.label);
     }
   });
 
