@@ -197,6 +197,8 @@ class ProducerLinkedClient {
   final String? document;
 
   /// Nome de quem compartilhou. Só chega para outro consultor.
+  /// Consultor receptor copia o cadastro (ADR-079); produtor segue a ficha
+  /// reduzida.
   final String? sharedBy;
 
   const ProducerLinkedClient({
