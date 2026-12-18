@@ -228,6 +228,9 @@ class DrawingController extends ChangeNotifier {
     if (_isDisposed) return;
 
     final ownedIds = {for (final feature in collapsed.kept) feature.id};
+    final materialized = await _repository
+        .loadMaterializedSharedSourceClientIds();
+    if (_isDisposed) return;
     final mirrorIds = {for (final feature in mirrors) feature.id};
     _features = [
       ...collapsed.kept,
@@ -235,6 +238,8 @@ class DrawingController extends ChangeNotifier {
         if (shouldKeepLinkedMirrorOnMap(
           mirrorId: feature.id,
           ownerIds: ownedIds,
+          clienteId: feature.properties.clienteId,
+          materializedSourceClientIds: materialized,
         ))
           feature,
       for (final feature in _features)
@@ -243,6 +248,8 @@ class DrawingController extends ChangeNotifier {
             shouldKeepLinkedMirrorOnMap(
               mirrorId: feature.id,
               ownerIds: ownedIds,
+              clienteId: feature.properties.clienteId,
+              materializedSourceClientIds: materialized,
             ) &&
             !mirrorIds.contains(feature.id))
           feature,
@@ -1488,9 +1495,12 @@ class DrawingController extends ChangeNotifier {
   ///
   /// Se a cópia já existe no aparelho, ela entra como está — o contorno
   /// remoto não substitui uma edição local.
-  Future<void> adoptLinkedMirrors(List<DrawingFeature> incoming) {
-    if (_isDisposed || incoming.isEmpty) return Future<void>.value();
+  Future<void> adoptLinkedMirrors(List<DrawingFeature> incoming) async {
+    if (_isDisposed || incoming.isEmpty) return;
     final ownerIds = {for (final item in _features) item.id};
+    final materialized = await _repository
+        .loadMaterializedSharedSourceClientIds();
+    if (_isDisposed) return;
     final pending = <Future<void>>[];
     for (final feature in incoming) {
       if (!feature.isLinkedMirror) continue;
@@ -1501,6 +1511,8 @@ class DrawingController extends ChangeNotifier {
       if (!shouldKeepLinkedMirrorOnMap(
         mirrorId: feature.id,
         ownerIds: ownerIds,
+        clienteId: feature.properties.clienteId,
+        materializedSourceClientIds: materialized,
       )) {
         continue;
       }
@@ -1511,7 +1523,7 @@ class DrawingController extends ChangeNotifier {
         ),
       );
     }
-    return Future.wait(pending);
+    await Future.wait(pending);
   }
 
   Future<void> _adoptLinkedMirror(DrawingFeature feature) async {
@@ -1524,9 +1536,14 @@ class DrawingController extends ChangeNotifier {
         return;
       }
       final ownerIds = {for (final item in _features) item.id};
+      final materialized = await _repository
+          .loadMaterializedSharedSourceClientIds();
+      if (_isDisposed) return;
       if (!shouldKeepLinkedMirrorOnMap(
         mirrorId: feature.id,
         ownerIds: ownerIds,
+        clienteId: feature.properties.clienteId,
+        materializedSourceClientIds: materialized,
       )) {
         return;
       }
