@@ -59,6 +59,7 @@ void main() {
     DrawingLocalIdentityStore.resetEphemeralStateForTest();
     final db = await DatabaseHelper.instance.database;
     await db.delete('shared_consultant_cadastros');
+    await db.delete('shared_consultant_cadastro_ids');
     await db.delete('drawings');
   });
 
@@ -104,6 +105,49 @@ void main() {
         whereArgs: [consultantId],
       );
       expect(rows.map((row) => row['id']), ['local-draw-1']);
+      expect(
+        rows.where((row) => (row['id'] as String).startsWith('vinc_')),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
+    'mapa de ids do cliente sem origem concluída não grava vinc_ no pull',
+    () async {
+      LocalSessionIdentity.remember(consultantId);
+      final db = await DatabaseHelper.instance.database;
+      await db.insert('shared_consultant_cadastro_ids', {
+        'user_id': consultantId,
+        'source_client_id': sourceClientId,
+        'kind': 'client',
+        'source_id': sourceClientId,
+        'local_id': 'local-origem-1',
+      });
+
+      final store = DrawingLocalStore();
+      await store.insertLinkedMirror(_remoteFeature());
+
+      var fetched = false;
+      final supabase = _FakeSupabaseClient();
+      final service = ProducerLinkedDrawingSyncService(
+        supabase: supabase,
+        linkRepository: _FakeLinkRepository(supabase, [sourceClientId]),
+        localStore: store,
+        fetchLinkedDrawingRows: (_) async {
+          fetched = true;
+          return [_remoteRow()];
+        },
+      );
+
+      await service.pullLinkedDrawings();
+
+      expect(fetched, isFalse);
+      final rows = await db.query(
+        'drawings',
+        where: 'user_id = ?',
+        whereArgs: [consultantId],
+      );
       expect(
         rows.where((row) => (row['id'] as String).startsWith('vinc_')),
         isEmpty,
