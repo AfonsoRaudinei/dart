@@ -7,8 +7,19 @@ import 'package:soloforte_app/core/contracts/i_shared_consultant_cadastro_writer
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/modules/consultoria/clients/infra/shared_consultant_cadastro_writer_adapter.dart';
+import 'package:soloforte_app/modules/consultoria/relatorios/models/relatorio_tecnico.dart';
+import 'package:soloforte_app/modules/consultoria/relatorios/repositories/relatorio_repository_impl.dart';
+import 'package:soloforte_app/modules/drawing/data/data_sources/drawing_local_store.dart';
+import 'package:soloforte_app/modules/drawing/infra/drawing_owned_copy_writer_adapter.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _FailingReports extends RelatorioRepositoryImpl {
+  @override
+  Future<void> saveCopiedSharedReport(RelatorioTecnico relatorio) {
+    throw StateError('falhou relatório');
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -156,10 +167,19 @@ void main() {
     );
   }
 
+  SharedConsultantCadastroWriterAdapter writer({
+    RelatorioRepositoryImpl? reports,
+  }) {
+    return SharedConsultantCadastroWriterAdapter(
+      drawingCopyWriter: DrawingOwnedCopyWriterAdapter(DrawingLocalStore()),
+      relatorioRepository: reports,
+    );
+  }
+
   test('copia o cadastro sem perfil e não duplica a origem', () async {
-    final writer = SharedConsultantCadastroWriterAdapter();
-    final first = await writer.materialize(payload());
-    final second = await writer.materialize(payload());
+    final adapter = writer();
+    final first = await adapter.materialize(payload());
+    final second = await adapter.materialize(payload());
 
     expect(first, isNotNull);
     expect(second, first);
@@ -205,12 +225,47 @@ void main() {
     expect(reports, hasLength(1));
     expect(reports.first['client_id'], first);
 
-    final notice = await writer.noticeForLocalClient(first!);
+    final notice = await adapter.noticeForLocalClient(first!);
     expect(notice?.message, 'Dados compartilhados por Consultor Dono.');
 
-    await writer.markLeft('origem-1');
-    expect(await writer.noticeForLocalClient(first), isNull);
+    await adapter.markLeft('origem-1');
+    expect(await adapter.noticeForLocalClient(first), isNull);
     final kept = await db.query('clients', where: 'id = ?', whereArgs: [first]);
     expect(kept, hasLength(1));
   });
+
+  test(
+    'falha no relatório não marca origem e a próxima carga retoma',
+    () async {
+      final failing = writer(reports: _FailingReports());
+      await expectLater(failing.materialize(payload()), throwsA(anything));
+
+      final db = await DatabaseHelper.instance.database;
+      expect(
+        await db.query(
+          'shared_consultant_cadastros',
+          where: 'source_client_id = ?',
+          whereArgs: ['origem-1'],
+        ),
+        isEmpty,
+      );
+      expect(
+        await db.query('clients', where: 'user_id = ?', whereArgs: [userId]),
+        hasLength(1),
+      );
+
+      final adapter = writer();
+      final localId = await adapter.materialize(payload());
+      expect(localId, isNotNull);
+      expect(
+        await db.query('clients', where: 'user_id = ?', whereArgs: [userId]),
+        hasLength(1),
+      );
+      expect(
+        await db.query('relatorios', where: 'user_id = ?', whereArgs: [userId]),
+        hasLength(1),
+      );
+      expect(await adapter.alreadyMaterialized('origem-1'), isTrue);
+    },
+  );
 }
