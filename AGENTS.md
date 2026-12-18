@@ -180,6 +180,7 @@ Comunicação cross-module **APENAS** via `lib/core/contracts/`:
 | `IProducerCropCalendar` | 062 | produtor (lê `drawings`, escreve via `IDrawingFieldWriter`) | produtor |
 | `IDrawingSyncQuota` | 066 | planos (`cloudTalhaoLimit` + carimbo admin) | drawing (sync push) |
 | `ISharedConsultantCadastroWriter` | 079 | consultoria | produtor, ui |
+| `IDrawingOwnedCopyWriter` | 079 | drawing | consultoria |
 | `IDrawingVisibleFieldResolver` | 078 | drawing | ndvi, ui/map, `core/state` |
 | `INdviFieldCacheRetarget` | 078 | ndvi | `core/state/map_ndvi_overlay` |
 
