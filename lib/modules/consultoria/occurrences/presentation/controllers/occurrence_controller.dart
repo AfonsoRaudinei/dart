@@ -13,6 +13,16 @@ final occurrenceRepositoryProvider = Provider<OccurrenceRepository>((ref) {
   return OccurrenceRepository();
 });
 
+final occurrenceGroupHistoryProvider =
+    FutureProvider.autoDispose.family<List<Occurrence>, String>((
+      ref,
+      groupId,
+    ) async {
+      return ref
+          .watch(occurrenceRepositoryProvider)
+          .getOccurrencesByGroupId(groupId);
+    });
+
 final occurrencesListProvider = FutureProvider.autoDispose<List<Occurrence>>((
   ref,
 ) async {
@@ -214,6 +224,44 @@ class OccurrenceController {
 
     ref.invalidate(occurrencesListProvider);
     return occurrence.id;
+  }
+
+  Future<String> createContinuationOccurrence(String originalId) async {
+    final original = await _repository.getById(originalId);
+    if (original == null) {
+      throw StateError('Ocorrência não encontrada.');
+    }
+    if (isOccurrenceDeleted(original)) {
+      throw StateError(kOccurrenceDeletedMessage);
+    }
+    if (original.cachedByUserId != null) {
+      throw StateError('Ocorrência compartilhada é somente leitura.');
+    }
+
+    final groupId = resolveOccurrenceGroupId(original);
+    if ((original.groupId?.trim() ?? '').isEmpty) {
+      await _repository.updateOccurrence(
+        original.copyWith(groupId: groupId),
+      );
+    }
+
+    final newId = const Uuid().v4();
+    final stub = Occurrence(
+      id: newId,
+      groupId: groupId,
+      visitSessionId: original.visitSessionId,
+      clientId: original.clientId,
+      fieldId: original.fieldId,
+      type: 'Média',
+      description: '',
+      createdAt: DateTime.now(),
+      status: 'draft',
+    );
+
+    await _repository.saveOccurrence(stub);
+    ref.invalidate(occurrencesListProvider);
+    ref.invalidate(occurrenceGroupHistoryProvider(groupId));
+    return newId;
   }
 }
 
