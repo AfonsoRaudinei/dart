@@ -20,6 +20,7 @@ aceitava o convite não editava o cadastro como se fosse dele.
    propriedade. Não copia `perfil_*`.
 4. Checkboxes do convite continuam: fazendas, talhões/mapa, ocorrências,
    relatórios. Talhões liberados viram desenhos próprios, sem cópia `vinc_`.
+   Cópia de talhão passa pelo contrato do drawing.
 5. A ficha abre em `ClientDetailScreen`. Aviso vermelho: "Dados
    compartilhados por {nome}." Sem nome: "Dados compartilhados."
 6. Quem recebe edita na própria conta. O original do dono não muda.
