@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:soloforte_app/core/contracts/i_drawing_owned_copy_writer.dart';
 import 'package:soloforte_app/core/contracts/i_shared_consultant_cadastro_writer.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/database/database_migrations_v63.dart';
@@ -31,17 +32,20 @@ class SharedConsultantCadastroWriterAdapter
     DatabaseHelper? databaseHelper,
     OccurrenceRepository? occurrenceRepository,
     RelatorioRepositoryImpl? relatorioRepository,
+    IDrawingOwnedCopyWriter? drawingCopyWriter,
     Uuid? uuid,
     String Function()? userId,
   }) : _databaseHelper = databaseHelper ?? DatabaseHelper.instance,
        _occurrenceRepository = occurrenceRepository ?? OccurrenceRepository(),
        _relatorioRepository = relatorioRepository ?? RelatorioRepositoryImpl(),
+       _drawingCopyWriter = drawingCopyWriter,
        _uuid = uuid ?? const Uuid(),
        _userId = userId ?? LocalSessionIdentity.resolveUserId;
 
   final DatabaseHelper _databaseHelper;
   final OccurrenceRepository _occurrenceRepository;
   final RelatorioRepositoryImpl _relatorioRepository;
+  final IDrawingOwnedCopyWriter? _drawingCopyWriter;
   final Uuid _uuid;
   final String Function() _userId;
 
@@ -53,30 +57,49 @@ class SharedConsultantCadastroWriterAdapter
     final sourceId = payload.sourceClientId.trim();
     if (userId.isEmpty || sourceId.isEmpty) return null;
 
-    final existing = await localClientIdForSource(sourceId);
-    if (existing != null) return existing;
-
     final db = await _databaseHelper.database;
-    final localClientId = _uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
-    final farmIds = <String, String>{};
-    final fieldIds = <String, String>{};
-    final occurrenceIds = <String, String>{};
+    var localClientId =
+        await localClientIdForSource(sourceId) ??
+        await _mappedLocalId(db, userId, sourceId, 'client', sourceId);
+
+    if (localClientId == null) {
+      localClientId = _uuid.v4();
+      await db.transaction((txn) async {
+        await txn.insert(
+          'clients',
+          _clientRow(payload.client, localClientId!, userId, now),
+        );
+        await _rememberId(
+          txn,
+          userId,
+          sourceId,
+          'client',
+          sourceId,
+          localClientId,
+        );
+      });
+    }
+
+    final farmIds = await _idsOfKind(db, userId, sourceId, 'farm');
+    final fieldIds = await _idsOfKind(db, userId, sourceId, 'field');
+    final culturaIds = await _idsOfKind(db, userId, sourceId, 'cultura');
+    final drawingIds = await _idsOfKind(db, userId, sourceId, 'drawing');
+    final occurrenceIds = await _idsOfKind(db, userId, sourceId, 'occurrence');
+    final reportIds = await _idsOfKind(db, userId, sourceId, 'relatorio');
 
     await db.transaction((txn) async {
-      await txn.insert(
-        'clients',
-        _clientRow(payload.client, localClientId, userId, now),
-      );
       if (payload.shareFarms || payload.shareFields) {
         for (final farm in payload.farms) {
           final sourceFarmId = _text(farm['id']);
-          if (sourceFarmId.isEmpty) continue;
+          if (sourceFarmId.isEmpty || farmIds.containsKey(sourceFarmId)) {
+            continue;
+          }
           final localFarmId = _uuid.v4();
           farmIds[sourceFarmId] = localFarmId;
           await txn.insert(
             'farms',
-            _farmRow(farm, localFarmId, localClientId, userId, now),
+            _farmRow(farm, localFarmId, localClientId!, userId, now),
           );
           await _rememberId(
             txn,
@@ -93,7 +116,11 @@ class SharedConsultantCadastroWriterAdapter
           final sourceFieldId = _text(field['id']);
           final sourceFarmId = _text(field['fazenda_id'] ?? field['farm_id']);
           final localFarmId = farmIds[sourceFarmId];
-          if (sourceFieldId.isEmpty || localFarmId == null) continue;
+          if (sourceFieldId.isEmpty ||
+              localFarmId == null ||
+              fieldIds.containsKey(sourceFieldId)) {
+            continue;
+          }
           final localFieldId = _uuid.v4();
           fieldIds[sourceFieldId] = localFieldId;
           await txn.insert(
@@ -109,23 +136,16 @@ class SharedConsultantCadastroWriterAdapter
             localFieldId,
           );
         }
-        for (final drawing in payload.drawings) {
-          await _insertDrawing(
-            txn,
-            drawing,
-            userId: userId,
-            localClientId: localClientId,
-            farmIds: farmIds,
-            now: now,
-            sourceClientId: sourceId,
-          );
-        }
       }
       if (payload.shareFarms || payload.shareFields) {
         for (final cultura in payload.culturas) {
           final sourceCulturaId = _text(cultura['id']);
-          if (sourceCulturaId.isEmpty) continue;
+          if (sourceCulturaId.isEmpty ||
+              culturaIds.containsKey(sourceCulturaId)) {
+            continue;
+          }
           final localCulturaId = _uuid.v4();
+          culturaIds[sourceCulturaId] = localCulturaId;
           await txn.insert('client_culturas', {
             'id': localCulturaId,
             'user_id': userId,
@@ -148,22 +168,52 @@ class SharedConsultantCadastroWriterAdapter
           );
         }
       }
-      await txn.insert(DatabaseMigrationsV63.originTable, {
-        'user_id': userId,
-        'source_client_id': sourceId,
-        'local_client_id': localClientId,
-        'source_consultor_user_id': payload.sourceConsultorUserId,
-        'shared_by_name': payload.sharedByName,
-        'link_id': payload.linkId,
-        'notice_active': 1,
-        'created_at': now,
-      });
     });
+
+    if (payload.shareFields) {
+      final drawingWriter = _drawingCopyWriter;
+      if (payload.drawings.isNotEmpty && drawingWriter == null) {
+        throw StateError('Cópia de talhão exige o contrato do drawing.');
+      }
+      for (final drawing in payload.drawings) {
+        final sourceDrawingId = _text(drawing['id']);
+        if (sourceDrawingId.isEmpty ||
+            drawingIds.containsKey(sourceDrawingId)) {
+          continue;
+        }
+        final localDrawingId = _uuid.v4();
+        final props = drawing['properties'];
+        final sourceFarmId = props is Map
+            ? _text(props['fazenda_id'] ?? drawing['fazenda_id'])
+            : _text(drawing['fazenda_id']);
+        final copied = await drawingWriter!.insertOwnedSharedCopy(
+          sourceDrawing: drawing,
+          localDrawingId: localDrawingId,
+          localClientId: localClientId,
+          localFarmId: farmIds[sourceFarmId],
+          userId: userId,
+        );
+        if (copied == null || copied.isEmpty) {
+          throw StateError('Não deu para copiar o talhão compartilhado.');
+        }
+        drawingIds[sourceDrawingId] = copied;
+        await _rememberId(
+          db,
+          userId,
+          sourceId,
+          'drawing',
+          sourceDrawingId,
+          copied,
+        );
+      }
+    }
 
     if (payload.shareOccurrences) {
       for (final remote in payload.occurrences) {
         final sourceOccId = _text(remote['id']);
-        if (sourceOccId.isEmpty) continue;
+        if (sourceOccId.isEmpty || occurrenceIds.containsKey(sourceOccId)) {
+          continue;
+        }
         final localOccId = _uuid.v4();
         occurrenceIds[sourceOccId] = localOccId;
         final mapped = OccurrenceRemoteMapper.fromRemote(
@@ -182,9 +232,8 @@ class SharedConsultantCadastroWriterAdapter
         await _occurrenceRepository.saveCopiedSharedOccurrence(
           Occurrence.fromMap(mapped),
         );
-        final db2 = await _databaseHelper.database;
         await _rememberId(
-          db2,
+          db,
           userId,
           sourceId,
           'occurrence',
@@ -197,38 +246,35 @@ class SharedConsultantCadastroWriterAdapter
     if (payload.shareReports) {
       for (final remote in payload.reports) {
         final sourceReportId = _text(remote['id']);
-        if (sourceReportId.isEmpty) continue;
-        final localReportId = _uuid.v4();
-        try {
-          final createdAt =
-              DateTime.tryParse('${remote['created_at'] ?? ''}')?.toUtc() ??
-              DateTime.now().toUtc();
-          final updatedAt =
-              DateTime.tryParse('${remote['updated_at'] ?? ''}')?.toUtc() ??
-              createdAt;
-          final titulo = (remote['titulo'] as String?)?.trim() ?? 'Relatório';
-          await _relatorioRepository.saveCopiedSharedReport(
-            RelatorioTecnico(
-              id: localReportId,
-              visitSessionId: (remote['visit_session_id'] as String?) ?? '',
-              clientId: localClientId,
-              agronomistId: userId,
-              farmName: titulo,
-              periodStart: createdAt,
-              periodEnd: createdAt,
-              status: RelatorioStatus.publicado,
-              syncStatus: RelatorioSyncStatus.pending_sync,
-              createdAt: createdAt,
-              updatedAt: updatedAt,
-              title: titulo,
-              customNotes: (remote['descricao'] as String?) ?? '',
-            ),
-          );
-        } catch (_) {
+        if (sourceReportId.isEmpty || reportIds.containsKey(sourceReportId)) {
           continue;
         }
-        final db2 = await _databaseHelper.database;
-        await db2.insert('relatorios_v2', {
+        final localReportId = _uuid.v4();
+        final createdAt =
+            DateTime.tryParse('${remote['created_at'] ?? ''}')?.toUtc() ??
+            DateTime.now().toUtc();
+        final updatedAt =
+            DateTime.tryParse('${remote['updated_at'] ?? ''}')?.toUtc() ??
+            createdAt;
+        final titulo = (remote['titulo'] as String?)?.trim() ?? 'Relatório';
+        await _relatorioRepository.saveCopiedSharedReport(
+          RelatorioTecnico(
+            id: localReportId,
+            visitSessionId: (remote['visit_session_id'] as String?) ?? '',
+            clientId: localClientId,
+            agronomistId: userId,
+            farmName: titulo,
+            periodStart: createdAt,
+            periodEnd: createdAt,
+            status: RelatorioStatus.publicado,
+            syncStatus: RelatorioSyncStatus.pending_sync,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            title: titulo,
+            customNotes: (remote['descricao'] as String?) ?? '',
+          ),
+        );
+        await db.insert('relatorios_v2', {
           'id': localReportId,
           'client_id': localClientId,
           'titulo': remote['titulo'] ?? 'Relatório',
@@ -245,8 +291,9 @@ class SharedConsultantCadastroWriterAdapter
           ),
           'user_id': userId,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        reportIds[sourceReportId] = localReportId;
         await _rememberId(
-          db2,
+          db,
           userId,
           sourceId,
           'relatorio',
@@ -254,6 +301,19 @@ class SharedConsultantCadastroWriterAdapter
           localReportId,
         );
       }
+    }
+
+    if (await localClientIdForSource(sourceId) == null) {
+      await db.insert(DatabaseMigrationsV63.originTable, {
+        'user_id': userId,
+        'source_client_id': sourceId,
+        'local_client_id': localClientId,
+        'source_consultor_user_id': payload.sourceConsultorUserId,
+        'shared_by_name': payload.sharedByName,
+        'link_id': payload.linkId,
+        'notice_active': 1,
+        'created_at': now,
+      });
     }
 
     return localClientId;
@@ -442,65 +502,44 @@ class SharedConsultantCadastroWriterAdapter
     };
   }
 
-  Future<void> _insertDrawing(
-    DatabaseExecutor txn,
-    Map<String, dynamic> drawing, {
-    required String userId,
-    required String localClientId,
-    required Map<String, String> farmIds,
-    required String now,
-    required String sourceClientId,
-  }) async {
-    final sourceDrawingId = _text(drawing['id']);
-    if (sourceDrawingId.isEmpty) return;
-    final props = _asMap(drawing['properties']);
-    final geometry = drawing['geometry'] ?? drawing['geojson'];
-    if (geometry == null) return;
-    final localDrawingId = _uuid.v4();
-    final sourceFarmId = _text(props['fazenda_id'] ?? drawing['fazenda_id']);
-    final geojson = geometry is String ? geometry : jsonEncode(geometry);
-    await txn.insert('drawings', {
-      'id': localDrawingId,
-      'user_id': userId,
-      'nome':
-          _firstText(props, const ['nome']) ??
-          _firstText(drawing, const ['nome']) ??
-          'Talhão',
-      'tipo': props['tipo'] ?? drawing['tipo'] ?? 'talhao',
-      'origem': props['origem'] ?? drawing['origem'] ?? 'desenhado',
-      'status': props['status'] ?? drawing['status'] ?? 'finalizado',
-      'geojson': geojson,
-      'area_ha': props['area_ha'] ?? drawing['area_ha'],
-      'autor_id': userId,
-      'autor_tipo': props['autor_tipo'] ?? 'consultor',
-      'cliente_id': localClientId,
-      'fazenda_id': farmIds[sourceFarmId],
-      'sync_status': SyncStatusContract.pendingSync,
-      'versao': props['versao'] ?? 1,
-      'subtipo': props['subtipo'] == 'vinculo_leitura'
-          ? null
-          : props['subtipo'],
-      'raio_metros': props['raio_metros'],
-      'cor': props['cor'],
-      'created_at': drawing['created_at'] ?? now,
-      'updated_at': now,
-      'deleted_at': null,
-      'ativo': 1,
-      'cultura': props['cultura'],
-      'material': props['material'],
-      'safra': props['safra'],
-      'data_plantio': props['data_plantio'],
-      'data_emergencia': props['data_emergencia'],
-      'ciclo_dias': props['ciclo_dias'],
-    });
-    await _rememberId(
-      txn,
-      userId,
-      sourceClientId,
-      'drawing',
-      sourceDrawingId,
-      localDrawingId,
+  Future<Map<String, String>> _idsOfKind(
+    DatabaseExecutor db,
+    String userId,
+    String sourceClientId,
+    String kind,
+  ) async {
+    final rows = await db.query(
+      DatabaseMigrationsV63.idMapTable,
+      columns: ['source_id', 'local_id'],
+      where: 'user_id = ? AND source_client_id = ? AND kind = ?',
+      whereArgs: [userId, sourceClientId, kind],
     );
+    return {
+      for (final row in rows)
+        if (_text(row['source_id']).isNotEmpty &&
+            _text(row['local_id']).isNotEmpty)
+          _text(row['source_id']): _text(row['local_id']),
+    };
+  }
+
+  Future<String?> _mappedLocalId(
+    DatabaseExecutor db,
+    String userId,
+    String sourceClientId,
+    String kind,
+    String sourceId,
+  ) async {
+    final rows = await db.query(
+      DatabaseMigrationsV63.idMapTable,
+      columns: ['local_id'],
+      where:
+          'user_id = ? AND source_client_id = ? AND kind = ? AND source_id = ?',
+      whereArgs: [userId, sourceClientId, kind, sourceId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final localId = _text(rows.first['local_id']);
+    return localId.isEmpty ? null : localId;
   }
 
   Future<void> _rememberId(
@@ -552,16 +591,4 @@ int? _asInt(Object? value) {
   if (value is bool) return value ? 1 : 0;
   if (value is num) return value.toInt();
   return int.tryParse(value.toString());
-}
-
-Map<String, dynamic> _asMap(Object? value) {
-  if (value is Map<String, dynamic>) return value;
-  if (value is Map) return Map<String, dynamic>.from(value);
-  if (value is String && value.trim().isNotEmpty) {
-    try {
-      final decoded = jsonDecode(value);
-      if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    } catch (_) {}
-  }
-  return {};
 }
