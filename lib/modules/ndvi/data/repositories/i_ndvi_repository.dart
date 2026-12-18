@@ -5,7 +5,9 @@ abstract class INdviRepository {
   Future<NdviImage?> getLatestByFieldId(String fieldId);
   Future<NdviImage?> ensureImageForDate(String fieldId, String imageDate);
   Future<void> save(NdviImage image);
-  Future<void> deleteByFieldId(String fieldId);
+
+  /// Baixa tudo de novo. O cache com imagem só é trocado se o download chegar.
+  Future<void> refreshByFieldId(String fieldId);
 
   /// Copia o índice NDVI local de um id de talhão substituído no mapa.
   Future<void> retargetFieldCache(String fromFieldId, String toFieldId);

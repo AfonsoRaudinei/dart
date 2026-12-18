@@ -42,7 +42,7 @@ void main() {
     final savedFile = File(model.localPath!);
     expect(await savedFile.exists(), isTrue);
     expect(await savedFile.readAsBytes(), pngBytes);
-    expect(savedFile.path, contains('ndvi_color_talhao-01_2026-06-01.png'));
+    expect(savedFile.path, contains('ndvi_color_talhao-01_2026-06-01_'));
   });
 
   test(
@@ -62,6 +62,43 @@ void main() {
       expect(model.source, 'planet_preview');
     },
   );
+
+  test('novo download da mesma data usa outro arquivo e limpa o antigo', () async {
+    Future<String> download(List<int> bytes) async {
+      final model = await datasource.modelFromFunctionData(
+        fieldId: 'talhao-01',
+        data: {
+          'date': '2026-06-01',
+          'source': 'sentinel',
+          'image_base64': base64Encode(bytes),
+        },
+      );
+      return model.localPath!;
+    }
+
+    final first = File(await download([1]));
+    final mask = File(
+      first.path.replaceFirst('ndvi_color_', 'ndvi_green_mask_'),
+    )..writeAsBytesSync([9]);
+    final other = File('${first.parent.path}/ndvi_color_talhao-02_x.png')
+      ..writeAsBytesSync([7]);
+    final second = File(await download([2]));
+    expect(second.path, isNot(first.path));
+
+    // Recém-gravado: pode ser de um download que ainda não virou linha.
+    await datasource.prunePngsForField('talhao-01', keepPaths: {second.path});
+    expect(first.existsSync(), isTrue);
+
+    final old = DateTime.now().subtract(kNdviPngPruneGrace * 2);
+    for (final file in [first, mask, other, second]) {
+      file.setLastModifiedSync(old);
+    }
+    await datasource.prunePngsForField('talhao-01', keepPaths: {second.path});
+    expect(first.existsSync(), isFalse);
+    expect(mask.existsSync(), isFalse);
+    expect(second.existsSync(), isTrue);
+    expect(other.existsSync(), isTrue);
+  });
 
   test('imagem colorida original e preservada ao salvar localPath', () async {
     final colored = img.Image(width: 3, height: 1)

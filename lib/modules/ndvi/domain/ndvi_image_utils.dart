@@ -57,6 +57,13 @@ String? ndviLowCoverHint(String source, double mean) {
   return 'Cobertura vegetal baixa (NDVI médio)';
 }
 
+/// Resposta válida do catálogo: não há cena. Os outros motivos (OAuth, catálogo,
+/// processamento) são falhas passageiras e não podem ficar gravados.
+bool ndviIsDefinitiveFailure(String? code) {
+  if (code == null) return false;
+  return code == 'requested_date_unavailable' || code.endsWith('_no_scenes');
+}
+
 String? ndviDegradedReasonLabel(String? code) {
   if (code == null || code.isEmpty) return null;
   return switch (code) {

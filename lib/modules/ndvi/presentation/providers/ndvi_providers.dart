@@ -25,18 +25,35 @@ final ndviCachePolicyProvider = Provider<NdviCachePolicy>(
   (ref) => PreferencesNdviCachePolicy(ref.watch(preferencesServiceProvider)),
 );
 
+/// Talhões exibindo imagens salvas porque a última atualização falhou.
+final ndviStaleFieldsProvider = StateProvider<Set<String>>(
+  (_) => const <String>{},
+);
+
+/// Talhões com "Recarregar" em andamento. As imagens salvas seguem na tela.
+final ndviRefreshingFieldsProvider = StateProvider<Set<String>>(
+  (_) => const <String>{},
+);
+
 final ndviRepositoryProvider = Provider<INdviRepository>((ref) {
   final local = ref.watch(ndviLocalDatasourceProvider);
   final remote = ref.watch(ndviRemoteDatasourceProvider);
   final fieldLookup = ref.watch(iFieldLookupProvider);
   final cachePolicy = ref.watch(ndviCachePolicyProvider);
   final entitlement = ref.watch(ndviRefinedEntitlementProvider);
+  final staleFields = ref.read(ndviStaleFieldsProvider.notifier);
   return NdviRepositoryImpl(
     local,
     remote,
     fieldLookup,
     cachePolicy: cachePolicy,
     isRefinedEnabled: () => entitlement.isNdviRefinedEnabled,
+    onStaleChanged: (fieldId, stale) {
+      if (staleFields.state.contains(fieldId) == stale) return;
+      staleFields.state = stale
+          ? {...staleFields.state, fieldId}
+          : ({...staleFields.state}..remove(fieldId));
+    },
   );
 });
 
@@ -61,19 +78,29 @@ final ndviLatestProvider = FutureProvider.family
     );
 
 /// Busca lazy da imagem da data selecionada quando só existe stub no cache.
+/// O resultado diz à tela se a data está baixando, falhou ou não tem cena.
 final ndviEnsureCurrentDateProvider = FutureProvider.family
-    .autoDispose<void, String>((ref, fieldId) async {
+    .autoDispose<NdviImage?, String>((ref, fieldId) async {
       final images = await ref.watch(ndviImagesProvider(fieldId).future);
-      if (images.isEmpty) return;
+      if (images.isEmpty) return null;
 
       final index = ref.watch(ndviDateIndexProvider(fieldId));
       final safeIndex = index.clamp(0, images.length - 1);
       final current = images[safeIndex];
-      if (ndviImageHasRenderableData(current)) return;
-      if (normalizeNdviSource(current.source) == 'unavailable') return;
+      if (ndviImageHasRenderableData(current)) return current;
+      if (normalizeNdviSource(current.source) == 'unavailable') return current;
 
-      await ref
+      final dateKey = ndviImageDateKey(current.imageDate);
+      final ensured = await ref
           .read(ndviRepositoryProvider)
-          .ensureImageForDate(fieldId, ndviImageDateKey(current.imageDate));
-      ref.invalidate(ndviImagesProvider(fieldId));
+          .ensureImageForDate(fieldId, dateKey);
+      // Só recarrega o índice se o cache mudou nesta data. Falha passageira não
+      // é gravada: recarregar aqui pediria a mesma data sem parar.
+      if (ensured != null &&
+          ndviImageDateKey(ensured.imageDate) == dateKey &&
+          (ndviImageHasRenderableData(ensured) ||
+              ndviIsDefinitiveFailure(ensured.sentinelDegradedReason))) {
+        ref.invalidate(ndviImagesProvider(fieldId));
+      }
+      return ensured;
     });

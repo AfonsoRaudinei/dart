@@ -79,6 +79,39 @@ void main() {
     expect(await datasource.getLatest('field-a'), isNotNull);
   });
 
+  test('replaceAll troca só o talhão e o usuário atuais', () async {
+    final datasource = NdviLocalDatasource();
+    NdviImage image(String id, String fieldId, int day) => NdviImage(
+      id: id,
+      fieldId: fieldId,
+      imageDate: DateTime(2026, 12, day),
+      ndviMin: 0.1,
+      ndviMax: 0.8,
+      ndviMean: 0.5,
+      source: 'sentinel',
+      fetchedAt: DateTime(2026, 12, 18),
+      syncStatus: 0,
+    );
+
+    LocalSessionIdentity.remember('user-b');
+    // Dia próprio: a tabela só aceita uma linha por talhão e data.
+    await datasource.save(image('b1', 'field-a', 3));
+    LocalSessionIdentity.remember('user-a');
+    await datasource.save(image('a1', 'field-a', 1));
+    await datasource.save(image('c1', 'field-c', 1));
+
+    await datasource.replaceAll('field-a', [
+      image('a2', 'field-a', 10),
+      image('a3', 'field-a', 12),
+    ]);
+
+    final rows = await datasource.getAll('field-a');
+    expect(rows.map((row) => row.id), ['a3', 'a2']);
+    expect(await datasource.getAll('field-c'), hasLength(1));
+    LocalSessionIdentity.remember('user-b');
+    expect((await datasource.getAll('field-a')).single.id, 'b1');
+  });
+
   NdviImage imagemComArquivo(String caminho) => NdviImage(
     id: 'ndvi-arquivo',
     fieldId: 'field-arquivo',

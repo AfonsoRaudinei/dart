@@ -2,6 +2,7 @@ import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 import 'package:soloforte_app/modules/ndvi/data/datasources/ndvi_local_datasource.dart';
 import 'package:soloforte_app/modules/ndvi/data/datasources/ndvi_remote_datasource.dart';
+import 'package:soloforte_app/modules/ndvi/data/models/ndvi_image_model.dart';
 import 'package:soloforte_app/modules/ndvi/data/ndvi_cache_policy.dart';
 import 'package:soloforte_app/modules/ndvi/data/repositories/i_ndvi_repository.dart';
 import 'dart:io';
@@ -15,19 +16,25 @@ class NdviRepositoryImpl implements INdviRepository {
   final NdviRemoteDatasource _remote;
   final IFieldLookup _fieldLookup;
   final NdviCachePolicy _cachePolicy;
-  final bool Function() _isRefinedEnabled;
+  final bool? Function() _isRefinedEnabled;
+  final void Function(String fieldId, bool stale)? _onStaleChanged;
 
   /// Evita repetir `source: sentinel` para o mesmo Preview RGB nesta sessão.
   final Set<String> _sentinelRetried = {};
+
+  /// Mapa e chips pedem o índice ao mesmo tempo; os dois esperam um só download.
+  final Map<String, Future<({bool updated, String? reason})>> _inFlight = {};
 
   NdviRepositoryImpl(
     this._local,
     this._remote,
     this._fieldLookup, {
     NdviCachePolicy? cachePolicy,
-    bool Function()? isRefinedEnabled,
+    bool? Function()? isRefinedEnabled,
+    void Function(String fieldId, bool stale)? onStaleChanged,
   }) : _cachePolicy = cachePolicy ?? _NoOpNdviCachePolicy(),
-       _isRefinedEnabled = isRefinedEnabled ?? (() => false);
+       _isRefinedEnabled = isRefinedEnabled ?? (() => false),
+       _onStaleChanged = onStaleChanged;
 
   String _fingerprint(FieldSummary summary) =>
       ndviOriginFingerprintWithTier(summary, _isRefinedEnabled());
@@ -111,32 +118,97 @@ class NdviRepositoryImpl implements INdviRepository {
 
   Future<List<NdviImage>> _loadIndex(String fieldId) async {
     final summary = await _fieldLookup.findById(fieldId);
-    final fingerprint =
-        summary != null ? _fingerprint(summary) : '';
+    final fingerprint = summary != null ? _fingerprint(summary) : '';
 
-    final cached = await _local.getAll(fieldId);
-    if (cached.isNotEmpty &&
-        !await _cachePolicy.shouldInvalidate(fieldId, fingerprint)) {
+    final cached = await _readCache(fieldId);
+    final status = cached.isEmpty
+        ? NdviCacheStatus.originChanged
+        : await _cachePolicy.check(fieldId, fingerprint);
+    if (cached.isNotEmpty && status == NdviCacheStatus.fresh) {
       AppLogger.debug(
         'NDVI cache hit fieldId=$fieldId count=${cached.length}',
         tag: 'NDVI.Repository',
       );
-      final entities = cached.map((model) => model.toEntity()).toList();
-      return _enrichAllStats(
-        await _replacePlanetPreview(fieldId, summary, entities),
-      );
+      return _readStoredIndex(fieldId, summary);
     }
 
-    if (cached.isNotEmpty) {
-      AppLogger.debug(
-        'NDVI cache invalidado fieldId=$fieldId',
+    if (summary == null || (summary.bbox == null && summary.geometry == null)) {
+      AppLogger.warning(
+        'NDVI indisponivel: talhao sem bbox/geometry fieldId=$fieldId',
         tag: 'NDVI.Repository',
       );
-      await _local.deleteAll(fieldId);
-      await _cachePolicy.clear(fieldId);
+      return const [];
     }
 
-    return _refreshIndex(fieldId, summary);
+    // Com a mesma geometria, a imagem salva segue válida sem rede.
+    final canServeCached =
+        status != NdviCacheStatus.originChanged &&
+        cached.any(ndviModelHasRenderableData);
+    Future<List<NdviImage>> cachedIndex() =>
+        _enrichAllStats(cached.map((model) => model.toEntity()).toList());
+
+    final ({bool updated, String? reason}) outcome;
+    try {
+      outcome = await _refreshIndex(
+        fieldId,
+        summary,
+        keepHistory: status == NdviCacheStatus.expired,
+      );
+    } catch (error) {
+      if (!canServeCached) rethrow;
+      AppLogger.warning(
+        'NDVI sem rede: mantendo imagens salvas fieldId=$fieldId',
+        tag: 'NDVI.Repository',
+        error: error,
+      );
+      _onStaleChanged?.call(fieldId, true);
+      return cachedIndex();
+    }
+
+    if (outcome.updated) return _readStoredIndex(fieldId, summary);
+
+    final reason = outcome.reason;
+    final definitive = ndviIsDefinitiveFailure(reason);
+    if (canServeCached) {
+      if (definitive) {
+        await _cachePolicy.markSynced(fieldId, fingerprint);
+      }
+      _onStaleChanged?.call(fieldId, !definitive);
+      return cachedIndex();
+    }
+
+    if (reason == null) return const [];
+    final failure = _unavailableImage(
+      fieldId: fieldId,
+      degradedReason: reason,
+    );
+    if (definitive) {
+      await _local.replaceAll(fieldId, [failure]);
+      await _cachePolicy.markSynced(fieldId, fingerprint);
+    }
+    return [failure];
+  }
+
+  /// Versões antigas gravavam falha passageira; essas linhas são ignoradas.
+  Future<List<NdviImageModel>> _readCache(String fieldId) async => [
+    for (final model in await _local.getAll(fieldId))
+      if (normalizeNdviSource(model.source) != 'unavailable' ||
+          ndviIsDefinitiveFailure(model.sentinelDegradedReason))
+        model,
+  ];
+
+  Future<List<NdviImage>> _readStoredIndex(
+    String fieldId,
+    FieldSummary? summary,
+  ) async {
+    final stored = await _readCache(fieldId);
+    return _enrichAllStats(
+      await _replacePlanetPreview(
+        fieldId,
+        summary,
+        stored.map((model) => model.toEntity()).toList(),
+      ),
+    );
   }
 
   @override
@@ -145,10 +217,6 @@ class NdviRepositoryImpl implements INdviRepository {
     String imageDate,
   ) async {
     final cached = await _local.getByFieldIdAndDate(fieldId, imageDate);
-    if (cached != null &&
-        normalizeNdviSource(cached.source) == 'unavailable') {
-      return cached.toEntity();
-    }
     if (cached != null &&
         ndviModelHasRenderableData(cached) &&
         ndviIsColormapSource(cached.source)) {
@@ -192,7 +260,8 @@ class NdviRepositoryImpl implements INdviRepository {
         degradedReason: reason,
         dateKey: imageDate,
       );
-      await _local.save(failure);
+      // Falha passageira não é gravada: a próxima tentativa volta à rede.
+      if (ndviIsDefinitiveFailure(reason)) await _local.save(failure);
       return failure;
     }
 
@@ -312,18 +381,29 @@ class NdviRepositoryImpl implements INdviRepository {
     return images.first;
   }
 
-  Future<List<NdviImage>> _refreshIndex(
+  /// Baixa o índice e só então troca o cache. Sem imagem nova, nada é apagado.
+  /// [keepHistory] preserva as cenas já baixadas (mesma geometria e plano).
+  Future<({bool updated, String? reason})> _refreshIndex(
     String fieldId,
-    FieldSummary? summary,
-  ) async {
-    if (summary == null || (summary.bbox == null && summary.geometry == null)) {
-      AppLogger.warning(
-        'NDVI indisponivel: talhao sem bbox/geometry fieldId=$fieldId',
-        tag: 'NDVI.Repository',
-      );
-      return const [];
-    }
+    FieldSummary summary, {
+    required bool keepHistory,
+  }) {
+    final key = '$fieldId|${_fingerprint(summary)}';
+    return _inFlight[key] ??= _fetchAndReplaceIndex(
+      fieldId,
+      summary,
+      keepHistory: keepHistory,
+    ).whenComplete(() {
+      // Corpo em bloco: devolver o future removido faria ele esperar por si.
+      _inFlight.remove(key);
+    });
+  }
 
+  Future<({bool updated, String? reason})> _fetchAndReplaceIndex(
+    String fieldId,
+    FieldSummary summary, {
+    required bool keepHistory,
+  }) async {
     AppLogger.debug(
       'NDVI refresh index fieldId=$fieldId',
       tag: 'NDVI.Repository',
@@ -334,44 +414,52 @@ class NdviRepositoryImpl implements INdviRepository {
       bbox: summary.bbox,
       geometry: summary.geometry,
     );
-    if (result == null) return const [];
-
-    if (result.image == null) {
-      final reason = result.degradedReason?.trim();
-      if (reason == null || reason.isEmpty) return const [];
-      await _local.save(
-        _unavailableImage(fieldId: fieldId, degradedReason: reason),
-      );
-      await _cachePolicy.markSynced(fieldId, _fingerprint(summary));
-      final stored = await _local.getAll(fieldId);
-      return stored.map((model) => model.toEntity()).toList();
-    }
-
-    final source = result.image?.source ?? 'auto';
-    if (result.image != null) {
-      await _local.save(result.image!.toEntity());
-    }
-
-    for (final date in result.availableDates) {
-      if (result.image?.imageDate == date) continue;
-
-      final existing = await _local.getByFieldIdAndDate(fieldId, date);
-      if (existing != null && ndviModelHasRenderableData(existing)) continue;
-
-      await _local.save(
-        _dateStub(fieldId: fieldId, imageDate: date, source: source),
+    final image = result?.image?.toEntity();
+    if (result == null || image == null) {
+      final reason = result?.degradedReason?.trim();
+      return (
+        updated: false,
+        reason: reason == null || reason.isEmpty ? null : reason,
       );
     }
 
+    final byDay = <String, NdviImage>{
+      for (final date in result.availableDates)
+        date: _dateStub(
+          fieldId: fieldId,
+          imageDate: date,
+          source: image.source,
+        ),
+    };
+    if (keepHistory) {
+      final previous = await _local.getAll(fieldId);
+      for (final item in _normalizeIndex(
+        previous.map((model) => model.toEntity()).toList(),
+      )) {
+        if (!ndviImageHasRenderableData(item)) continue;
+        byDay[ndviImageDateKey(item.imageDate)] = item;
+      }
+    }
+    final imageKey = ndviImageDateKey(image.imageDate);
+    final saved = byDay[imageKey];
+    final savedIsBetter =
+        saved != null &&
+        ndviImageHasRenderableData(saved) &&
+        ndviIsColormapSource(saved.source) &&
+        !ndviIsColormapSource(image.source);
+    if (!savedIsBetter) byDay[imageKey] = image;
+
+    await _local.replaceAll(fieldId, byDay.values.toList());
     await _cachePolicy.markSynced(fieldId, _fingerprint(summary));
-    final all = await _local.getAll(fieldId);
-    return _enrichAllStats(
-      await _replacePlanetPreview(
-        fieldId,
-        summary,
-        all.map((model) => model.toEntity()).toList(),
-      ),
+    _onStaleChanged?.call(fieldId, false);
+    await _remote.prunePngsForField(
+      fieldId,
+      keepPaths: {
+        for (final item in byDay.values)
+          if (item.localPath?.isNotEmpty ?? false) item.localPath!,
+      },
     );
+    return (updated: true, reason: null);
   }
 
   NdviImage _unavailableImage({
@@ -422,11 +510,31 @@ class NdviRepositoryImpl implements INdviRepository {
   }
 
   @override
-  Future<void> deleteByFieldId(String fieldId) async {
-    await _local.deleteAll(fieldId);
-    await _remote.deletePngsForField(fieldId);
-    await _cachePolicy.clear(fieldId);
+  Future<void> refreshByFieldId(String fieldId) async {
     _sentinelRetried.removeWhere((k) => k.startsWith('$fieldId|'));
+
+    final summary = await _fieldLookup.findById(fieldId);
+    final cached = await _local.getAll(fieldId);
+    if (summary == null ||
+        (summary.bbox == null && summary.geometry == null) ||
+        !cached.any(ndviModelHasRenderableData)) {
+      // Nada a preservar: quem recarrega busca de novo e mostra o próprio erro.
+      await _local.deleteAll(fieldId);
+      await _cachePolicy.clear(fieldId);
+      return;
+    }
+
+    try {
+      final outcome = await _refreshIndex(fieldId, summary, keepHistory: false);
+      if (!outcome.updated) _onStaleChanged?.call(fieldId, true);
+    } catch (error) {
+      AppLogger.warning(
+        'NDVI recarregar falhou: mantendo imagens salvas fieldId=$fieldId',
+        tag: 'NDVI.Repository',
+        error: error,
+      );
+      _onStaleChanged?.call(fieldId, true);
+    }
   }
 }
 
@@ -442,10 +550,10 @@ class _NoOpNdviCachePolicy implements NdviCachePolicy {
   Future<void> markSynced(String fieldId, String originFingerprint) async {}
 
   @override
-  Future<bool> shouldInvalidate(
+  Future<NdviCacheStatus> check(
     String fieldId,
     String originFingerprint,
   ) async {
-    return false;
+    return NdviCacheStatus.fresh;
   }
 }

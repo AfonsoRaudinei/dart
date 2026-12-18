@@ -33,7 +33,7 @@ void main() {
     expect(latest, isNull);
   });
 
-  test('deleteByFieldId limpa os dados', () async {
+  test('refreshByFieldId limpa os dados', () async {
     final img = NdviImage(
        id: '1', fieldId: 'F1', imageDate: DateTime(2026, 1, 1),
       ndviMin: 0.1, ndviMax: 0.8, ndviMean: 0.5, source: 'auto',
@@ -41,7 +41,7 @@ void main() {
     );
     
     await repo.save(img);
-    await repo.deleteByFieldId('F1');
+    await repo.refreshByFieldId('F1');
     final check = await repo.getByFieldId('F1');
     expect(check, isEmpty);
   });

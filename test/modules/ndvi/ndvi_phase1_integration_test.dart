@@ -21,6 +21,14 @@ class FakeFieldRepository implements FieldRepository {
 }
 
 class FakeLocalDataSource implements NdviLocalDatasource {
+  @override
+  Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
+    await deleteAll(fieldId);
+    for (final image in images) {
+      await save(image);
+    }
+  }
+
   NdviImageModel? lastSaved;
   NdviImageModel? nextReturn;
   List<NdviImageModel> nextList = const [];
@@ -91,7 +99,10 @@ class FakeRemoteDataSource implements NdviRemoteDatasource {
   }
 
   @override
-  Future<void> deletePngsForField(String fieldId) async {}
+  Future<void> prunePngsForField(
+    String fieldId, {
+    required Set<String> keepPaths,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
