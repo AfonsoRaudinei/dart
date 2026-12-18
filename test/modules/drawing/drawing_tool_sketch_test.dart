@@ -39,8 +39,10 @@ void main() {
   group('Drawing tools — freehand e pivô', () {
     late DrawingController controller;
 
-    setUp(() {
+    setUp(() async {
       controller = DrawingController(repository: _MockRepository());
+      // O construtor dispara loadFeatures(); esperar evita corrida com addFeature.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
     });
 
     tearDown(() {
