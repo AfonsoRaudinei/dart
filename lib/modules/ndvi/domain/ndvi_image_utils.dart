@@ -57,6 +57,14 @@ String? ndviLowCoverHint(String source, double mean) {
   return 'Cobertura vegetal baixa (NDVI médio)';
 }
 
+/// PNG do mapa sem nenhum pixel: a função antiga mandava imagem vazia quando a
+/// nuvem passava do limite do Ouro. Sem pixel, as três estatísticas ficam zero.
+bool ndviImageIsBlank(NdviImage image) =>
+    ndviIsColormapSource(image.source) &&
+    image.ndviMin == 0 &&
+    image.ndviMax == 0 &&
+    image.ndviMean == 0;
+
 /// Resposta válida do catálogo: não há cena. Os outros motivos (OAuth, catálogo,
 /// processamento) são falhas passageiras e não podem ficar gravados.
 bool ndviIsDefinitiveFailure(String? code) {
