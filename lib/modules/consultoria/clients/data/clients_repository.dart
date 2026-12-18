@@ -21,7 +21,11 @@ class ClientsRepository {
       whereArgs: [userId],
       orderBy: 'nome ASC',
     );
-    return maps.map((e) => Client.fromMap(e)).toList();
+    return _withSharedNotices(
+      db,
+      userId,
+      maps.map((e) => Client.fromMap(e)).toList(),
+    );
   }
 
   Future<Client?> getClientById(String id) async {
@@ -75,9 +79,45 @@ class ClientsRepository {
         );
       }
 
-      return client.copyWith(farms: farms);
+      final withFarms = client.copyWith(farms: farms);
+      final noticed = await _withSharedNotices(db, userId, [withFarms]);
+      return noticed.first;
     }
     return null;
+  }
+
+  Future<List<Client>> _withSharedNotices(
+    Database db,
+    String userId,
+    List<Client> clients,
+  ) async {
+    if (clients.isEmpty) return clients;
+    try {
+      final rows = await db.query(
+        'shared_consultant_cadastros',
+        columns: ['local_client_id', 'shared_by_name', 'notice_active'],
+        where: 'user_id = ? AND notice_active = 1',
+        whereArgs: [userId],
+      );
+      if (rows.isEmpty) return clients;
+      final byLocalId = <String, String?>{
+        for (final row in rows)
+          (row['local_client_id'] as String? ?? ''):
+              row['shared_by_name'] as String?,
+      };
+      return [
+        for (final client in clients)
+          if (byLocalId.containsKey(client.id))
+            client.withSharedCadastroNotice(
+              noticeActive: true,
+              sharedByName: byLocalId[client.id],
+            )
+          else
+            client,
+      ];
+    } catch (_) {
+      return clients;
+    }
   }
 
   /// Salva (insert) um novo cliente com suas culturas em transação única.
@@ -205,7 +245,10 @@ class ClientsRepository {
       final cultura = (row['cultura'] as String?)?.trim() ?? '';
       if (cultura.isEmpty) continue;
       final areaHa = (row['area_ha'] as num?)?.toDouble() ?? 0;
-      map.putIfAbsent(clientId, () => []).add((cultura: cultura, areaHa: areaHa));
+      map.putIfAbsent(clientId, () => []).add((
+        cultura: cultura,
+        areaHa: areaHa,
+      ));
     }
     return map;
   }
