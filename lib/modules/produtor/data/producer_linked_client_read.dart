@@ -40,6 +40,25 @@ Future<List<dynamic>> readLinkedClientRows({
   }
 }
 
+/// Cadastro completo para o consultor copiar na própria conta (ADR-079).
+/// Sem `perfil_*`. Sem a função, cai na leitura de identificação.
+Future<List<dynamic>> fetchSharedConsultantCadastroRows(
+  SupabaseClient client,
+  String clientId,
+) async {
+  try {
+    final rows = await client.rpc(
+      'get_shared_consultant_cadastro',
+      params: {'p_client_id': clientId},
+    );
+    final list = rows as List<dynamic>? ?? const [];
+    if (list.isNotEmpty) return list;
+  } on PostgrestException catch (error) {
+    if (error.code != 'PGRST202') rethrow;
+  }
+  return fetchLinkedClientRows(client, clientId);
+}
+
 /// Outro consultor recebe também o documento e quem compartilhou (ADR-071).
 /// A função devolve vazio para produtor; sem a função no servidor, segue a
 /// leitura de contato.
