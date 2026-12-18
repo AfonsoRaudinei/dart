@@ -457,12 +457,21 @@ String drawingLinkedSourceId(String id) {
 }
 
 /// A cópia `vinc_` só entra no mapa quando o original não está no aparelho.
+/// Origem já copiada para esta conta (ADR-079) também fica de fora: o talhão
+/// próprio tem id novo, então o id original não aparece em [ownerIds].
 bool shouldKeepLinkedMirrorOnMap({
   required String mirrorId,
   required Set<String> ownerIds,
+  String? clienteId,
+  Set<String> materializedSourceClientIds = const {},
 }) {
   final id = mirrorId.trim();
   if (id.isEmpty) return false;
+  final sourceClientId = clienteId?.trim() ?? '';
+  if (sourceClientId.isNotEmpty &&
+      materializedSourceClientIds.contains(sourceClientId)) {
+    return false;
+  }
   if (ownerIds.contains(id)) return false;
   return !ownerIds.contains(drawingLinkedSourceId(id));
 }
