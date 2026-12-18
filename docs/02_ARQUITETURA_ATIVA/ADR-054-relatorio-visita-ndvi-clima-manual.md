@@ -18,3 +18,7 @@ Relatórios de visita TBDC-inspired devem exibir, por talhão, a mancha NDVI já
 
 - Agrônomo preenche clima na tela de detalhe do relatório (`pendente_revisao`).
 - Export HTML offline inclui NDVI inline quando houver arquivo/URL resolvível.
+
+## Atualização (Dez/2026)
+
+A imagem do talhão é a mais nova até o dia da visita (`periodEnd`, horário local), pedida com `INdviLatestLookup.getLatest(onOrBefore:)`. Imagem posterior à visita nunca entra. Sem imagem até aquela data, o talhão sai sem NDVI.

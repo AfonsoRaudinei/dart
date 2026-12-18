@@ -13,6 +13,8 @@
 
 `source` e `isColormap` distinguem o raster Sentinel do preview RGB Planet. Só `isColormap` autoriza o card a georreferenciar a imagem no bbox do talhão. O adapter preenche `isColormap` com `ndviIsColormapSource`.
 
+`INdviLatestLookup.getLatest` aceita `onOrBefore` (Dez/2026): devolve a imagem NDVI mais nova até aquele dia, ou nulo. O relatório de visita usa esse parâmetro (ADR-054).
+
 ## Implementadores
 
 | Contrato | Módulo |
