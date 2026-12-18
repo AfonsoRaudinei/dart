@@ -49,6 +49,16 @@ class OccurrenceRepository {
 
   String _scopedUserId() => LocalSessionIdentity.resolveUserId();
 
+  /// Cópia própria da ocorrência compartilhada. Id novo e dono desta conta.
+  Future<void> saveCopiedSharedOccurrence(Occurrence occurrence) {
+    return saveOccurrence(
+      occurrence.copyWith(
+        syncStatus: SyncStatusContract.pendingSync,
+        cachedByUserId: null,
+      ),
+    );
+  }
+
   Future<void> saveOccurrence(Occurrence occurrence) async {
     final db = await _databaseHelper.database;
     final persistedUserId = OccurrenceOwnershipPolicy.resolvePersistedUserId(
