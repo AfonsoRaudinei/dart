@@ -5,8 +5,34 @@ import 'package:soloforte_app/core/contracts/i_producer_invite_writer.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/clients_providers.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_linked_report.dart';
+import 'package:soloforte_app/core/contracts/i_shared_consultant_cadastro_writer.dart';
+import 'package:soloforte_app/core/contracts/i_shared_consultant_cadastro_writer_provider.dart';
 import 'package:soloforte_app/ui/components/shared_clients/shared_clients_section.dart';
 import 'package:soloforte_app/ui/screens/map/layers/linked_consultant_field_layer.dart';
+
+class _MaterializedWriter implements ISharedConsultantCadastroWriter {
+  @override
+  Future<String?> materialize(SharedConsultantCadastroPayload payload) async =>
+      'local';
+
+  @override
+  Future<bool> alreadyMaterialized(String sourceClientId) async => true;
+
+  @override
+  Future<Set<String>> materializedSourceClientIds() async => {'cliente-1'};
+
+  @override
+  Future<String?> localClientIdForSource(String sourceClientId) async =>
+      'local';
+
+  @override
+  Future<SharedCadastroNotice?> noticeForLocalClient(
+    String localClientId,
+  ) async => null;
+
+  @override
+  Future<void> markLeft(String sourceClientId) async {}
+}
 
 ProducerLinkedClient _client({
   ProducerShareSelection share = const ProducerShareSelection(),
@@ -147,6 +173,29 @@ void main() {
       linkedReportsToShow(_client(occurrences: ocorrencias)),
       hasLength(1),
     );
+  });
+
+  testWidgets('cadastro já copiado some da seção compartilhada', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          linkedConsultantMapClientsProvider.overrideWith(
+            (ref) async => [_client()],
+          ),
+          sharedConsultantCadastroWriterProvider.overrideWith(
+            (ref) => _MaterializedWriter(),
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: SharedClientsSection())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cliente Compartilhado'), findsNothing);
   });
 
   test('mapa abre a cópia do talhão compartilhado', () {
