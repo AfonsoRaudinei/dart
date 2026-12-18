@@ -5,10 +5,16 @@ import 'package:soloforte_app/modules/planos/domain/enums/plano_tipo.dart';
 class NdviRefinedEntitlementAdapter implements INdviRefinedEntitlement {
   const NdviRefinedEntitlementAdapter(this._enabled);
 
-  final bool _enabled;
+  final bool? _enabled;
 
   @override
-  bool get isNdviRefinedEnabled => _enabled;
+  bool? get isNdviRefinedEnabled => _enabled;
+}
+
+/// Nulo quando o plano ainda não veio ou é o gratuito provisório sem usuário.
+bool? ndviRefinedEntitlementForPlan(UserPlan? plan) {
+  if (plan == null || plan.userId.isEmpty) return null;
+  return ndviRefinedEnabledForUserPlan(plan);
 }
 
 /// Ouro pago ativo e não expirado. Admin não ganha refinado automaticamente.

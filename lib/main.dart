@@ -224,12 +224,10 @@ Future<void> main() async {
                 (ref) => DrawingVisibleFieldResolverAdapter(ref),
               ),
               ndviRefinedEntitlementProvider.overrideWith((ref) {
-                final plano = ref.watch(planoAtivoProvider).valueOrNull;
-                if (plano == null) {
-                  return const NdviRefinedEntitlementAdapter(false);
-                }
                 return NdviRefinedEntitlementAdapter(
-                  ndviRefinedEnabledForUserPlan(plano),
+                  ndviRefinedEntitlementForPlan(
+                    ref.watch(planoAtivoProvider).valueOrNull,
+                  ),
                 );
               }),
               drawingSyncQuotaProvider.overrideWith((ref) {

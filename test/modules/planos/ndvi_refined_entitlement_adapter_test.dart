@@ -57,4 +57,11 @@ void main() {
     expect(ndviRefinedEnabledForUserPlan(plan(tipo: PlanoTipo.bronze)), isFalse);
     expect(ndviRefinedEnabledForUserPlan(plan(tipo: PlanoTipo.prata)), isFalse);
   });
+
+  test('plano não resolvido é nulo, não "sem Ouro"', () {
+    expect(ndviRefinedEntitlementForPlan(null), isNull);
+    expect(ndviRefinedEntitlementForPlan(UserPlan.free(userId: '')), isNull);
+    expect(ndviRefinedEntitlementForPlan(UserPlan.free(userId: 'u1')), isFalse);
+    expect(ndviRefinedEntitlementForPlan(plan(tipo: PlanoTipo.ouro)), isTrue);
+  });
 }
