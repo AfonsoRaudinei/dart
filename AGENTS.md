@@ -17,14 +17,14 @@
 | Arquitetura | Map-First + Clean Architecture + Bounded Contexts |
 | Estado | Riverpod `@riverpod` / `AsyncNotifier` (ADR-008) |
 | Navegação | `context.go()` / `context.push()` — **nunca** `pop()` |
-| Persistência | SQLite offline-first — schema **v62** (`database_helper.dart`) |
+| Persistência | SQLite offline-first — schema **v63** (`database_helper.dart`) |
 | Mapa | `flutter_map` — nunca `google_maps_flutter` |
 | CI gate | `./tool/arch_check.sh` → Exit 0 |
 | Coverage mínimo CI | 36.46% |
 
 **Bounded contexts ativos:** `core` · `ui` · `map` · `drawing` · `agenda` · `agenda_ai` · `operacao` · `consultoria` · `visitas` · `settings` · `auth` · `planos` · `produtor` · `carteira` · `ndvi` · `marketing` · `feedback` · `dashboard` · `public` · `estoque`
 
-O schema vigente é o `version:` de `lib/core/database/database_helper.dart` (hoje **62**). v60 confirmação do manejo (ADR-068), v61 identidade do vínculo (ADR-071), v62 plantio do produtor (ADR-074). Ao subir `version:`, atualizar esta tabela, `.cursorrules`, `.cursor/rules/soloforte-engineer.mdc`, o revisor e `.cursor/skills/soloforte-task/SKILL.md` no mesmo PR.
+O schema vigente é o `version:` de `lib/core/database/database_helper.dart` (hoje **63**). v60 confirmação do manejo (ADR-068), v61 identidade do vínculo (ADR-071), v62 plantio do produtor (ADR-074), v63 origem do cadastro compartilhado entre consultores (ADR-079). Ao subir `version:`, atualizar esta tabela, `.cursorrules`, `.cursor/rules/soloforte-engineer.mdc`, o revisor e `.cursor/skills/soloforte-task/SKILL.md` no mesmo PR.
 
 -----
 
@@ -179,6 +179,7 @@ Comunicação cross-module **APENAS** via `lib/core/contracts/`:
 | `IOccurrenceAccessReader` | 041 | produtor | map |
 | `IProducerCropCalendar` | 062 | produtor (lê `drawings`, escreve via `IDrawingFieldWriter`) | produtor |
 | `IDrawingSyncQuota` | 066 | planos (`cloudTalhaoLimit` + carimbo admin) | drawing (sync push) |
+| `ISharedConsultantCadastroWriter` | 079 | consultoria | produtor, ui |
 | `IDrawingVisibleFieldResolver` | 078 | drawing | ndvi, ui/map, `core/state` |
 | `INdviFieldCacheRetarget` | 078 | ndvi | `core/state/map_ndvi_overlay` |
 
@@ -215,7 +216,7 @@ Se precisar cruzar fronteira → contrato em `core/contracts/` + ADR novo.
 lib/
 ├── core/
 │   ├── contracts/         ← contratos inter-módulos
-│   ├── database/          ← database_helper.dart (schema v62)
+│   ├── database/          ← database_helper.dart (schema v63)
 │   ├── domain/            ← FieldMapEntity (canônico — Etapa 3)
 │   ├── router/            ← app_router.dart (única exceção core→modules)
 │   └── state/
@@ -317,7 +318,7 @@ lib/
 
 -----
 
-## ADRs ATIVOS (008–077)
+## ADRs ATIVOS (008–079)
 
 | ADR | Decisão |
 |---|---|
@@ -383,6 +384,7 @@ lib/
 | 076 | Fazenda digitada no case de marketing (`fazenda_nome`, sem SQLite) |
 | 078 | NDVI e id visível do talhão após dedupe de geometria (sem SQLite novo) |
 | 077 | Painel lê os talhões desenhados e liga a ocorrência pelo pino só em memória (sem schema) |
+| 079 | Cadastro compartilhado vira cadastro do consultor que recebe (SQLite v63) |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 
