@@ -127,6 +127,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/maozinha-clique-transparente.gif
     - assets/ia.png
     - assets/E351DC81-7916-4231-A063-9359D2AA64F3.png
     - assets/images/
