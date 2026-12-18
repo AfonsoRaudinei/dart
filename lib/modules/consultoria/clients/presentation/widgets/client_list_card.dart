@@ -6,8 +6,8 @@ import '../../../../../ui/components/premium/premium_motion.dart';
 import '../../../../../ui/theme/premium/design_tokens.dart';
 import 'client_avatar_widget.dart';
 
-/// Cartão da lista Clientes. O mesmo desenho vale para o cliente próprio e
-/// para o compartilhado, que só ganha a etiqueta.
+/// Cartão da lista Clientes. O cadastro copiado de outro consultor usa o
+/// mesmo desenho e ganha o aviso vermelho.
 class ClientListCard extends StatelessWidget {
   const ClientListCard({
     super.key,
