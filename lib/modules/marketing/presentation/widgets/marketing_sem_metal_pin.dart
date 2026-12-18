@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Pin do case publicado sem metal: troféu no mapa do autor.
+/// Pin do case publicado sem metal: categoria Resultado no mapa do autor.
 ///
-/// O PNG tem fundo transparente e preenche o marcador de 48 px. Só o autor vê.
+/// Asset no mesmo enquadramento dos ícones de categoria no mapa (círculo com
+/// badge, canvas quadrado transparente). Só o autor vê.
 class MarketingSemMetalPin extends StatelessWidget {
   static const String assetPath = 'assets/images/marketing_pin_sem_metal.png';
+
+  /// Mesma área do [OccurrencePinGenerator.pinSize] + folga para o badge.
   static const double size = 48;
 
   final VoidCallback? onTap;
@@ -27,7 +30,7 @@ class MarketingSemMetalPin extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
+            filterQuality: FilterQuality.high,
           ),
         ),
       ),
