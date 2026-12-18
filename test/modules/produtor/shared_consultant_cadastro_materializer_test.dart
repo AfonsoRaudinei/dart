@@ -77,7 +77,7 @@ void main() {
     expect(writer.payloads, isEmpty);
   });
 
-  test('origem já copiada não chama o writer de novo', () async {
+  test('origem já copiada ainda pede o writer para retomar filhos', () async {
     final writer = _FakeWriter()..sources.add('origem-1');
     final materializer = SharedConsultantCadastroMaterializer(
       client: SupabaseClient('https://example.test', 'anon'),
@@ -85,7 +85,28 @@ void main() {
       isConsultor: () async => true,
     );
 
-    await materializer.materializeLink(_link(), occurrencesAllowed: true);
+    await expectLater(
+      materializer.materializeLink(_link(), occurrencesAllowed: true),
+      throwsA(anything),
+    );
+    expect(writer.payloads, isEmpty);
+  });
+
+  test('aceite não engole falha da cópia', () async {
+    final writer = _FakeWriter();
+    final materializer = SharedConsultantCadastroMaterializer(
+      client: SupabaseClient('https://example.test', 'anon'),
+      writer: writer,
+      isConsultor: () async => true,
+    );
+
+    await expectLater(
+      materializer.materializeAfterAccept(
+        _link(),
+        occurrenceEligibleClientIds: {},
+      ),
+      throwsA(isA<SharedCadastroCopyAfterAcceptException>()),
+    );
     expect(writer.payloads, isEmpty);
   });
 }
