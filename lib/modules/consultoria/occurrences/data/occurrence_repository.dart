@@ -181,6 +181,31 @@ class OccurrenceRepository {
     return List.generate(maps.length, (i) => Occurrence.fromMap(maps[i]));
   }
 
+  Future<List<Occurrence>> getOccurrencesByGroupId(String groupId) async {
+    final normalized = groupId.trim();
+    if (normalized.isEmpty) return const [];
+
+    final db = await _databaseHelper.database;
+    final currentUserId = _scopedUserId();
+    final maps = await db.query(
+      'occurrences',
+      where:
+          '(group_id = ? OR id = ?) AND '
+          '(${OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(currentUserId)} '
+          'OR cached_by_user_id = ?) '
+          "AND sync_status NOT IN ('deleted', 'deleted_local') "
+          'AND deleted_at IS NULL',
+      whereArgs: [
+        normalized,
+        normalized,
+        ...OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereArgs(currentUserId),
+        currentUserId,
+      ],
+      orderBy: 'created_at DESC',
+    );
+    return List.generate(maps.length, (i) => Occurrence.fromMap(maps[i]));
+  }
+
   /// Ocorrências de Plantio do talhão, não excluídas (ADR-059).
   Future<List<Occurrence>> getPlantioOccurrencesByFieldId(
     String fieldId,
