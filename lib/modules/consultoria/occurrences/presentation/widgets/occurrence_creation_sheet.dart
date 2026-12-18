@@ -66,6 +66,9 @@ class OccurrenceCreationSheet extends ConsumerStatefulWidget {
   final OccurrenceTalhaoPrefill? talhaoPrefill;
   final bool compactHeader;
 
+  final String? continuationOccurrenceId;
+  final String? continuationClientId;
+
   /// Sobe a barra Cancelar/Salvar acima do teclado.
   ///
   /// False nos hosts do mapa ([MapBottomSheet] / mark sheet), que já
@@ -84,6 +87,8 @@ class OccurrenceCreationSheet extends ConsumerStatefulWidget {
     this.initialCategoryValue,
     this.talhaoPrefill,
     this.compactHeader = false,
+    this.continuationOccurrenceId,
+    this.continuationClientId,
     this.liftStickyActionsForKeyboard = true,
   });
 
@@ -169,6 +174,8 @@ class _OccurrenceCreationSheetState
     _cicloDiasCtrl.addListener(_onCicloDiasChanged);
     if (widget.initialOccurrence != null) {
       _prefillInitialClient();
+    } else if (widget.continuationClientId != null) {
+      _prefillContinuationClient();
     } else if (_selectedClient == null && !_isAreaVisitada) {
       _prefillActiveVisitClient();
     }
@@ -278,6 +285,18 @@ class _OccurrenceCreationSheetState
     for (final entry in notas.entries) {
       _notaCtrl(entry.key).text = entry.value;
     }
+  }
+
+  Future<void> _prefillContinuationClient() async {
+    try {
+      final clientId = widget.continuationClientId;
+      if (clientId == null || clientId.isEmpty) return;
+      final clients = await _clientsFuture;
+      if (!mounted || _selectedClient != null) return;
+      final selected =
+          clients.where((client) => client.id == clientId).firstOrNull;
+      if (selected != null) setState(() => _selectedClient = selected);
+    } catch (_) {}
   }
 
   Future<void> _prefillInitialClient() async {
