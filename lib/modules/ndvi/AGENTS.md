@@ -13,10 +13,11 @@
 ## Invariants ADR-042 (nao alterar sem ADR novo)
 
 1. Lookup encadeado: `FieldLookupAdapter` (primary) + `FieldLookupGeofenceAdapter` (fallback).
-2. Cache TTL 24h com fingerprint `bbox|geometry` (`NdviCachePolicy`).
+2. Cache TTL 24h com fingerprint `bbox|geometry|tier` (`NdviCachePolicy`). TTL vencido nunca apaga antes de baixar (ADR-080).
 3. Fetch lazy multi-data via `ensureImageForDate` + stubs locais.
 4. Planet fallback: `source: planet_preview`, `is_ndvi: false` — UI sem mascara verde.
-5. Erros HTTP != 404 propagam para `FutureProvider` (estado `error`, nao empty silencioso).
+5. Erros HTTP != 404 propagam para `FutureProvider` (estado `error`, nao empty silencioso). Excecao ADR-080: com imagem salva da mesma geometria, ela fica na tela com aviso (`ndviStaleFieldsProvider`).
+6. So `requested_date_unavailable` e `*_no_scenes` podem ser gravados como `unavailable`. Falha passageira nao entra no SQLite (ADR-080).
 
 ## Proibido
 
@@ -43,3 +44,4 @@
 
 - ADR-022 — modulo NDVI + `IFieldLookup`
 - ADR-042 — lookup encadeado, cache, fetch lazy, Planet preview
+- ADR-080 — cache preservado em falha, retry por data, plano nao resolvido
