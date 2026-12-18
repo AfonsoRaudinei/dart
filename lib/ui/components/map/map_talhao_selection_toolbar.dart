@@ -658,9 +658,25 @@ class _MapNdviDateBar extends ConsumerWidget {
         final sorted = [...images]
           ..sort((a, b) => b.imageDate.compareTo(a.imageDate));
         final recent = sorted.take(_mapNdviRecentDateCount).toList();
-        final selectedKey = selection != null && selection!.fieldId == fieldId
+        final requestedKey = selection != null && selection!.fieldId == fieldId
             ? selection!.dateKey
-            : ndviImageDateKey(recent.first.imageDate);
+            : null;
+        // Marcado é o que está no mapa, que pode não ser a data pedida nem a
+        // mais nova. A data pedida só vale enquanto a imagem carrega.
+        final raster = ref.watch(mapNdviOverlaySummaryProvider);
+        final onMap = raster.asData?.value;
+        final markedKey = raster.isLoading
+            ? requestedKey ?? ndviImageDateKey(recent.first.imageDate)
+            : mapNdviSummaryCoversField(onMap)
+            ? ndviImageDateKey(onMap!.imageDate)
+            : null;
+        // Cena antiga no mapa também ganha chip.
+        final chips = [
+          ...recent,
+          ...sorted
+              .skip(_mapNdviRecentDateCount)
+              .where((image) => ndviImageDateKey(image.imageDate) == markedKey),
+        ];
         return SizedBox(
           width: barWidth,
           height: _mapNdviDateRowHeight,
@@ -669,7 +685,7 @@ class _MapNdviDateBar extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               children: [
-                for (final image in recent) ...[
+                for (final image in chips) ...[
                   ChoiceChip(
                     key: Key(
                       'map_talhao_ndvi_date_${ndviImageDateKey(image.imageDate)}',
@@ -683,18 +699,18 @@ class _MapNdviDateBar extends ConsumerWidget {
                         cloudCoverage: image.cloudCoverage,
                       ),
                     ),
-                    selected: ndviImageDateKey(image.imageDate) == selectedKey,
+                    selected: ndviImageDateKey(image.imageDate) == markedKey,
                     onSelected: (_) {
                       HapticFeedback.lightImpact();
                       final dateKey = ndviImageDateKey(image.imageDate);
-                      // O chip mais recente parece marcado com selection nula.
-                      // Desliga só no segundo toque, quando a data já foi escolhida.
-                      final alreadyChosen =
-                          selection != null &&
-                          selection!.fieldId == fieldId &&
-                          selection!.dateKey == dateKey;
-                      if (alreadyChosen) {
-                        DrawingCompactSelectionActions.hideNdviMap(ref);
+                      // Desliga só no segundo toque, quando a data já foi
+                      // escolhida. Se ela falhou, o toque tenta de novo.
+                      if (requestedKey == dateKey) {
+                        if (markedKey == dateKey) {
+                          DrawingCompactSelectionActions.hideNdviMap(ref);
+                        } else {
+                          ref.invalidate(mapNdviOverlaySummaryProvider);
+                        }
                         return;
                       }
                       ref
