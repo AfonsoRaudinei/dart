@@ -28,6 +28,35 @@ class DrawingCompactSelectionActions {
     onCollapseWhileEditing?.call();
   }
 
+  /// Mesmo botão liga e desliga. Em P&B, volta para o NDVI colorido.
+  static Future<void> toggleNdviMap(
+    WidgetRef ref,
+    DrawingFeature feature, {
+    VoidCallback? onCollapseWhileEditing,
+  }) async {
+    if (feature.id.isEmpty) return;
+    final visible =
+        await ref
+            .read(drawingVisibleFieldResolverProvider)
+            .resolveVisibleFieldId(feature.id) ??
+        feature.id;
+    if (ref.read(mapNdviOverlayFieldIdProvider) == visible &&
+        !ref.read(mapNdviMonochromeEnabledProvider)) {
+      hideNdviMap(ref);
+      return;
+    }
+    await showNdviMap(
+      ref,
+      feature,
+      onCollapseWhileEditing: onCollapseWhileEditing,
+    );
+  }
+
+  static void hideNdviMap(WidgetRef ref) {
+    ref.read(mapNdviOverlayFieldIdProvider.notifier).state = null;
+    ref.read(mapNdviMonochromeEnabledProvider.notifier).state = false;
+  }
+
   static Future<void> showMonochromeMap(
     WidgetRef ref,
     DrawingFeature feature, {
