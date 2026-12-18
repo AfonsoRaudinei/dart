@@ -36,3 +36,18 @@ adicional (mesma resolução 10 m).
 4. `requested_date_unavailable` só é usado quando o catálogo veio completo. Falha de rede, limite de uso ou página perdida devolve o motivo passageiro.
 5. `ndvi_min`, `ndvi_max` e `ndvi_mean` vêm do NDVI de cada pixel (`sampleType: "UINT8"`), não da cor da imagem.
 6. As cores e faixas das legendas do app ficam em `NdviColorClass`. `ndvi_fetch_contract_test.dart` falha se elas divergirem dos evalscripts.
+
+## Nuvem, cota e login (Dez/2026)
+
+Substitui o "JWT opcional" do item 1 e o fingerprint do item 4 da Decisão.
+
+1. **Nuvem por pixel.** Pixels com SCL 3 (sombra), 8, 9 (nuvem) e 10 (cirrus) saem transparentes e ficam fora de `ndvi_min`, `ndvi_max` e `ndvi_mean`. A classe 7 (não classificado) conta como lavoura.
+2. **`cloud_coverage` é a nuvem dentro do talhão**, não a da cena. Vem nulo se a amostra falhar.
+3. Talhão com mais de 80 % sob nuvem não tem imagem útil nessa data: vale a regra da imagem vazia.
+4. **Cota.** O plano decide as cores antes do download, pela nuvem da cena (até 30 % = refinado). Ouro e padrão gastam as mesmas chamadas. Resposta 429 interrompe as tentativas.
+5. Sem data pedida, a função tenta as 5 datas mais novas e depois as demais, da menos nublada para a mais nublada.
+6. **Login obrigatório.** Sem usuário válido a função responde 401, sem consultar o satélite. Auth fora do ar responde 503.
+7. O tier do cache no app passa a `standard_v2` e `refined_v2`. Imagens antigas são trocadas na próxima conexão; sem rede, continuam na tela com aviso (ADR-080).
+8. O Painel consulta no máximo 3 talhões ao mesmo tempo.
+
+**Ordem de publicação:** primeiro a Edge Function, depois o app. Se o app sair antes, ele grava como `_v2` imagens ainda sem o desconto de nuvem.

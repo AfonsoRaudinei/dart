@@ -45,6 +45,7 @@
 - ADR-022 — modulo NDVI + `IFieldLookup`
 - ADR-042 — lookup encadeado, cache, fetch lazy, Planet preview
 - ADR-080 — cache preservado em falha, retry por data, plano nao resolvido
+- ADR-060 — Ouro, nuvem por pixel, cota e login obrigatorio na Edge Function
 
 ## Testes da Edge Function
 
