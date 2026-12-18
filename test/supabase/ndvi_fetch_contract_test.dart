@@ -83,10 +83,9 @@ void main() {
     expect(edgeFunction, contains('requestedDateNotAvailable'));
   });
 
-  test('Ouro usa catalogo 80 e processamento 30', () {
-    expect(edgeFunction, contains('catalogCloudMax: 80'));
-    expect(edgeFunction, contains('processCloudMax: 30'));
-    expect(edgeFunction, isNot(contains('catalogCloudMax: 30')));
+  test('catalogo 80 para todos e cores do Ouro ate 30', () {
+    expect(edgeFunction, contains('CATALOG_CLOUD_MAX = 80'));
+    expect(edgeFunction, contains('REFINED_SCENE_CLOUD_MAX = 30'));
   });
 
   test('validacao de entrada exige area_id e bbox ou geometry', () {
@@ -116,8 +115,6 @@ void main() {
     expect(edgeFunction, contains('sentinel_refined'));
     expect(edgeFunction, contains('NDVI_REFINED_EVALSCRIPT'));
     expect(edgeFunction, contains('0.85, 0.92, 0.35'));
-    expect(edgeFunction, contains('catalogCloudMax: 80'));
-    expect(edgeFunction, contains('processCloudMax: 30'));
     expect(edgeFunction, contains('user_plans'));
     expect(edgeFunction, contains('userHasActiveOuroPlan'));
     expect(edgeFunction, isNot(contains('linkedConsultantHasActiveOuro')));
@@ -135,9 +132,9 @@ void main() {
     expect(edgeFunction, contains('cloudMax = 80'));
   });
 
-  test('cloud_coverage real da cena escolhida', () {
-    expect(edgeFunction, contains('cloudByDate'));
-    expect(edgeFunction, contains('catalog.cloudByDate[finalDate]'));
+  test('cloud_coverage e a nuvem dentro do talhao', () {
+    expect(edgeFunction, contains('Math.round(sample.cloudPercent)'));
+    expect(edgeFunction, contains('cloud_coverage: cloudCoverage'));
   });
 
   test('process com geometria que falha repete só com bbox', () {

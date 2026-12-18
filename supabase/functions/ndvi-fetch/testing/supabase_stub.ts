@@ -1,5 +1,11 @@
 export const plan = { ouro: false };
 
+/** Resposta do Auth para o JWT recebido. */
+export const auth = {
+  user: { id: "u1" } as { id: string } | null,
+  error: null as { status?: number } | null,
+};
+
 // deno-lint-ignore no-explicit-any
 export type SupabaseClient = any;
 
@@ -14,7 +20,10 @@ export function createClient(..._args: any[]): any {
       Promise.resolve({ data: plan.ouro ? [{ id: "p1" }] : [], error: null }),
   };
   return {
-    auth: { getUser: () => Promise.resolve({ data: { user: { id: "u1" } } }) },
+    auth: {
+      getUser: () =>
+        Promise.resolve({ data: { user: auth.user }, error: auth.error }),
+    },
     from: () => query,
   };
 }
