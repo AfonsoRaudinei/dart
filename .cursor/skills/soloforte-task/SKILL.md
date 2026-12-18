@@ -33,7 +33,7 @@ Fronteira:    altera? sim/não → se sim, ADR necessário
 
 - Riverpod: `@riverpod` — nunca StateNotifier novo
 - Navegação: `context.go('/map')` para retorno; rotas em `app_routes.dart`
-- Persistência: `user_id` + `sync_status`; schema SQLite v63 (`database_helper.dart`)
+- Persistência: `user_id` + `sync_status`; schema SQLite v64 (`database_helper.dart`)
 - Sheets: `lib/core/ui/sheets/soloforte_sheet.dart`
 - Scroll com FAB: `kFabSafeArea = 76dp`
 - **Se tocar sheets:** `rg showSoloForteSheet` + `rg 'backgroundColor: Colors.transparent'` (REGRA-SHEET-BLAST-1)
