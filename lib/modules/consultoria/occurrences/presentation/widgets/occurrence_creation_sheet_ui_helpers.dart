@@ -514,6 +514,7 @@ extension _OccurrenceCreationSheetAreaVisitadaUi
     on _OccurrenceCreationSheetState {
   String get _primarySaveButtonLabel {
     if (widget.initialOccurrence != null) return 'Salvar Alterações';
+    if (widget.continuationOccurrenceId != null) return 'Salvar ocorrência';
     if (_isAreaVisitada) return 'Salvar localização';
     return 'Salvar';
   }
@@ -589,7 +590,11 @@ extension _OccurrenceCreationSheetFormSections
             children: [
               Text(
                 widget.initialOccurrence == null
-                    ? (_isAreaVisitada ? 'Área Visitada' : 'Nova Ocorrência')
+                    ? (widget.continuationOccurrenceId != null
+                          ? 'Nova ocorrência'
+                          : (_isAreaVisitada
+                                ? 'Área Visitada'
+                                : 'Nova Ocorrência'))
                     : 'Editar Ocorrência',
                 style: TextStyle(
                   color: titleColor,
