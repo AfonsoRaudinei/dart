@@ -187,6 +187,29 @@ class DrawingLocalStore {
     await deleteLinkedMirrorsForSource(sourceId);
   }
 
+  /// Origens de cadastro compartilhado já copiadas para esta conta. ADR-079.
+  /// Tabela ausente conta como conjunto vazio.
+  Future<Set<String>> loadMaterializedSharedSourceClientIds() async {
+    final userId = _resolveScopedUserId();
+    if (userId.isEmpty) return {};
+    try {
+      final db = await _dbHelper.database;
+      final rows = await db.query(
+        'shared_consultant_cadastros',
+        columns: ['source_client_id'],
+        where: 'user_id = ?',
+        whereArgs: [userId],
+      );
+      return {
+        for (final row in rows)
+          if (((row['source_client_id'] as String?)?.trim() ?? '').isNotEmpty)
+            (row['source_client_id'] as String).trim(),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
   /// Apaga as cópias `vinc_` de um cliente compartilhado. O desenho do dono fica.
   Future<void> deleteLinkedMirrorsForClient(String clientId) async {
     final id = clientId.trim();
@@ -380,6 +403,7 @@ class DrawingLocalStore {
 
   /// Cópias do vínculo já gravadas neste aparelho. Entram no mapa do produtor
   /// para a barra de desenho. Ficam fora de [getAll] e de [getPendingSync].
+  /// Origem já copiada para esta conta (ADR-079) não devolve `vinc_`.
   Future<List<DrawingFeature>> getActiveLinkedMirrors() async {
     final userId = _resolveScopedUserId();
     final db = await _dbHelper.database;
@@ -392,7 +416,20 @@ class DrawingLocalStore {
       whereArgs: DrawingOwnershipPolicy.buildOwnedOrOrphanWhereArgs(userId),
       orderBy: 'updated_at DESC',
     );
-    return maps.map((e) => _fromRow(e)).toList();
+    final materialized = await loadMaterializedSharedSourceClientIds();
+    return [
+      for (final row in maps)
+        if (!_isMaterializedLinkedMirror(row, materialized)) _fromRow(row),
+    ];
+  }
+
+  bool _isMaterializedLinkedMirror(
+    Map<String, dynamic> row,
+    Set<String> materialized,
+  ) {
+    if (materialized.isEmpty) return false;
+    final clientId = (row['cliente_id'] as String?)?.trim() ?? '';
+    return clientId.isNotEmpty && materialized.contains(clientId);
   }
 
   /// Ids próprios já sincronizados (cota ADR-066) — sem espelhos `vinc_`.
