@@ -27,3 +27,11 @@ adicional (mesma resolução 10 m).
 - Upgrade Ouro invalida cache NDVI (tier no fingerprint).
 - O entitlement e o cache usam o plano da conta logada. Produtor sem Ouro não recebe imagem refinada só porque o consultor do vínculo tem Ouro.
 - Deploy Supabase obrigatório para `ndvi-fetch` com auth + evalscript refinado.
+
+## Atualização (Dez/2026)
+
+1. O catálogo do Ouro aceita nuvem < 80 %, como o padrão. Só a imagem refinada exige até 30 %. Data entre 30 % e 80 % usa o NDVI padrão (`sentinel`).
+2. Imagem sem nenhum pixel no talhão não é entregue. Data pedida nessa situação responde `requested_date_unavailable`. Sem data pedida, a função passa para a próxima cena.
+3. `available_dates` traz uma data a cada janela fixa de 5 dias, a de menor nuvem. Uma data fora da lista, mas com cena no catálogo, continua abrindo.
+4. `requested_date_unavailable` só é usado quando o catálogo veio completo. Falha de rede, limite de uso ou página perdida devolve o motivo passageiro.
+5. `ndvi_min`, `ndvi_max` e `ndvi_mean` vêm do NDVI de cada pixel (`sampleType: "UINT8"`), não da cor da imagem.
