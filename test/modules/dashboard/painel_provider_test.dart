@@ -70,6 +70,7 @@ class _FakeNdvi implements INdviLatestLookup {
   Future<NdviLatestSummary?> getLatest(
     String fieldId, {
     String? imageDate,
+    DateTime? onOrBefore,
   }) async {
     return null;
   }

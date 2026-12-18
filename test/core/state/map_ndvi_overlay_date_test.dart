@@ -159,6 +159,7 @@ class _RecordingLookup implements INdviLatestLookup {
   Future<NdviLatestSummary?> getLatest(
     String fieldId, {
     String? imageDate,
+    DateTime? onOrBefore,
   }) async {
     requestedDates.add(imageDate);
     if (imageDate != null && imageDate == failKey) {

@@ -77,6 +77,7 @@ class _NdviLookup implements INdviLatestLookup {
   Future<NdviLatestSummary?> getLatest(
     String fieldId, {
     String? imageDate,
+    DateTime? onOrBefore,
   }) async => null;
 }
 

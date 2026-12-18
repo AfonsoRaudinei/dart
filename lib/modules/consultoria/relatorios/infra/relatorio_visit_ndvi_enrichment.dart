@@ -15,8 +15,9 @@ const Duration kRelatorioNdviTotalBudget = Duration(seconds: 8);
 
 Future<List<Map<String, dynamic>>> enrichRelatorioTalhoesWithNdvi(
   WidgetRef ref,
-  List<TalhaoVisitado> talhoes,
-) async {
+  List<TalhaoVisitado> talhoes, {
+  required DateTime visitDate,
+}) async {
   if (talhoes.isEmpty) return const [];
 
   INdviLatestLookup? lookup;
@@ -25,16 +26,18 @@ Future<List<Map<String, dynamic>>> enrichRelatorioTalhoesWithNdvi(
   } catch (_) {
     lookup = null;
   }
-  return enrichTalhoesWithNdviLookup(lookup, talhoes);
+  return enrichTalhoesWithNdviLookup(lookup, talhoes, visitDate: visitDate);
 }
 
 /// NDVI é opcional no HTML: o lookup pode disparar fetch remoto, então cada
 /// talhão tem timeout próprio e o conjunto tem teto global — ao estourar,
 /// os talhões restantes seguem sem NDVI para não prender abertura/export.
+/// A imagem é a mais nova até [visitDate]: o relatório não muda com o tempo.
 @visibleForTesting
 Future<List<Map<String, dynamic>>> enrichTalhoesWithNdviLookup(
   INdviLatestLookup? lookup,
   List<TalhaoVisitado> talhoes, {
+  required DateTime visitDate,
   Duration perFieldTimeout = kRelatorioNdviPerFieldTimeout,
   Duration totalBudget = kRelatorioNdviTotalBudget,
 }) async {
@@ -54,6 +57,7 @@ Future<List<Map<String, dynamic>>> enrichTalhoesWithNdviLookup(
       final ndvi = await _resolveTalhaoNdvi(
         lookup,
         talhoes[i].talhaoId,
+        visitDate,
       ).timeout(timeout);
       if (ndvi == null) continue;
       enriched[i]['ndviImageSrc'] = ndvi.src;
@@ -68,8 +72,9 @@ Future<List<Map<String, dynamic>>> enrichTalhoesWithNdviLookup(
 Future<({String src, String? caption})?> _resolveTalhaoNdvi(
   INdviLatestLookup lookup,
   String talhaoId,
+  DateTime visitDate,
 ) async {
-  final summary = await lookup.getLatest(talhaoId);
+  final summary = await lookup.getLatest(talhaoId, onOrBefore: visitDate);
   if (summary == null || !relatorioNdviSummaryHasImage(summary)) return null;
   final path = await _resolveExistingNdviPath(summary);
   if (path == null || path.isEmpty) return null;

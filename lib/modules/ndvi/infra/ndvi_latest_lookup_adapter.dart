@@ -21,10 +21,13 @@ class NdviLatestLookupAdapter implements INdviLatestLookup {
   Future<NdviLatestSummary?> getLatest(
     String fieldId, {
     String? imageDate,
+    DateTime? onOrBefore,
   }) async {
     final NdviImage? image;
     if (imageDate != null && imageDate.isNotEmpty) {
       image = await _repository.ensureImageForDate(fieldId, imageDate);
+    } else if (onOrBefore != null) {
+      image = await _newestOnOrBefore(fieldId, onOrBefore);
     } else {
       image = await _repository.getLatestByFieldId(fieldId);
     }
@@ -53,6 +56,44 @@ class NdviLatestLookupAdapter implements INdviLatestLookup {
       imageUrl: image.imageUrl,
       greenMaskLocalPath: greenMaskLocalPath,
     );
+  }
+
+  /// Quantas datas sem PNG são baixadas antes de aceitar uma cena mais antiga.
+  static const int _maxDownloads = 3;
+
+  Future<NdviImage?> _newestOnOrBefore(String fieldId, DateTime limit) async {
+    final limitKey = ndviImageDateKey(limit.toLocal());
+    final candidates = [
+      for (final image in await _repository.getByFieldId(fieldId))
+        if (ndviImageDateKey(image.imageDate).compareTo(limitKey) <= 0 &&
+            ndviIsColormapSource(image.source))
+          image,
+    ]..sort((a, b) => b.imageDate.compareTo(a.imageDate));
+
+    var downloads = 0;
+    for (final image in candidates) {
+      if (ndviImageHasRenderableData(image)) {
+        if (ndviImageIsBlank(image)) continue;
+        return image;
+      }
+      if (downloads >= _maxDownloads) continue;
+      downloads++;
+      try {
+        final ensured = await _repository.ensureImageForDate(
+          fieldId,
+          ndviImageDateKey(image.imageDate),
+        );
+        if (ensured != null &&
+            ndviImageHasRenderableData(ensured) &&
+            ndviIsColormapSource(ensured.source) &&
+            ndviImageDateKey(ensured.imageDate).compareTo(limitKey) <= 0) {
+          return ensured;
+        }
+      } catch (_) {
+        // Sem rede: segue para a cena mais antiga que já está no aparelho.
+      }
+    }
+    return null;
   }
 
   Future<String?> _resolveGreenMaskPath(
