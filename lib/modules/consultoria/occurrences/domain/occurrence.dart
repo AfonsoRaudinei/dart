@@ -138,6 +138,13 @@ bool isAreaVisitadaCategory(String? category) {
       OccurrenceCategory.areaVisitada;
 }
 
+/// Id estável do histórico: `group_id` quando existe, senão a própria ocorrência.
+String resolveOccurrenceGroupId(Occurrence occurrence) {
+  final raw = occurrence.groupId?.trim() ?? '';
+  if (raw.isNotEmpty) return raw;
+  return occurrence.id;
+}
+
 extension OccurrenceAreaVisitadaX on Occurrence {
   bool get isAreaVisitada => isAreaVisitadaCategory(category);
 
@@ -230,6 +237,9 @@ class Occurrence {
   /// Talhão resolvido na criação (SQLite v49). Nulo em registros legados.
   final String? fieldId;
 
+  /// Continuações no mesmo histórico de pin (SQLite v64).
+  final String? groupId;
+
   Occurrence({
     required this.id,
     this.visitSessionId,
@@ -288,6 +298,7 @@ class Occurrence {
     this.amostraLaudoTexto,
     this.amostraAnalisesJson,
     this.fieldId,
+    this.groupId,
   }) : updatedAt = updatedAt ?? DateTime.now();
 
   factory Occurrence.fromMap(Map<String, dynamic> map) {
@@ -375,6 +386,7 @@ class Occurrence {
       amostraLaudoTexto: map['amostra_laudo_texto'] as String?,
       amostraAnalisesJson: map['amostra_analises_json'] as String?,
       fieldId: map['field_id'] as String?,
+      groupId: map['group_id'] as String?,
     );
   }
 
@@ -449,6 +461,7 @@ class Occurrence {
       'amostra_laudo_texto': amostraLaudoTexto,
       'amostra_analises_json': amostraAnalisesJson,
       'field_id': fieldId,
+      'group_id': groupId,
     };
   }
 
@@ -532,6 +545,8 @@ class Occurrence {
     bool clearAmostraLaudoTexto = false,
     String? amostraAnalisesJson,
     String? fieldId,
+    String? groupId,
+    bool clearGroupId = false,
   }) {
     return Occurrence(
       id: id ?? this.id,
@@ -625,6 +640,7 @@ class Occurrence {
           : (amostraLaudoTexto ?? this.amostraLaudoTexto),
       amostraAnalisesJson: amostraAnalisesJson ?? this.amostraAnalisesJson,
       fieldId: fieldId ?? this.fieldId,
+      groupId: clearGroupId ? null : (groupId ?? this.groupId),
     );
   }
 
