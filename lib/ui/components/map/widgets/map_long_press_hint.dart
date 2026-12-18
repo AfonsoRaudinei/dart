@@ -74,6 +74,9 @@ class _MapLongPressHintState extends State<MapLongPressHint>
       fontWeight: FontWeight.w500,
       height: 1.25,
     );
+    final cachePx = (_handSize * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(44, 176);
 
     return Positioned.fill(
       child: IgnorePointer(
@@ -89,7 +92,10 @@ class _MapLongPressHintState extends State<MapLongPressHint>
                   key: const Key('map_long_press_hand'),
                   width: _handSize,
                   height: _handSize,
+                  cacheWidth: cachePx,
+                  cacheHeight: cachePx,
                   fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
                   gaplessPlayback: true,
                 ),
                 const SizedBox(height: 8),
