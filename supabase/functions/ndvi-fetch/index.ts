@@ -1,6 +1,9 @@
 import { Buffer } from "node:buffer";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  createClient,
+  type SupabaseClient,
+} from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -123,7 +126,11 @@ function outputSizeForBbox(
 const NDVI_STATS_SAMPLE_EVALSCRIPT = `
 //VERSION=3
 function setup() {
-  return { input: ["B04", "B08", "dataMask"], output: { bands: 1 } };
+  // Sem UINT8 o Sentinel Hub espera 0–1 e satura tudo em 255 (sem dado).
+  return {
+    input: ["B04", "B08", "dataMask"],
+    output: { bands: 1, sampleType: "UINT8" },
+  };
 }
 function evaluatePixel(sample) {
   if (sample.dataMask === 0) return [255];
@@ -220,45 +227,34 @@ function sentinelSceneCloudCover(properties: Record<string, unknown>): number {
   return typeof value === "number" ? value : 100;
 }
 
-function daysBetweenIsoDates(a: string, b: string): number {
-  const msA = Date.parse(`${a}T12:00:00Z`);
-  const msB = Date.parse(`${b}T12:00:00Z`);
-  return Math.abs(msA - msB) / 86_400_000;
+/** Janela fixa no calendário: cena nova não muda as datas das outras janelas. */
+function revisitWindowOf(date: string): number {
+  const day = Date.parse(`${date}T00:00:00Z`) / 86_400_000;
+  return Math.floor(day / SENTINEL_REVISIT_WINDOW_DAYS);
 }
 
-/** Uma cena por janela de revisita — menor `eo:cloud_cover`. */
+/**
+ * Lista do app: uma data por janela de revisita, a de menor `eo:cloud_cover`.
+ * `cloudByDate` guarda todas as datas com cena, para atender pedido explícito.
+ */
 function thinSentinelDatesByRevisit(
   candidates: SentinelSceneCandidate[],
 ): { dates: string[]; cloudByDate: Record<string, number> } {
-  if (candidates.length === 0) return { dates: [], cloudByDate: {} };
-  const sorted = [...candidates].sort((a, b) => b.date.localeCompare(a.date));
-  const selected: SentinelSceneCandidate[] = [];
-
-  for (const candidate of sorted) {
-    const neighborIndex = selected.findIndex(
-      (picked) =>
-        daysBetweenIsoDates(picked.date, candidate.date) <
-        SENTINEL_REVISIT_WINDOW_DAYS,
-    );
-    if (neighborIndex === -1) {
-      selected.push(candidate);
-      continue;
-    }
-    if (candidate.cloudCover < selected[neighborIndex].cloudCover) {
-      selected[neighborIndex] = candidate;
-    }
-  }
-
   const cloudByDate: Record<string, number> = {};
-  for (const item of selected) {
-    cloudByDate[item.date] = item.cloudCover;
+  for (const { date, cloudCover } of candidates) {
+    cloudByDate[date] = Math.min(cloudByDate[date] ?? Infinity, cloudCover);
   }
-  return {
-    dates: selected
-      .map((item) => item.date)
-      .sort((a, b) => b.localeCompare(a)),
-    cloudByDate,
-  };
+
+  const newestFirst = (a: string, b: string) => b.localeCompare(a);
+  const bestByWindow = new Map<number, string>();
+  for (const date of Object.keys(cloudByDate).sort(newestFirst)) {
+    const window = revisitWindowOf(date);
+    const best = bestByWindow.get(window);
+    if (best === undefined || cloudByDate[date] < cloudByDate[best]) {
+      bestByWindow.set(window, date);
+    }
+  }
+  return { dates: [...bestByWindow.values()].sort(newestFirst), cloudByDate };
 }
 
 // ── Sentinel Hub: buscar datas disponíveis ───────────────────────────────────
@@ -272,10 +268,13 @@ async function fetchSentinelDates(
 ): Promise<{
   dates: string[];
   catalogOk: boolean;
+  /** false quando uma página falhou: faltar a data não prova que não há cena. */
+  complete: boolean;
   cloudByDate: Record<string, number>;
 }> {
   const searchUrl = `${apiBase}/catalog/1.0.0/search`;
   const candidates: SentinelSceneCandidate[] = [];
+  let complete = true;
   let requestBody: Record<string, unknown> = {
     bbox: bbox,
     datetime: `${fromDate}T00:00:00Z/${toDate}T23:59:59Z`,
@@ -299,8 +298,11 @@ async function fetchSentinelDates(
 
     if (!res.ok) {
       console.error("Sentinel catalog error:", await res.text());
-      if (candidates.length > 0) break;
-      return { dates: [], catalogOk: false, cloudByDate: {} };
+      if (candidates.length > 0) {
+        complete = false;
+        break;
+      }
+      return { dates: [], catalogOk: false, complete: false, cloudByDate: {} };
     }
 
     const data = await res.json();
@@ -328,7 +330,29 @@ async function fetchSentinelDates(
     dates: thinned.dates,
     cloudByDate: thinned.cloudByDate,
     catalogOk: true,
+    complete,
   };
+}
+
+async function decodePng(bytes: Uint8Array): Promise<Uint8Array> {
+  const { PNG } = await import("npm:pngjs@7.0.0");
+  // pngjs expects Node Buffer; Uint8Array alone breaks sync.read (readUInt32BE).
+  return PNG.sync.read(Buffer.from(bytes)).data;
+}
+
+/** Sem cena que cubra o talhão, o Process responde 200 com PNG transparente. */
+async function isBlankPng(bytes: Uint8Array): Promise<boolean> {
+  try {
+    const rgba = await decodePng(bytes);
+    for (let i = 3; i < rgba.length; i += 4) {
+      if (rgba[i] > 0) return false;
+    }
+    return true;
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Sentinel Hub image PNG parse error:", message);
+    return false;
+  }
 }
 
 // ── Sentinel Hub: buscar imagem NDVI em PNG base64 ──────────────────────────
@@ -340,7 +364,7 @@ async function fetchSentinelImage(
   geometry?: GeoJsonGeometry,
   cloudCoverageMax = 80,
   evalscript: string = NDVI_EVALSCRIPT,
-): Promise<{ base64: string; cloudCoverage: number } | null> {
+): Promise<{ base64: string; blank: boolean } | null> {
   const bounds = sentinelProcessBounds(bbox, geometry);
   const size = outputSizeForBbox(bbox, 512);
 
@@ -392,7 +416,7 @@ async function fetchSentinelImage(
   const binary = bytes.reduce((acc, byte) => acc + String.fromCharCode(byte), "");
   const base64 = btoa(binary);
 
-  return { base64, cloudCoverage: 0 };
+  return { base64, blank: await isBlankPng(bytes) };
 }
 
 async function fetchSentinelNdviStats(
@@ -451,10 +475,7 @@ async function fetchSentinelNdviStats(
 
   try {
     const bytes = new Uint8Array(await res.arrayBuffer());
-    const { PNG } = await import("npm:pngjs@7.0.0");
-    // pngjs expects Node Buffer; Uint8Array alone breaks sync.read (readUInt32BE).
-    const png = PNG.sync.read(Buffer.from(bytes));
-    return statsFromSamplePixels(png.data);
+    return statsFromSamplePixels(await decodePng(bytes));
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Sentinel Hub stats PNG parse error:", message);
@@ -731,7 +752,7 @@ type SentinelFetchOptions = {
 };
 
 async function userHasActiveOuroPlan(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient,
   userId: string,
 ): Promise<boolean> {
   const now = new Date().toISOString();
@@ -792,24 +813,32 @@ async function trySentinelBackends(
       continue;
     }
 
-    if (requestedDate && !catalog.dates.includes(requestedDate)) {
-      return {
-        imageBase64: null,
-        availableDates: catalog.dates,
-        finalDate: requestedDate,
-        ndviMin: 0,
-        ndviMax: 0,
-        ndviMean: 0,
-        cloudCoverage: 0,
-        degradedReason: `${backend.id}_requested_date_unavailable`,
-        requestedDateNotAvailable: true,
-      };
+    const requestedDateUnavailable = (date: string): SentinelFetchAttempt => ({
+      imageBase64: null,
+      availableDates: catalog.dates.filter((item) => item !== date),
+      finalDate: date,
+      ndviMin: 0,
+      ndviMax: 0,
+      ndviMean: 0,
+      cloudCoverage: 0,
+      degradedReason: `${backend.id}_requested_date_unavailable`,
+      requestedDateNotAvailable: true,
+    });
+
+    if (requestedDate && catalog.cloudByDate[requestedDate] === undefined) {
+      if (catalog.complete) return requestedDateUnavailable(requestedDate);
+      lastReason = `${backend.id}_catalog_failed`;
+      continue;
     }
 
-    const datesToTry = requestedDate ? [requestedDate] : [...catalog.dates];
+    // Acima do limite de nuvem o Process só devolveria imagem vazia.
+    const datesToTry = (requestedDate ? [requestedDate] : catalog.dates)
+      .filter((date) => catalog.cloudByDate[date] <= processCloudMax);
+    const blankDates = new Set<string>();
+    let processFailed = false;
     let processGeometry: GeoJsonGeometry | undefined = geometry;
     let successDate: string | null = null;
-    let result: { base64: string; cloudCoverage: number } | null = null;
+    let result: { base64: string; blank: boolean } | null = null;
 
     for (const tryDate of datesToTry) {
       processGeometry = geometry;
@@ -835,18 +864,29 @@ async function trySentinelBackends(
           evalscript,
         );
       }
+      if (result?.blank) {
+        blankDates.add(tryDate);
+        result = null;
+        continue;
+      }
       if (result) {
         successDate = tryDate;
         break;
       }
+      processFailed = true;
     }
 
     if (!result || !successDate) {
-      lastReason = `${backend.id}_process_failed`;
+      if (requestedDate && blankDates.has(requestedDate)) {
+        return requestedDateUnavailable(requestedDate);
+      }
+      lastReason = processFailed
+        ? `${backend.id}_process_failed`
+        : `${backend.id}_no_scenes`;
       continue;
     }
 
-  const finalDate = successDate;
+    const finalDate = successDate;
 
     let ndviMin = 0;
     let ndviMax = 0;
@@ -865,16 +905,14 @@ async function trySentinelBackends(
       ndviMean = stats.ndviMean;
     }
 
-    const sceneCloud = catalog.cloudByDate[finalDate] ?? result.cloudCoverage;
-
     return {
       imageBase64: result.base64,
-      availableDates: catalog.dates,
+      availableDates: catalog.dates.filter((date) => !blankDates.has(date)),
       finalDate,
       ndviMin,
       ndviMax,
       ndviMean,
-      cloudCoverage: sceneCloud,
+      cloudCoverage: catalog.cloudByDate[finalDate],
       degradedReason: null,
     };
   }
@@ -991,9 +1029,6 @@ serve(async (req) => {
             evalscript: NDVI_REFINED_EVALSCRIPT,
           },
         );
-        if (refinedAttempt.requestedDateNotAvailable) {
-          requestedDateUnavailable = true;
-        }
         if (refinedAttempt.imageBase64) {
           if (requestedDate) {
             imageBase64 = refinedAttempt.imageBase64;
@@ -1052,9 +1087,7 @@ serve(async (req) => {
           requestedDate,
           finalDate,
         );
-        if (attempt.requestedDateNotAvailable) {
-          requestedDateUnavailable = true;
-        }
+        requestedDateUnavailable = attempt.requestedDateNotAvailable ?? false;
         if (attempt.imageBase64) {
           imageBase64 = attempt.imageBase64;
           availableDates = attempt.availableDates;
@@ -1092,7 +1125,8 @@ serve(async (req) => {
               planetApiKey,
               finalDate,
             );
-          } else {
+          } else if (source === "planet" || sentinelBackends.length === 0) {
+            // Com Sentinel, quem decide é ele: a falha pode ser passageira.
             requestedDateUnavailable = true;
           }
         } else {
