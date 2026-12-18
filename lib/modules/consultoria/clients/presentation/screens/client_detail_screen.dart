@@ -28,6 +28,7 @@ import '../widgets/producer_invite_dialog.dart';
 import '../widgets/client_perfil_diagnostico_sheet.dart';
 import '../widgets/client_perfil_abordagem_sheet.dart';
 import '../widgets/client_perfil_destaque_card.dart';
+import 'package:soloforte_app/ui/components/shared_clients/shared_cadastro_notice.dart';
 
 Future<bool> showClientDeleteConfirmation(
   BuildContext context,
@@ -227,6 +228,14 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                             : '',
                       ),
                     ),
+                    if (client.sharedCadastroNotice) ...[
+                      const SizedBox(height: 12),
+                      Center(
+                        child: SharedCadastroNoticeBanner(
+                          sharedByName: client.sharedByName,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 32),
 
                     // Ações rápidas Hub do Cliente — WS-4
@@ -381,14 +390,14 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                         ),
                         // ── INTEGRAÇÃO MAP-FIRST ───────────────────────
                         TextButton.icon(
-                          icon: Icon(
-                            Icons.add,
-                            color: context.themeAccent,
-                          ),
-                          label: Text('Nova', style: TextStyle(
+                          icon: Icon(Icons.add, color: context.themeAccent),
+                          label: Text(
+                            'Nova',
+                            style: TextStyle(
                               color: context.themeAccent,
                               fontWeight: FontWeight.bold,
-                            )),
+                            ),
+                          ),
                           onPressed: () =>
                               _showCreateFarmSheet(context, client),
                         ),
@@ -402,7 +411,11 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                         decoration: BoxDecoration(
                           color: Colors.grey[50],
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: context.isPremiumDark ? context.premiumHairline : Colors.grey[200]!),
+                          border: Border.all(
+                            color: context.isPremiumDark
+                                ? context.premiumHairline
+                                : Colors.grey[200]!,
+                          ),
                         ),
                         child: Column(
                           children: [
@@ -548,7 +561,11 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           decoration: BoxDecoration(
             color: Colors.grey[50],
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.isPremiumDark ? context.premiumHairline : Colors.grey[200]!),
+            border: Border.all(
+              color: context.isPremiumDark
+                  ? context.premiumHairline
+                  : Colors.grey[200]!,
+            ),
           ),
           child: Text(
             'Nenhuma ainda. Toque no talhão para escolher cultura e material.',
