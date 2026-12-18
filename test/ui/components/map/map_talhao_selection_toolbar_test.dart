@@ -721,6 +721,86 @@ void main() {
       );
     });
 
+    bool isActive(WidgetTester tester, String chip) {
+      final box = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byKey(Key('map_talhao_toolbar_$chip')),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final gradient =
+          (box.decoration! as BoxDecoration).gradient! as LinearGradient;
+      return gradient.colors.every((color) => color.a == 1);
+    }
+
+    List<String> activeChips(WidgetTester tester) => [
+      for (final chip in const [
+        'edit_geometry',
+        'edit_metadata',
+        'ndvi',
+        'bw',
+        'status',
+      ])
+        if (isActive(tester, chip)) chip,
+    ];
+
+    Future<void> tapChip(WidgetTester tester, String chip) async {
+      await tester.tap(find.byKey(Key('map_talhao_toolbar_$chip')));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('NDVI liga e desliga no mesmo botão', (tester) async {
+      final pumped = await pumpToolbar(
+        tester,
+        feature: _squareFeature(),
+        writer: _Writer(),
+      );
+      String? overlay() => pumped.container.read(mapNdviOverlayFieldIdProvider);
+      final dateBar = find.byKey(const Key('map_talhao_ndvi_date_more'));
+      expect(activeChips(tester), isEmpty);
+
+      await tapChip(tester, 'ndvi');
+      expect(overlay(), 'f1');
+      expect(activeChips(tester), ['ndvi']);
+      expect(dateBar, findsOneWidget);
+
+      await tapChip(tester, 'ndvi');
+      expect(overlay(), isNull);
+      expect(activeChips(tester), isEmpty);
+      expect(dateBar, findsNothing);
+
+      await tapChip(tester, 'ndvi');
+      expect(overlay(), 'f1');
+    });
+
+    testWidgets('destaque acompanha a função ligada', (tester) async {
+      final pumped = await pumpToolbar(
+        tester,
+        feature: _squareFeature(),
+        writer: _Writer(),
+      );
+
+      await tapChip(tester, 'bw');
+      expect(activeChips(tester), ['bw']);
+
+      // Do P&B, o NDVI volta para o colorido; só o próximo toque desliga.
+      await tapChip(tester, 'ndvi');
+      expect(activeChips(tester), ['ndvi']);
+      await tapChip(tester, 'ndvi');
+      expect(activeChips(tester), isEmpty);
+
+      await tapChip(tester, 'status');
+      expect(activeChips(tester), ['status']);
+      await tapChip(tester, 'status');
+      expect(activeChips(tester), isEmpty);
+
+      pumped.container.read(mapNdviOverlayFieldIdProvider.notifier).state =
+          'outro';
+      await tester.pump();
+      expect(activeChips(tester), isEmpty);
+    });
+
     testWidgets('talhão sem id não mostra Status', (tester) async {
       await pumpToolbar(
         tester,

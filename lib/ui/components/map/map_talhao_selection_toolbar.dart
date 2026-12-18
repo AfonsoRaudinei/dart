@@ -134,6 +134,7 @@ class _MapTalhaoSelectionToolbarState
     final showStatusPanel = showStatus && statusPanelFieldId == feature.id;
     final ndviOverlayHere =
         overlayFieldId != null && overlayFieldId == feature.id;
+    final monochrome = ref.watch(mapNdviMonochromeEnabledProvider);
     final choiceImages = dateChoices.asData?.value ?? const <NdviImage>[];
     final showDateRow =
         !showStatusPanel &&
@@ -241,10 +242,17 @@ class _MapTalhaoSelectionToolbarState
                             key: const Key('map_talhao_toolbar_ndvi'),
                             icon: Icons.grass_rounded,
                             label: 'NDVI',
+                            active: ndviOverlayHere && !monochrome,
                             onTap: () {
                               HapticFeedback.lightImpact();
+                              // Com o Status aberto, o toque traz as datas de
+                              // volta em vez de desligar o NDVI.
+                              final action = showStatusPanel
+                                  ? DrawingCompactSelectionActions.showNdviMap
+                                  : DrawingCompactSelectionActions
+                                        .toggleNdviMap;
                               _closeTalhaoStatusPanel(ref);
-                              DrawingCompactSelectionActions.showNdviMap(
+                              action(
                                 ref,
                                 feature,
                                 onCollapseWhileEditing:
@@ -257,6 +265,7 @@ class _MapTalhaoSelectionToolbarState
                             key: const Key('map_talhao_toolbar_bw'),
                             icon: Icons.filter_b_and_w_outlined,
                             label: 'P&B',
+                            active: ndviOverlayHere && monochrome,
                             onTap: () {
                               HapticFeedback.lightImpact();
                               _closeTalhaoStatusPanel(ref);
@@ -276,6 +285,7 @@ class _MapTalhaoSelectionToolbarState
                             icon: Icons.circle,
                             iconColor: Color(condicao.argb),
                             label: 'Status',
+                            active: showStatusPanel,
                             onTap: () {
                               HapticFeedback.lightImpact();
                               final open = ref.read(
@@ -374,6 +384,7 @@ class _ToolbarChip extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.iconColor = const Color(0xFF1D1D1F),
+    this.active = false,
   });
 
   final IconData icon;
@@ -381,32 +392,63 @@ class _ToolbarChip extends StatelessWidget {
   final VoidCallback onTap;
   final Color iconColor;
 
+  /// Função ligada: fundo cinza afundado, para destacar das desligadas.
+  final bool active;
+
+  static const _radius = BorderRadius.all(Radius.circular(11));
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: _talhaoToolbarChipWidth,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 18, color: iconColor),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1D1D1F),
-                  ),
+    return Semantics(
+      button: true,
+      selected: active,
+      child: SizedBox(
+        width: _talhaoToolbarChipWidth,
+        height: MapTalhaoSelectionToolbar.toolbarHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            decoration: BoxDecoration(
+              borderRadius: _radius,
+              // Mais escuro em cima: o botão parece pressionado.
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: active
+                    ? const [Color(0xFFC4C6CC), Color(0xFFDCDDE2)]
+                    : const [Color(0x00C4C6CC), Color(0x00DCDDE2)],
+              ),
+              border: Border.all(
+                color: active
+                    ? const Color(0x33000000)
+                    : const Color(0x00000000),
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: _radius,
+                onTap: onTap,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 18, color: iconColor),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                        color: const Color(0xFF1D1D1F),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -652,12 +694,7 @@ class _MapNdviDateBar extends ConsumerWidget {
                           selection!.fieldId == fieldId &&
                           selection!.dateKey == dateKey;
                       if (alreadyChosen) {
-                        ref.read(mapNdviOverlayFieldIdProvider.notifier).state =
-                            null;
-                        ref
-                                .read(mapNdviMonochromeEnabledProvider.notifier)
-                                .state =
-                            false;
+                        DrawingCompactSelectionActions.hideNdviMap(ref);
                         return;
                       }
                       ref
