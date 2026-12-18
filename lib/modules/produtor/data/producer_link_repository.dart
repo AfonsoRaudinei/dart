@@ -23,13 +23,9 @@ import 'producer_linked_report.dart';
 import 'shared_consultant_cadastro_materializer.dart';
 
 final producerLinkRepositoryProvider = Provider<ProducerLinkRepository>((ref) {
-  ISharedConsultantCadastroWriter? writer;
-  try {
-    writer = ref.watch(sharedConsultantCadastroWriterProvider);
-  } catch (_) {}
   return ProducerLinkRepository(
     Supabase.instance.client,
-    cadastroWriter: writer,
+    cadastroWriter: ref.watch(sharedConsultantCadastroWriterProvider),
   );
 });
 
@@ -269,7 +265,10 @@ class ProducerLinkRepository implements ProducerLinkReader {
   SharedConsultantCadastroMaterializer? _materializer() {
     final writer = _cadastroWriter;
     if (writer == null) return null;
-    return SharedConsultantCadastroMaterializer(client: _client, writer: writer);
+    return SharedConsultantCadastroMaterializer(
+      client: _client,
+      writer: writer,
+    );
   }
 
   @visibleForTesting
