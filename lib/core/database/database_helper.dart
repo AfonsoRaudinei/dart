@@ -24,7 +24,7 @@ class DatabaseHelper {
 
     final db = await openDatabase(
       path,
-      version: 62,
+      version: 63,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -251,6 +251,9 @@ class DatabaseHelper {
         case 62:
           await DatabaseMigrations.migrateToV62(db);
           break;
+        case 63:
+          await DatabaseMigrations.migrateToV63(db);
+          break;
       }
     }
   }
@@ -319,6 +322,8 @@ class DatabaseHelper {
       'relatorios',
       'relatorios_v2',
       'relatorios_combinados',
+      'shared_consultant_cadastros',
+      'shared_consultant_cadastro_ids',
       'carteira_categorias',
       'carteira_cliente_categorias',
       'carteira_tipos_produto',
@@ -404,6 +409,8 @@ class DatabaseHelper {
       'relatorios',
       'relatorios_v2',
       'relatorios_combinados',
+      'shared_consultant_cadastros',
+      'shared_consultant_cadastro_ids',
       'carteira_categorias',
       'carteira_cliente_categorias',
       'carteira_tipos_produto',
@@ -451,6 +458,8 @@ class DatabaseHelper {
       'relatorios',
       'relatorios_v2',
       'relatorios_combinados',
+      'shared_consultant_cadastros',
+      'shared_consultant_cadastro_ids',
       'carteira_categorias',
       'carteira_cliente_categorias',
       'carteira_tipos_produto',
