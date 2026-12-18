@@ -46,6 +46,15 @@ class DrawingRepository {
     return _localStore.getActiveLinkedMirrors();
   }
 
+  /// Origens já copiadas para esta conta. Falha ou tabela ausente = vazio.
+  Future<Set<String>> loadMaterializedSharedSourceClientIds() async {
+    try {
+      return await _localStore.loadMaterializedSharedSourceClientIds();
+    } catch (_) {
+      return {};
+    }
+  }
+
   Future<void> deleteLinkedMirrorsForClient(String clientId) {
     return _localStore.deleteLinkedMirrorsForClient(clientId);
   }
@@ -61,8 +70,7 @@ class DrawingRepository {
   Future<void> resolveConflictUseRemote(
     String id,
     DrawingFeature remoteVersion,
-  ) =>
-      _syncService.resolveUseRemote(id, remoteVersion);
+  ) => _syncService.resolveUseRemote(id, remoteVersion);
 
   /// Sets status to pending_sync for all local_only features
   /// Triggered by user action "Sync Now"
