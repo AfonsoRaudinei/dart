@@ -18,6 +18,7 @@ import 'dart:ui' as ui;
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
 import 'package:soloforte_app/ui/components/consultant_share_accept_dialog.dart';
+import 'package:soloforte_app/ui/components/shared_clients/shared_cadastro_notice.dart';
 import 'package:soloforte_app/ui/components/shared_clients/shared_clients_section.dart';
 
 class ClientListScreen extends ConsumerWidget {
@@ -312,6 +313,11 @@ class ClientListScreen extends ConsumerWidget {
                               _clientLocation(client) ?? '',
                               client.phone,
                             ],
+                            badge: client.sharedCadastroNotice
+                                ? SharedCadastroNoticeBanner(
+                                    sharedByName: client.sharedByName,
+                                  )
+                                : null,
                             onTap: () {
                               SoloforteKeyboardDismiss.dismiss();
                               context.push(AppRoutes.clientDetail(client.id));
