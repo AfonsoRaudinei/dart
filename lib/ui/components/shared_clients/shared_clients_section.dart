@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/contracts/i_shared_consultant_cadastro_writer_provider.dart';
 import '../../../core/ui/sheets/soloforte_sheet.dart';
 import 'leave_shared_client.dart';
 import '../../../modules/consultoria/clients/presentation/providers/clients_providers.dart';
@@ -23,13 +24,33 @@ final visibleSharedClientsProvider =
           ref.watch(clientAdvancedFiltersProvider).hasAny) {
         return const [];
       }
-      final search = ref.watch(clientSearchProvider).trim().toLowerCase();
-      if (search.isEmpty) return clients;
-      return [
+      final materialized =
+          ref.watch(materializedSharedSourceIdsProvider).valueOrNull ??
+          const <String>{};
+      final visible = [
         for (final client in clients)
+          if (!materialized.contains(client.link.clientId)) client,
+      ];
+      final search = ref.watch(clientSearchProvider).trim().toLowerCase();
+      if (search.isEmpty) return visible;
+      return [
+        for (final client in visible)
           if (client.name.toLowerCase().contains(search)) client,
       ];
     });
+
+/// Origens já copiadas para a conta do consultor. Some da seção compartilhada.
+final materializedSharedSourceIdsProvider = FutureProvider<Set<String>>((
+  ref,
+) async {
+  try {
+    return ref
+        .watch(sharedConsultantCadastroWriterProvider)
+        .materializedSourceClientIds();
+  } catch (_) {
+    return {};
+  }
+});
 
 /// Cartões dos clientes compartilhados, dentro da lista Clientes.
 class SharedClientsSection extends ConsumerStatefulWidget {
