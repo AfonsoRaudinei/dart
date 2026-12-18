@@ -42,6 +42,7 @@ class ProducerLinkIdentity {
     List<ProducerLinkedOccurrence> occurrences = const [],
     bool occurrencesHeldByPlan = false,
   }) {
+    // perfil_* nunca entra no retrato do vínculo. ADR-079.
     final name =
         linkedTextOrNull(row['nome']) ??
         linkedTextOrNull(row['name']) ??
@@ -250,6 +251,63 @@ class ProducerLinkIdentity {
           ? null
           : existing.first['identity_json'];
     } catch (_) {}
+  }
+
+  static String mapCreateInviteError(PostgrestException error) {
+    final code = (error.code ?? '').trim();
+    final message = error.message.toLowerCase();
+    if (code == '42501' || message.contains('row-level security')) {
+      return 'Sem permissão para gerar o convite. Confirme que o cliente está sincronizado e que sua conta é de consultor.';
+    }
+    if (code == '23503' || message.contains('foreign key')) {
+      return 'Cliente ainda não sincronizado com a nuvem. Toque em Sincronizar no menu e tente novamente.';
+    }
+    if (code == '23505' || message.contains('duplicate')) {
+      return 'Já existe um convite pendente semelhante. Gere um novo token em instantes.';
+    }
+    if (message.contains('jwt') || message.contains('not authenticated')) {
+      return 'Sessão expirada. Faça login novamente para gerar o token.';
+    }
+    return 'Não foi possível gerar o convite agora. Verifique a conexão e tente novamente.';
+  }
+
+  static String mapAcceptTokenError(PostgrestException error) {
+    final details = (error.details ?? '').toString().toLowerCase();
+    final message = error.message.toLowerCase();
+    final combined = '$message $details';
+    if (combined.contains('producer_role_required') ||
+        combined.contains('share_role_required')) {
+      return 'Esta conta precisa ser de produtor ou consultor para aceitar o convite.';
+    }
+    if (combined.contains('not_authenticated')) {
+      return 'Sessão expirada. Faça login novamente e tente outra vez.';
+    }
+    if (combined.contains('self_link_not_allowed')) {
+      return 'Este convite foi gerado pela mesma conta. Use a conta do produtor.';
+    }
+    if (combined.contains('invalid_or_expired_token')) {
+      return 'Token inválido, expirado ou já utilizado.';
+    }
+    if (message.contains('jwt') || message.contains('not authenticated')) {
+      return 'Sessão expirada. Faça login novamente e tente outra vez.';
+    }
+    return 'Não foi possível vincular agora. Verifique o código e a conexão.';
+  }
+
+  /// Convites aceitos. O dono do convite não entra.
+  static List<ProducerClientLink> receivedLinksOf({
+    required String userId,
+    required Iterable<ProducerClientLink> links,
+  }) {
+    final id = userId.trim();
+    return [
+      for (final link in links)
+        if (id.isNotEmpty &&
+            link.status == 'active' &&
+            (link.producerUserId ?? '').trim() == id &&
+            link.consultorUserId.trim() != id)
+          link,
+    ];
   }
 
   static String mapLeaveLinkError(PostgrestException error) {
