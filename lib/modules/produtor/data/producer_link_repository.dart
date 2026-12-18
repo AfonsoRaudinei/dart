@@ -9,6 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/access/producer_link_occurrence_policy.dart';
 import '../../../core/contracts/i_producer_invite_writer.dart';
+import '../../../core/contracts/i_shared_consultant_cadastro_writer.dart';
+import '../../../core/contracts/i_shared_consultant_cadastro_writer_provider.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/session/local_session_identity.dart';
 import '../../planos/domain/entities/user_plan.dart';
@@ -18,9 +20,17 @@ import 'producer_link_models.dart';
 import 'producer_linked_client_read.dart';
 import 'producer_linked_drawings.dart';
 import 'producer_linked_report.dart';
+import 'shared_consultant_cadastro_materializer.dart';
 
 final producerLinkRepositoryProvider = Provider<ProducerLinkRepository>((ref) {
-  return ProducerLinkRepository(Supabase.instance.client);
+  ISharedConsultantCadastroWriter? writer;
+  try {
+    writer = ref.watch(sharedConsultantCadastroWriterProvider);
+  } catch (_) {}
+  return ProducerLinkRepository(
+    Supabase.instance.client,
+    cadastroWriter: writer,
+  );
 });
 
 abstract interface class ProducerLinkReader {
@@ -28,9 +38,13 @@ abstract interface class ProducerLinkReader {
 }
 
 class ProducerLinkRepository implements ProducerLinkReader {
-  ProducerLinkRepository(this._client);
+  ProducerLinkRepository(
+    this._client, {
+    ISharedConsultantCadastroWriter? cadastroWriter,
+  }) : _cadastroWriter = cadastroWriter;
 
   final SupabaseClient _client;
+  final ISharedConsultantCadastroWriter? _cadastroWriter;
 
   static const _linkTable = 'producer_client_links';
   static const linkedReportsTable = 'relatorios_v2';
@@ -212,24 +226,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
   }
 
   @visibleForTesting
-  static String mapCreateInviteError(PostgrestException error) {
-    final code = (error.code ?? '').trim();
-    final message = error.message.toLowerCase();
-
-    if (code == '42501' || message.contains('row-level security')) {
-      return 'Sem permissão para gerar o convite. Confirme que o cliente está sincronizado e que sua conta é de consultor.';
-    }
-    if (code == '23503' || message.contains('foreign key')) {
-      return 'Cliente ainda não sincronizado com a nuvem. Toque em Sincronizar no menu e tente novamente.';
-    }
-    if (code == '23505' || message.contains('duplicate')) {
-      return 'Já existe um convite pendente semelhante. Gere um novo token em instantes.';
-    }
-    if (message.contains('jwt') || message.contains('not authenticated')) {
-      return 'Sessão expirada. Faça login novamente para gerar o token.';
-    }
-    return 'Não foi possível gerar o convite agora. Verifique a conexão e tente novamente.';
-  }
+  static String mapCreateInviteError(PostgrestException error) =>
+      ProducerLinkIdentity.mapCreateInviteError(error);
 
   Future<void> acceptToken(String token) async {
     final normalized = normalizeToken(token);
@@ -242,7 +240,12 @@ class ProducerLinkRepository implements ProducerLinkReader {
       if (map == null) {
         throw Exception('Token inválido, expirado ou já utilizado.');
       }
-      await _cacheLink(ProducerClientLink.fromRemote(map), syncStatus: 0);
+      final link = ProducerClientLink.fromRemote(map);
+      await _cacheLink(link, syncStatus: 0);
+      await _materializer()?.materializeAfterAccept(
+        link,
+        occurrenceEligibleClientIds: await _loadOccurrenceEligibleClientIds(),
+      );
     } on PostgrestException catch (error) {
       throw Exception(mapAcceptTokenError(error));
     }
@@ -260,6 +263,13 @@ class ProducerLinkRepository implements ProducerLinkReader {
     }
     final db = await DatabaseHelper.instance.database;
     await ProducerLinkIdentity.revokeLocal(db, link);
+    await _materializer()?.markLeftIfConsultor(link.clientId);
+  }
+
+  SharedConsultantCadastroMaterializer? _materializer() {
+    final writer = _cadastroWriter;
+    if (writer == null) return null;
+    return SharedConsultantCadastroMaterializer(client: _client, writer: writer);
   }
 
   @visibleForTesting
@@ -274,29 +284,8 @@ class ProducerLinkRepository implements ProducerLinkReader {
   }
 
   @visibleForTesting
-  static String mapAcceptTokenError(PostgrestException error) {
-    final details = (error.details ?? '').toString().toLowerCase();
-    final message = error.message.toLowerCase();
-    final combined = '$message $details';
-
-    if (combined.contains('producer_role_required') ||
-        combined.contains('share_role_required')) {
-      return 'Esta conta precisa ser de produtor ou consultor para aceitar o convite.';
-    }
-    if (combined.contains('not_authenticated')) {
-      return 'Sessão expirada. Faça login novamente e tente outra vez.';
-    }
-    if (combined.contains('self_link_not_allowed')) {
-      return 'Este convite foi gerado pela mesma conta. Use a conta do produtor.';
-    }
-    if (combined.contains('invalid_or_expired_token')) {
-      return 'Token inválido, expirado ou já utilizado.';
-    }
-    if (message.contains('jwt') || message.contains('not authenticated')) {
-      return 'Sessão expirada. Faça login novamente e tente outra vez.';
-    }
-    return 'Não foi possível vincular agora. Verifique o código e a conexão.';
-  }
+  static String mapAcceptTokenError(PostgrestException error) =>
+      ProducerLinkIdentity.mapAcceptTokenError(error);
 
   @override
   Future<List<ProducerLinkedClient>> loadLinkedConsultantData() async {
@@ -308,6 +297,11 @@ class ProducerLinkRepository implements ProducerLinkReader {
       final client = await _loadLinkedClient(link, eligibleClientIds: eligible);
       if (client != null) clients.add(client);
     }
+
+    await _materializer()?.materializeActiveLinks(
+      links,
+      occurrenceEligibleClientIds: eligible,
+    );
 
     return clients;
   }
@@ -407,7 +401,10 @@ class ProducerLinkRepository implements ProducerLinkReader {
           .eq('producer_user_id', userId)
           .eq('status', 'active')
           .order('updated_at', ascending: false);
-      final links = receivedLinksOf(userId: userId, links: (rows as List).map((row) => ProducerClientLink.fromRemote(row)));
+      final links = receivedLinksOf(
+        userId: userId,
+        links: (rows as List).map((row) => ProducerClientLink.fromRemote(row)),
+      );
       for (final link in links) {
         await _cacheLink(link, syncStatus: 0);
       }
@@ -418,17 +415,11 @@ class ProducerLinkRepository implements ProducerLinkReader {
     }
   }
 
-  /// Convites aceitos. O dono do convite não entra.
   @visibleForTesting
   static List<ProducerClientLink> receivedLinksOf({
     required String userId,
     required Iterable<ProducerClientLink> links,
-  }) {
-    final id = userId.trim();
-    return [for (final link in links)
-      if (id.isNotEmpty && link.status == 'active' && (link.producerUserId ?? '').trim() == id && link.consultorUserId.trim() != id)
-        link];
-  }
+  }) => ProducerLinkIdentity.receivedLinksOf(userId: userId, links: links);
 
   Future<ProducerLinkedClient?> _loadLinkedClient(
     ProducerClientLink link, {
@@ -816,7 +807,10 @@ class ProducerLinkRepository implements ProducerLinkReader {
       whereArgs: [userId, 'active'],
       orderBy: 'updated_at DESC',
     );
-    return receivedLinksOf(userId: userId, links: rows.map(ProducerClientLink.fromCache));
+    return receivedLinksOf(
+      userId: userId,
+      links: rows.map(ProducerClientLink.fromCache),
+    );
   }
 
   Future<void> _removeStaleCachedProducerLinks(
