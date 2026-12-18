@@ -25,6 +25,7 @@ void main() {
   test('Sentinel permanece fonte primaria com stats dedicados', () {
     expect(edgeFunction, contains('fetchSentinelNdviStats'));
     expect(edgeFunction, contains('PNG.sync.read(Buffer.from(bytes))'));
+    expect(edgeFunction, contains('sampleType: "UINT8"'));
     expect(edgeFunction, contains('NDVI_STATS_SAMPLE_EVALSCRIPT'));
     expect(edgeFunction, contains('SENTINEL_HUB_TOKEN'));
     expect(edgeFunction, contains('resolveAccessTokenForBackend'));
@@ -41,10 +42,7 @@ void main() {
 
   test('catalogo pagina sem sortby, ordena local e usa dia civil BR', () {
     expect(edgeFunction, isNot(contains('sortby:')));
-    expect(
-      edgeFunction,
-      contains('[...candidates].sort((a, b) => b.date.localeCompare(a.date))'),
-    );
+    expect(edgeFunction, contains('.sort(newestFirst)'));
     expect(edgeFunction, contains('civilDateKeyBr'));
     expect(edgeFunction, contains('civilDateKeyFromIso8601'));
     expect(edgeFunction, contains('requested_date_unavailable'));
