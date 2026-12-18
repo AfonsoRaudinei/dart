@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_pro
 import 'package:soloforte_app/modules/produtor/data/linked_consultant_geometry.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_repository.dart';
+import 'package:soloforte_app/ui/components/shared_clients/shared_clients_section.dart';
 
 import '../../../../core/state/map_state.dart';
 import 'linked_field_mirror.dart';
@@ -27,6 +30,8 @@ final linkedConsultantMapClientsProvider =
           .loadLinkedConsultantData();
     });
 
+String _ownedSharedReloadKey = '';
+
 /// Contorno dos talhões do consultor vinculado.
 ///
 /// Quem recebeu o vínculo, produtor ou outro consultor, ganha a cópia `vinc_`
@@ -39,7 +44,14 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncClients = ref.watch(linkedConsultantMapClientsProvider);
-    final clients = asyncClients.valueOrNull ?? const <ProducerLinkedClient>[];
+    final materialized =
+        ref.watch(materializedSharedSourceIdsProvider).valueOrNull ??
+        const <String>{};
+    final clients = [
+      for (final client
+          in asyncClients.valueOrNull ?? const <ProducerLinkedClient>[])
+        if (!materialized.contains(client.link.clientId)) client,
+    ];
     final settled = asyncClients.hasValue && !asyncClients.isLoading;
     final focusedId = ref.watch(linkedConsultantFocusFieldIdProvider);
     final areaUnit = ref.watch(areaDisplayUnitProvider);
@@ -58,6 +70,20 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
         live.dropLinkedMirrorsForClient(client.link.clientId);
       }
     });
+    ref.listen(materializedSharedSourceIdsProvider, (previous, next) {
+      final ids = next.valueOrNull;
+      if (ids == null || ids.isEmpty) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        unawaited(_reloadOwnedSharedDrawings(ref, ids));
+      });
+    });
+    if (materialized.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        unawaited(_reloadOwnedSharedDrawings(ref, materialized));
+      });
+    }
     if (clients.isEmpty) return const SizedBox.shrink();
 
     final mirrors = linkedMirrorFeaturesFromClients(clients);
@@ -128,6 +154,23 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
           return _intersectsBounds(polygon.points, bounds);
         })
         .toList(growable: false);
+  }
+
+  Future<void> _reloadOwnedSharedDrawings(
+    WidgetRef ref,
+    Set<String> sourceClientIds,
+  ) async {
+    final key = (sourceClientIds.toList()..sort()).join(',');
+    if (key.isEmpty || key == _ownedSharedReloadKey) return;
+    _ownedSharedReloadKey = key;
+    final live = ref.read(drawingControllerProvider);
+    for (final id in sourceClientIds) {
+      live.dropLinkedMirrorsForClient(id);
+    }
+    await live.loadFeatures();
+    for (final id in sourceClientIds) {
+      live.dropLinkedMirrorsForClient(id);
+    }
   }
 
   static bool _intersectsBounds(List<LatLng> points, LatLngBounds bounds) {
