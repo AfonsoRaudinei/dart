@@ -1,0 +1,37 @@
+name: Edge Functions
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deno-test:
+    name: Testes das Edge Functions (Deno)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Versão fixa, pelo mesmo motivo do Flutter em flutter_ci.yml.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.9.8"
+
+      - name: Pagamentos e loja
+        run: >
+          deno test --no-lock --allow-env
+          supabase/functions/mercadopago-criar-preferencia/
+          supabase/functions/mercadopago-webhook/
+          supabase/functions/loja-verificar-compra/
+
+      # Separado: o import map troca o supabase-js por um dublê.
+      - name: NDVI
+        run: >
+          deno test --no-lock --allow-env --allow-read
+          --import-map=supabase/functions/ndvi-fetch/testing/import_map.json
+          supabase/functions/ndvi-fetch/
