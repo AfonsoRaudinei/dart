@@ -141,6 +141,28 @@ class DrawingLocalStore {
     );
   }
 
+  /// Cópia própria do talhão compartilhado com outro consultor. ADR-079.
+  /// Id novo, sem prefixo `vinc_`, e entra no sync desta conta.
+  Future<void> insertOwnedSharedCopy(DrawingFeature feature) async {
+    if (feature.id.startsWith(DrawingOwnershipPolicy.linkedMirrorIdPrefix)) {
+      return;
+    }
+    await insert(
+      DrawingFeature(
+        id: feature.id,
+        geometry: feature.geometry,
+        properties: feature.properties.copyWith(
+          syncStatus: SyncStatus.pending_sync,
+          subtipo:
+              feature.properties.subtipo ==
+                  DrawingOwnershipPolicy.linkedMirrorSubtipo
+              ? null
+              : feature.properties.subtipo,
+        ),
+      ),
+    );
+  }
+
   /// Cópia offline com outro id. A linha do consultor permanece intacta.
   Future<void> insertLinkedMirror(DrawingFeature feature) async {
     if (feature.id.startsWith(DrawingOwnershipPolicy.linkedMirrorIdPrefix)) {
@@ -607,8 +629,8 @@ class TesteExecucaoLocalStore {
   TesteExecucaoLocalStore({
     DatabaseHelper? dbHelper,
     DrawingLocalIdentityStore? identityStore,
-  })  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
-        _identityStore = identityStore ?? DrawingLocalIdentityStore();
+  }) : _dbHelper = dbHelper ?? DatabaseHelper.instance,
+       _identityStore = identityStore ?? DrawingLocalIdentityStore();
 
   final DatabaseHelper _dbHelper;
   final DrawingLocalIdentityStore _identityStore;
