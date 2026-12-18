@@ -41,16 +41,24 @@ class _DrawingRepo extends DrawingRepository {
 class _Lookup implements INdviLatestLookup {
   String? failKey;
 
+  /// Cena que sai quando o mapa pede a última.
+  String latestKey = '2026-10-28';
+  bool latestMissing = false;
+  final List<String?> requested = [];
+
   @override
   Future<NdviLatestSummary?> getLatest(
     String fieldId, {
     String? imageDate,
+    DateTime? onOrBefore,
   }) async {
+    requested.add(imageDate);
+    if (imageDate == null && latestMissing) return null;
     if (imageDate != null && imageDate == failKey) {
       throw StateError('ndvi-offline');
     }
     return NdviLatestSummary(
-      imageDate: DateTime.parse(imageDate ?? '2026-10-28'),
+      imageDate: DateTime.parse(imageDate ?? latestKey),
       ndviMean: 0.4,
       ndviMin: 0,
       ndviMax: 0.8,
@@ -474,6 +482,87 @@ void main() {
       container.read(mapNdviSelectedDateProvider),
       const MapNdviDateSelection(fieldId: 'f1', dateKey: '2026-10-16'),
     );
+  });
+
+  group('chip marcado é a data que está no mapa', () {
+    Finder chip(String key) => find.byKey(Key('map_talhao_ndvi_date_$key'));
+
+    List<String> marked(WidgetTester tester) => [
+      for (final widget in tester.widgetList<ChoiceChip>(
+        find.byType(ChoiceChip),
+      ))
+        if (widget.selected)
+          (widget.key! as ValueKey<String>).value.replaceFirst(
+            'map_talhao_ndvi_date_',
+            '',
+          ),
+    ];
+
+    Future<ProviderContainer> openNdvi(
+      WidgetTester tester,
+      _Lookup lookup,
+    ) async {
+      final feature = _feature();
+      final controller = DrawingController(repository: _DrawingRepo([feature]));
+      addTearDown(controller.dispose);
+      controller.selectFeature(feature);
+      final mapController = MapController();
+      addTearDown(mapController.dispose);
+      final container = await pumpToolbar(
+        tester,
+        dates: images,
+        presenter: _Presenter(null),
+        controller: controller,
+        mapController: mapController,
+        lookup: lookup,
+      );
+      await tester.tap(find.byKey(const Key('map_talhao_toolbar_ndvi')));
+      await tester.pump();
+      await tester.pump();
+      return container;
+    }
+
+    Future<void> tapChip(WidgetTester tester, String key) async {
+      await tester.ensureVisible(chip(key));
+      await tester.tap(chip(key));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('a mais nova falhou e o mapa mostra outra', (tester) async {
+      await openNdvi(tester, _Lookup()..latestKey = '2026-10-16');
+      expect(marked(tester), ['2026-10-16']);
+    });
+
+    testWidgets('cena fora das quatro recentes ganha chip', (tester) async {
+      await openNdvi(tester, _Lookup()..latestKey = '2026-09-20');
+      expect(chip('2026-09-20'), findsOneWidget);
+      expect(marked(tester), ['2026-09-20']);
+    });
+
+    testWidgets('sem imagem no mapa nenhum chip fica marcado', (tester) async {
+      await openNdvi(tester, _Lookup()..latestMissing = true);
+      expect(marked(tester), isEmpty);
+    });
+
+    testWidgets('data que falhou não fica marcada e o toque tenta de novo', (
+      tester,
+    ) async {
+      final lookup = _Lookup()..failKey = '2026-10-16';
+      final container = await openNdvi(tester, lookup);
+      await tapChip(tester, '2026-10-16');
+      expect(marked(tester), ['2026-10-28']);
+
+      lookup.failKey = null;
+      lookup.requested.clear();
+      await tapChip(tester, '2026-10-16');
+      expect(lookup.requested, ['2026-10-16']);
+      expect(container.read(mapNdviOverlayFieldIdProvider), 'f1');
+      expect(marked(tester), ['2026-10-16']);
+
+      await tapChip(tester, '2026-10-16');
+      expect(container.read(mapNdviOverlayFieldIdProvider), isNull);
+    });
   });
 }
 
