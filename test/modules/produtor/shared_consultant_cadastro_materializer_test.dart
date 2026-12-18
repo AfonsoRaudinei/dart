@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:soloforte_app/core/contracts/i_producer_invite_writer.dart';
 import 'package:soloforte_app/core/contracts/i_shared_consultant_cadastro_writer.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
@@ -36,12 +40,15 @@ class _FakeWriter implements ISharedConsultantCadastroWriter {
   Future<void> markLeft(String sourceClientId) async {}
 }
 
-ProducerClientLink _link() {
+ProducerClientLink _link({
+  String id = 'link-1',
+  String clientId = 'origem-1',
+}) {
   return ProducerClientLink(
-    id: 'link-1',
+    id: id,
     consultorUserId: 'dono',
     producerUserId: 'eu',
-    clientId: 'origem-1',
+    clientId: clientId,
     status: 'active',
     expiresAt: DateTime(2030),
     usedAt: DateTime(2026),
@@ -109,4 +116,60 @@ void main() {
     );
     expect(writer.payloads, isEmpty);
   });
+
+  test(
+    'vínculos ativos tentam os demais e relançam a primeira falha',
+    () async {
+      final requested = <String>[];
+      final mockClient = MockClient((request) async {
+        final body = request.body.isEmpty
+            ? const <String, dynamic>{}
+            : jsonDecode(request.body);
+        final clientId = body is Map
+            ? (body['p_client_id'] as String? ?? '')
+            : '';
+        if (clientId.isNotEmpty) requested.add(clientId);
+        return http.Response(
+          jsonEncode({
+            'code': 'PGRST301',
+            'message': 'falha-$clientId',
+            'details': null,
+            'hint': null,
+          }),
+          500,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        );
+      });
+      final writer = _FakeWriter();
+      final materializer = SharedConsultantCadastroMaterializer(
+        client: SupabaseClient(
+          'https://example.test',
+          'anon',
+          httpClient: mockClient,
+        ),
+        writer: writer,
+        isConsultor: () async => true,
+      );
+
+      await expectLater(
+        materializer.materializeActiveLinks(
+          [
+            _link(),
+            _link(id: 'link-2', clientId: 'origem-2'),
+          ],
+          occurrenceEligibleClientIds: {},
+        ),
+        throwsA(
+          isA<PostgrestException>().having(
+            (error) => error.message,
+            'message',
+            contains('falha-origem-1'),
+          ),
+        ),
+      );
+      expect(requested, containsAll(['origem-1', 'origem-2']));
+      expect(writer.payloads, isEmpty);
+    },
+  );
 }
