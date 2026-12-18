@@ -200,6 +200,32 @@ void main() {
       expect(stale, isEmpty);
     });
 
+    test('imagem vazia salva volta a ser data para baixar', () async {
+      await seedSynced(age: expired);
+      local.seed(
+        const NdviImageModel(
+          id: 'F1_2026-11-20',
+          fieldId: 'F1',
+          imageDate: '2026-11-20',
+          ndviMin: 0,
+          ndviMax: 0,
+          ndviMean: 0,
+          source: 'sentinel_refined',
+          fetchedAt: '2026-11-21T00:00:00',
+          syncStatus: 0,
+          localPath: '/tmp/vazia.png',
+        ),
+      );
+      remote.result = NdviRemoteFetchResult(
+        image: _scene('2026-12-15', path: '/tmp/c.png'),
+        availableDates: const ['2026-12-15', '2026-11-20'],
+      );
+      final images = await repo.getByFieldId('F1');
+      expect(days(images), ['2026-12-15', '2026-12-01', '2026-11-20']);
+      expect(images.last.localPath, isNull);
+      expect(images[1].localPath, '/tmp/a.png');
+    });
+
     test('preview RGB não substitui NDVI já baixado no mesmo dia', () async {
       await seedSynced(age: expired);
       remote.result = NdviRemoteFetchResult(

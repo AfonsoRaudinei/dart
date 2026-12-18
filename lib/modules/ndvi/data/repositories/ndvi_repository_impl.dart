@@ -436,7 +436,9 @@ class NdviRepositoryImpl implements INdviRepository {
       for (final item in _normalizeIndex(
         previous.map((model) => model.toEntity()).toList(),
       )) {
-        if (!ndviImageHasRenderableData(item)) continue;
+        if (!ndviImageHasRenderableData(item) || ndviImageIsBlank(item)) {
+          continue;
+        }
         byDay[ndviImageDateKey(item.imageDate)] = item;
       }
     }
