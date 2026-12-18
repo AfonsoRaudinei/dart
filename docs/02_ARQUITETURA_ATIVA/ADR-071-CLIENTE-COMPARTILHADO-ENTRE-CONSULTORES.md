@@ -1,5 +1,8 @@
 # ADR-071 — Cliente compartilhado entre consultores
 
+> Receptor consultor: o cadastro passa a nascer na conta de quem recebe.
+> Ver ADR-079. Produtor continua neste ADR.
+
 **Status:** SQL aplicado em 30/11/2026 (`20261130230932`, projeto `pyoejhhkjlrjijiviryq`). Código do app a partir do IPA 365.  
 **Data:** 30/11/2026  
 **Bounded contexts:** `produtor/` (leitura do vínculo) · `lib/ui/` (lista, ficha, mapa)
