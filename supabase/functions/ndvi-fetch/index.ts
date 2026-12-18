@@ -122,23 +122,38 @@ function outputSizeForBbox(
   };
 }
 
+/**
+ * Classes SCL do Sentinel-2 L2A que não são lavoura: sombra de nuvem (3), nuvem
+ * média (8) e alta (9) e cirrus (10). A 7 fica de fora: é "não classificado".
+ */
+const IS_CLOUD_SCRIPT = `
+function isCloud(sample) {
+  return [3, 8, 9, 10].includes(sample.SCL);
+}
+`;
+
 // ── Evalscript amostra NDVI (UINT8) para estatísticas ───────────────────────
+const SAMPLE_NO_DATA = 255;
+const SAMPLE_CLOUD = 254;
+const SAMPLE_NDVI_MAX = 253;
 const NDVI_STATS_SAMPLE_EVALSCRIPT = `
 //VERSION=3
 function setup() {
   // Sem UINT8 o Sentinel Hub espera 0–1 e satura tudo em 255 (sem dado).
   return {
-    input: ["B04", "B08", "dataMask"],
+    input: ["B04", "B08", "SCL", "dataMask"],
     output: { bands: 1, sampleType: "UINT8" },
   };
 }
+${IS_CLOUD_SCRIPT}
 function evaluatePixel(sample) {
-  if (sample.dataMask === 0) return [255];
+  if (sample.dataMask === 0) return [${SAMPLE_NO_DATA}];
+  if (isCloud(sample)) return [${SAMPLE_CLOUD}];
   const denom = sample.B08 + sample.B04;
-  if (denom === 0) return [255];
+  if (denom === 0) return [${SAMPLE_NO_DATA}];
   let ndvi = (sample.B08 - sample.B04) / denom;
   ndvi = Math.max(-0.2, Math.min(1, ndvi));
-  return [Math.round(((ndvi + 0.2) / 1.2) * 254)];
+  return [Math.round(((ndvi + 0.2) / 1.2) * ${SAMPLE_NDVI_MAX})];
 }
 `;
 
@@ -148,24 +163,35 @@ type NdviStats = {
   ndviMean: number;
 };
 
-function decodeNdviFromEncodedByte(encoded: number): number | null {
-  if (encoded >= 255) return null;
-  return (encoded / 254) * 1.2 - 0.2;
-}
+type FieldSample = {
+  /** Nulo quando nenhum pixel do talhão tem NDVI válido. */
+  stats: NdviStats | null;
+  /** Parte do talhão sob nuvem ou sombra, de 0 a 100. */
+  cloudPercent: number;
+};
 
-function statsFromSamplePixels(data: Uint8Array): NdviStats | null {
+function fieldSampleFromPixels(data: Uint8Array): FieldSample | null {
   const values: number[] = [];
+  let cloudy = 0;
   for (let i = 0; i < data.length; i += 4) {
-    const ndvi = decodeNdviFromEncodedByte(data[i]);
-    if (ndvi == null) continue;
-    values.push(ndvi);
+    const encoded = data[i];
+    if (encoded === SAMPLE_NO_DATA) continue;
+    if (encoded === SAMPLE_CLOUD) {
+      cloudy++;
+      continue;
+    }
+    values.push((encoded / SAMPLE_NDVI_MAX) * 1.2 - 0.2);
   }
-  if (values.length === 0) return null;
+  const total = values.length + cloudy;
+  if (total === 0) return null;
   const sum = values.reduce((acc, value) => acc + value, 0);
   return {
-    ndviMin: Math.min(...values),
-    ndviMax: Math.max(...values),
-    ndviMean: sum / values.length,
+    stats: values.length === 0 ? null : {
+      ndviMin: Math.min(...values),
+      ndviMax: Math.max(...values),
+      ndviMean: sum / values.length,
+    },
+    cloudPercent: (cloudy / total) * 100,
   };
 }
 
@@ -173,9 +199,11 @@ function statsFromSamplePixels(data: Uint8Array): NdviStats | null {
 const NDVI_EVALSCRIPT = `
 //VERSION=3
 function setup() {
-  return { input: ["B04", "B08", "dataMask"], output: { bands: 4 } };
+  return { input: ["B04", "B08", "SCL", "dataMask"], output: { bands: 4 } };
 }
+${IS_CLOUD_SCRIPT}
 function evaluatePixel(sample) {
+  if (isCloud(sample)) return [0, 0, 0, 0];
   let ndvi = (sample.B08 - sample.B04) / (sample.B08 + sample.B04);
   if (sample.B08 + sample.B04 === 0) return [0.2, 0.2, 0.2, sample.dataMask];
   if (ndvi < 0)   return [0.5, 0.0, 0.0, sample.dataMask];
@@ -190,9 +218,11 @@ function evaluatePixel(sample) {
 const NDVI_REFINED_EVALSCRIPT = `
 //VERSION=3
 function setup() {
-  return { input: ["B04", "B08", "dataMask"], output: { bands: 4 } };
+  return { input: ["B04", "B08", "SCL", "dataMask"], output: { bands: 4 } };
 }
+${IS_CLOUD_SCRIPT}
 function evaluatePixel(sample) {
+  if (isCloud(sample)) return [0, 0, 0, 0];
   let ndvi = (sample.B08 - sample.B04) / (sample.B08 + sample.B04);
   if (sample.B08 + sample.B04 === 0) return [0.2, 0.2, 0.2, sample.dataMask];
   if (ndvi < 0)   return [0.5, 0.0, 0.0, sample.dataMask];
@@ -340,7 +370,7 @@ async function decodePng(bytes: Uint8Array): Promise<Uint8Array> {
   return PNG.sync.read(Buffer.from(bytes)).data;
 }
 
-/** Sem cena que cubra o talhão, o Process responde 200 com PNG transparente. */
+/** Sem cena que cubra o talhão, ou só com nuvem, o PNG sai todo transparente. */
 async function isBlankPng(bytes: Uint8Array): Promise<boolean> {
   try {
     const rgba = await decodePng(bytes);
@@ -364,7 +394,7 @@ async function fetchSentinelImage(
   geometry?: GeoJsonGeometry,
   cloudCoverageMax = 80,
   evalscript: string = NDVI_EVALSCRIPT,
-): Promise<{ base64: string; blank: boolean } | null> {
+): Promise<{ base64: string; blank: boolean } | { errorStatus: number }> {
   const bounds = sentinelProcessBounds(bbox, geometry);
   const size = outputSizeForBbox(bbox, 512);
 
@@ -408,7 +438,7 @@ async function fetchSentinelImage(
 
   if (!res.ok) {
     console.error("Sentinel Hub process error:", await res.text());
-    return null;
+    return { errorStatus: res.status };
   }
 
   const buffer = await res.arrayBuffer();
@@ -419,6 +449,7 @@ async function fetchSentinelImage(
   return { base64, blank: await isBlankPng(bytes) };
 }
 
+/** Amostra de 48 px: média do NDVI e nuvem só dentro do talhão. */
 async function fetchSentinelNdviStats(
   apiBase: string,
   bbox: number[],
@@ -426,7 +457,7 @@ async function fetchSentinelNdviStats(
   date: string,
   geometry?: GeoJsonGeometry,
   cloudCoverageMax = 80
-): Promise<NdviStats | null> {
+): Promise<FieldSample | null> {
   const bounds = sentinelProcessBounds(bbox, geometry);
   const size = outputSizeForBbox(bbox, 48);
 
@@ -475,7 +506,7 @@ async function fetchSentinelNdviStats(
 
   try {
     const bytes = new Uint8Array(await res.arrayBuffer());
-    return statsFromSamplePixels(await decodePng(bytes));
+    return fieldSampleFromPixels(await decodePng(bytes));
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Sentinel Hub stats PNG parse error:", message);
@@ -739,17 +770,33 @@ type SentinelFetchAttempt = {
   ndviMin: number;
   ndviMax: number;
   ndviMean: number;
-  cloudCoverage: number;
+  /** Nuvem dentro do talhão (%). Nulo quando a amostra falhou. */
+  cloudCoverage: number | null;
+  /** Imagem com as cores do Ouro. */
+  refined: boolean;
   degradedReason: string | null;
   /** Pedido explícito de data ausente do catálogo — sem substituir por outra. */
   requestedDateNotAvailable?: boolean;
 };
 
-type SentinelFetchOptions = {
-  catalogCloudMax?: number;
-  processCloudMax?: number;
-  evalscript?: string;
-};
+/** Nuvem da cena inteira (%) aceita no catálogo. */
+const CATALOG_CLOUD_MAX = 80;
+/** No Ouro, cena até este limite sai com as cores refinadas. */
+const REFINED_SCENE_CLOUD_MAX = 30;
+/** Com o talhão mais coberto que isto (%), a data não tem imagem útil. */
+const FIELD_CLOUD_MAX = 80;
+/** Quantas das datas mais novas são tentadas antes de ir para a mais limpa. */
+const NEWEST_DATES_FIRST = 5;
+
+/** Numa sequência nublada, depois das mais novas vai direto à cena mais limpa. */
+function datesInFetchOrder(
+  dates: string[],
+  cloudByDate: Record<string, number>,
+): string[] {
+  const clearestFirst = dates.slice(NEWEST_DATES_FIRST)
+    .sort((a, b) => cloudByDate[a] - cloudByDate[b]);
+  return [...dates.slice(0, NEWEST_DATES_FIRST), ...clearestFirst];
+}
 
 async function userHasActiveOuroPlan(
   admin: SupabaseClient,
@@ -779,11 +826,8 @@ async function trySentinelBackends(
   toDate: string,
   requestedDate: string | undefined,
   defaultDate: string,
-  options: SentinelFetchOptions = {},
+  isOuro: boolean,
 ): Promise<SentinelFetchAttempt> {
-  const catalogCloudMax = options.catalogCloudMax ?? 80;
-  const processCloudMax = options.processCloudMax ?? 80;
-  const evalscript = options.evalscript ?? NDVI_EVALSCRIPT;
   let lastReason: string | null = backends.length === 0
     ? "sentinel_credentials_missing"
     : null;
@@ -801,7 +845,7 @@ async function trySentinelBackends(
       token,
       fromDate,
       toDate,
-      catalogCloudMax,
+      CATALOG_CLOUD_MAX,
     );
 
     if (!catalog.catalogOk) {
@@ -820,7 +864,8 @@ async function trySentinelBackends(
       ndviMin: 0,
       ndviMax: 0,
       ndviMean: 0,
-      cloudCoverage: 0,
+      cloudCoverage: null,
+      refined: false,
       degradedReason: `${backend.id}_requested_date_unavailable`,
       requestedDateNotAvailable: true,
     });
@@ -831,28 +876,33 @@ async function trySentinelBackends(
       continue;
     }
 
-    // Acima do limite de nuvem o Process só devolveria imagem vazia.
-    const datesToTry = (requestedDate ? [requestedDate] : catalog.dates)
-      .filter((date) => catalog.cloudByDate[date] <= processCloudMax);
+    const datesToTry = requestedDate
+      ? [requestedDate]
+      : datesInFetchOrder(catalog.dates, catalog.cloudByDate);
     const blankDates = new Set<string>();
     let processFailed = false;
-    let processGeometry: GeoJsonGeometry | undefined = geometry;
-    let successDate: string | null = null;
-    let result: { base64: string; blank: boolean } | null = null;
 
     for (const tryDate of datesToTry) {
-      processGeometry = geometry;
-      result = await fetchSentinelImage(
+      const refined = isOuro &&
+        catalog.cloudByDate[tryDate] <= REFINED_SCENE_CLOUD_MAX;
+      const evalscript = refined ? NDVI_REFINED_EVALSCRIPT : NDVI_EVALSCRIPT;
+      let processGeometry: GeoJsonGeometry | undefined = geometry;
+      let result = await fetchSentinelImage(
         backend.apiBase,
         bbox,
         token,
         tryDate,
         processGeometry,
-        processCloudMax,
+        CATALOG_CLOUD_MAX,
         evalscript,
       );
+      // Cota esgotada: insistir só gastaria mais.
+      if ("errorStatus" in result && result.errorStatus === 429) {
+        processFailed = true;
+        break;
+      }
       // Polígono recusado pelo process: repete só com bbox, sem máscara.
-      if (!result && geometry) {
+      if ("errorStatus" in result && geometry) {
         processGeometry = undefined;
         result = await fetchSentinelImage(
           backend.apiBase,
@@ -860,61 +910,51 @@ async function trySentinelBackends(
           token,
           tryDate,
           undefined,
-          processCloudMax,
+          CATALOG_CLOUD_MAX,
           evalscript,
         );
       }
-      if (result?.blank) {
-        blankDates.add(tryDate);
-        result = null;
+      if ("errorStatus" in result) {
+        processFailed = true;
         continue;
       }
-      if (result) {
-        successDate = tryDate;
-        break;
+      if (result.blank) {
+        blankDates.add(tryDate);
+        continue;
       }
-      processFailed = true;
-    }
 
-    if (!result || !successDate) {
-      if (requestedDate && blankDates.has(requestedDate)) {
-        return requestedDateUnavailable(requestedDate);
+      const sample = await fetchSentinelNdviStats(
+        backend.apiBase,
+        bbox,
+        token,
+        tryDate,
+        processGeometry,
+        CATALOG_CLOUD_MAX,
+      );
+      if (sample && sample.cloudPercent > FIELD_CLOUD_MAX) {
+        blankDates.add(tryDate);
+        continue;
       }
-      lastReason = processFailed
-        ? `${backend.id}_process_failed`
-        : `${backend.id}_no_scenes`;
-      continue;
+
+      return {
+        imageBase64: result.base64,
+        availableDates: catalog.dates.filter((date) => !blankDates.has(date)),
+        finalDate: tryDate,
+        ndviMin: sample?.stats?.ndviMin ?? 0,
+        ndviMax: sample?.stats?.ndviMax ?? 0,
+        ndviMean: sample?.stats?.ndviMean ?? 0,
+        cloudCoverage: sample ? Math.round(sample.cloudPercent) : null,
+        refined,
+        degradedReason: null,
+      };
     }
 
-    const finalDate = successDate;
-
-    let ndviMin = 0;
-    let ndviMax = 0;
-    let ndviMean = 0;
-    const stats = await fetchSentinelNdviStats(
-      backend.apiBase,
-      bbox,
-      token,
-      finalDate,
-      processGeometry,
-      processCloudMax,
-    );
-    if (stats) {
-      ndviMin = stats.ndviMin;
-      ndviMax = stats.ndviMax;
-      ndviMean = stats.ndviMean;
+    if (requestedDate && blankDates.has(requestedDate)) {
+      return requestedDateUnavailable(requestedDate);
     }
-
-    return {
-      imageBase64: result.base64,
-      availableDates: catalog.dates.filter((date) => !blankDates.has(date)),
-      finalDate,
-      ndviMin,
-      ndviMax,
-      ndviMean,
-      cloudCoverage: catalog.cloudByDate[finalDate],
-      degradedReason: null,
-    };
+    lastReason = processFailed
+      ? `${backend.id}_process_failed`
+      : `${backend.id}_no_scenes`;
   }
 
   return {
@@ -924,7 +964,8 @@ async function trySentinelBackends(
     ndviMin: 0,
     ndviMax: 0,
     ndviMean: 0,
-    cloudCoverage: 0,
+    cloudCoverage: null,
+    refined: false,
     degradedReason: lastReason,
   };
 }
@@ -978,18 +1019,46 @@ serve(async (req) => {
       );
     }
 
-    // ── 2. Leitura de secrets ───────────────────────────────────────────────
+    // ── 2. Login: cada busca gasta cota do satélite ─────────────────────────
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } },
+    );
+    const jwt = (req.headers.get("Authorization") ?? "")
+      .replace(/^Bearer\s+/i, "").trim();
+    const { data: { user }, error: authError } = jwt
+      ? await supabaseAdmin.auth.getUser(jwt)
+      : { data: { user: null }, error: null };
+    if (!user) {
+      // Auth fora do ar não é usuário sem login.
+      const authDown = authError?.status === 0 || authError?.status === 429 ||
+        (authError?.status ?? 0) >= 500;
+      return new Response(
+        JSON.stringify(
+          authDown
+            ? { error: "auth_unavailable" }
+            : { error: "unauthorized", message: "Faça login para ver o NDVI." },
+        ),
+        {
+          status: authDown ? 503 : 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
+
+    // ── 3. Leitura de secrets ───────────────────────────────────────────────
     const sentinelBackends = buildSentinelBackendConfigs();
     const planetApiKey = Deno.env.get("PLANET_API_KEY") ?? "";
     let sentinelDegradedReason: string | null = null;
 
-    // ── 3. Janela de datas: últimos 90 dias (dia civil BR) ─────────────────
+    // ── 4. Janela de datas: últimos 90 dias (dia civil BR) ─────────────────
     const toDate = civilDateKeyBr(new Date());
     const fromDate = addDaysToCivilDateKey(toDate, -90);
 
     let imageBase64: string | null = null;
     let usedSource = "sentinel";
-    let cloudCoverage = 0;
+    let cloudCoverage: number | null = null;
     let availableDates: string[] = [];
     let finalDate = requestedDate ?? toDate;
     let ndviMin = 0;
@@ -997,116 +1066,35 @@ serve(async (req) => {
     let ndviMean = 0;
 
     let requestedDateUnavailable = false;
-    let isOuroRefined = false;
-    const authHeader = req.headers.get("Authorization");
-    if (authHeader?.startsWith("Bearer ")) {
-      const jwt = authHeader.replace("Bearer ", "").trim();
-      const supabaseAdmin = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-        { auth: { persistSession: false } },
-      );
-      const { data: { user } } = await supabaseAdmin.auth.getUser(jwt);
-      if (user) {
-        isOuroRefined = await userHasActiveOuroPlan(supabaseAdmin, user.id);
-      }
-    }
 
-    // ── 4. Sentinel Hub / CDSE (primária) ───────────────────────────────────
+    // ── 5. Sentinel Hub / CDSE (primária) ───────────────────────────────────
     if (source === "sentinel" || source === "auto") {
-      if (isOuroRefined) {
-        const refinedAttempt = await trySentinelBackends(
-          sentinelBackends,
-          bbox,
-          geometry,
-          fromDate,
-          toDate,
-          requestedDate,
-          finalDate,
-          {
-            catalogCloudMax: 80,
-            processCloudMax: 30,
-            evalscript: NDVI_REFINED_EVALSCRIPT,
-          },
-        );
-        if (refinedAttempt.imageBase64) {
-          if (requestedDate) {
-            imageBase64 = refinedAttempt.imageBase64;
-            availableDates = refinedAttempt.availableDates;
-            finalDate = refinedAttempt.finalDate;
-            ndviMin = refinedAttempt.ndviMin;
-            ndviMax = refinedAttempt.ndviMax;
-            ndviMean = refinedAttempt.ndviMean;
-            cloudCoverage = refinedAttempt.cloudCoverage;
-            usedSource = "sentinel_refined";
-          } else {
-            const standardNewestAttempt = await trySentinelBackends(
-              sentinelBackends,
-              bbox,
-              geometry,
-              fromDate,
-              toDate,
-              undefined,
-              finalDate,
-            );
-            const refinedIsOlder =
-              standardNewestAttempt.imageBase64 != null &&
-              standardNewestAttempt.finalDate.localeCompare(
-                refinedAttempt.finalDate,
-              ) > 0;
-            if (refinedIsOlder) {
-              imageBase64 = standardNewestAttempt.imageBase64;
-              availableDates = standardNewestAttempt.availableDates;
-              finalDate = standardNewestAttempt.finalDate;
-              ndviMin = standardNewestAttempt.ndviMin;
-              ndviMax = standardNewestAttempt.ndviMax;
-              ndviMean = standardNewestAttempt.ndviMean;
-              cloudCoverage = standardNewestAttempt.cloudCoverage;
-              usedSource = "sentinel";
-            } else {
-              imageBase64 = refinedAttempt.imageBase64;
-              availableDates = refinedAttempt.availableDates;
-              finalDate = refinedAttempt.finalDate;
-              ndviMin = refinedAttempt.ndviMin;
-              ndviMax = refinedAttempt.ndviMax;
-              ndviMean = refinedAttempt.ndviMean;
-              cloudCoverage = refinedAttempt.cloudCoverage;
-              usedSource = "sentinel_refined";
-            }
-          }
-        }
-      }
-
-      if (!imageBase64) {
-        const attempt = await trySentinelBackends(
-          sentinelBackends,
-          bbox,
-          geometry,
-          fromDate,
-          toDate,
-          requestedDate,
-          finalDate,
-        );
-        requestedDateUnavailable = attempt.requestedDateNotAvailable ?? false;
-        if (attempt.imageBase64) {
-          imageBase64 = attempt.imageBase64;
-          availableDates = attempt.availableDates;
-          finalDate = attempt.finalDate;
-          ndviMin = attempt.ndviMin;
-          ndviMax = attempt.ndviMax;
-          ndviMean = attempt.ndviMean;
-          cloudCoverage = attempt.cloudCoverage;
-          usedSource = "sentinel";
-        } else {
-          sentinelDegradedReason = attempt.degradedReason;
-          if (attempt.availableDates.length > 0) {
-            availableDates = attempt.availableDates;
-          }
-        }
+      const attempt = await trySentinelBackends(
+        sentinelBackends,
+        bbox,
+        geometry,
+        fromDate,
+        toDate,
+        requestedDate,
+        finalDate,
+        await userHasActiveOuroPlan(supabaseAdmin, user.id),
+      );
+      requestedDateUnavailable = attempt.requestedDateNotAvailable ?? false;
+      availableDates = attempt.availableDates;
+      if (attempt.imageBase64) {
+        imageBase64 = attempt.imageBase64;
+        finalDate = attempt.finalDate;
+        ndviMin = attempt.ndviMin;
+        ndviMax = attempt.ndviMax;
+        ndviMean = attempt.ndviMean;
+        cloudCoverage = attempt.cloudCoverage;
+        usedSource = attempt.refined ? "sentinel_refined" : "sentinel";
+      } else {
+        sentinelDegradedReason = attempt.degradedReason;
       }
     }
 
-    // ── 5. Fallback: Planet (preview RGB — nao e NDVI) ─────────────────────
+    // ── 6. Fallback: Planet (preview RGB — nao e NDVI) ─────────────────────
     if (!imageBase64 && (source === "planet" || source === "auto") && planetApiKey) {
       usedSource = "planet_preview";
       if (!sentinelDegradedReason && sentinelBackends.length === 0) {
@@ -1152,7 +1140,7 @@ serve(async (req) => {
       );
     }
 
-    // ── 6. Resposta ─────────────────────────────────────────────────────────
+    // ── 7. Resposta ─────────────────────────────────────────────────────────
     if (!imageBase64) {
       return new Response(
         JSON.stringify({

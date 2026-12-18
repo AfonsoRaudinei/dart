@@ -8,7 +8,7 @@ import {
 } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import { PNG } from "npm:pngjs@7.0.0";
 import { ndviHandler } from "./testing/serve_stub.ts";
-import { plan } from "./testing/supabase_stub.ts";
+import { auth, plan } from "./testing/supabase_stub.ts";
 
 Deno.env.set("NDVI_SENTINEL_PROVIDER", "cdse");
 Deno.env.set("CDSE_CLIENT_ID", "id");
@@ -27,20 +27,32 @@ for (
 
 await import("./index.ts");
 
-type Scene = { date: string; cloud: number; noData?: boolean };
+type Scene = {
+  date: string;
+  cloud: number;
+  noData?: boolean;
+  /** Pixels só desta cena; sem eles vale `sky.pixels`. */
+  pixels?: Pixel[];
+};
 type ProcessCall = { date: string; stats: boolean; cloudMax: number };
+/** SCL 4 é vegetação; sem informar, o pixel é limpo. */
+type Pixel = { B04: number; B08: number; SCL?: number };
 
 const sky = {
   scenes: [] as Scene[],
   /** Pixels do talhão; B04/B08 em refletância. */
-  pixels: [{ B04: 0.1, B08: 0.4 }],
+  pixels: [{ B04: 0.1, B08: 0.4 }] as Pixel[],
   processStatus: 200,
   failSecondCatalogPage: false,
   calls: [] as ProcessCall[],
+  catalogCalls: 0,
 };
 
 function reset(scenes: Scene[]) {
   plan.ouro = false;
+  auth.user = { id: "u1" };
+  auth.error = null;
+  sky.catalogCalls = 0;
   sky.scenes = scenes;
   sky.pixels = [{ B04: 0.1, B08: 0.4 }];
   sky.processStatus = 200;
@@ -50,18 +62,22 @@ function reset(scenes: Scene[]) {
 }
 
 /** Roda o evalscript com as regras de sampleType do Sentinel Hub. */
-function renderPng(evalscript: string, hasData: boolean): Uint8Array {
+function renderPng(
+  evalscript: string,
+  hasData: boolean,
+  pixels: Pixel[],
+): Uint8Array {
   const { setup, evaluatePixel } = new Function(
     `${evalscript}\nreturn { setup, evaluatePixel };`,
   )();
   const output = setup().output;
   const scale = (output.sampleType ?? "AUTO") === "AUTO" ? 255 : 1;
-  const png = new PNG({ width: sky.pixels.length + 1, height: 1 });
+  const png = new PNG({ width: pixels.length + 1, height: 1 });
   // O último pixel fica fora do talhão: dataMask 0 e bandas zeradas.
-  [...sky.pixels, null].forEach((pixel, index) => {
+  [...pixels, null].forEach((pixel, index) => {
     const sample = pixel && hasData
-      ? { ...pixel, dataMask: 1 }
-      : { B04: 0, B08: 0, dataMask: 0 };
+      ? { SCL: 4, ...pixel, dataMask: 1 }
+      : { B04: 0, B08: 0, SCL: 0, dataMask: 0 };
     const out = (evaluatePixel(sample) as number[]).map((value) =>
       Math.max(0, Math.min(255, Math.round(value * scale)))
     );
@@ -88,6 +104,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   }
   const body = JSON.parse(String(init?.body));
   if (url.endsWith("/catalog/1.0.0/search")) {
+    sky.catalogCalls++;
     if (body.next) return json({ error: "instável" }, 503);
     const max = Number(/< (\d+)/.exec(body.filter)![1]);
     return json({
@@ -111,20 +128,28 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
       cloudMax: filter.maxCloudCoverage,
     });
     if (sky.processStatus !== 200) return json({}, sky.processStatus);
-    const hasData = sky.scenes.some((scene) =>
+    const covering = sky.scenes.find((scene) =>
       scene.date === date && !scene.noData &&
       scene.cloud <= filter.maxCloudCoverage
     );
-    return new Response(renderPng(body.evalscript, hasData).slice().buffer);
+    const png = renderPng(
+      body.evalscript,
+      covering !== undefined,
+      covering?.pixels ?? sky.pixels,
+    );
+    return new Response(png.slice().buffer);
   }
   throw new Error(`rede não prevista: ${url}`);
 }) as typeof fetch;
 
-async function call(extra: Record<string, unknown> = {}) {
+async function call(
+  extra: Record<string, unknown> = {},
+  headers: Record<string, string> = { Authorization: "Bearer jwt" },
+) {
   const res = await ndviHandler()(
     new Request("http://local/ndvi-fetch", {
       method: "POST",
-      headers: { Authorization: "Bearer jwt" },
+      headers,
       body: JSON.stringify({
         area_id: "F1",
         bbox: [-50.01, -20.01, -50, -20],
@@ -184,9 +209,11 @@ Deno.test("item 5: mesma data em dois tiles aparece uma vez, com a menor nuvem",
     { date: "2026-12-16", cloud: 60 },
     { date: "2026-12-16", cloud: 5 },
   ]);
+  plan.ouro = true;
   const { body } = await call();
   assertEquals(body.available_dates, ["2026-12-16"]);
-  assertEquals(body.cloud_coverage, 5);
+  // Pela cena de 5% a imagem sai refinada; pela de 60% não sairia.
+  assertEquals(body.source, "sentinel_refined");
 });
 
 Deno.test("item 4: Ouro em data nublada recebe NDVI padrão, não imagem vazia", async () => {
@@ -274,4 +301,101 @@ Deno.test("data que o catálogo completo não tem continua sendo 404 explícito"
   reset(DECEMBER);
   const { status, body } = await call({ date: "2026-11-01", source: "sentinel" });
   assertEquals([status, body.error], [404, "requested_date_unavailable"]);
+});
+
+const CLEAR: Pixel = { B04: 0.1, B08: 0.4 }; // NDVI 0,6
+/** Nuvem reflete igual nas duas bandas: sem máscara viraria NDVI 0. */
+const cloudPixel = (SCL = 9): Pixel => ({ B04: 0.5, B08: 0.5, SCL });
+
+Deno.test("nuvem: fica fora da média e transparente na imagem", async () => {
+  for (const scl of [3, 8, 9, 10]) {
+    reset([{ date: "2026-12-16", cloud: 60 }]);
+    sky.pixels = [CLEAR, CLEAR, CLEAR, cloudPixel(scl)];
+    const { body } = await call();
+    assertAlmostEquals(body.ndvi_mean, 0.6, 0.01, `SCL ${scl}`);
+    assertAlmostEquals(body.ndvi_min, 0.6, 0.01, `SCL ${scl}`);
+    assertEquals(opaquePixels(body.image_base64), 3, `SCL ${scl}`);
+    // 25% do talhão, não os 60% da cena.
+    assertEquals(body.cloud_coverage, 25, `SCL ${scl}`);
+  }
+});
+
+Deno.test("nuvem: solo e pixel não classificado contam como lavoura", async () => {
+  for (const scl of [2, 4, 5, 6, 7]) {
+    reset([{ date: "2026-12-16", cloud: 60 }]);
+    sky.pixels = [{ ...CLEAR, SCL: scl }];
+    const { body } = await call();
+    assertEquals([scl, body.cloud_coverage], [scl, 0]);
+    assertEquals(opaquePixels(body.image_base64), 1);
+  }
+});
+
+Deno.test("nuvem: cena limpa em volta não salva talhão encoberto", async () => {
+  // Um pixel livre em dez: 90% do talhão sob nuvem.
+  const covered = [CLEAR, ...Array.from({ length: 9 }, () => cloudPixel())];
+  for (const pixels of [[cloudPixel()], covered]) {
+    reset([
+      { date: "2026-12-16", cloud: 5, pixels },
+      { date: "2026-12-06", cloud: 5 },
+    ]);
+    const latest = await call();
+    assertEquals(latest.body.date, "2026-12-06");
+    assertEquals(latest.body.available_dates, ["2026-12-06"]);
+
+    const asked = await call({ date: "2026-12-16", source: "sentinel" });
+    assertEquals(
+      [asked.status, asked.body.error],
+      [404, "requested_date_unavailable"],
+    );
+  }
+});
+
+Deno.test("nuvem: após cinco datas encobertas vai à cena mais limpa", async () => {
+  const pixels = [cloudPixel()];
+  const day = (n: number) =>
+    new Date(Date.UTC(2026, 11, 16 - n * 5)).toISOString().slice(0, 10);
+  reset([
+    ...[0, 1, 2, 3, 4, 5, 6].map((n) => ({ date: day(n), cloud: 70, pixels })),
+    { date: day(7), cloud: 3 },
+  ]);
+  const { body } = await call();
+  assertEquals(body.date, day(7));
+  assertEquals(sky.calls.filter((item) => !item.stats).length, 6);
+});
+
+Deno.test("cota: Ouro gasta o mesmo que o plano padrão", async () => {
+  for (const ouro of [false, true]) {
+    reset(DECEMBER);
+    plan.ouro = ouro;
+    const { body } = await call();
+    assertEquals(body.date, body.available_dates[0]);
+    assertEquals([ouro, sky.catalogCalls, sky.calls.length], [ouro, 1, 2]);
+  }
+});
+
+Deno.test("cota: limite de uso do satélite interrompe as tentativas", async () => {
+  reset(DECEMBER);
+  sky.processStatus = 429;
+  const { body } = await call({
+    geometry: { type: "Polygon", coordinates: [[[-50, -20], [-50.01, -20]]] },
+  });
+  assertEquals(body.sentinel_degraded_reason, "cdse_process_failed");
+  assertEquals(sky.calls.length, 1);
+});
+
+Deno.test("login: sem usuário não consulta o satélite", async () => {
+  const cases: [Record<string, string>, number | undefined, number][] = [
+    [{}, undefined, 401],
+    [{ Authorization: "Bearer anon" }, 403, 401],
+    [{ Authorization: "Bearer jwt" }, 503, 503],
+    [{ Authorization: "Bearer jwt" }, 0, 503],
+  ];
+  for (const [headers, authStatus, expected] of cases) {
+    reset(DECEMBER);
+    auth.user = null;
+    auth.error = authStatus === undefined ? null : { status: authStatus };
+    const { status } = await call({}, headers);
+    assertEquals([authStatus, status], [authStatus, expected]);
+    assertEquals([sky.catalogCalls, sky.calls.length], [0, 0]);
+  }
 });
