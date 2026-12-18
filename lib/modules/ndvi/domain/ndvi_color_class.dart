@@ -1,3 +1,6 @@
+/// Trecho transparente da imagem, dentro do talhão.
+const kNdviCloudLegendLabel = 'Sem cor: nuvem ou sombra';
+
 /// As cinco classes que a Edge Function `ndvi-fetch` pinta no PNG, da mais alta
 /// para a mais baixa. As cores são as dos evalscripts: quem mudar lá muda aqui
 /// (`test/supabase/ndvi_fetch_contract_test.dart` compara os dois).

@@ -224,7 +224,7 @@ class VisitaHtmlRenderer {
       </div>
       ${ndviSrc.isNotEmpty ? '''
       <figure class="sf-figure sf-ndvi-figure">
-        <img data-sf-photo src="$ndviSrc" alt="NDVI — $nome" loading="lazy">
+        <img data-sf-photo style="background:#8e8e93" src="$ndviSrc" alt="NDVI — $nome" loading="lazy">
         ${ndviCaption.isNotEmpty ? '<figcaption>${RelatorioHtmlRenderer.escapeHtml(ndviCaption)}</figcaption>' : '<figcaption>NDVI</figcaption>'}
       </figure>
       ''' : ''}
