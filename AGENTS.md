@@ -17,14 +17,14 @@
 | Arquitetura | Map-First + Clean Architecture + Bounded Contexts |
 | Estado | Riverpod `@riverpod` / `AsyncNotifier` (ADR-008) |
 | Navegação | `context.go()` / `context.push()` — **nunca** `pop()` |
-| Persistência | SQLite offline-first — schema **v63** (`database_helper.dart`) |
+| Persistência | SQLite offline-first — schema **v64** (`database_helper.dart`) |
 | Mapa | `flutter_map` — nunca `google_maps_flutter` |
 | CI gate | `./tool/arch_check.sh` → Exit 0 |
 | Coverage mínimo CI | 36.46% |
 
 **Bounded contexts ativos:** `core` · `ui` · `map` · `drawing` · `agenda` · `agenda_ai` · `operacao` · `consultoria` · `visitas` · `settings` · `auth` · `planos` · `produtor` · `carteira` · `ndvi` · `marketing` · `feedback` · `dashboard` · `public` · `estoque`
 
-O schema vigente é o `version:` de `lib/core/database/database_helper.dart` (hoje **63**). v60 confirmação do manejo (ADR-068), v61 identidade do vínculo (ADR-071), v62 plantio do produtor (ADR-074), v63 origem do cadastro compartilhado entre consultores (ADR-079). Ao subir `version:`, atualizar esta tabela, `.cursorrules`, `.cursor/rules/soloforte-engineer.mdc`, o revisor e `.cursor/skills/soloforte-task/SKILL.md` no mesmo PR.
+O schema vigente é o `version:` de `lib/core/database/database_helper.dart` (hoje **64**). v60 confirmação do manejo (ADR-068), v61 identidade do vínculo (ADR-071), v62 plantio do produtor (ADR-074), v63 origem do cadastro compartilhado entre consultores (ADR-079), v64 `group_id` em ocorrências (histórico no mesmo pin). Ao subir `version:`, atualizar esta tabela, `.cursorrules`, `.cursor/rules/soloforte-engineer.mdc`, o revisor e `.cursor/skills/soloforte-task/SKILL.md` no mesmo PR.
 
 -----
 
