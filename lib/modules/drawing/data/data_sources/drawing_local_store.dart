@@ -189,16 +189,47 @@ class DrawingLocalStore {
 
   /// Origens de cadastro compartilhado já copiadas para esta conta. ADR-079.
   /// Tabela ausente conta como conjunto vazio.
+  /// Origem com mapa de ids `kind = client` também conta, mesmo sem a linha
+  /// final em `shared_consultant_cadastros`.
   Future<Set<String>> loadMaterializedSharedSourceClientIds() async {
     final userId = _resolveScopedUserId();
     if (userId.isEmpty) return {};
+    final ids = <String>{};
     try {
       final db = await _dbHelper.database;
+      ids.addAll(
+        await _sourceClientIdsFromSharedTable(
+          db,
+          table: 'shared_consultant_cadastros',
+          userId: userId,
+        ),
+      );
+      ids.addAll(
+        await _sourceClientIdsFromSharedTable(
+          db,
+          table: 'shared_consultant_cadastro_ids',
+          userId: userId,
+          kind: 'client',
+        ),
+      );
+    } catch (_) {
+      return ids;
+    }
+    return ids;
+  }
+
+  Future<Set<String>> _sourceClientIdsFromSharedTable(
+    Database db, {
+    required String table,
+    required String userId,
+    String? kind,
+  }) async {
+    try {
       final rows = await db.query(
-        'shared_consultant_cadastros',
+        table,
         columns: ['source_client_id'],
-        where: 'user_id = ?',
-        whereArgs: [userId],
+        where: kind == null ? 'user_id = ?' : 'user_id = ? AND kind = ?',
+        whereArgs: kind == null ? [userId] : [userId, kind],
       );
       return {
         for (final row in rows)
