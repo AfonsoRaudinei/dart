@@ -513,7 +513,7 @@ extension _OccurrenceCreationSheetUiHelpers on _OccurrenceCreationSheetState {
 extension _OccurrenceCreationSheetAreaVisitadaUi
     on _OccurrenceCreationSheetState {
   String get _primarySaveButtonLabel {
-    if (widget.initialOccurrence != null) return 'Salvar Alterações';
+    if (widget.initialOccurrence != null) return 'Salvar alterações';
     if (widget.continuationOccurrenceId != null) return 'Salvar ocorrência';
     if (_isAreaVisitada) return 'Salvar localização';
     return 'Salvar';

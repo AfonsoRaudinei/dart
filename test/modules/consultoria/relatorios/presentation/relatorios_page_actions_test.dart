@@ -231,7 +231,7 @@ void main() {
     await _pumpActionFrame(tester);
 
     expect(find.text('Talhão 3'), findsOneWidget);
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await _pumpActionFrame(tester);
 
     final saved = occurrenceRepository.get('occ-field')!;
