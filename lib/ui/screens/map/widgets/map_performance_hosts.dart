@@ -90,10 +90,11 @@ class MapInitialViewportListener extends ConsumerWidget {
 }
 
 bool _shouldSkipViewportReapply(WidgetRef ref) {
-  if (ref.read(explicitMapCameraIntentProvider).armed) return true;
-  return shouldRestoreMapSessionCamera(
-    saved: ref.read(mapSessionCameraProvider),
-    explicitCameraIntent: false,
+  return shouldSkipViewportReapply(
+    explicitCameraIntentArmed: ref.read(explicitMapCameraIntentProvider).armed,
+    restoredThisBoot: ref
+        .read(mapSessionCameraBootStateProvider)
+        .restoredThisBoot,
   );
 }
 
