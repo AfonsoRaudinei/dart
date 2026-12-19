@@ -61,3 +61,23 @@ String occurrencePinReportCountLabel(int count) {
   if (count <= 1) return '';
   return '$count registros neste pin';
 }
+
+/// Capítulo do combinado: um pin, uma chave.
+String occurrencePinReportChapterKey(Occurrence occurrence) =>
+    'ocorrencia:${resolveOccurrenceGroupId(occurrence)}';
+
+/// Chaves antigas do combinado, pelo id de cada registro do pin.
+List<String> occurrencePinReportLegacyChapterKeys(
+  Occurrence card,
+  Iterable<Occurrence> rows,
+) {
+  final groupId = resolveOccurrenceGroupId(card);
+  final keys = <String>[];
+  for (final row in rows) {
+    if (!occurrencePinReportIsLive(row)) continue;
+    if (resolveOccurrenceGroupId(row) != groupId) continue;
+    final key = 'ocorrencia:${row.id}';
+    if (key != 'ocorrencia:$groupId') keys.add(key);
+  }
+  return keys;
+}
