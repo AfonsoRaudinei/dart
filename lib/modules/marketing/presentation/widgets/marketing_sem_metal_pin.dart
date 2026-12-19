@@ -43,6 +43,7 @@ class MarketingSemMetalPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assetPath = assetPathFor(tipo);
+    final recorteCircular = tipo == CaseTipo.resultado;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -57,7 +58,9 @@ class MarketingSemMetalPin extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: _borderWidth),
+              border: recorteCircular
+                  ? Border.all(color: Colors.white, width: _borderWidth)
+                  : null,
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.28),
@@ -66,15 +69,23 @@ class MarketingSemMetalPin extends StatelessWidget {
                 ),
               ],
             ),
-            child: ClipOval(
-              child: Image.asset(
-                assetPath,
-                width: size,
-                height: size,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-              ),
-            ),
+            child: recorteCircular
+                ? ClipOval(
+                    child: Image.asset(
+                      assetPath,
+                      width: size,
+                      height: size,
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  )
+                : Image.asset(
+                    assetPath,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
           ),
         ),
       ),
