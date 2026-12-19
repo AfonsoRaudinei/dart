@@ -111,22 +111,20 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
             ),
           );
         }),
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed: onAddComparacao,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar comparação'),
           style: novoCaseGhostOutlinedButtonStyle(context),
+          child: const Text('Adicionar comparação'),
         ),
         const SizedBox(height: 10),
         if (!hasConclusao)
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: () {
               HapticFeedback.selectionClick();
               onAddConclusao();
             },
-            icon: const Icon(Icons.notes_rounded),
-            label: const Text('Adicionar Conclusão Técnica'),
             style: novoCaseGhostOutlinedButtonStyle(context),
+            child: const Text('Adicionar Conclusão Técnica'),
           )
         else
           ConclusaoBlocoWidget(
