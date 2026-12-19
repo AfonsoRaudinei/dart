@@ -240,7 +240,17 @@ $horarioHtml
   }
 
   String _opportunityText(OpportunitySummary op) {
-    return '${op.categoryName}: ${_decimal(op.residualValuePerHa)} ${op.unit} pendente por ha, ${_decimal(op.residualPercent)}% em aberto, ${_decimal(op.areaHa)} ha';
+    final aberto = '${_decimal(op.residualPercent)}% em aberto';
+    if (op.unit == r'R$ total') return '${op.categoryName}: $aberto';
+    if (op.referenceValuePerHa <= 0) {
+      return '${op.categoryName}: falta informar o valor por hectare, $aberto';
+    }
+    final unidade = op.unit.endsWith('/ha') ? op.unit : '${op.unit}/ha';
+    final area = op.areaHa <= 0
+        ? 'área não informada'
+        : '${_decimal(op.areaHa)} ha';
+    return '${op.categoryName}: ${_decimal(op.residualValuePerHa)} $unidade '
+        'pendente, $aberto, $area';
   }
 
   String _decimal(double value) {
