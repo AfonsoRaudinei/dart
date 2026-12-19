@@ -72,6 +72,10 @@ void main() {
       MarketingSemMetalPin.assetPathFor(CaseTipo.antesDepois),
       MarketingSemMetalPin.avaliacaoAssetPath,
     );
+    expect(image.fit, BoxFit.contain);
+    expect(image.width, MarketingSemMetalPin.size);
+    expect(image.height, MarketingSemMetalPin.size);
+    expect(find.byType(ClipOval), findsNothing);
   });
 
   testWidgets('toque no pin dispara o callback', (tester) async {
