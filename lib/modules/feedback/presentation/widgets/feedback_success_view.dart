@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:soloforte_app/ui/components/premium/premium_motion.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
-
-import 'feedback_step_widgets.dart';
 
 class FeedbackSuccessView extends StatelessWidget {
   final VoidCallback onBackToMap;
@@ -52,7 +51,7 @@ class FeedbackSuccessView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-            FeedbackEntrance(
+            PremiumEntrance(
               index: 2,
               child: Column(
                 children: [

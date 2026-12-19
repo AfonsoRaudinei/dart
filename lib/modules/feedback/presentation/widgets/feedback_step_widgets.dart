@@ -3,36 +3,6 @@ import 'package:soloforte_app/ui/components/premium/premium_card.dart';
 import 'package:soloforte_app/ui/components/premium/premium_motion.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 
-const _stepDuration = Duration(milliseconds: 250);
-
-/// Entrada suave (fade + leve subida), em cascata conforme [index].
-class FeedbackEntrance extends StatelessWidget {
-  final int index;
-  final Widget child;
-
-  const FeedbackEntrance({super.key, this.index = 0, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    final delayMs = index * 45;
-    final totalMs = _stepDuration.inMilliseconds + delayMs;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: totalMs),
-      curve: Interval(delayMs / totalMs, 1, curve: Curves.easeOutCubic),
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 14 * (1 - t)),
-          child: child,
-        ),
-      ),
-      child: child,
-    );
-  }
-}
-
 /// Barra segmentada: mostra onde o usuário está e quanto falta.
 class FeedbackProgress extends StatelessWidget {
   final int current;
@@ -58,7 +28,7 @@ class FeedbackProgress extends StatelessWidget {
                 child: ColoredBox(
                   color: context.premiumTextPrimary.withValues(alpha: 0.1),
                   child: AnimatedFractionallySizedBox(
-                    duration: reduce ? Duration.zero : _stepDuration,
+                    duration: reduce ? Duration.zero : kPremiumEntranceDuration,
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.centerLeft,
                     widthFactor: i <= current ? 1 : 0,

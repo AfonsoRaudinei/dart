@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 
+import 'occurrence_form_widgets.dart';
+
 /// Campo de data do formulário de ocorrência.
 ///
 /// Mesmo visual de `OccurrenceDarkField`: vazio mostra [label] como
@@ -54,62 +56,68 @@ class OccurrenceDateField extends StatelessWidget {
     // que a sanfona fazia em "Data de emergência".
     return Padding(
       padding: EdgeInsets.only(top: selected == null ? 0 : 6),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: () => _pick(context),
-        child: InputDecorator(
-          isEmpty: selected == null,
-          decoration: InputDecoration(
-            labelText: label,
-            labelStyle: TextStyle(color: v.inputHint, fontSize: 13),
-            filled: true,
-            fillColor: v.inputFill,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-            prefixIcon: Icon(
-              Icons.calendar_today_outlined,
-              size: 18,
-              color: v.inputHint,
-            ),
-            suffixIcon: selected == null
-                ? null
-                : IconButton(
-                    tooltip: 'Limpar $label',
-                    icon: Icon(Icons.clear, size: 16, color: v.inputHint),
-                    onPressed: () => onChanged(null),
-                  ),
-            border: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: v.cardBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: v.cardBorder),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                selected == null ? '' : format(selected),
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: v.inputText, fontSize: 14),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: OccurrenceFlatFields.of(context) ? null : v.cardShadows,
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () => _pick(context),
+          child: InputDecorator(
+            isEmpty: selected == null,
+            decoration: InputDecoration(
+              labelText: label,
+              labelStyle: TextStyle(color: v.inputHint, fontSize: 13),
+              filled: true,
+              fillColor: v.inputFill,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
               ),
-              if (helper != null && selected != null) ...[
-                const SizedBox(height: 2),
+              prefixIcon: Icon(
+                Icons.calendar_today_outlined,
+                size: 18,
+                color: v.inputHint,
+              ),
+              suffixIcon: selected == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpar $label',
+                      icon: Icon(Icons.clear, size: 16, color: v.inputHint),
+                      onPressed: () => onChanged(null),
+                    ),
+              border: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: v.cardBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: v.cardBorder),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
-                  helper,
-                  style: TextStyle(
-                    color: v.subtitleColor,
-                    fontSize: 12,
-                    height: 1.3,
-                  ),
+                  selected == null ? '' : format(selected),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: v.inputText, fontSize: 14),
                 ),
+                if (helper != null && selected != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    helper,
+                    style: TextStyle(
+                      color: v.subtitleColor,
+                      fontSize: 12,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

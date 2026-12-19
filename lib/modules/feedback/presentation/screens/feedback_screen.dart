@@ -6,6 +6,7 @@ import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/ui/components/premium/premium_card.dart';
 import 'package:soloforte_app/ui/components/premium/premium_page_title.dart';
+import 'package:soloforte_app/ui/components/premium/premium_motion.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -241,7 +242,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     );
   }
 
-  Widget _historyCard(FeedbackStats stats) => FeedbackEntrance(
+  Widget _historyCard(FeedbackStats stats) => PremiumEntrance(
     index: 3,
     child: FeedbackHistoryCard(
       stats: stats,
@@ -257,7 +258,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
           key: _activeStepKey,
           child: Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 14),
-            child: FeedbackEntrance(
+            child: PremiumEntrance(
               key: ValueKey(step),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,7 +290,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       Padding(
         key: ValueKey('answer-$step'),
         padding: const EdgeInsets.only(bottom: 10),
-        child: FeedbackEntrance(
+        child: PremiumEntrance(
           child: FeedbackAnswerRow(
             icon: answer.icon,
             color: answer.color,
@@ -348,7 +349,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     children: [
       for (final (i, option) in options.indexed) ...[
         if (i > 0) const SizedBox(height: 12),
-        FeedbackEntrance(index: i, child: option),
+        PremiumEntrance(index: i, child: option),
       ],
     ],
   );
