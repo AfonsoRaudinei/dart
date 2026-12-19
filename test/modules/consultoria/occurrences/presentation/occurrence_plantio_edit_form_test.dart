@@ -181,7 +181,7 @@ void main() {
 
     expect(find.text('Fazenda Boa Vista · Talhão 3'), findsOneWidget);
 
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
 
     expect(submitted, isNotNull);
@@ -197,7 +197,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Limpar Data de emergência'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
 
     expect(submitted, isNotNull);
@@ -236,7 +236,7 @@ void main() {
       '120',
     );
     await tester.pump();
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
 
     expect(submitted, isNotNull);
@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Ciclo (dias)'), '');
     await tester.pump();
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
 
     expect(submitted, isNotNull);
@@ -269,7 +269,7 @@ void main() {
       onConfirm: (data) async => submitted = data,
     );
 
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
 
     expect(submitted, isNull);
