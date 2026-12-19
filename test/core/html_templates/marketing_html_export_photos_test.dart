@@ -486,6 +486,46 @@ void main() {
     });
   });
 
+  test('comparação com 5 fotos exporta todas, sem legenda vira Foto N', () async {
+    final html = await MarketingHtmlRenderer.render({
+      'tipo': 'antes_depois',
+      'produtor_fazenda': 'Cliente',
+      'produto_utilizado': 'Produto',
+      'localizacao_texto': 'Palmas',
+      'visibilidade': 'ouro',
+      'avaliacoes_json': jsonEncode([
+        {
+          'id': 'cmp-1',
+          'titulo': 'Comparação 1',
+          'nome_lado_a': 'Plantio',
+          'nome_lado_b': '',
+          'nome_lado_c': 'Florada',
+          'foto_lado_a_path': 'https://cdn.test/1.jpg',
+          'foto_lado_b_path': 'https://cdn.test/2.jpg',
+          'foto_lado_c_path': 'https://cdn.test/3.jpg',
+          'fotos_extras': [
+            {'url': 'https://cdn.test/4.jpg', 'legenda': 'Colheita'},
+            {'url': 'https://cdn.test/5.jpg', 'legenda': ''},
+          ],
+        },
+      ]),
+      'nome_vendedor': 'Vendedor',
+      'criado_em': '2026-06-03T12:00:00.000Z',
+      'status': 'published',
+    }, fetchRemoteBytes: (_) async => Uint8List.fromList([0xFF, 0xD8, 0xD9]));
+
+    expect(RegExp(r'<img data-sf-photo="\d+"').allMatches(html).length, 5);
+    for (final legenda in ['Plantio', 'Foto 2', 'Florada', 'Colheita', 'Foto 5']) {
+      expect(html, contains('<figcaption>$legenda</figcaption>'));
+    }
+    expect(html, isNot(contains('Lado B')));
+    expect(
+      'style="grid-column: 1 / -1;"'.allMatches(html).length,
+      1,
+      reason: 'só a 5ª sobra na grade de duas colunas',
+    );
+  });
+
   group('MarketingHtmlRenderer resultado com múltiplas fotos (ADR-065)', () {
     const urls = [
       'https://cdn.test/marketing/r1.jpg',

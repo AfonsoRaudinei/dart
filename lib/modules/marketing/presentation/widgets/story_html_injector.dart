@@ -1,5 +1,4 @@
 import '../../../../core/html_templates/relatorio_html_renderer.dart';
-import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/entities/marketing_roi_calculation.dart';
 import '../../domain/enums/case_tipo.dart';
@@ -19,10 +18,10 @@ typedef StoryFotosAntesDepois = ({String? antes, String? depois});
 /// slide só com essa foto, sem o lado vazio.
 StoryFotosAntesDepois storyFotosAntesDepois(MarketingCase marketingCase) {
   final bloco = marketingCase.avaliacoesLivres
-      .where((b) => _urlsDoBloco(b).isNotEmpty)
+      .where((b) => b.fotos.isNotEmpty)
       .firstOrNull;
   final candidatas = bloco != null
-      ? _urlsDoBloco(bloco)
+      ? [for (final foto in bloco.fotos) foto.url]
       : [marketingCase.fotoAntesUrl, marketingCase.fotoDepoisUrl];
   final preenchidas = [
     for (final url in candidatas)
@@ -33,15 +32,6 @@ StoryFotosAntesDepois storyFotosAntesDepois(MarketingCase marketingCase) {
     depois: preenchidas.length > 1 ? preenchidas[1] : null,
   );
 }
-
-List<String?> _urlsDoBloco(AvaliacaoItem bloco) => [
-  for (final url in [
-    bloco.fotoLadoAPath,
-    bloco.fotoLadoBPath,
-    bloco.fotoLadoCPath,
-  ])
-    if (url != null && url.trim().isNotEmpty) url,
-];
 
 /// Injeta dados do [MarketingCase] nos marcadores do `assets/story.html`.
 ///
@@ -244,17 +234,10 @@ String injectStoryData(
 String _withNomesDasFotos(String html, MarketingCase c) {
   // Mesmo bloco de onde saem as fotos em [storyFotosAntesDepois].
   final item = c.avaliacoesLivres
-      .where((b) => _urlsDoBloco(b).isNotEmpty)
+      .where((b) => b.fotos.isNotEmpty)
       .firstOrNull;
   if (item == null) return html;
-  final nomes = [
-    for (final (foto, nome) in [
-      (item.fotoLadoAPath, item.nomeLadoA),
-      (item.fotoLadoBPath, item.nomeLadoB),
-      (item.fotoLadoCPath, item.nomeLadoC ?? ''),
-    ])
-      if (foto?.trim().isNotEmpty ?? false) nome.trim(),
-  ];
+  final nomes = [for (final foto in item.fotos) foto.legenda];
   final primeiro = nomes.first;
   final segundo = nomes.length > 1 ? nomes[1] : '';
   if (primeiro == 'Antes' && (segundo == 'Depois' || nomes.length == 1)) {

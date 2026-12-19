@@ -34,9 +34,9 @@ String? fotoPinDoCase(MarketingCase c) {
 
   final todas = <String>[];
   for (final item in c.avaliacoesLivres) {
-    _acrescentar(todas, item.fotoLadoAPath);
-    _acrescentar(todas, item.fotoLadoBPath);
-    _acrescentar(todas, item.fotoLadoCPath);
+    for (final foto in item.fotos) {
+      _acrescentar(todas, foto.url);
+    }
   }
   _acrescentar(todas, c.fotoAntesUrl);
   _acrescentar(todas, c.fotoDepoisUrl);
@@ -71,7 +71,7 @@ String? fotoPinSeAindaPresente(String? escolhida, Iterable<String?> urls) {
   return null;
 }
 
-/// Grava [fotoPinUrl] só no primeiro item que ainda tem a URL em A/B/C.
+/// Grava [fotoPinUrl] só no primeiro item que ainda tem a URL.
 /// Os demais perdem o campo, para não herdar um pin antigo.
 /// Se a URL não está em nenhum item, ninguém recebe.
 List<AvaliacaoItem> carimbarFotoPin(
@@ -93,9 +93,7 @@ List<AvaliacaoItem> carimbarFotoPin(
 }
 
 bool _itemTemUrl(AvaliacaoItem item, String url) {
-  return _urlLimpa(item.fotoLadoAPath) == url ||
-      _urlLimpa(item.fotoLadoBPath) == url ||
-      _urlLimpa(item.fotoLadoCPath) == url;
+  return item.fotos.any((foto) => foto.url == url);
 }
 
 String? _urlLimpa(String? raw) {

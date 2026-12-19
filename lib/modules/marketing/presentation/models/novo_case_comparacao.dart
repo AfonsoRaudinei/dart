@@ -2,16 +2,20 @@ import '../../domain/entities/parametro_comparativo.dart';
 
 int _novoCaseFotoSlotSeq = 0;
 
-/// Ideias de nome para uma foto. São atalhos: o nome é livre e opcional.
-const sugestoesNomeFoto = <String>[
+/// Ideias de legenda para uma foto. São atalhos: a legenda é livre e opcional.
+const sugestoesLegendaFoto = <String>[
   'Antes',
   'Depois',
   'Testemunha',
   'Com produto',
   'Concorrente',
+  'Plantio',
+  'Emergência',
+  'Florada',
+  'Colheita',
 ];
 
-/// Slot de foto dentro de um bloco de comparação (1 a 3 por bloco).
+/// Slot de foto dentro de um bloco de comparação (sem limite por bloco).
 class NovoCaseFotoSlot {
   final String id;
   final String rotulo;
@@ -140,7 +144,6 @@ class NovoCaseComparacao {
         NovoCaseFotoSlot(rotulo: '', url: fotoDepoisUrl),
       ];
     }
-    if (fotos.length <= 3) return List<NovoCaseFotoSlot>.from(fotos);
-    return List<NovoCaseFotoSlot>.from(fotos.take(3));
+    return List<NovoCaseFotoSlot>.from(fotos);
   }
 }

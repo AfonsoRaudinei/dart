@@ -319,7 +319,7 @@ lib/
 
 -----
 
-## ADRs ATIVOS (008–079)
+## ADRs ATIVOS (008–081)
 
 | ADR | Decisão |
 |---|---|
@@ -386,6 +386,7 @@ lib/
 | 078 | NDVI e id visível do talhão após dedupe de geometria (sem SQLite novo) |
 | 077 | Painel lê os talhões desenhados e liga a ocorrência pelo pino só em memória (sem schema) |
 | 079 | Cadastro compartilhado vira cadastro do consultor que recebe (SQLite v63) |
+| 081 | Avaliação: fotos sem limite por comparação (`fotos_extras` em `avaliacoes_json`) |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 
