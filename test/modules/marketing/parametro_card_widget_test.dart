@@ -103,8 +103,6 @@ void main() {
                   onSelectParametro: (_, __) {},
                   onAddConclusao: () {},
                   onRemoveConclusao: () {},
-                  modo: ModoComparativoAvaliacao.antesDepois,
-                  onModoChanged: (_) {},
                 ),
               );
             },
@@ -116,9 +114,10 @@ void main() {
     final fields = find.byType(TextFormField);
     expect(fields, findsNWidgets(7));
 
-    await tester.enterText(fields.at(0), 'Vagens por Planta');
-    await tester.enterText(fields.at(1), '38');
-    await tester.enterText(fields.at(2), '47');
+    // 0 e 1 são os nomes das fotos, que abrem o bloco.
+    await tester.enterText(fields.at(2), 'Vagens por Planta');
+    await tester.enterText(fields.at(3), '38');
+    await tester.enterText(fields.at(4), '47');
     await tester.pump();
 
     expect(current.titulo, 'Vagens por Planta');

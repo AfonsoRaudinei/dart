@@ -201,7 +201,7 @@ void main() {
 
       expect(find.text('FOTOS'), findsOneWidget);
       expect(find.byType(FotoPickerWidget), findsNWidgets(2));
-      expect(find.text('Antes e depois'), findsOneWidget);
+      expect(find.text('Antes e depois'), findsNothing);
       expect(find.text('Antes'), findsOneWidget);
       expect(find.text('Depois'), findsOneWidget);
     });
@@ -914,7 +914,7 @@ void main() {
     });
 
     testWidgets(
-      'com clientId, limpar produtor ao salvar usa fallback do nome do cliente',
+      'com clientId, abre no cartão do produtor e salva o mesmo vínculo',
       (tester) async {
         MarketingCase? savedCase;
 
@@ -932,9 +932,10 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
-        final produtorField = find.widgetWithText(TextFormField, 'Produtor');
-        await tester.enterText(produtorField, '');
-        await tester.pump();
+        expect(
+          find.byKey(const Key('marketing_produtor_cartao')),
+          findsOneWidget,
+        );
 
         await tester.scrollUntilVisible(
           find.text('Salvar'),

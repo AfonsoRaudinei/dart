@@ -47,8 +47,8 @@ Future<void> _preencher(WidgetTester tester) async {
   }
 
   await digitar('Produtor *', 'Produtor A');
-  await digitar('Produto Utilizado *', 'Produto X');
-  await digitar('Localização (ex: Jataizinho - PR) *', 'Palmas - TO');
+  await digitar('Produto utilizado *', 'Produto X');
+  await digitar('Localização *', 'Palmas - TO');
   await digitar('Produção Testemunha (sem produto) *', '60');
   await digitar('Produção com Produto *', '68');
   await digitar('Custo do produto (R\$/ha) *', '95');

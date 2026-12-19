@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/sf_icons.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/produtividade_unidade.dart';
 import '../../domain/story_linhas_publicacao.dart';
@@ -52,10 +53,13 @@ class EditCaseResultadoForm {
     return valor != null && valor > 0;
   });
 
-  Widget campoLocalizacao() => novoCaseTextInput(
-    localizacaoCtrl,
-    'Localização (ex: Jataizinho - PR)',
+  Widget campoLocalizacao() => novoCaseCampoLinha(
+    icon: SFIcons.location,
+    controller: localizacaoCtrl,
+    label: 'Localização',
+    exemplo: 'Ex.: Jataizinho - PR',
     required: caso.localizacaoTexto.trim().isNotEmpty,
+    textCapitalization: TextCapitalization.words,
   );
 
   /// Devolve [base] com o que foi editado nos campos do Resultado.
