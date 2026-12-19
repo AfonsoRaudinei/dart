@@ -216,6 +216,23 @@ void main() {
     expect(publicado!.localizacaoTexto, 'Palmas');
   });
 
+  testWidgets('com teclado aberto, a lista de clientes fica visível', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(tipo: CaseTipo.avaliacao));
+    await tester.pumpAndSettle();
+
+    final busca = find.byKey(const Key('marketing_produtor_busca'));
+    await tester.tap(busca);
+    await tester.pumpAndSettle();
+
+    expect(tester.getBottomLeft(busca).dy + 250, lessThanOrEqualTo(552));
+  });
+
   testWidgets('trocar cliente leva junto a cidade que veio dele', (
     tester,
   ) async {

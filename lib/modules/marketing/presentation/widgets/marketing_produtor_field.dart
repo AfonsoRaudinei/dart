@@ -182,6 +182,8 @@ class _MarketingProdutorFieldState
                   clientId: widget.clientId,
                 ),
                 textCapitalization: TextCapitalization.words,
+                // Sobe o campo para a lista caber acima do teclado.
+                scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 280),
               ),
             ),
             Padding(

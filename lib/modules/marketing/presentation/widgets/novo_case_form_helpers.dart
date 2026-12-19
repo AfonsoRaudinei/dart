@@ -204,6 +204,7 @@ Widget novoCaseCampoLinha({
   Key? fieldKey,
   TextInputType keyboardType = TextInputType.text,
   TextCapitalization textCapitalization = TextCapitalization.sentences,
+  EdgeInsets scrollPadding = const EdgeInsets.all(20),
 }) {
   return Builder(
     builder: (context) {
@@ -222,6 +223,7 @@ Widget novoCaseCampoLinha({
                   ? const TextInputType.numberWithOptions(decimal: true)
                   : keyboardType,
               textCapitalization: textCapitalization,
+              scrollPadding: scrollPadding,
               autocorrect: false,
               style: TextStyle(color: v.titleColor, fontSize: 15),
               decoration: InputDecoration(
