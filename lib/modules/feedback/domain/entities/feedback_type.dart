@@ -6,11 +6,11 @@ enum FeedbackType {
   String get label {
     switch (this) {
       case FeedbackType.bug:
-        return 'Bug';
+        return 'Problema';
       case FeedbackType.suggestion:
         return 'Sugestão';
       case FeedbackType.praise:
-        return 'Elogios';
+        return 'Elogio';
     }
   }
 }
