@@ -200,8 +200,6 @@ void main() {
             onSelectParametro: (_, __) {},
             onAddConclusao: () {},
             onRemoveConclusao: () {},
-            modo: ModoComparativoAvaliacao.antesDepois,
-            onModoChanged: (_) {},
             onFotoPinEscolhida: (url) => escolhida = url,
           ),
         ),

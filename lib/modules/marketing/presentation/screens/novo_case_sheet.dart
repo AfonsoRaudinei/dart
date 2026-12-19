@@ -28,8 +28,9 @@ import '../models/novo_case_comparacao.dart';
 import '../widgets/novo_case_antes_depois_section.dart';
 import '../widgets/novo_case_data_picker.dart';
 import '../widgets/novo_case_form_helpers.dart';
-import '../widgets/marketing_client_selector.dart';
+import '../widgets/marketing_produtor_field.dart';
 import '../widgets/novo_case_header.dart';
+import '../widgets/novo_case_identificacao_campos.dart';
 import '../widgets/novo_case_publicar_button.dart';
 import '../widgets/novo_case_resultado_section.dart';
 import '../../../../core/contracts/i_client_lookup.dart';
@@ -99,13 +100,15 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
 
   // ── Avaliação: N comparações. O tipo gravado segue o relatório. ─
   late final List<NovoCaseComparacao> _comparacoes;
-  ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
   String? _fotoPinUrl;
 
   // ── Talhão / cultura (opcional na identificação) ───────────────
   final _nomeTalhaoCtrl = TextEditingController();
   final _tamanhoHaCtrl = TextEditingController();
   final _culturaCtrl = TextEditingController();
+
+  /// Cidade copiada do cliente: sai junto com ele, se ninguém mexeu nela.
+  String? _localizacaoDoCliente;
 
   // ── Conclusão (1 por case) ────────────────────────────────────
   bool _hasConclusao = false;
@@ -188,16 +191,9 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
 
   void _addComparacao() {
     setState(() {
-      _comparacoes.add(novaComparacaoExtra(id: _uuid.v4(), modo: _modo));
+      _comparacoes.add(novaComparacaoExtra(id: _uuid.v4()));
     });
     HapticFeedback.lightImpact();
-  }
-
-  void _definirModo(ModoComparativoAvaliacao modo) {
-    setState(() {
-      _modo = modo;
-      aplicarModoNasComparacoes(_comparacoes, modo);
-    });
   }
 
   void _removeComparacao(int index) {
@@ -528,12 +524,24 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       if (client == null) {
         _clientId = null;
         _selectedClientNameForFallback = null;
+        // Fazenda e cidade eram do cliente anterior.
+        _fazendaCtrl.clear();
+        if (_localizacaoDoCliente != null &&
+            _localizacaoCtrl.text == _localizacaoDoCliente) {
+          _localizacaoCtrl.clear();
+        }
+        _localizacaoDoCliente = null;
         _clearTesteExecucaoLink(clearFields: true);
         return;
       }
 
       _clientId = client.id;
       _selectedClientNameForFallback = client.name.trim();
+      final cidade = client.city?.trim() ?? '';
+      if (cidade.isNotEmpty && _localizacaoCtrl.text.trim().isEmpty) {
+        _localizacaoCtrl.text = cidade;
+        _localizacaoDoCliente = cidade;
+      }
       _clearTesteExecucaoLink(clearFields: true);
     });
   }
@@ -655,11 +663,13 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               const SizedBox(height: 14),
               novoCaseSectionLabel('Identificação'),
               const SizedBox(height: 8),
-              MarketingClientSelector(
-                selectedClientId: _clientId,
-                onChanged: _handleClientChanged,
+              MarketingProdutorField(
+                controller: _produtorCtrl,
+                clientId: _clientId,
+                clientName: _selectedClientNameForFallback,
+                onClientChanged: _handleClientChanged,
               ),
-              if (_tipo == CaseTipo.antesDepois) ...[
+              if (_tipo == CaseTipo.antesDepois && _clientId != null) ...[
                 const SizedBox(height: 12),
                 MarketingTesteExecucaoSelector(
                   clientId: _clientId,
@@ -669,50 +679,16 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                   onCleared: _handleTesteExecucaoCleared,
                 ),
               ],
-              const SizedBox(height: 4),
-              novoCaseFieldBox(
-                child: Column(
-                  children: [
-                    novoCaseTextInput(
-                      _produtorCtrl,
-                      marketingProdutorFieldRequired(clientId: _clientId)
-                          ? 'Produtor *'
-                          : 'Produtor',
-                      required: marketingProdutorFieldRequired(
-                        clientId: _clientId,
-                      ),
-                    ),
-                    const NovoCaseFDivider(),
-                    novoCaseTextInput(_fazendaCtrl, 'Fazenda'),
-                    const NovoCaseFDivider(),
-                    novoCaseTextInput(
-                      _produtoCtrl,
-                      'Produto Utilizado *',
-                      required: true,
-                    ),
-                    const NovoCaseFDivider(),
-                    novoCaseTextInput(
-                      _localizacaoCtrl,
-                      'Localização (ex: Jataizinho - PR) *',
-                      required: true,
-                    ),
-                    if (_tipo == CaseTipo.antesDepois) ...[
-                      const NovoCaseFDivider(),
-                      novoCaseTextInput(
-                        _nomeTalhaoCtrl,
-                        'Nome do Talhão (opcional)',
-                      ),
-                      const NovoCaseFDivider(),
-                      novoCaseTextInput(
-                        _tamanhoHaCtrl,
-                        'Tamanho (ha) (opcional)',
-                        keyboardType: TextInputType.number,
-                      ),
-                      const NovoCaseFDivider(),
-                      novoCaseTextInput(_culturaCtrl, 'Cultura (opcional)'),
-                    ],
-                  ],
-                ),
+              const SizedBox(height: 10),
+              NovoCaseIdentificacaoCampos(
+                clientId: _clientId,
+                comTalhao: _tipo == CaseTipo.antesDepois,
+                fazendaCtrl: _fazendaCtrl,
+                produtoCtrl: _produtoCtrl,
+                localizacaoCtrl: _localizacaoCtrl,
+                talhaoCtrl: _nomeTalhaoCtrl,
+                areaCtrl: _tamanhoHaCtrl,
+                culturaCtrl: _culturaCtrl,
               ),
               const SizedBox(height: 14),
               novoCaseSectionLabel('Data do Case'),
@@ -763,8 +739,6 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               if (_tipo == CaseTipo.antesDepois)
                 NovoCaseAntesDepoisSection(
                   comparacoes: _comparacoes,
-                  modo: _modo,
-                  onModoChanged: _definirModo,
                   produtoUtilizado: _produtoCtrl.text,
                   hasConclusao: _hasConclusao,
                   conclusaoCtrl: _conclusaoCtrl,
