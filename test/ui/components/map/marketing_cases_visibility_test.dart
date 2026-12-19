@@ -174,6 +174,66 @@ void main() {
       await tester.pump();
 
       expect(find.byType(MarketingSemMetalPin), findsOneWidget);
+      expect(
+        tester.widget<MarketingSemMetalPin>(find.byType(MarketingSemMetalPin)).tipo,
+        CaseTipo.resultado,
+      );
+      expect(find.byType(MarketingCaseMarker), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'autor vê o megafone vermelho no case de avaliação sem metal',
+    (tester) async {
+      LocalSessionIdentity.resetForTesting();
+      LocalSessionIdentity.remember('author-1');
+      addTearDown(LocalSessionIdentity.resetForTesting);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            showMarketingCasesProvider.overrideWith(_VisibleMarketingCases.new),
+            drawingControllerProvider.overrideWith(
+              (ref) => DrawingController(),
+            ),
+            currentUserRoleProvider.overrideWithValue(UserRole.consultor),
+            publishedCasesProvider.overrideWith(
+              (ref) => [
+                _publishedCase(
+                  ownerUserId: 'author-1',
+                  tipo: CaseTipo.avaliacao,
+                ),
+              ],
+            ),
+            mapCameraSnapshotProvider.overrideWith(
+              (ref) => MapCameraSnapshot(
+                center: const LatLng(-10, -48),
+                zoom: 10,
+                visibleBounds: LatLngBounds(
+                  const LatLng(-11, -49),
+                  const LatLng(-9, -47),
+                ),
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            home: FlutterMap(
+              options: MapOptions(
+                initialCenter: LatLng(-10, -48),
+                initialZoom: 10,
+              ),
+              children: [IsolatedMarketingMarkersLayer()],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(MarketingSemMetalPin), findsOneWidget);
+      expect(
+        tester.widget<MarketingSemMetalPin>(find.byType(MarketingSemMetalPin)).tipo,
+        CaseTipo.avaliacao,
+      );
       expect(find.byType(MarketingCaseMarker), findsNothing);
     },
   );
@@ -267,6 +327,7 @@ void main() {
 
 MarketingCase _publishedCase({
   required String ownerUserId,
+  CaseTipo tipo = CaseTipo.resultado,
   PlanoMarketing visibilidade = PlanoMarketing.bronze,
   DateTime? liberadoEm,
   DateTime? publicoAte,
@@ -274,7 +335,7 @@ MarketingCase _publishedCase({
   final now = DateTime.utc(2026, 6, 1);
   return MarketingCase(
     id: 'case-sem-metal',
-    tipo: CaseTipo.resultado,
+    tipo: tipo,
     visibilidade: visibilidade,
     lat: -10,
     lng: -48,
