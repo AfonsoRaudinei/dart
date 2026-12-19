@@ -142,6 +142,17 @@ class _OportunidadeItem extends StatelessWidget {
 
   const _OportunidadeItem({required this.oportunidade, required this.onTap});
 
+  /// Dado que falta para a oportunidade virar número; `null` quando completa.
+  String? get _falta {
+    if (oportunidade.unit == r'R$ total') return null;
+    if (oportunidade.referenceValuePerHa <= 0) {
+      return oportunidade.monetaryPerHa
+          ? 'Falta valor/ha'
+          : 'Falta quantidade/ha';
+    }
+    return oportunidade.areaHa <= 0 ? 'Falta área' : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cor = Color(oportunidade.categoryColor);
@@ -179,10 +190,13 @@ class _OportunidadeItem extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        oportunidade.monetaryPerHa
-                            ? 'R\$ ${NumberFormat('#,##0', 'pt_BR').format(oportunidade.totalOpportunityValue)}'
-                            : '${oportunidade.residualPercent.toStringAsFixed(0)}% em aberto',
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        _falta ??
+                            (oportunidade.monetaryPerHa
+                                ? 'R\$ ${NumberFormat('#,##0', 'pt_BR').format(oportunidade.totalOpportunityValue)}'
+                                : '${oportunidade.residualPercent.toStringAsFixed(0)}% em aberto'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: _falta == null ? null : Colors.orange.shade800,
+                        ),
                         maxLines: 1,
                       ),
                     ],
@@ -231,16 +245,9 @@ class _OportunidadeItem extends StatelessWidget {
   }
 
   String? _buildLabelValor(double valor, String unit) {
-    if (valor <= 0) return null;
-    if (unit == 'R\$/ha') {
-      final n = valor % 1 == 0
-          ? valor.toInt().toString()
-          : valor.toStringAsFixed(1);
-      return 'R\$ $n/ha';
-    }
-    final n = valor % 1 == 0
-        ? valor.toInt().toString()
-        : valor.toStringAsFixed(1);
-    return '$n $unit';
+    if (valor <= 0 || unit == r'R$ total') return null;
+    final n = NumberFormat('#,##0.##', 'pt_BR').format(valor);
+    if (unit == r'R$/ha') return 'R\$ $n/ha';
+    return unit.endsWith('/ha') ? '$n $unit' : '$n $unit/ha';
   }
 }
