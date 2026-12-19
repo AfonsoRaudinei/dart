@@ -636,18 +636,56 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
       widget.controller.interactionMode != DrawingInteraction.editing &&
       widget.controller.currentState == DrawingState.selected;
 
+  /// Cliente efetivo na revisão: escolha manual ou pré-seleção Map-First.
+  String? _effectiveReviewClientId(DrawingClientState clientState) {
+    return _selectedClient?.id ?? clientState.preSelectedClientId;
+  }
+
+  bool _hasEffectiveReviewClient(DrawingClientState clientState) {
+    return _effectiveReviewClientId(clientState) != null;
+  }
+
+  bool _isReviewFarmOk(DrawingClientState clientState) {
+    if (_selectedFarm != null) return true;
+    final clientId = _effectiveReviewClientId(clientState);
+    if (clientId == null) return false;
+    return clientState.preSelectedFarmId != null &&
+        clientState.preSelectedClientId == clientId;
+  }
+
+  ({String? fazendaId, String? grupo}) _reviewSubmitFarm(
+    DrawingClientState clientState,
+  ) {
+    if (_selectedFarm != null) {
+      return (fazendaId: _selectedFarm!.id, grupo: _selectedFarm!.name);
+    }
+    final clientId = _effectiveReviewClientId(clientState);
+    if (clientId != null &&
+        clientState.preSelectedFarmId != null &&
+        clientState.preSelectedClientId == clientId) {
+      return (
+        fazendaId: clientState.preSelectedFarmId,
+        grupo: clientState.preSelectedFarmName,
+      );
+    }
+    return (fazendaId: null, grupo: null);
+  }
+
   Future<void> _submitReview() async {
     if (_isSaving) return;
     HapticFeedback.mediumImpact();
     final geometry = widget.controller.liveGeometry;
     if (geometry == null) return;
 
-    if (_selectedClient?.id == null) {
+    final clientState = ref.read(drawingClientProvider);
+    final clientId = _effectiveReviewClientId(clientState);
+    if (clientId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Selecione o Cliente primeiro')),
       );
       return;
     }
+    final submitFarm = _reviewSubmitFarm(clientState);
 
     setState(() => _isSaving = true);
     final List<DrawingFeature> savedFeatures;
@@ -666,9 +704,9 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
             : AuthorType.consultor,
         subtipo: widget.controller.pendingDrawingSubtipo,
         raioMetros: widget.controller.pendingDrawingRaioMetros,
-        clienteId: _selectedClient!.id,
-        fazendaId: _selectedFarm?.id,
-        grupo: _selectedFarm?.name,
+        clienteId: clientId,
+        fazendaId: submitFarm.fazendaId,
+        grupo: submitFarm.grupo,
         // Teste grava azul claro. Talhão segue a condição (Bom por padrão).
         cor: pendingTipo == DrawingType.teste
             ? 0xFF8EBEFF
@@ -701,12 +739,17 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
     final saved = savedFeatures.isNotEmpty
         ? savedFeatures.first
         : widget.controller.selectedFeature;
-    if (saved == null) return;
     if (savedFeatures.isEmpty &&
         duplicateNotice == null &&
         skippedDuplicates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível salvar o talhão. Tente de novo.'),
+        ),
+      );
       return;
     }
+    if (saved == null) return;
     if (pendingTipo == DrawingType.teste) {
       await showTesteExecucaoSheet(
         context: context,
