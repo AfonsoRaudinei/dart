@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Pin do case publicado sem metal: ícone vermelho no mapa do autor.
+/// Pin do case publicado sem metal: troféu categoria no mapa do autor.
 ///
-/// O PNG tem fundo transparente e preenche o marcador de 40 px, o mesmo
-/// círculo dos pins de ocorrência. Só o autor vê. Com metal, o pin de foto
-/// permanece.
+/// Asset `trofeu_categoria_cutout`, fundo transparente, 40 px (mesma área dos
+/// pins de ocorrência). Só o autor vê. Com metal, o pin de foto permanece.
 class MarketingSemMetalPin extends StatelessWidget {
   static const String assetPath = 'assets/images/marketing_pin_sem_metal.png';
   static const double size = 40;
@@ -19,7 +18,7 @@ class MarketingSemMetalPin extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Semantics(
-        label: 'Case com ícone vermelho no seu mapa',
+        label: 'Case com troféu no seu mapa',
         button: onTap != null,
         child: SizedBox(
           width: size,
@@ -40,7 +39,7 @@ class MarketingSemMetalPin extends StatelessWidget {
               width: size,
               height: size,
               fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
+              filterQuality: FilterQuality.high,
             ),
           ),
         ),
