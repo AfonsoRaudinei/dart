@@ -4,7 +4,7 @@
 
 `dashboard/` consolida visões **derivadas** (somente leitura) e adaptadores de localização legados (`location_*`). O produto Map-First não tem “tela dashboard” separada do mapa.
 
-O **Painel analítico** (`/painel`, `PainelScreen`) é um snapshot calculado na hora — **não é fonte de verdade** e **não persiste** agregados.
+O **Painel analítico** (`/painel`, `PainelScreen`; no app o nome visível é **"Resumo da lavoura"**) é um snapshot calculado na hora — **não é fonte de verdade** e **não persiste** agregados.
 
 ## Painel — regra de ouro
 
@@ -47,6 +47,8 @@ Wire dos providers de contrato: app/bootstrap existente — **não** importar `m
 6. Áreas sem visita no período
 
 Talhões do cliente: pelo `clientId` do desenho, pela fazenda ou pelo `fieldId` da ocorrência. Ocorrência sem `fieldId` é ligada **em memória** ao menor talhão do cliente que contém o pino — o Painel não grava.
+
+Atalho para Relatórios: o resumo de um cliente tem "Ver relatórios deste cliente" → `context.go` em `/consultoria/relatorios?clienteId=…` (só navegação; o Painel não importa `consultoria`). Painel = visão derivada de leitura; Relatórios = documento persistido e publicável — não fundir.
 
 Deep link: talhão com bbox → `context.go` em `/map?modo=foco&lat=…&lng=…`.
 
