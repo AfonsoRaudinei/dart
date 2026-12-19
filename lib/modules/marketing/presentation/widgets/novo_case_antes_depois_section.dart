@@ -35,8 +35,6 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
   onSelectParametro;
   final VoidCallback onAddConclusao;
   final VoidCallback onRemoveConclusao;
-  final ModoComparativoAvaliacao modo;
-  final ValueChanged<ModoComparativoAvaliacao> onModoChanged;
 
   /// Escolha explícita da foto do pin. Null = ainda não escolheu.
   final String? fotoPinUrl;
@@ -57,8 +55,6 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
     required this.onSelectParametro,
     required this.onAddConclusao,
     required this.onRemoveConclusao,
-    required this.modo,
-    required this.onModoChanged,
     this.fotoPinUrl,
     this.onFotoPinEscolhida,
   });
@@ -78,8 +74,14 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         novoCaseSectionLabel('Comparativo'),
-        const SizedBox(height: 8),
-        _ModoComparativoChips(modo: modo, onChanged: onModoChanged),
+        const SizedBox(height: 4),
+        Text(
+          'Compare épocas, produtos ou manejos. Você escolhe o nome de cada foto.',
+          style: TextStyle(
+            fontSize: 13,
+            color: SoloForteSheetVisuals.of(context).subtitleColor,
+          ),
+        ),
         const SizedBox(height: 14),
         ...List.generate(comparacoes.length, (index) {
           final comparacao = comparacoes[index];
@@ -95,7 +97,6 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
               showDataComparacao: index > 0,
               comparacao: comparacao,
               onRemove: () => onRemoveComparacao(index),
-              modo: modo,
               onChanged: (updated) => onComparacaoChanged(index, updated),
               parametros: comparacao.parametros,
               parametroSelecionadoId: comparacao.parametroSelecionadoId,
@@ -142,7 +143,6 @@ class _ComparacaoBloco extends StatefulWidget {
   final bool showRemove;
   final bool showDataComparacao;
   final NovoCaseComparacao comparacao;
-  final ModoComparativoAvaliacao modo;
   final VoidCallback onRemove;
   final ValueChanged<NovoCaseComparacao> onChanged;
   final List<ParametroComparativo> parametros;
@@ -161,7 +161,6 @@ class _ComparacaoBloco extends StatefulWidget {
     required this.showRemove,
     required this.showDataComparacao,
     required this.comparacao,
-    required this.modo,
     required this.onRemove,
     required this.onChanged,
     required this.parametros,
@@ -184,6 +183,9 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
   late final TextEditingController _textoCtrl;
   bool _capturandoLocal = false;
   String? _erroLocal;
+
+  /// Foto cujo nome está sendo escrito: é ela que recebe as sugestões.
+  String? _nomeandoSlotId;
 
   @override
   void initState() {
@@ -232,7 +234,7 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
 
   void _align(TextEditingController controller, String value) {
     if (controller.text == value) return;
-    // O modo troca o rótulo enquanto o bloco ainda está sendo montado.
+    // O rótulo pode mudar enquanto o bloco ainda está sendo montado.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || controller.text == value) return;
       controller.value = TextEditingValue(
@@ -267,15 +269,12 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
   void _addFoto() {
     final fotos = widget.comparacao.fotos;
     if (fotos.length >= 3) return;
-    final rotulo = fotos.length == 1
-        ? rotuloPadraoComparativo(widget.modo, 1)
-        : '';
     HapticFeedback.selectionClick();
     widget.onChanged(
       widget.comparacao.copyWith(
         fotos: [
           ...fotos,
-          NovoCaseFotoSlot(rotulo: rotulo),
+          NovoCaseFotoSlot(rotulo: ''),
         ],
       ),
     );
@@ -398,6 +397,30 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           ),
         ],
         const SizedBox(height: 8),
+        novoCaseSectionLabel('Fotos'),
+        const SizedBox(height: 8),
+        _gradeFotos(context),
+        _sugestoesNome(),
+        if (widget.totalFotos == 1 && _blocoTemFoto) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Esta foto fica no pin.',
+            style: TextStyle(
+              fontSize: 12,
+              color: SoloForteSheetVisuals.of(context).subtitleColor,
+            ),
+          ),
+        ],
+        if (comparacao.fotos.length < 3) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _addFoto,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Adicionar foto'),
+            style: novoCaseGhostOutlinedButtonStyle(context),
+          ),
+        ],
+        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _capturandoLocal ? null : _usarLocalizacaoAtual,
           icon: const Icon(Icons.my_location_outlined),
@@ -447,29 +470,6 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           selecionadoId: widget.parametroSelecionadoId,
           onSelect: widget.onSelectParametro,
         ),
-        const SizedBox(height: 12),
-        novoCaseSectionLabel('Fotos'),
-        const SizedBox(height: 8),
-        _gradeFotos(context),
-        if (widget.totalFotos == 1 && _blocoTemFoto) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Esta foto fica no pin.',
-            style: TextStyle(
-              fontSize: 12,
-              color: SoloForteSheetVisuals.of(context).subtitleColor,
-            ),
-          ),
-        ],
-        if (comparacao.fotos.length < 3) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _addFoto,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Adicionar foto'),
-            style: novoCaseGhostOutlinedButtonStyle(context),
-          ),
-        ],
         const SizedBox(height: 12),
         Text(
           'Texto',
@@ -524,46 +524,83 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
     );
   }
 
+  /// Só aparece com o nome de uma foto em foco.
+  Widget _sugestoesNome() {
+    final fotos = widget.comparacao.fotos;
+    final index = fotos.indexWhere((slot) => slot.id == _nomeandoSlotId);
+    if (index < 0) return const SizedBox.shrink();
+    final usados = fotos.map((slot) => slot.rotulo.trim()).toSet();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: NovoCaseSugestoes(
+        opcoes: [
+          for (final nome in sugestoesNomeFoto)
+            if (!usados.contains(nome)) nome,
+        ],
+        onTap: (nome) {
+          _setRotulo(index, nome);
+          FocusManager.instance.primaryFocus?.unfocus();
+        },
+      ),
+    );
+  }
+
+  void _onNomeFoco(String slotId, bool emFoco) {
+    if (emFoco == (_nomeandoSlotId == slotId)) return;
+    setState(() => _nomeandoSlotId = emFoco ? slotId : null);
+  }
+
   Widget _slot(BuildContext context, int index) {
     final slot = widget.comparacao.fotos[index];
     final controller = _rotulos[slot.id];
-    final canRemove = widget.comparacao.fotos.length > 1;
     final url = _urlLimpa(slot.url);
+    // Com foto, o próprio quadro já tem o botão de remover.
+    final canRemove = widget.comparacao.fotos.length > 1 && url == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        Stack(
+          // O quadro ocupa a coluna inteira, com o × por cima dele.
+          fit: StackFit.passthrough,
           children: [
-            Expanded(
-              child: controller == null
-                  ? const SizedBox.shrink()
-                  : novoCaseFieldBox(
-                      child: novoCaseTextInput(
-                        controller,
-                        'Rótulo',
-                        onChanged: (value) => _setRotulo(index, value),
-                      ),
-                    ),
+            FotoPickerWidget(
+              label: 'Adicionar foto ${index + 1}',
+              descricao: 'Câmera ou galeria',
+              url: slot.url,
+              folder: 'antes_depois',
+              height: 148,
+              required: false,
+              includeVegetalInversion: true,
+              onChanged: (url) => _setUrl(index, url),
             ),
             if (canRemove)
-              SheetCloseButton(
-                onPressed: () => _removeFoto(index),
-                tooltip: 'Remover foto',
-                size: 24,
+              Positioned(
+                top: 0,
+                right: 0,
+                child: SheetCloseButton(
+                  onPressed: () => _removeFoto(index),
+                  tooltip: 'Remover foto',
+                  size: 24,
+                ),
               ),
           ],
         ),
         const SizedBox(height: 6),
-        FotoPickerWidget(
-          label: 'Foto',
-          url: slot.url,
-          folder: 'antes_depois',
-          height: 96,
-          required: false,
-          includeVegetalInversion: true,
-          onChanged: (url) => _setUrl(index, url),
-        ),
+        if (controller != null)
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: (emFoco) => _onNomeFoco(slot.id, emFoco),
+            child: novoCaseFieldBox(
+              child: novoCaseTextInput(
+                controller,
+                'Dar um nome',
+                // Deixa as sugestões visíveis acima do teclado.
+                scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 80),
+                onChanged: (value) => _setRotulo(index, value),
+              ),
+            ),
+          ),
         if (widget.totalFotos >= 2 && url != null) ...[
           const SizedBox(height: 6),
           _capsulaPin(context, slot, url),
@@ -610,71 +647,6 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
               fontWeight: FontWeight.w600,
               color: selecionada ? v.ctaText : v.subtitleColor,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModoComparativoChips extends StatelessWidget {
-  final ModoComparativoAvaliacao modo;
-  final ValueChanged<ModoComparativoAvaliacao> onChanged;
-
-  const _ModoComparativoChips({required this.modo, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _chip(
-            context,
-            label: 'Antes e depois',
-            selected: modo == ModoComparativoAvaliacao.antesDepois,
-            onTap: () => onChanged(ModoComparativoAvaliacao.antesDepois),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _chip(
-            context,
-            label: 'No mesmo dia',
-            selected: modo == ModoComparativoAvaliacao.mesmoDia,
-            onTap: () => onChanged(ModoComparativoAvaliacao.mesmoDia),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _chip(
-    BuildContext context, {
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    final v = SoloForteSheetVisuals.of(context);
-    return GestureDetector(
-      onTap: () {
-        if (selected) return;
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: selected ? v.ctaBackground : Colors.transparent,
-          borderRadius: BorderRadius.circular(v.ctaRadius),
-          border: Border.all(color: selected ? v.ctaBackground : v.cardBorder),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: selected ? v.ctaText : v.subtitleColor,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
           ),
         ),
       ),

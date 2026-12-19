@@ -2,68 +2,14 @@ import '../../domain/entities/parametro_comparativo.dart';
 
 int _novoCaseFotoSlotSeq = 0;
 
-/// Como as fotos da avaliação se relacionam. Não muda o tipo gravado do case.
-enum ModoComparativoAvaliacao { antesDepois, mesmoDia }
-
-/// Rótulo padrão do slot. O terceiro slot não tem padrão.
-String rotuloPadraoComparativo(ModoComparativoAvaliacao modo, int index) {
-  if (index == 0) {
-    return modo == ModoComparativoAvaliacao.mesmoDia ? 'A' : 'Antes';
-  }
-  if (index == 1) {
-    return modo == ModoComparativoAvaliacao.mesmoDia ? 'B' : 'Depois';
-  }
-  return '';
-}
-
-/// Aplica o modo em cada comparação, sem recriar a lista.
-void aplicarModoNasComparacoes(
-  List<NovoCaseComparacao> comparacoes,
-  ModoComparativoAvaliacao modo,
-) {
-  for (var i = 0; i < comparacoes.length; i++) {
-    comparacoes[i] = comparacoes[i].copyWith(
-      fotos: aplicarModoNosRotulos(comparacoes[i].fotos, modo),
-    );
-  }
-}
-
-/// Troca só o rótulo que ainda é o padrão do outro modo. Nome escrito fica.
-List<NovoCaseFotoSlot> aplicarModoNosRotulos(
-  List<NovoCaseFotoSlot> fotos,
-  ModoComparativoAvaliacao destino,
-) {
-  final origem = destino == ModoComparativoAvaliacao.mesmoDia
-      ? ModoComparativoAvaliacao.antesDepois
-      : ModoComparativoAvaliacao.mesmoDia;
-  return [
-    for (var i = 0; i < fotos.length; i++)
-      if (fotos[i].rotulo.trim() == rotuloPadraoComparativo(origem, i) &&
-          rotuloPadraoComparativo(origem, i).isNotEmpty)
-        fotos[i].copyWith(rotulo: rotuloPadraoComparativo(destino, i))
-      else
-        fotos[i],
-  ];
-}
-
-/// O chip acompanha A/B quando os rótulos ainda são esses. O resto fica em
-/// Antes e depois, sem reescrever um nome que a pessoa escolheu.
-ModoComparativoAvaliacao inferirModoComparativo(
-  List<NovoCaseComparacao> comparacoes,
-) {
-  if (comparacoes.isEmpty || comparacoes.first.fotos.isEmpty) {
-    return ModoComparativoAvaliacao.antesDepois;
-  }
-  final fotos = comparacoes.first.fotos;
-  final ladoA = fotos.first.rotulo.trim();
-  final ladoB = fotos.length > 1 ? fotos[1].rotulo.trim() : '';
-  final pareceMesmoDia = ladoA == 'A' || ladoB == 'B';
-  final pareceAntesDepois = ladoA == 'Antes' || ladoB == 'Depois';
-  if (pareceMesmoDia && !pareceAntesDepois) {
-    return ModoComparativoAvaliacao.mesmoDia;
-  }
-  return ModoComparativoAvaliacao.antesDepois;
-}
+/// Ideias de nome para uma foto. São atalhos: o nome é livre e opcional.
+const sugestoesNomeFoto = <String>[
+  'Antes',
+  'Depois',
+  'Testemunha',
+  'Com produto',
+  'Concorrente',
+];
 
 /// Slot de foto dentro de um bloco de comparação (1 a 3 por bloco).
 class NovoCaseFotoSlot {
@@ -88,11 +34,8 @@ class NovoCaseFotoSlot {
 }
 
 /// Comparação extra: já nasce com a data de agora.
-NovoCaseComparacao novaComparacaoExtra({
-  required String id,
-  required ModoComparativoAvaliacao modo,
-}) {
-  return NovoCaseComparacao(id: id, modo: modo, dataComparacao: DateTime.now());
+NovoCaseComparacao novaComparacaoExtra({required String id}) {
+  return NovoCaseComparacao(id: id, dataComparacao: DateTime.now());
 }
 
 /// Bloco de comparação no formulário (estado local do sheet).
@@ -117,9 +60,8 @@ class NovoCaseComparacao {
     this.dataComparacao,
     this.latitude,
     this.longitude,
-    ModoComparativoAvaliacao modo = ModoComparativoAvaliacao.antesDepois,
   }) : fotos = List<NovoCaseFotoSlot>.unmodifiable(
-         _fotosIniciais(fotos, fotoAntesUrl, fotoDepoisUrl, modo),
+         _fotosIniciais(fotos, fotoAntesUrl, fotoDepoisUrl),
        ),
        parametros = parametros ?? const [];
 
@@ -191,18 +133,11 @@ class NovoCaseComparacao {
     List<NovoCaseFotoSlot>? fotos,
     String? fotoAntesUrl,
     String? fotoDepoisUrl,
-    ModoComparativoAvaliacao modo,
   ) {
     if (fotos == null || fotos.isEmpty) {
       return [
-        NovoCaseFotoSlot(
-          rotulo: rotuloPadraoComparativo(modo, 0),
-          url: fotoAntesUrl,
-        ),
-        NovoCaseFotoSlot(
-          rotulo: rotuloPadraoComparativo(modo, 1),
-          url: fotoDepoisUrl,
-        ),
+        NovoCaseFotoSlot(rotulo: '', url: fotoAntesUrl),
+        NovoCaseFotoSlot(rotulo: '', url: fotoDepoisUrl),
       ];
     }
     if (fotos.length <= 3) return List<NovoCaseFotoSlot>.from(fotos);

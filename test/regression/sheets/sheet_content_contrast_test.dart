@@ -32,7 +32,7 @@ const _guardedFiles = <String>[
   'lib/modules/marketing/presentation/widgets/novo_case_publicar_button.dart',
   'lib/modules/marketing/presentation/widgets/novo_case_header.dart',
   'lib/modules/marketing/presentation/widgets/novo_case_form_helpers.dart',
-  'lib/modules/marketing/presentation/widgets/marketing_client_selector.dart',
+  'lib/modules/marketing/presentation/widgets/marketing_produtor_field.dart',
   'lib/modules/marketing/presentation/widgets/foto_picker_widget.dart',
   'lib/modules/marketing/presentation/widgets/conclusao_bloco_widget.dart',
   'lib/modules/marketing/presentation/widgets/case_selectors_widget.dart',
