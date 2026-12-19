@@ -33,7 +33,7 @@ class PainelScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, kFabSafeArea),
             children: [
               const PremiumPageTitle(
-                'Painel',
+                'Resumo da lavoura',
                 padding: EdgeInsets.fromLTRB(0, 12, 0, 12),
               ),
               PremiumEmptyCard(
@@ -79,11 +79,11 @@ class _ClientPicker extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, kFabSafeArea),
       children: [
         const PremiumPageTitle(
-          'Painel',
+          'Resumo da lavoura',
           padding: EdgeInsets.fromLTRB(0, 12, 0, 4),
         ),
         Text(
-          'Escolha o cliente. O painel mostra só a lavoura dele.',
+          'Escolha o cliente. O resumo mostra só a lavoura dele.',
           style: TextStyle(fontSize: 14, color: context.premiumTextSecondary),
         ),
         const SizedBox(height: 16),
@@ -139,7 +139,7 @@ class _PainelBody extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, kFabSafeArea),
       children: [
         const PremiumPageTitle(
-          'Painel',
+          'Resumo da lavoura',
           padding: EdgeInsets.fromLTRB(0, 12, 0, 4),
         ),
         Text(
@@ -151,6 +151,16 @@ class _PainelBody extends ConsumerWidget {
           child: TextButton(
             onPressed: () => context.go('${AppRoutes.painel}?lista=1'),
             child: const Text('Trocar cliente'),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            // go: Relatórios é L1; o clienteId já é lido pela rota.
+            onPressed: () => context.go(
+              '${AppRoutes.reports}?clienteId=${Uri.encodeQueryComponent(clientId)}',
+            ),
+            child: const Text('Ver relatórios deste cliente'),
           ),
         ),
         if (snapshot.hasError) ...[
