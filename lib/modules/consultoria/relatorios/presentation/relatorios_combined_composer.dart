@@ -147,13 +147,25 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
         buildFragment: (ref) =>
             buildRelatorioVisitHtml(ref, report, asFragment: true),
       ),
-    for (final occurrence in occurrences)
+    for (final occurrence in collapseOccurrencePinCards(
+      occurrences,
+      oldestFirst: false,
+    ))
       _CombinedReportEvent(
-        key: 'ocorrencia:${occurrence.id}',
+        key: 'ocorrencia:${resolveOccurrenceGroupId(occurrence)}',
         kind: 'ocorrencia',
         occurredAt: occurrence.createdAt,
         title: _occurrenceCardTitle(occurrence),
-        subtitle: _occurrenceCardSubtitle(occurrence) ?? 'Ocorrência',
+        subtitle:
+            _occurrencePinCardSubtitle(
+              occurrence,
+              pinRegistroCount:
+                  occurrencePinReportCounts(
+                    occurrences,
+                  )[resolveOccurrenceGroupId(occurrence)] ??
+                  1,
+            ) ??
+            'Ocorrência',
         detail: occurrenceDetails[occurrence.id] ?? '',
         icon: _relatoriosOccurrenceCategoryIcon(occurrence.category),
         accent: _relatoriosOccurrenceCategoryColor(occurrence.category),
