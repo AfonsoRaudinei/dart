@@ -2,7 +2,7 @@
 
 **Módulo:** `lib/modules/carteira/`
 **Status:** REFERÊNCIA — base para implementação e testes
-**Data:** Jul/2026
+**Data:** Jul/2026 · regra do potencial do produtor em Dez/2026
 
 ---
 
@@ -75,18 +75,24 @@ valorTotal = 1.456 × 100    = R$ 145.600
 
 ---
 
-## Cálculo 3 — Quantidade Realizada (derivada do percentual)
+## Cálculo 3 — Potencial, Vendido e Meta
 
-A quantidade realizada **nunca é digitada diretamente**. É sempre derivada da meta e do percentual fechado.
+O percentual do lançamento vale sobre o **potencial do produtor**, nunca sobre a meta.
 
-```
-realizado   = metaQuantidade × (closedPercent / 100)
-```
+| Nome | Conta |
+|---|---|
+| Potencial | `areaHa × valorReferencia` (valor ou quantidade por hectare) |
+| Vendido | `potencial × closedPercent / 100`, somado entre produtores |
+| Perdido | mesma conta, só com lançamentos `perdido` |
+| Progresso da meta | `vendido total / meta × 100` (pode passar de 100) |
 
-**Exemplos:**
-- Meta = 90 sacas, fechou 100% → realizado = 90 sacas
-- Meta = 90 sacas, fechou 50%  → realizado = 45 sacas
-- Meta = 90 sacas, fechou 0%   → realizado = 0 sacas
+Exemplo: 749 ha × R$ 18 = R$ 13.482 de potencial; 40% = R$ 5.393 vendidos; com meta de R$ 200.000, 2,7%.
+
+- O vendido é calculado na leitura, a partir do `closed_percent`. Lançamentos antigos se corrigem sem regravar; mudar área ou valor por hectare muda também o vendido passado.
+- Sem área ou sem valor por hectare, o produtor fica fora do vendido e a tela avisa.
+- `reaisTotal` não tem valor por hectare: o vendido é o valor digitado no lançamento (`quantidade`). Lançamentos `reaisTotal` anteriores a esta regra guardam `meta × %` e precisam ser revisados.
+
+Implementação: `lib/modules/carteira/domain/carteira_potencial.dart`.
 
 ---
 
@@ -95,8 +101,8 @@ realizado   = metaQuantidade × (closedPercent / 100)
 Quanto ainda pode ser fechado em unidade física.
 
 ```
-oportunidadeVolume = metaQuantidade - realizado
-                   = metaQuantidade × (1 - closedPercent / 100)
+oportunidadeVolume = potencial - vendido
+                   = potencial × (1 - closedPercent / 100)
 ```
 
 **Exemplo:**
@@ -201,20 +207,7 @@ valorGrao (carteira_config)
 
 ## Regra de Ouro
 
-> **`quantidade` nunca é input do usuário.**
-> É sempre output calculado: `metaQuantidade × (closedPercent / 100)`
+> **O percentual vale sobre o potencial do produtor.**
+> `quantidade` só é input em `reaisTotal`; nas demais é `potencial × (closedPercent / 100)`
 > O agrônomo informa apenas **o percentual fechado**.
 > O sistema deriva o volume e o valor.
-
----
-
-## Impacto na Dívida Técnica Existente
-
-O `LancamentoFormDialog` hoje persiste `quantidade: 0.0` sempre.
-Com esta regra, o correto é:
-
-```
-quantidade = metaQuantidade × (closedPercent / 100)
-```
-
-Isso unifica os dois modelos de progresso (legado % e novo volume) em uma única fonte de verdade: o `closedPercent`.
