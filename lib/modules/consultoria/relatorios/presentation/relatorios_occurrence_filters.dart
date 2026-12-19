@@ -733,8 +733,12 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
             hidden.contains(occurrenceSourceId(o.id));
         final hiddenScoped = scoped.where(isHidden).toList();
         final onlyHidden = _onlyHidden && hiddenScoped.isNotEmpty;
-        final displayList = _sortOccurrencesByCreatedAt(
-          onlyHidden ? filtered.where(isHidden).toList() : filtered,
+        final visibleOccurrences = onlyHidden
+            ? filtered.where(isHidden).toList()
+            : filtered;
+        final pinCounts = occurrencePinReportCounts(scoped);
+        final displayList = collapseOccurrencePinCards(
+          visibleOccurrences,
           oldestFirst: _oldestFirst,
         );
         final exportClientId = effectiveClientId;
@@ -762,12 +766,15 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
                 ),
                 eyebrow: 'Exportar lista',
                 title: 'Lista de Ocorrências',
-                subtitle: '${displayList.length} ocorrência(s)',
+                subtitle: '${visibleOccurrences.length} ocorrência(s)',
                 date: nowLabel,
                 enabled: true,
                 buildPayload: () => _buildOccurrenceListPayload(
                   ref,
-                  displayList,
+                  _sortOccurrencesByCreatedAt(
+                    visibleOccurrences,
+                    oldestFirst: _oldestFirst,
+                  ),
                   exportClientId,
                 ),
               ),
@@ -836,6 +843,8 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
                 (occurrence) => _OccurrenciaCard(
                   occurrence: occurrence,
                   dateFormat: widget.dateFormat,
+                  pinRegistroCount:
+                      pinCounts[resolveOccurrenceGroupId(occurrence)] ?? 1,
                 ),
               ),
             const SizedBox(height: kFabSafeArea),
