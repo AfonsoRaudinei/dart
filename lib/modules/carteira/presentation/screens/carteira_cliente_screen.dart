@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:soloforte_app/core/router/app_routes.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
+import 'package:soloforte_app/modules/carteira/domain/carteira_potencial.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_lancamento.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/categoria_global.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/cliente_categoria.dart';
@@ -22,7 +23,6 @@ class CarteiraClienteScreen extends ConsumerWidget {
   const CarteiraClienteScreen({super.key, required this.clienteId});
 
   final String clienteId;
-  static const Uuid _uuid = Uuid();
 
   String get _userId => LocalSessionIdentity.resolveUserId();
 
@@ -50,8 +50,9 @@ class CarteiraClienteScreen extends ConsumerWidget {
       forceSegment: CarteiraSegment.clientes,
       body: categoriasAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) =>
-            const Center(child: Text('Não conseguimos carregar as categorias. Tente de novo.')),
+        error: (_, __) => const Center(
+          child: Text('Não conseguimos carregar as categorias. Tente de novo.'),
+        ),
         data: (categorias) {
           if (categorias.isEmpty) {
             return Center(
@@ -95,8 +96,11 @@ class CarteiraClienteScreen extends ConsumerWidget {
 
           return registrosAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) =>
-                const Center(child: Text('Não conseguimos carregar os registros. Tente de novo.')),
+            error: (_, __) => const Center(
+              child: Text(
+                'Não conseguimos carregar os registros. Tente de novo.',
+              ),
+            ),
             data: (registros) {
               final registrosByCategoria = <String, ClienteCategoria>{
                 for (final r in registros) r.categoriaId: r,
@@ -118,13 +122,6 @@ class CarteiraClienteScreen extends ConsumerWidget {
                     clienteNome: clienteNome,
                     clientAreaHa: clienteAsync.valueOrNull?.areaTotal ?? 0.0,
                     registroLegado: registro,
-                    onEditLegado: () => _editRegistro(
-                      context,
-                      ref,
-                      userId: userId,
-                      categoria: categoria,
-                      registroAtual: registro,
-                    ),
                   );
                 },
               );
@@ -133,38 +130,6 @@ class CarteiraClienteScreen extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  Future<void> _editRegistro(
-    BuildContext context,
-    WidgetRef ref, {
-    required String userId,
-    required CategoriaGlobal categoria,
-    required ClienteCategoria? registroAtual,
-  }) async {
-    final result = await showDialog<_EditResult>(
-      context: context,
-      builder: (_) => _EditPercentualDialog(registro: registroAtual),
-    );
-    if (result == null) return;
-
-    final novoRegistro = ClienteCategoria(
-      id: registroAtual?.id ?? _uuid.v4(),
-      userId: userId,
-      clienteId: clienteId,
-      categoriaId: categoria.id,
-      percentualFechado: result.percentual,
-      observacao: result.observacao,
-      updatedAt: DateTime.now(),
-    );
-
-    await ref
-        .read(carteiraRepositoryProvider)
-        .upsertClienteCategoria(novoRegistro);
-    ref.invalidate(
-      categoriasClienteProvider((userId: userId, clienteId: clienteId)),
-    );
-    ref.invalidate(todosRegistrosProvider(userId));
   }
 
   Future<void> _criarCategoria(
@@ -213,7 +178,6 @@ class _CategoriaClienteItem extends ConsumerStatefulWidget {
     required this.clienteNome,
     required this.clientAreaHa,
     required this.registroLegado,
-    required this.onEditLegado,
   });
 
   final CategoriaGlobal categoria;
@@ -221,7 +185,6 @@ class _CategoriaClienteItem extends ConsumerStatefulWidget {
   final String clienteNome;
   final double clientAreaHa;
   final ClienteCategoria? registroLegado;
-  final VoidCallback onEditLegado;
 
   @override
   ConsumerState<_CategoriaClienteItem> createState() =>
@@ -302,7 +265,9 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
           .deleteLancamento(lancamento.id, lancamento.userId);
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Não foi possível excluir. Tente de novo.')),
+        const SnackBar(
+          content: Text('Não foi possível excluir. Tente de novo.'),
+        ),
       );
       return;
     }
@@ -332,40 +297,35 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
   }
 
   String _rotuloLancamento(CarteiraLancamento lancamento) {
+    final pctTexto = lancamento.closedPercent % 1 == 0
+        ? lancamento.closedPercent.toInt().toString()
+        : lancamento.closedPercent.toStringAsFixed(1);
     if (lancamento.tipoFechamento == TipoFechamento.perdido) {
-      final pct = lancamento.closedPercent % 1 == 0
-          ? lancamento.closedPercent.toInt().toString()
-          : lancamento.closedPercent.toStringAsFixed(1);
-      return '$pct%';
+      return '$pctTexto%';
     }
-    if (lancamento.quantidade > 0) {
-      final qtd = lancamento.quantidade % 1 == 0
-          ? lancamento.quantidade.toInt().toString()
-          : lancamento.quantidade.toStringAsFixed(2);
-      if (lancamento.closedPercent > 0) {
-        final pct = lancamento.closedPercent % 1 == 0
-            ? lancamento.closedPercent.toInt().toString()
-            : lancamento.closedPercent.toStringAsFixed(1);
-        return '${widget.categoria.rotuloTotal(qtd)} ($pct%)';
-      }
-      return widget.categoria.rotuloTotal(qtd);
+    final categoria = widget.categoria;
+    final potencial = CarteiraPotencial.doProdutor(
+      areaHa: widget.clientAreaHa,
+      valorPorHa: categoria.valorReferencia,
+      unidadeCodigo: categoria.unidadeCodigo,
+    );
+    final valor = CarteiraPotencial.exigeValorDigitado(categoria.unidadeCodigo)
+        ? lancamento.quantidade
+        : (potencial ?? 0) * lancamento.closedPercent / 100;
+    if (valor > 0) {
+      return '${categoria.rotuloTotal(_qtd(valor))} ($pctTexto%)';
     }
-    if (lancamento.closedPercent > 0) {
-      final pct = lancamento.closedPercent % 1 == 0
-          ? lancamento.closedPercent.toInt().toString()
-          : lancamento.closedPercent.toStringAsFixed(1);
-      return '$pct% fechado';
-    }
-    return 'Em negociação';
+    return lancamento.closedPercent > 0
+        ? '$pctTexto% vendido'
+        : 'Em negociação';
   }
 
   @override
   Widget build(BuildContext context) {
     final cor = _parseCor(widget.categoria.cor);
 
-    final metaAsync = ref.watch(metaCategoriaProvider(widget.categoria.id));
-    final realizadoAsync = ref.watch(
-      realizadoClienteCategoriaProvider((
+    final resumoAsync = ref.watch(
+      resumoRealizadoProvider((
         clienteId: widget.clienteId,
         categoriaId: widget.categoria.id,
       )),
@@ -383,8 +343,22 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
       )),
     );
 
-    final meta = metaAsync.valueOrNull;
-    final realizado = realizadoAsync.valueOrNull ?? 0.0;
+    final categoria = widget.categoria;
+    final resumo = resumoAsync.valueOrNull;
+    final digitado = CarteiraPotencial.exigeValorDigitado(
+      categoria.unidadeCodigo,
+    );
+    final potencial = CarteiraPotencial.doProdutor(
+      areaHa: widget.clientAreaHa,
+      valorPorHa: categoria.valorReferencia,
+      unidadeCodigo: categoria.unidadeCodigo,
+    );
+    String total(double v) => categoria.rotuloTotal(_qtd(v));
+    final linhaValores = digitado
+        ? 'Vendido: ${total(resumo?.vendido ?? 0)}'
+        : potencial == null
+        ? 'Falta informar ${widget.clientAreaHa <= 0 ? 'a área do produtor' : 'o valor por hectare'}'
+        : 'Potencial: ${total(potencial)}  ·  Vendido: ${total(resumo?.vendido ?? 0)}';
     final pct = closedPctAsync.valueOrNull ?? 0.0;
     final totalHistorico = lancamentosAsync.valueOrNull?.length ?? 0;
     final pctPerdido = CarteiraLancamento.somarPercentualPerdido(
@@ -395,7 +369,7 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onLongPress: widget.onEditLegado,
+        onLongPress: () => _abrirLancamento(),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -432,74 +406,47 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
                   ),
                 ],
               ),
-              if (meta != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Meta total: ${widget.categoria.rotuloTotal(_qtd(meta.quantidade))}  ·  Realizado: ${_qtd(realizado)}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              const SizedBox(height: 4),
+              Text(
+                linhaValores,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: !digitado && potencial == null
+                      ? Colors.orange.shade800
+                      : Colors.grey[600],
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: pct / 100.0,
-                          backgroundColor: context.isPremiumDark ? context.premiumHairline : Colors.grey[200],
-                          color: cor,
-                          minHeight: 6,
-                        ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: pct / 100.0,
+                        backgroundColor: context.isPremiumDark
+                            ? context.premiumHairline
+                            : Colors.grey[200],
+                        color: cor,
+                        minHeight: 6,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${pct.toStringAsFixed(0)}% fechado',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ] else if (pct > 0) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: pct / 100.0,
-                          backgroundColor: context.isPremiumDark ? context.premiumHairline : Colors.grey[200],
-                          color: cor,
-                          minHeight: 6,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${pct.toStringAsFixed(0)}% fechado',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ] else
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    'Sem meta definida',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${pct.toStringAsFixed(0)}% vendido',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
               if (pctPerdido > 0) ...[
                 const SizedBox(height: 4),
                 Text(
-                  '${pctPerdido.toStringAsFixed(0)}% perdido p/ concorrência'
-                  '  ·  ${(100 - pct).clamp(0.0, 100.0).toStringAsFixed(0)}% em aberto',
+                  '${pctPerdido.toStringAsFixed(0)}% perdido (a reconquistar)'
+                  '  ·  ${(100 - pct - pctPerdido).clamp(0.0, 100.0).toStringAsFixed(0)}% sem definição',
                   style: TextStyle(fontSize: 12, color: Colors.red[700]),
                 ),
               ],
@@ -627,118 +574,4 @@ class _CategoriaClienteItemState extends ConsumerState<_CategoriaClienteItem> {
       ),
     );
   }
-}
-
-class _EditPercentualDialog extends StatefulWidget {
-  const _EditPercentualDialog({required this.registro});
-
-  final ClienteCategoria? registro;
-
-  @override
-  State<_EditPercentualDialog> createState() => _EditPercentualDialogState();
-}
-
-class _EditPercentualDialogState extends State<_EditPercentualDialog> {
-  late int _percentual;
-  late final TextEditingController _percentualController;
-  late final TextEditingController _observacaoController;
-
-  @override
-  void initState() {
-    super.initState();
-    _percentual = widget.registro?.percentualFechado ?? 0;
-    _percentualController = TextEditingController(text: '$_percentual');
-    _observacaoController = TextEditingController(
-      text: widget.registro?.observacao ?? '',
-    );
-  }
-
-  @override
-  void dispose() {
-    _percentualController.dispose();
-    _observacaoController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Atualizar fechamento'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextFormField(
-            controller: _percentualController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Percentual (0-100)'),
-            onChanged: (value) {
-              final parsed = int.tryParse(value);
-              if (parsed == null) return;
-              final clamped = parsed.clamp(0, 100);
-              setState(() => _percentual = clamped);
-            },
-          ),
-          const SizedBox(height: 12),
-          Slider(
-            value: _percentual.toDouble(),
-            min: 0,
-            max: 100,
-            divisions: 100,
-            label: '$_percentual%',
-            onChanged: (value) {
-              final v = value.round();
-              setState(() {
-                _percentual = v;
-                _percentualController.text = '$v';
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _observacaoController,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Observação (opcional)',
-              alignLabelWithHint: true,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: () {
-            final parsed = int.tryParse(_percentualController.text.trim());
-            if (parsed == null || parsed < 0 || parsed > 100) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Digite um percentual de 0 a 100.'),
-                ),
-              );
-              return;
-            }
-
-            final obs = _observacaoController.text.trim();
-            Navigator.of(context).pop(
-              _EditResult(
-                percentual: parsed,
-                observacao: obs.isEmpty ? null : obs,
-              ),
-            );
-          },
-          child: const Text('Salvar'),
-        ),
-      ],
-    );
-  }
-}
-
-class _EditResult {
-  const _EditResult({required this.percentual, required this.observacao});
-
-  final int percentual;
-  final String? observacao;
 }
