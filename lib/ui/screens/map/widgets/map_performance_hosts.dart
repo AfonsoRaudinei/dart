@@ -20,6 +20,7 @@ import '../../../../modules/visitas/presentation/controllers/geofence_controller
 import '../../../components/map/map_bottom_sheet.dart';
 import '../../../components/map/map_sheet_state.dart';
 import '../providers/map_ready_state_provider.dart';
+import '../providers/map_session_camera_provider.dart';
 import '../providers/occurrence_form_guard_provider.dart';
 
 /// Mantém GeofenceController ativo sem rebuildar o orchestrator.
@@ -50,6 +51,7 @@ class MapInitialViewportListener extends ConsumerWidget {
     ref.watch(viewportStateProvider);
 
     ref.listen(mapFieldsProvider, (prev, next) {
+      if (_shouldSkipViewportReapply(ref)) return;
       final vp = ref.read(viewportStateProvider);
       if (vp != InitialViewportState.applied &&
           vp != InitialViewportState.aborted &&
@@ -59,6 +61,7 @@ class MapInitialViewportListener extends ConsumerWidget {
     });
 
     ref.listen(locationStateProvider, (prev, next) {
+      if (_shouldSkipViewportReapply(ref)) return;
       final vp = ref.read(viewportStateProvider);
       if (vp != InitialViewportState.applied &&
           vp != InitialViewportState.aborted &&
@@ -71,7 +74,7 @@ class MapInitialViewportListener extends ConsumerWidget {
       final prevLoading = prev == null || prev.isLoading;
       final nowData = next.hasValue && !next.isLoading;
       if (!prevLoading || !nowData) return;
-      if (ref.read(explicitMapCameraIntentProvider).armed) return;
+      if (_shouldSkipViewportReapply(ref)) return;
       final vp = ref.read(viewportStateProvider);
       if (vp == InitialViewportState.applied ||
           vp == InitialViewportState.aborted) {
@@ -84,6 +87,14 @@ class MapInitialViewportListener extends ConsumerWidget {
 
     return const SizedBox.shrink();
   }
+}
+
+bool _shouldSkipViewportReapply(WidgetRef ref) {
+  if (ref.read(explicitMapCameraIntentProvider).armed) return true;
+  return shouldRestoreMapSessionCamera(
+    saved: ref.read(mapSessionCameraProvider),
+    explicitCameraIntent: false,
+  );
 }
 
 /// Overlays GPS walk / tracking isolados do canvas principal.
