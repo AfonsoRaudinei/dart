@@ -64,3 +64,17 @@ Coluna direita em `lib/ui/components/map/widgets/map_controls_overlay.dart`:
 ## Sheets — REGRA-SHEET-BLAST-1
 
 Componentes de mapa e shell usam `showSoloForteSheet`. Mudanca em `core/ui/sheets/` afeta todos os modulos — ver `.agent/AUDITORIA_REGRESSAO_IPA210.md`.
+
+## Dica de toque longo (mãozinha) — REGRA-MAP-HINT-1
+
+Mão + legenda "Aperte e pressione" no centro do mapa, para registrar ocorrência.
+
+- **Desenho:** vetorial (`lib/ui/components/map/widgets/map_long_press_hand.dart`, `CustomPainter`). Proibido voltar a asset raster/GIF.
+- **Nunca permanente.** Política em `lib/ui/screens/map/utils/map_long_press_hint_policy.dart` (constantes e função pura testável):
+  - usuário que nunca usou: primeiras 3 aberturas do mapa; depois no máximo 1x a cada 7 dias;
+  - quem já usa: só volta após 14 dias sem toque longo, respeitando 7 dias entre aparições;
+  - some sozinha em 6 s, e no máximo 1x por abertura do mapa.
+- **Histórico** (último uso, última exibição, contagem) via `PreferencesService`; `recordUsed` é chamado em `_handleMapLongPress`.
+- **Só em área livre:** não aparece com sheet, modal, desenho, modo armado, talhão selecionado, nem com ocorrência/case/publicação sob a mão (`_longPressHintAreaIsFree` em `private_map_screen.dart`). Some ao mexer no mapa (`onMapUserInteraction`).
+- O toggle `mapLongPressHandEnabledProvider` (ajustes de camadas) continua desligando a dica.
+- Testes: `test/ui/screens/map/map_long_press_hint_policy_test.dart` e golden `test/ui/components/map/widgets/map_long_press_hand_golden_test.dart`.
