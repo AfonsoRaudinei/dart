@@ -34,43 +34,54 @@ class AgendaAiRecommendationContextAdapter
       );
     }
 
-    final metas = await _carteiraRepository.getMetasBySafra(safra.id, userId);
+    final ativas = {
+      for (final c in await _carteiraRepository.getCategorias(userId)) c.id,
+    };
+    final metas = (await _carteiraRepository.getMetasBySafra(
+      safra.id,
+      userId,
+    )).where((m) => ativas.contains(m.categoriaId)).toList(growable: false);
     if (metas.isEmpty) {
       throw StateError(
         'Configure metas da carteira para liberar recomendações da IA.',
       );
     }
 
-    final target = await _selectTargetMeta(metas, safra.id, userId);
-    final targetAchieved = await _carteiraRepository.getRealizadoBySafraCategoria(
+    final (target, targetAchieved) = await _selectTargetMeta(
+      metas,
       safra.id,
-      target.categoriaId,
       userId,
     );
 
-    final registros = await _carteiraRepository.getTodosRegistros(userId);
-    final targetRegistros = registros
-        .where((r) => r.categoriaId == target.categoriaId)
-        .where((r) => r.percentualFechado < 100)
-        .toList(growable: false);
-
+    // Fonte: lançamentos da safra ativa (a tabela legada não é mais usada).
+    final percentuais = await _carteiraRepository.getClosedPercentTodos(
+      userId,
+      safra.id,
+    );
     final events = await _agendaRepository.getAllEvents();
-    final byId = {for (final c in clients) c.id: c};
 
-    final opportunities = targetRegistros
-        .map((registro) {
-          final client = byId[registro.clienteId];
-          return AgendaAiClientOpportunity(
-            clientId: registro.clienteId,
-            clientName: client?.name ?? 'Cliente',
-            categoryId: registro.categoriaId,
-            categoryProgressPercent: registro.percentualFechado.toDouble(),
-            categoryAchievedValue:
-                (target.quantidade * registro.percentualFechado) / 100.0,
-            lastVisitAt: _lastVisitAt(events, registro.clienteId),
-          );
-        })
-        .toList(growable: false);
+    final opportunities = <AgendaAiClientOpportunity>[];
+    for (final client in clients) {
+      final pct = percentuais['${client.id}_${target.categoriaId}'] ?? 0.0;
+      if (pct >= 100) continue;
+      opportunities.add(
+        AgendaAiClientOpportunity(
+          clientId: client.id,
+          clientName: client.name,
+          categoryId: target.categoriaId,
+          categoryProgressPercent: pct,
+          categoryAchievedValue: pct <= 0
+              ? 0
+              : await _carteiraRepository.getRealizadoByClienteCategoriaSafra(
+                  client.id,
+                  target.categoriaId,
+                  safra.id,
+                  userId,
+                ),
+          lastVisitAt: _lastVisitAt(events, client.id),
+        ),
+      );
+    }
 
     return AgendaAiRecommendationContext(
       userId: userId,
@@ -81,13 +92,15 @@ class AgendaAiRecommendationContextAdapter
     );
   }
 
-  Future<CarteiraMeta> _selectTargetMeta(
+  /// Categoria mais distante da meta em proporção (unidades diferentes não se
+  /// comparam em volume).
+  Future<(CarteiraMeta, double)> _selectTargetMeta(
     List<CarteiraMeta> metas,
     String safraId,
     String userId,
   ) async {
-    CarteiraMeta? selected;
-    double maxGap = -1;
+    var selected = (metas.first, 0.0);
+    var maxGap = -1.0;
 
     for (final meta in metas) {
       final achieved = await _carteiraRepository.getRealizadoBySafraCategoria(
@@ -95,14 +108,16 @@ class AgendaAiRecommendationContextAdapter
         meta.categoriaId,
         userId,
       );
-      final gap = (meta.quantidade - achieved).clamp(0, double.infinity);
+      final gap = meta.quantidade <= 0
+          ? 0.0
+          : (1 - achieved / meta.quantidade).clamp(0.0, 1.0);
       if (gap > maxGap) {
-        maxGap = gap.toDouble();
-        selected = meta;
+        maxGap = gap;
+        selected = (meta, achieved);
       }
     }
 
-    return selected ?? metas.first;
+    return selected;
   }
 
   DateTime? _lastVisitAt(List<dynamic> events, String clienteId) {
