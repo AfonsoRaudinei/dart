@@ -55,7 +55,9 @@ class _FlowClientsRepository implements IClientsRepository {
   Future<List<Client>> getClients() async => [client];
 
   @override
-  Future<List<Farm>> getFarms(String clientId) async => [];
+  Future<List<Farm>> getFarms(String clientId) async => const [
+    Farm(id: 'farm-flow', clientId: 'cli-flow', name: 'Fazenda Fluxo', city: '', state: ''),
+  ];
 
   @override
   Future<void> saveFarm(Farm farm, String clientId) async {}
@@ -521,7 +523,12 @@ void main() {
       await container.read(drawingClientProvider.notifier).loadClients();
       container
           .read(drawingClientProvider.notifier)
-          .setClienteAtivo('cli-flow', clientName: 'Cliente Fluxo');
+          .setClienteAtivo(
+            'cli-flow',
+            clientName: 'Cliente Fluxo',
+            farmId: 'farm-flow',
+            farmName: 'Fazenda Fluxo',
+          );
       await container
           .read(drawingClientProvider.notifier)
           .loadFarms('cli-flow');
