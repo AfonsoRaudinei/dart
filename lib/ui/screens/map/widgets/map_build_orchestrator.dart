@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../../../core/state/map_ui_providers.dart';
 import '../../../../core/state/map_state.dart';
+import '../../../../core/state/story_chrome_state.dart';
 import '../../../../core/config/map_config.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/session/user_role.dart';
@@ -63,6 +65,7 @@ import '../../../components/map/map_sheet_state.dart';
 import '../../../../core/design/sf_icons.dart';
 import '../providers/map_armed_mode_provider.dart';
 import '../providers/map_ready_state_provider.dart';
+import '../providers/map_session_camera_provider.dart';
 import '../providers/field_hit_index_provider.dart';
 import '../utils/map_camera_snapshot_throttle.dart';
 import 'armed_mode_banner.dart';
@@ -156,6 +159,13 @@ class MapBuildOrchestrator extends ConsumerWidget {
             (freehandInteraction.$2 == DrawingState.armed ||
                 freehandInteraction.$2 == DrawingState.drawing ||
                 freehandInteraction.$3));
+    final sessionCamera = resolveMapCanvasSessionCamera(
+      saved: ref.read(mapSessionCameraProvider),
+      explicitCameraIntent: mapEntryHasExplicitCameraDestination(
+        uri: GoRouterState.of(context).uri,
+        hasStoryReturn: ref.read(storyReturnPointProvider) != null,
+      ),
+    );
     final suppressMapMarkerTaps =
         ref.watch(
           drawingControllerProvider.select((c) => c.suppressesMapContextTaps),
@@ -197,6 +207,8 @@ class MapBuildOrchestrator extends ConsumerWidget {
             absorbing: absorbMapPointers,
             child: MapCanvas(
               mapController: mapController,
+              initialCenter: sessionCamera?.center,
+              initialZoom: sessionCamera?.zoom,
               interactionOptions: disableMapDrag
                   ? const InteractionOptions(
                       flags: kPrivateMapDrawingLockedInteractionFlags,
@@ -215,6 +227,15 @@ class MapBuildOrchestrator extends ConsumerWidget {
                   center: mapController.camera.center,
                   zoom: mapController.camera.zoom,
                   visibleBounds: mapController.camera.visibleBounds,
+                );
+                rememberMapSessionCamera(
+                  container: ProviderScope.containerOf(context, listen: false),
+                  center: mapController.camera.center,
+                  zoom: mapController.camera.zoom,
+                  viewportApplied:
+                      ref.read(viewportStateProvider) ==
+                      InitialViewportState.applied,
+                  userMovedMap: false,
                 );
                 applyInitialViewport();
               },
@@ -379,6 +400,15 @@ class MapBuildOrchestrator extends ConsumerWidget {
                     zoom: pos.zoom,
                     visibleBounds: pos.visibleBounds,
                   ),
+                );
+                rememberMapSessionCamera(
+                  container: ProviderScope.containerOf(context, listen: false),
+                  center: pos.center,
+                  zoom: pos.zoom,
+                  viewportApplied:
+                      ref.read(viewportStateProvider) ==
+                      InitialViewportState.applied,
+                  userMovedMap: hasGesture,
                 );
                 if (hasGesture) {
                   final locationMode = ref.read(mapLocationModeProvider);
