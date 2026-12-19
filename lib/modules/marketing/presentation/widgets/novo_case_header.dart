@@ -25,7 +25,6 @@ class NovoCaseHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final titleColor = v.titleColor;
-    final subtitleColor = v.subtitleColor;
 
     return Row(
       children: [
@@ -42,10 +41,6 @@ class NovoCaseHeader extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              Text(
-                'Lat: ${lat.toStringAsFixed(5)}, Lng: ${lng.toStringAsFixed(5)}',
-                style: TextStyle(color: subtitleColor, fontSize: 12),
-              ),
             ],
           ),
         ),
