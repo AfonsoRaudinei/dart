@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/services/sync_status_contract.dart';
+import 'package:soloforte_app/modules/carteira/domain/carteira_potencial.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_lancamento.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_meta.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_safra.dart';
@@ -499,20 +500,62 @@ class CarteiraRepositoryImpl implements ICarteiraRepository {
   // ── Cálculos ────────────────────────────────────────────────────
 
   @override
+  Future<ResumoRealizado> getResumoRealizado({
+    required String userId,
+    required String safraId,
+    required String categoriaId,
+    String? clienteId,
+  }) async {
+    final db = await _dbHelper.database;
+    final categorias = await db.query(
+      'carteira_categorias',
+      columns: ['valor_referencia', 'unidade'],
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [categoriaId, userId],
+      limit: 1,
+    );
+    if (categorias.isEmpty) return const ResumoRealizado();
+
+    final rows = await db.rawQuery(
+      'SELECT l.cliente_id, l.closed_percent, l.quantidade, '
+      'l.tipo_fechamento, c.area_total '
+      'FROM carteira_lancamentos l '
+      'LEFT JOIN clients c ON c.id = l.cliente_id '
+      'WHERE l.safra_id = ? AND l.categoria_id = ? AND l.user_id = ? '
+      'AND l.deleted_at IS NULL'
+      '${clienteId == null ? '' : ' AND l.cliente_id = ?'}',
+      [safraId, categoriaId, userId, if (clienteId != null) clienteId],
+    );
+
+    return ResumoRealizado.calcular(
+      rows.map(
+        (r) => (
+          clienteId: r['cliente_id'] as String,
+          areaHa: (r['area_total'] as num?)?.toDouble() ?? 0.0,
+          closedPercent: (r['closed_percent'] as num?)?.toDouble() ?? 0.0,
+          valorDigitado: (r['quantidade'] as num?)?.toDouble() ?? 0.0,
+          perdido: r['tipo_fechamento'] == 'perdido',
+        ),
+      ),
+      valorPorHa: (categorias.first['valor_referencia'] as num?)?.toDouble(),
+      unidadeCodigo:
+          (categorias.first['unidade'] as String?) ??
+          UnidadeCategoria.defaultCodigo,
+    );
+  }
+
+  @override
   Future<double> getRealizadoBySafraCategoria(
     String safraId,
     String categoriaId,
     String userId,
   ) async {
-    final db = await _dbHelper.database;
-    final result = await db.rawQuery(
-      'SELECT COALESCE(SUM(quantidade), 0.0) AS total '
-      'FROM carteira_lancamentos '
-      'WHERE safra_id = ? AND categoria_id = ? AND user_id = ? '
-      'AND deleted_at IS NULL',
-      [safraId, categoriaId, userId],
+    final resumo = await getResumoRealizado(
+      userId: userId,
+      safraId: safraId,
+      categoriaId: categoriaId,
     );
-    return (result.first['total'] as num?)?.toDouble() ?? 0.0;
+    return resumo.vendido;
   }
 
   @override
@@ -522,15 +565,13 @@ class CarteiraRepositoryImpl implements ICarteiraRepository {
     String safraId,
     String userId,
   ) async {
-    final db = await _dbHelper.database;
-    final result = await db.rawQuery(
-      'SELECT COALESCE(SUM(quantidade), 0.0) AS total '
-      'FROM carteira_lancamentos '
-      'WHERE cliente_id = ? AND categoria_id = ? '
-      'AND safra_id = ? AND user_id = ? AND deleted_at IS NULL',
-      [clienteId, categoriaId, safraId, userId],
+    final resumo = await getResumoRealizado(
+      userId: userId,
+      safraId: safraId,
+      categoriaId: categoriaId,
+      clienteId: clienteId,
     );
-    return (result.first['total'] as num?)?.toDouble() ?? 0.0;
+    return resumo.vendido;
   }
 
   @override
