@@ -166,16 +166,16 @@ void main() {
     expect(_rotuloComTexto('Concorrente'), findsOneWidget);
     expect(_rotuloComTexto('Testemunha'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Adicionar foto'));
-    await tester.tap(find.text('Adicionar foto'));
+    await tester.ensureVisible(find.text('Nova foto'));
+    await tester.tap(find.text('Nova foto'));
     await tester.pumpAndSettle();
     expect(_rotuloComTexto('Concorrente'), findsOneWidget);
     expect(find.byType(FotoPickerWidget), findsNWidgets(3));
     expect(find.byTooltip('Remover foto'), findsNWidgets(3));
     // Sem teto: a 4ª e a 5ª entram do mesmo jeito.
     for (final total in [4, 5]) {
-      await tester.ensureVisible(find.text('Adicionar foto'));
-      await tester.tap(find.text('Adicionar foto'));
+      await tester.ensureVisible(find.text('Nova foto'));
+      await tester.tap(find.text('Nova foto'));
       await tester.pumpAndSettle();
       expect(find.byType(FotoPickerWidget), findsNWidgets(total));
     }
@@ -192,7 +192,7 @@ void main() {
     await tester.tap(find.byTooltip('Remover foto').last);
     await tester.pumpAndSettle();
     expect(find.byType(FotoPickerWidget), findsNWidgets(2));
-    expect(find.text('Adicionar foto'), findsOneWidget);
+    expect(find.text('Nova foto'), findsOneWidget);
 
     await _preencher(
       tester,

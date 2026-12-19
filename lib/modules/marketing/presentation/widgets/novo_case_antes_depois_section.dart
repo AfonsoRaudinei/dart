@@ -411,8 +411,8 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           ),
         ],
         const SizedBox(height: 8),
-        AdicionarFotoQuadro(onTap: _addFoto),
-        const SizedBox(height: 12),
+        NovaFotoBotao(onTap: _addFoto),
+        const SizedBox(height: 4),
         LocalizacaoAtualBotao(
           buscando: _capturandoLocal,
           registrada: localRegistrado,
