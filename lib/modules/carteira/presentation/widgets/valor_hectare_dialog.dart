@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:soloforte_app/core/contracts/opportunity_summary.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 
+import '../../domain/carteira_potencial.dart';
 import '../../domain/entities/categoria_global.dart';
 import '../providers/carteira_providers.dart';
 
@@ -15,7 +17,15 @@ class ValorHectareLinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rotulo = categoria.rotuloReferencia();
+    if (CarteiraPotencial.exigeValorDigitado(categoria.unidadeCodigo)) {
+      return const SizedBox.shrink();
+    }
+    final valor = categoria.valorReferencia ?? 0;
+    final nome = categoria.converteSacasHa ? 'Valor' : 'Quantidade';
+    final rotulo = valor <= 0
+        ? null
+        : '${NumberFormat('#,##0.###', 'pt_BR').format(valor)} '
+              '${categoria.unidadePorHa}';
     final cor = rotulo == null
         ? Colors.orange.shade800
         : Theme.of(context).colorScheme.primary;
@@ -35,8 +45,8 @@ class ValorHectareLinha extends StatelessWidget {
       ),
       label: Text(
         rotulo == null
-            ? 'Informar valor por hectare'
-            : 'Valor por hectare: $rotulo',
+            ? 'Informar ${nome.toLowerCase()} por hectare'
+            : '$nome por hectare: $rotulo',
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
     );
@@ -55,8 +65,8 @@ class ValorHectareDialog extends ConsumerStatefulWidget {
 
 class _ValorHectareDialogState extends ConsumerState<ValorHectareDialog> {
   late final TextEditingController _controller = TextEditingController(
-    text: widget.categoria.valorReferencia?.toString().replaceAll('.', ',') ??
-        '',
+    text:
+        widget.categoria.valorReferencia?.toString().replaceAll('.', ',') ?? '',
   );
   String? _erro;
   bool _salvando = false;
@@ -86,7 +96,6 @@ class _ValorHectareDialogState extends ConsumerState<ValorHectareDialog> {
       ref.invalidate(
         categoriasGlobaisProvider(LocalSessionIdentity.resolveUserId()),
       );
-      ref.invalidate(oportunidadesClienteProvider);
       ref.invalidate(clientOpportunitiesProvider);
       ref.invalidate(oportunidadesCarteiraOverviewProvider);
       Navigator.of(context).pop();
@@ -109,10 +118,14 @@ class _ValorHectareDialogState extends ConsumerState<ValorHectareDialog> {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onSubmitted: (_) => _salvar(),
         decoration: InputDecoration(
-          labelText: 'Valor por hectare',
-          prefixText: 'R\$ ',
-          suffixText: '/ha',
-          helperText: 'Usado no gráfico de Oportunidades.',
+          labelText: widget.categoria.converteSacasHa
+              ? 'Valor por hectare'
+              : 'Quantidade por hectare',
+          prefixText: widget.categoria.converteSacasHa ? 'R\$ ' : null,
+          suffixText: widget.categoria.converteSacasHa
+              ? '/ha'
+              : widget.categoria.unidadePorHa,
+          helperText: 'Usado para calcular o potencial de cada produtor.',
           helperMaxLines: 2,
           errorText: _erro,
         ),
@@ -149,10 +162,7 @@ class OportunidadesPendencias extends ConsumerWidget {
         const <CategoriaGlobal>[];
     final semValor = categorias
         .where(
-          (c) =>
-              c.ativo &&
-              c.converteSacasHa &&
-              (c.valorReferencia ?? 0) <= 0,
+          (c) => c.ativo && c.converteSacasHa && (c.valorReferencia ?? 0) <= 0,
         )
         .toList();
     final semArea = oportunidades
