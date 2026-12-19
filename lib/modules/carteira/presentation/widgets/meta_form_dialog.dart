@@ -33,7 +33,9 @@ class _MetaFormDialogState extends ConsumerState<MetaFormDialog> {
   void initState() {
     super.initState();
     _quantidadeController = TextEditingController(
-      text: widget.metaExistente?.quantidade.toString() ?? '',
+      text: widget.metaExistente == null
+          ? ''
+          : CategoriaGlobal.textoParaEdicao(widget.metaExistente!.quantidade),
     );
   }
 
@@ -44,9 +46,7 @@ class _MetaFormDialogState extends ConsumerState<MetaFormDialog> {
   }
 
   Future<void> _salvar() async {
-    final quantidade = double.tryParse(
-      _quantidadeController.text.replaceAll(',', '.'),
-    );
+    final quantidade = CategoriaGlobal.parseValorBr(_quantidadeController.text);
     if (quantidade == null || quantidade <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Digite uma quantidade válida.')),
@@ -92,8 +92,6 @@ class _MetaFormDialogState extends ConsumerState<MetaFormDialog> {
 
       ref.invalidate(metasSafraAtivaProvider);
       ref.invalidate(metaCategoriaProvider(widget.categoria.id));
-      ref.invalidate(progressoCategoriaProvider(widget.categoria.id));
-      ref.invalidate(oportunidadesClienteProvider);
       ref.invalidate(clientOpportunitiesProvider);
 
       if (mounted) {
