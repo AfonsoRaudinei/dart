@@ -16,6 +16,8 @@ import '../../core/state/map_state.dart';
 import '../../core/config/map_config.dart';
 import '../../core/providers/connectivity_provider.dart';
 import '../../core/services/offline_tile_cache_service.dart';
+import '../../modules/consultoria/clients/presentation/providers/field_providers.dart'
+    show selectedTalhaoIdProvider;
 import '../../modules/auth/services/auth_service.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/contracts/i_drawing_visible_field_resolver_provider.dart';
@@ -42,6 +44,8 @@ import 'map/campo_teste_case_handoff.dart';
 import '../theme/premium/design_tokens.dart';
 import 'map/utils/map_camera_snapshot_throttle.dart';
 import 'map/utils/map_empty_area_hit_test.dart';
+import '../../core/infra/preferences_service.dart';
+import 'map/utils/map_long_press_hint_policy.dart';
 import 'map/utils/map_long_press_hint_scheduler.dart';
 import 'map/utils/map_long_press_prefs.dart';
 // 🔧 MODAL: imports para sheets dos tipos não-draw
@@ -85,6 +89,9 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
   String? _handledMapFirstUri;
   bool _actionsSheetOpen = false;
   bool _showLongPressHint = false;
+  // A mão aparece no máximo uma vez por abertura do mapa e some sozinha.
+  bool _longPressHintConsumed = false;
+  Timer? _longPressHintTimer;
 
   @override
   void initState() {
@@ -123,6 +130,8 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
   bool _canShowLongPressHint() {
     if (!ref.read(mapLongPressHandEnabledProvider)) return false;
     if (_actionsSheetOpen) return false;
+    if (ref.read(selectedTalhaoIdProvider) != null) return false;
+    if (!_longPressHintAreaIsFree()) return false;
     return mapLongPressHintEnvironmentReady(
       mapReady: ref.read(mapReadyStateProvider),
       armedMode: ref.read(armedModeProvider),
@@ -134,11 +143,61 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     );
   }
 
+  /// A mão (e a legenda) ficam no centro do mapa: só aparece se não houver
+  /// ocorrência, case ou publicação embaixo dela.
+  bool _longPressHintAreaIsFree() {
+    if (!ref.read(mapReadyStateProvider)) return true;
+    final camera = _mapController.camera;
+    final size = camera.size;
+    final center = Offset(size.x / 2, size.y * 0.44);
+    // Mão + legenda + margem do raio do pin.
+    final area = Rect.fromCenter(
+      center: center.translate(0, 10),
+      width: 260,
+      height: 140,
+    ).inflate(28);
+
+    final points = <LatLng>[
+      for (final o in ref.read(occurrencesListProvider).valueOrNull ?? const [])
+        if (o.lat != null && o.long != null) LatLng(o.lat!, o.long!),
+      for (final c in ref.read(publishedCasesProvider)) LatLng(c.lat, c.lng),
+      for (final p in ref.read(publicacoesDataProvider).valueOrNull ?? const [])
+        LatLng(p.latitude, p.longitude),
+    ];
+    for (final pt in points) {
+      final sp = camera.latLngToScreenPoint(pt);
+      if (area.contains(Offset(sp.x, sp.y))) return false;
+    }
+    return true;
+  }
+
   void _syncLongPressHint() {
     if (!mounted) return;
-    final show = _canShowLongPressHint();
-    if (show == _showLongPressHint) return;
-    setState(() => _showLongPressHint = show);
+    final envOk = _canShowLongPressHint();
+    if (_showLongPressHint) {
+      if (!envOk) _hideLongPressHint();
+      return;
+    }
+    if (!envOk || _longPressHintConsumed) return;
+    final history = MapLongPressHintHistory(
+      ref.read(preferencesServiceProvider),
+    );
+    final now = DateTime.now();
+    if (!history.shouldShow(now)) {
+      _longPressHintConsumed = true;
+      return;
+    }
+    _longPressHintConsumed = true;
+    history.recordShown(now);
+    setState(() => _showLongPressHint = true);
+    _longPressHintTimer = Timer(kMapLongPressHintDuration, _hideLongPressHint);
+  }
+
+  void _hideLongPressHint() {
+    _longPressHintTimer?.cancel();
+    _longPressHintTimer = null;
+    if (!mounted || !_showLongPressHint) return;
+    setState(() => _showLongPressHint = false);
   }
 
   void _listenLongPressHintLifecycle() {
@@ -419,6 +478,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
 
   @override
   void dispose() {
+    _longPressHintTimer?.cancel();
     // 🔧 LIFECYCLE EXPLÍCITO: Reset do DrawingController ao sair da tela
     // Provider SEM autoDispose → controle manual obrigatório
     // cancelOperation() limpa: estado, geometria, pontos, preview e volta para idle
@@ -510,6 +570,9 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     }
 
     HapticFeedback.mediumImpact();
+    MapLongPressHintHistory(
+      ref.read(preferencesServiceProvider),
+    ).recordUsed(DateTime.now());
     _openMapMarkSheet(latLng);
   }
 
@@ -1007,9 +1070,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     });
     ref.listen<String?>(drawingDuplicateStackNoticeProvider, (previous, next) {
       if (next == null || next.isEmpty || !context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(next)),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(next)));
       ref.read(drawingDuplicateStackNoticeProvider.notifier).state = null;
     });
 
@@ -1065,6 +1126,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         dropAreaVisitadaPin: _dropAreaVisitadaPin,
         onAreaVisitada: _armAreaVisitadaMode,
         handleMapLongPress: _handleMapLongPress,
+        onMapUserInteraction: _hideLongPressHint,
         finishDrawing: _finishDrawing,
         toggleDrawMode: _toggleDrawMode,
         centerOnUser: _centerOnUser,
