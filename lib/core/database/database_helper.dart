@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'dart:io';
 import '../utils/app_logger.dart';
 import 'database_migrations.dart';
+import 'database_schema_downgrade_exception.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._privateConstructor();
@@ -27,6 +28,7 @@ class DatabaseHelper {
       version: 64,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
+      onDowngrade: onDatabaseDowngrade,
     );
 
     // 🎯 Validação de integridade pós-boot
@@ -54,6 +56,24 @@ class DatabaseHelper {
       );
     }
     await _runMigrations(db, oldVersion, newVersion);
+  }
+
+  /// Recusa downgrade sem apagar `soloforte.db`.
+  ///
+  /// Extraído para o teste reabrir o arquivo com o mesmo callback de produção.
+  static Future<void> onDatabaseDowngrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    AppLogger.error(
+      'Database downgrade bloqueado: schema local v$oldVersion é mais novo que o app v$newVersion. Arquivo preservado.',
+      tag: 'DB',
+    );
+    throw DatabaseSchemaDowngradeException(
+      oldVersion: oldVersion,
+      newVersion: newVersion,
+    );
   }
 
   /// 🔁 Orquestrador Determinístico de Migrações
