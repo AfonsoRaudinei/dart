@@ -3,6 +3,7 @@ import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
+import 'package:soloforte_app/modules/carteira/domain/carteira_potencial.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_tipo_produto.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/categoria_global.dart';
 import 'package:soloforte_app/modules/carteira/domain/enums/unidade_categoria.dart';
@@ -100,7 +101,9 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
         widget.initialConverteSacasHa ??
         UnidadeCategoria.converteSacasHaForCodigo(_unidadeCodigo);
     _valorReferenciaController = TextEditingController(
-      text: widget.initialValorReal?.toString() ?? '',
+      text: widget.initialValorReal == null
+          ? ''
+          : CategoriaGlobal.textoParaEdicao(widget.initialValorReal!),
     );
   }
 
@@ -169,16 +172,10 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
         ? Colors.transparent
         : Theme.of(context).colorScheme.surface;
     final sheetRadius = v.sheetRadius;
-    final handleColor = isIos
-        ? v.handleColor
-        : Colors.grey.shade300;
+    final handleColor = isIos ? v.handleColor : Colors.grey.shade300;
     final titleColor = v.isIos ? v.titleColor : null;
-    final labelColor = isIos
-        ? v.subtitleColor
-        : Theme.of(context).hintColor;
-    final tipoLabelColor = isIos
-        ? v.subtitleColor
-        : Colors.grey[600];
+    final labelColor = isIos ? v.subtitleColor : Theme.of(context).hintColor;
+    final tipoLabelColor = isIos ? v.subtitleColor : Colors.grey[600];
     final ctaBg = isIos ? v.ctaBackground : null;
     final ctaFg = isIos ? v.ctaText : null;
     final ctaRadius = v.ctaRadius;
@@ -191,12 +188,10 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
       child: Container(
         decoration: BoxDecoration(
           color: sheetBg,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(sheetRadius)),
-          border: isIos
-              ? Border(
-                  top: BorderSide(color: v.sheetBorder),
-                )
-              : null,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(sheetRadius),
+          ),
+          border: isIos ? Border(top: BorderSide(color: v.sheetBorder)) : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -248,8 +243,9 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Cor',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: labelColor),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(color: labelColor),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -294,7 +290,9 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
                               child: isSelected
                                   ? Icon(
                                       Icons.check,
-                                      color: Theme.of(context).colorScheme.onPrimary,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onPrimary,
                                       size: 18,
                                     )
                                   : null,
@@ -303,10 +301,7 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
                         }).toList(),
                       ),
                       const SizedBox(height: 16),
-                      Divider(
-                        height: 1,
-                        color: isIos ? v.rowDivider : null,
-                      ),
+                      Divider(height: 1, color: isIos ? v.rowDivider : null),
                       const SizedBox(height: 16),
                       Align(
                         alignment: Alignment.centerLeft,
@@ -352,63 +347,59 @@ class _CategoriaFormDialogState extends ConsumerState<CategoriaFormDialog> {
                         },
                       ),
                       const SizedBox(height: 8),
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: Text(
-                          'Mais opções',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: titleColor,
+                      if (!CarteiraPotencial.exigeValorDigitado(
+                        _unidadeCodigo,
+                      )) ...[
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _valorReferenciaController,
+                          style: TextStyle(color: titleColor),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
                           ),
+                          decoration: InputDecoration(
+                            labelText: _converteSacasHa
+                                ? 'Valor por hectare'
+                                : 'Quantidade por hectare',
+                            helperText:
+                                'Calcula o potencial de cada produtor. '
+                                'Não é meta de venda.',
+                            helperMaxLines: 4,
+                            labelStyle: TextStyle(color: labelColor),
+                            suffixText:
+                                _converteSacasHa ||
+                                    _unidadeLabel.endsWith('/ha')
+                                ? _unidadeLabel
+                                : '$_unidadeLabel/ha',
+                            suffixStyle: TextStyle(color: labelColor),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: isIos
+                                  ? BorderSide(color: v.cardBorder)
+                                  : const BorderSide(),
+                            ),
+                            enabledBorder: isIos
+                                ? OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: v.cardBorder),
+                                  )
+                                : null,
+                          ),
+                          validator: (value) {
+                            final nome = _converteSacasHa
+                                ? 'o valor'
+                                : 'a quantidade';
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Informe $nome por hectare';
+                            }
+                            final numero = _parseNullableDouble(value);
+                            if (numero == null || numero <= 0) {
+                              return 'Valor inválido';
+                            }
+                            return null;
+                          },
                         ),
-                        children: [
-                          TextFormField(
-                            controller: _valorReferenciaController,
-                            style: TextStyle(color: titleColor),
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: _converteSacasHa
-                                  ? 'Valor por hectare (opcional)'
-                                  : 'Referência (opcional)',
-                              helperText: _converteSacasHa
-                                  ? 'Usado no gráfico de Oportunidades. '
-                                        'Não é meta de venda.'
-                                  : 'Esta unidade não entra no gráfico de '
-                                        'Oportunidades.',
-                              helperMaxLines: 4,
-                              labelStyle: TextStyle(color: labelColor),
-                              suffixText: _unidadeLabel,
-                              suffixStyle: TextStyle(color: labelColor),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: isIos
-                                    ? BorderSide(color: v.cardBorder)
-                                    : const BorderSide(),
-                              ),
-                              enabledBorder: isIos
-                                  ? OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: v.cardBorder,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return null;
-                              }
-                              if (_parseNullableDouble(value) == null) {
-                                return 'Valor inválido';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
+                      ],
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -490,15 +481,9 @@ class _UnidadeSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final color = isIos
-        ? v.iconStroke
-        : Theme.of(context).colorScheme.primary;
-    final inactiveBorder = isIos
-        ? v.cardBorder
-        : Colors.grey.shade300;
-    final inactiveText = isIos
-        ? v.subtitleColor
-        : Colors.grey.shade600;
+    final color = isIos ? v.iconStroke : Theme.of(context).colorScheme.primary;
+    final inactiveBorder = isIos ? v.cardBorder : Colors.grey.shade300;
+    final inactiveText = isIos ? v.subtitleColor : Colors.grey.shade600;
 
     return Wrap(
       spacing: 8,
