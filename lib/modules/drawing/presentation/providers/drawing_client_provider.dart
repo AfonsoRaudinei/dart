@@ -125,10 +125,17 @@ class DrawingClientNotifier extends Notifier<DrawingClientState> {
   // FAZENDAS
   // ---------------------------------------------------------------------------
 
+  /// Última requisição de fazendas. Respostas atrasadas de outro cliente
+  /// são descartadas — sem isso a lista do cliente anterior sobrescrevia a
+  /// do cliente atual (fazenda "presa" no cliente errado).
+  int _farmsRequestSeq = 0;
+
   Future<void> loadFarms(String clientId) async {
+    final seq = ++_farmsRequestSeq;
     state = state.copyWith(farms: [], isLoadingFarms: true);
     try {
       final farms = await _repo.getFarms(clientId);
+      if (seq != _farmsRequestSeq) return;
       state = state.copyWith(farms: farms, isLoadingFarms: false);
     } catch (e) {
       AppLogger.warning(
@@ -136,8 +143,25 @@ class DrawingClientNotifier extends Notifier<DrawingClientState> {
         tag: 'DrawingClientNotifier',
         error: e,
       );
+      if (seq != _farmsRequestSeq) return;
       state = state.copyWith(isLoadingFarms: false);
     }
+  }
+
+  /// Limpa a lista de fazendas (cliente removido/trocado).
+  void clearFarms() {
+    _farmsRequestSeq++;
+    state = state.copyWith(farms: const [], isLoadingFarms: false);
+  }
+
+  /// Remove só a pré-seleção Map-First (mantém clientes carregados).
+  void clearPreSelection() {
+    _farmsRequestSeq++;
+    state = state.copyWith(
+      clearPreSelected: true,
+      farms: const [],
+      isLoadingFarms: false,
+    );
   }
 
   Future<Farm?> createFarm(
