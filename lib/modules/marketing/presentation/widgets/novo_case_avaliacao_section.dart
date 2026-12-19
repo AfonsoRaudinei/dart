@@ -1,8 +1,7 @@
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/material.dart';
-import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../domain/entities/avaliacao_item.dart';
 import 'avaliacao_card.dart';
 import 'conclusao_bloco_widget.dart';
@@ -41,45 +40,21 @@ class NovoCaseAvaliacaoSection extends StatelessWidget {
   });
 
   Widget _buildActionButton({
-    required IconData icon,
     required String label,
-    required Color color,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: () {
+    return SheetActionButton(
+      label: label,
+      role: SheetActionRole.secondary,
+      onPressed: () {
         HapticFeedback.selectionClick();
         onTap();
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          border: Border.all(color: color.withValues(alpha: 0.4)),
-          borderRadius: BorderRadius.circular(12),
-          color: color.withValues(alpha: 0.05),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(width: 10),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final v = SoloForteSheetVisuals.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -119,19 +94,13 @@ class NovoCaseAvaliacaoSection extends StatelessWidget {
           );
         }),
         _buildActionButton(
-          icon: Icons.add_circle_outline,
           label: 'Adicionar Avaliação',
-          color: novoCaseAccentColor(context),
           onTap: onAddAvaliacao,
         ),
         const SizedBox(height: 16),
         if (!hasConclusao)
           _buildActionButton(
-            icon: Icons.notes_rounded,
             label: 'Adicionar Conclusão Técnica',
-            color: soloForteSheetIsIos(context)
-                ? v.iconStroke
-                : const Color(0xFF0057FF),
             onTap: onAddConclusao,
           )
         else
