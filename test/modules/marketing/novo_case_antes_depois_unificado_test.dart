@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/modules/marketing/presentation/widgets/comparacao_acoes.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
@@ -131,7 +132,7 @@ void main() {
     );
     expect(pickers.every((picker) => picker.required == false), isTrue);
 
-    final nomes = _campoComHint('Dar um nome');
+    final nomes = _campoComHint('Legenda');
     await tester.ensureVisible(nomes.first);
     await tester.pumpAndSettle();
     expect(nomes, findsNWidgets(2));
@@ -141,6 +142,10 @@ void main() {
     expect(find.text('No mesmo dia'), findsNothing);
     expect(find.text('Texto'), findsOneWidget);
     expect(find.byTooltip('Remover foto'), findsNWidgets(2));
+
+    // Quadro vazio: só a câmera, sem texto.
+    expect(find.textContaining('Adicionar foto 1'), findsNothing);
+    expect(find.text('Câmera ou galeria'), findsNothing);
 
     final quadro = tester.getRect(find.byType(FotoPickerWidget).first);
     final fechar = tester.getRect(find.byTooltip('Remover foto').first);
@@ -161,23 +166,44 @@ void main() {
     expect(_rotuloComTexto('Concorrente'), findsOneWidget);
     expect(_rotuloComTexto('Testemunha'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Adicionar foto'));
-    await tester.tap(find.text('Adicionar foto'));
+    await tester.ensureVisible(find.text('Nova foto'));
+    await tester.tap(find.text('Nova foto'));
     await tester.pumpAndSettle();
     expect(_rotuloComTexto('Concorrente'), findsOneWidget);
     expect(find.byType(FotoPickerWidget), findsNWidgets(3));
-    expect(find.text('Adicionar foto'), findsNothing);
     expect(find.byTooltip('Remover foto'), findsNWidgets(3));
+    // Sem teto: a 4ª e a 5ª entram do mesmo jeito.
+    for (final total in [4, 5]) {
+      await tester.ensureVisible(find.text('Nova foto'));
+      await tester.tap(find.text('Nova foto'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FotoPickerWidget), findsNWidgets(total));
+    }
+    for (var i = 0; i < 2; i++) {
+      await tester.ensureVisible(find.byTooltip('Remover foto').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remover foto').last);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(FotoPickerWidget), findsNWidgets(3));
 
     await tester.ensureVisible(find.byTooltip('Remover foto').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remover foto').last);
     await tester.pumpAndSettle();
     expect(find.byType(FotoPickerWidget), findsNWidgets(2));
-    expect(find.text('Adicionar foto'), findsOneWidget);
+    expect(find.text('Nova foto'), findsOneWidget);
 
-    await _preencher(tester, find.widgetWithText(TextFormField, 'Produtor *'), 'Fazenda Sul');
-    await _preencher(tester, find.widgetWithText(TextFormField, 'Produto utilizado *'), 'Produto X');
+    await _preencher(
+      tester,
+      find.widgetWithText(TextFormField, 'Produtor *'),
+      'Fazenda Sul',
+    );
+    await _preencher(
+      tester,
+      find.widgetWithText(TextFormField, 'Produto utilizado *'),
+      'Produto X',
+    );
     await _preencher(
       tester,
       find.widgetWithText(TextFormField, 'Localização *'),
@@ -209,6 +235,26 @@ void main() {
     expect(item.dataComparacao, data);
     expect(item.latitude, -10.5);
     expect(item.longitude, -48.3);
+  });
+
+  test('5 fotos: A/B/C preenchidos e o resto vai para fotosExtras', () {
+    final comparacao = NovoCaseComparacao(
+      id: 'cmp-5',
+      fotos: [
+        for (var i = 1; i <= 5; i++)
+          NovoCaseFotoSlot(rotulo: 'L$i', url: 'https://f/$i.jpg'),
+        NovoCaseFotoSlot(rotulo: 'sem foto'),
+      ],
+    );
+
+    final item = avaliacaoItemDaComparacao(comparacao, 0, null);
+
+    expect(item.fotoLadoCPath, 'https://f/3.jpg');
+    expect(item.fotosExtras, [
+      (url: 'https://f/4.jpg', legenda: 'L4'),
+      (url: 'https://f/5.jpg', legenda: 'L5'),
+    ]);
+    expect(item.fotos.map((f) => f.legenda), ['L1', 'L2', 'L3', 'L4', 'L5']);
   });
 
   test('copyWith preserva data e coordenadas', () {
@@ -259,7 +305,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Data desta comparação'), findsNothing);
-      expect(find.text('Usar localização atual'), findsOneWidget);
+      expect(find.byType(LocalizacaoAtualBotao), findsOneWidget);
 
       await tester.ensureVisible(find.text('Adicionar comparação'));
       await tester.tap(find.text('Adicionar comparação'));
@@ -273,7 +319,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Comparação 2'), findsOneWidget);
       expect(find.text('Data desta comparação'), findsOneWidget);
-      expect(find.text('Usar localização atual'), findsNWidgets(2));
+      expect(find.byType(LocalizacaoAtualBotao), findsNWidgets(2));
     },
   );
 }

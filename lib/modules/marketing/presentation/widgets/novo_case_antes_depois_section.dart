@@ -9,6 +9,7 @@ import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/marketing_pin_foto.dart';
 import '../models/novo_case_comparacao.dart';
 import '../../domain/entities/parametro_comparativo.dart';
+import 'comparacao_acoes.dart';
 import 'comparativo_chart.dart';
 import 'conclusao_bloco_widget.dart';
 import 'foto_picker_widget.dart';
@@ -76,7 +77,7 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
         novoCaseSectionLabel('Comparativo'),
         const SizedBox(height: 4),
         Text(
-          'Compare épocas, produtos ou manejos. Você escolhe o nome de cada foto.',
+          'Compare épocas, produtos ou manejos.',
           style: TextStyle(
             fontSize: 13,
             color: SoloForteSheetVisuals.of(context).subtitleColor,
@@ -182,8 +183,8 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
   bool _capturandoLocal = false;
   String? _erroLocal;
 
-  /// Foto cujo nome está sendo escrito: é ela que recebe as sugestões.
-  String? _nomeandoSlotId;
+  /// Foto cuja legenda está sendo escrita: é ela que recebe as sugestões.
+  String? _legendandoSlotId;
 
   @override
   void initState() {
@@ -266,7 +267,6 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
 
   void _addFoto() {
     final fotos = widget.comparacao.fotos;
-    if (fotos.length >= 3) return;
     HapticFeedback.selectionClick();
     widget.onChanged(
       widget.comparacao.copyWith(
@@ -347,7 +347,6 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
   @override
   Widget build(BuildContext context) {
     final comparacao = widget.comparacao;
-    final v = SoloForteSheetVisuals.of(context);
     final localRegistrado =
         comparacao.latitude != null && comparacao.longitude != null;
     return Column(
@@ -398,7 +397,7 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
         novoCaseSectionLabel('Fotos'),
         const SizedBox(height: 8),
         _gradeFotos(context),
-        _sugestoesNome(),
+        _sugestoesLegenda(),
         if (widget.totalFotos == 1 && _blocoTemFoto) ...[
           const SizedBox(height: 6),
           Text(
@@ -409,37 +408,16 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
             ),
           ),
         ],
-        if (comparacao.fotos.length < 3) ...[
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: _addFoto,
-            style: novoCaseGhostOutlinedButtonStyle(context),
-            child: const Text('Adicionar foto'),
-          ),
-        ],
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: _capturandoLocal ? null : _usarLocalizacaoAtual,
-          style: novoCaseGhostOutlinedButtonStyle(context),
-          child: Text(
-            _capturandoLocal ? 'Buscando posição...' : 'Usar localização atual',
-          ),
-        ),
-        if (localRegistrado) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Localização registrada.',
-            style: TextStyle(fontSize: 12, color: v.subtitleColor),
-          ),
-        ],
-        if (_erroLocal != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            _erroLocal!,
-            style: TextStyle(fontSize: 12, color: v.subtitleColor),
-          ),
-        ],
         const SizedBox(height: 8),
+        NovaFotoBotao(onTap: _addFoto),
+        const SizedBox(height: 16),
+        LocalizacaoAtualBotao(
+          buscando: _capturandoLocal,
+          registrada: localRegistrado,
+          erro: _erroLocal,
+          onTap: _usarLocalizacaoAtual,
+        ),
+        const SizedBox(height: 16),
         ...widget.parametros.map(
           (parametro) => ParametroCard(
             key: ValueKey('${comparacao.id}-${parametro.id}'),
@@ -454,11 +432,7 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
             ),
           ),
         ),
-        OutlinedButton(
-          onPressed: widget.onAddParametroForBloco,
-          style: novoCaseGhostOutlinedButtonStyle(context),
-          child: const Text('Adicionar Parâmetro'),
-        ),
+        NovoParametroBotao(onTap: widget.onAddParametroForBloco),
         const SizedBox(height: 12),
         ComparativoChart(
           parametros: widget.parametros,
@@ -489,47 +463,41 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
     );
   }
 
+  /// Duas por linha; a que sobra no fim ocupa a largura toda.
   Widget _gradeFotos(BuildContext context) {
     final n = widget.comparacao.fotos.length;
-    if (n <= 1) return _slot(context, 0);
-    if (n == 2) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: _slot(context, 0)),
-          const SizedBox(width: 12),
-          Expanded(child: _slot(context, 1)),
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _slot(context, 0)),
-            const SizedBox(width: 12),
-            Expanded(child: _slot(context, 1)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _slot(context, 2),
+        for (var i = 0; i < n; i += 2) ...[
+          if (i > 0) const SizedBox(height: 12),
+          if (i + 1 < n)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _slot(context, i)),
+                const SizedBox(width: 12),
+                Expanded(child: _slot(context, i + 1)),
+              ],
+            )
+          else
+            _slot(context, i),
+        ],
       ],
     );
   }
 
-  /// Só aparece com o nome de uma foto em foco.
-  Widget _sugestoesNome() {
+  /// Só aparece com a legenda de uma foto em foco.
+  Widget _sugestoesLegenda() {
     final fotos = widget.comparacao.fotos;
-    final index = fotos.indexWhere((slot) => slot.id == _nomeandoSlotId);
+    final index = fotos.indexWhere((slot) => slot.id == _legendandoSlotId);
     if (index < 0) return const SizedBox.shrink();
     final usados = fotos.map((slot) => slot.rotulo.trim()).toSet();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: NovoCaseSugestoes(
         opcoes: [
-          for (final nome in sugestoesNomeFoto)
+          for (final nome in sugestoesLegendaFoto)
             if (!usados.contains(nome)) nome,
         ],
         onTap: (nome) {
@@ -540,9 +508,9 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
     );
   }
 
-  void _onNomeFoco(String slotId, bool emFoco) {
-    if (emFoco == (_nomeandoSlotId == slotId)) return;
-    setState(() => _nomeandoSlotId = emFoco ? slotId : null);
+  void _onLegendaFoco(String slotId, bool emFoco) {
+    if (emFoco == (_legendandoSlotId == slotId)) return;
+    setState(() => _legendandoSlotId = emFoco ? slotId : null);
   }
 
   Widget _slot(BuildContext context, int index) {
@@ -559,8 +527,8 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           fit: StackFit.passthrough,
           children: [
             FotoPickerWidget(
-              label: 'Adicionar foto ${index + 1}',
-              descricao: 'Câmera ou galeria',
+              label: 'Foto ${index + 1}',
+              destaque: true,
               url: slot.url,
               folder: 'antes_depois',
               height: 148,
@@ -585,11 +553,11 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           Focus(
             canRequestFocus: false,
             skipTraversal: true,
-            onFocusChange: (emFoco) => _onNomeFoco(slot.id, emFoco),
+            onFocusChange: (emFoco) => _onLegendaFoco(slot.id, emFoco),
             child: novoCaseFieldBox(
               child: novoCaseTextInput(
                 controller,
-                'Dar um nome',
+                'Legenda',
                 // Deixa as sugestões visíveis acima do teclado.
                 scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 80),
                 onChanged: (value) => _setRotulo(index, value),
@@ -684,6 +652,11 @@ AvaliacaoItem avaliacaoItemDaComparacao(
     fotoLadoAPath: fotos.isNotEmpty ? _urlLimpa(fotos[0].url) : null,
     fotoLadoBPath: fotos.length > 1 ? _urlLimpa(fotos[1].url) : null,
     fotoLadoCPath: fotos.length > 2 ? _urlLimpa(fotos[2].url) : null,
+    fotosExtras: [
+      for (final slot in fotos.skip(3))
+        if (_urlLimpa(slot.url) case final url?)
+          (url: url, legenda: slot.rotulo.trim()),
+    ],
     cultura: culturaLimpa == null || culturaLimpa.isEmpty ? null : culturaLimpa,
     parametros: comparacao.parametros,
     observacoes: texto.isEmpty ? null : texto,

@@ -220,7 +220,7 @@ class SoloFortePhotoPickerSheet extends StatelessWidget {
                 ? v.iconStroke
                 : Colors.green.shade700,
             title: 'Inversão vegetal',
-            subtitle: 'Câmera com filtro de inversão',
+            subtitle: 'O verde fica branco e o resto, preto',
             titleColor: titleColor,
             subtitleColor: subColor,
             onTap: () =>

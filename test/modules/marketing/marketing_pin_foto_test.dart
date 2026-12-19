@@ -220,6 +220,26 @@ void main() {
 
     expect(escolhida, antes);
   });
+
+  test('pin aceita foto escolhida entre as extras', () {
+    const item = AvaliacaoItem(
+      id: 'a',
+      titulo: 'Comparação 1',
+      fotoLadoAPath: 'https://f/1.jpg',
+      fotosExtras: [(url: 'https://f/4.jpg', legenda: 'Colheita')],
+    );
+    final carimbado = carimbarFotoPin([item], 'https://f/4.jpg');
+    expect(carimbado.single.fotoPinUrl, 'https://f/4.jpg');
+    expect(
+      fotoPinDoCase(
+        _case(
+          fotoAntesUrl: 'https://f/1.jpg',
+          avaliacoesJson: jsonEncode([carimbado.single.toJson()]),
+        ),
+      ),
+      'https://f/4.jpg',
+    );
+  });
 }
 
 MarketingCase _case({

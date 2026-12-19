@@ -22,12 +22,12 @@ import 'package:soloforte_app/core/utils/app_logger.dart';
 ///   [onChanged]   Callback com a nova URL (null = foto removida)
 ///   [folder]      Subpasta no bucket (ex: 'resultado', 'avaliacoes')
 ///   [height]      Altura do bloco de foto
-///   [descricao]   Segunda linha do quadro vazio. Com ela, o quadro fica em
-///                 destaque: fundo na cor do tema, tracejado e ícone cheio
+///   [destaque]    Quadro vazio só com a câmera cheia, fundo na cor do tema e
+///                 tracejado. O [label] fica no menu de origem e no leitor de tela
 ///   [required]    Se true, destaca em vermelho quando sem foto
 class FotoPickerWidget extends StatefulWidget {
   final String label;
-  final String? descricao;
+  final bool destaque;
   final String? url;
   final void Function(String? url) onChanged;
   final String? folder;
@@ -38,7 +38,7 @@ class FotoPickerWidget extends StatefulWidget {
   const FotoPickerWidget({
     super.key,
     required this.label,
-    this.descricao,
+    this.destaque = false,
     required this.url,
     required this.onChanged,
     this.folder,
@@ -146,7 +146,7 @@ class _FotoPickerWidgetState extends State<FotoPickerWidget> {
     final bg = v.cardBackground;
     final border = v.cardBorder;
     final radius = v.cardRadius;
-    final convite = widget.descricao != null && !hasPhoto && !isEmpty;
+    final convite = widget.destaque && !hasPhoto && !isEmpty;
 
     return GestureDetector(
       onTap: hasPhoto || _loading ? null : _pick,
@@ -321,41 +321,19 @@ class _FotoPickerWidgetState extends State<FotoPickerWidget> {
   }
 
   Widget _buildConvite(SoloForteSheetVisuals v) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: v.ctaBackground,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(SFIcons.camera, size: 24, color: v.ctaText),
+    return Semantics(
+      button: true,
+      label: 'Adicionar ${widget.label}',
+      child: Center(
+        child: Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: v.ctaBackground,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(height: 10),
-          Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: v.titleColor,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            widget.descricao!,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: v.subtitleColor),
-          ),
-        ],
+          child: Icon(SFIcons.camera, size: 26, color: v.ctaText),
+        ),
       ),
     );
   }

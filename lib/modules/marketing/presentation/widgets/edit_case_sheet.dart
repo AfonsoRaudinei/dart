@@ -137,17 +137,14 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
 
   bool _blocoTemConteudo(AvaliacaoItem item) =>
       item.parametros.any((p) => p.titulo.trim().isNotEmpty) ||
-      [
-        item.fotoLadoAPath,
-        item.fotoLadoBPath,
-        item.fotoLadoCPath,
-      ].any((foto) => _urlOuNull(foto) != null);
+      item.fotos.isNotEmpty;
 
   NovoCaseComparacao _comparacaoDoItem(AvaliacaoItem item) {
     final fotoB = _urlOuNull(item.fotoLadoBPath);
     final fotoC = _urlOuNull(item.fotoLadoCPath);
     final temB = fotoB != null || item.nomeLadoB.trim().isNotEmpty;
-    final temC = fotoC != null || item.nomeLadoC != null;
+    final temC =
+        fotoC != null || item.nomeLadoC != null || item.fotosExtras.isNotEmpty;
     return NovoCaseComparacao(
       id: item.id.isEmpty ? _uuid.v4() : item.id,
       fotos: [
@@ -157,6 +154,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
         ),
         if (temB || temC) NovoCaseFotoSlot(rotulo: item.nomeLadoB, url: fotoB),
         if (temC) NovoCaseFotoSlot(rotulo: item.nomeLadoC ?? '', url: fotoC),
+        for (final foto in item.fotosExtras)
+          NovoCaseFotoSlot(rotulo: foto.legenda, url: foto.url),
       ],
       texto: item.observacoes ?? '',
       parametros: item.parametros,

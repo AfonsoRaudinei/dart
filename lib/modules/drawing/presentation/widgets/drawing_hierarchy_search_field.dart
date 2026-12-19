@@ -206,6 +206,9 @@ class DrawingClientSearchField extends StatelessWidget {
   final FormFieldValidator<Client?>? validator;
 
   List<Client> _displayClients() {
+    // Escolha feita: só ela aparece (o "x" volta à busca).
+    final chosen = selectedClient;
+    if (clearable && chosen != null) return [chosen];
     final queryEmpty = query.trim().isEmpty;
     if (queryEmpty) {
       final id = selectedClient?.id;
@@ -227,7 +230,7 @@ class DrawingClientSearchField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!(clearable && queryEmpty && selectedClient != null)) ...[
+        if (!(clearable && selectedClient != null)) ...[
           TextField(
             controller: searchController,
             enabled: fieldEnabled,
@@ -242,7 +245,7 @@ class DrawingClientSearchField extends StatelessWidget {
         ],
         if (isLoading)
           _drawingHierarchyMutedLine(v, 'Carregando...')
-        else if (clients.isEmpty)
+        else if (clients.isEmpty && displayItems.isEmpty)
           _drawingHierarchyMutedLine(v, 'Nenhum cliente encontrado')
         else if (queryEmpty && selectedClient == null)
           _drawingHierarchyMutedLine(v, emptyHint)
@@ -254,6 +257,9 @@ class DrawingClientSearchField extends StatelessWidget {
               title: client.name,
               selected: client.id == selectedClient?.id,
               visuals: v,
+              leading: clearable && client.id == selectedClient?.id
+                  ? Icon(Icons.check_circle, size: 20, color: v.accent)
+                  : null,
               onTap: () => onClientTap(client),
               onClear:
                   clearable &&
@@ -353,6 +359,9 @@ class DrawingFarmSearchField extends StatelessWidget {
   final FormFieldValidator<Farm?>? validator;
 
   List<Farm> _displayFarms() {
+    // Escolha feita: só ela aparece (o "x" volta à busca).
+    final chosen = selectedFarm;
+    if (clearable && chosen != null) return [chosen];
     final queryEmpty = query.trim().isEmpty;
     if (queryEmpty) {
       final id = selectedFarm?.id;
@@ -369,13 +378,14 @@ class DrawingFarmSearchField extends StatelessWidget {
     final v = visuals;
     final queryEmpty = query.trim().isEmpty;
     final displayItems = _displayFarms();
-    final showNewFarm = clientSelected && onNewFarm != null;
+    final chosen = clearable && selectedFarm != null;
+    final showNewFarm = clientSelected && onNewFarm != null && !chosen;
     final fieldEnabled = enabled && clientSelected && !isLoading;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!(clearable && queryEmpty && selectedFarm != null)) ...[
+        if (!(clearable && selectedFarm != null)) ...[
           TextField(
             controller: searchController,
             enabled: fieldEnabled,
@@ -394,7 +404,7 @@ class DrawingFarmSearchField extends StatelessWidget {
           const SizedBox.shrink()
         else if (isLoading)
           _drawingHierarchyMutedLine(v, 'Carregando...')
-        else if (farms.isEmpty && !showNewFarm)
+        else if (farms.isEmpty && displayItems.isEmpty && !showNewFarm)
           _drawingHierarchyMutedLine(v, 'Nenhuma fazenda encontrada')
         else if (queryEmpty && selectedFarm == null && !showNewFarm)
           _drawingHierarchyMutedLine(v, emptyHint)
@@ -406,6 +416,9 @@ class DrawingFarmSearchField extends StatelessWidget {
               title: farm.name,
               selected: farm.id == selectedFarm?.id,
               visuals: v,
+              leading: clearable && farm.id == selectedFarm?.id
+                  ? Icon(Icons.check_circle, size: 20, color: v.accent)
+                  : null,
               onTap: () => onFarmTap(farm),
               onClear:
                   clearable && onClearTap != null && farm.id == selectedFarm?.id

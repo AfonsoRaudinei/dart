@@ -108,11 +108,14 @@ void main() {
       visitSessionWriter.throwOnCreate = true;
       final evento = makeEvent(id: 'evt-1', status: EventStatus.agendado);
 
-      await expectLater(
-        () => useCase.execute(event: evento, currentUserId: 'user-1'),
-        throwsA(isA<Exception>()),
+      final (:updatedEvent, :session) = await useCase.execute(
+        event: evento,
+        currentUserId: 'user-1',
       );
 
+      expect(updatedEvent.status, EventStatus.emAndamento);
+      expect(updatedEvent.visitSessionId, equals(session.id));
+      expect(session.eventoId, equals('evt-1'));
       expect(repo.eventById('evt-1')?.status, EventStatus.emAndamento);
       expect(repo.sessions, isNotEmpty);
       expect(visitSessionWriter.createdSessions, isEmpty);

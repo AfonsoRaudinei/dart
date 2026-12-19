@@ -15,10 +15,7 @@ const _farms = [
 ];
 
 class _ClientHarness extends StatefulWidget {
-  const _ClientHarness({
-    required this.clients,
-    this.selectedClient,
-  });
+  const _ClientHarness({required this.clients, this.selectedClient});
 
   final List<Client> clients;
   final Client? selectedClient;
@@ -63,11 +60,13 @@ class _FarmHarness extends StatefulWidget {
     required this.farms,
     this.selectedFarm,
     this.clientSelected = true,
+    this.clearable = false,
   });
 
   final List<Farm> farms;
   final Farm? selectedFarm;
   final bool clientSelected;
+  final bool clearable;
 
   @override
   State<_FarmHarness> createState() => _FarmHarnessState();
@@ -102,6 +101,8 @@ class _FarmHarnessState extends State<_FarmHarness> {
       onQueryChanged: (q) => setState(() => _query = q),
       onSelectFarm: (_) {},
       onNewFarm: () {},
+      clearable: widget.clearable,
+      onClearSelection: () {},
     );
   }
 }
@@ -154,8 +155,9 @@ void main() {
       expect(find.text('Cliente Beta'), findsNothing);
     });
 
-    testWidgets('com cliente selecionado mostra só o tile escolhido',
-        (tester) async {
+    testWidgets('com cliente selecionado mostra só o tile escolhido', (
+      tester,
+    ) async {
       await mountClient(tester, selectedClient: _clients.first);
 
       expect(find.text('Cliente Alfa'), findsOneWidget);
@@ -175,6 +177,29 @@ void main() {
   });
 
   group('DrawingFarmSearchField', () {
+    testWidgets('fazenda escolhida mostra só ela, sem busca nem Nova Fazenda', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: _FarmHarness(
+              farms: _farms,
+              selectedFarm: _farms.first,
+              clearable: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(_farms.first.name), findsOneWidget);
+      expect(find.text(_farms.last.name), findsNothing);
+      expect(find.text('Nova Fazenda'), findsNothing);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.byTooltip('Limpar'), findsOneWidget);
+    });
+
     Future<void> mountFarm(
       WidgetTester tester, {
       Farm? selectedFarm,
@@ -202,15 +227,18 @@ void main() {
       expect(find.text('Nova Fazenda'), findsNothing);
     });
 
-    testWidgets('com cliente ativo exibe Nova Fazenda com busca vazia',
-        (tester) async {
+    testWidgets('com cliente ativo exibe Nova Fazenda com busca vazia', (
+      tester,
+    ) async {
       await mountFarm(tester);
 
       expect(find.text('Nova Fazenda'), findsOneWidget);
       expect(find.text('Fazenda Norte'), findsNothing);
     });
 
-    testWidgets('digitar filtra fazendas mantendo Nova Fazenda', (tester) async {
+    testWidgets('digitar filtra fazendas mantendo Nova Fazenda', (
+      tester,
+    ) async {
       await mountFarm(tester);
 
       await tester.enterText(find.byType(TextField), 'Sul');
