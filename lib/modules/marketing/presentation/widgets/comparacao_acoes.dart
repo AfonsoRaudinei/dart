@@ -2,64 +2,77 @@ import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 
 import '../../../../ui/theme/premium/design_tokens.dart';
-import 'foto_picker_widget.dart';
 import 'novo_case_form_helpers.dart';
 
-// As três ações da comparação têm formas diferentes de propósito: quem está no
-// campo reconhece a forma antes de ler o texto.
+// Cada ação da comparação se reconhece pelo ícone e pela cor antes do texto.
 
-/// Foto: quadro tracejado, a mesma linguagem das fotos vazias logo acima.
-class AdicionarFotoQuadro extends StatelessWidget {
-  const AdicionarFotoQuadro({super.key, required this.onTap});
+/// Ícone redondo com o nome na frente: a forma das ações de foto e localização.
+class _AcaoRedonda extends StatelessWidget {
+  const _AcaoRedonda({
+    required this.icone,
+    required this.nome,
+    required this.cor,
+    required this.onTap,
+    this.ocupado = false,
+  });
 
-  final VoidCallback onTap;
+  final IconData icone;
+  final String nome;
+  final Color cor;
+  final VoidCallback? onTap;
+  final bool ocupado;
 
   @override
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
-    return Semantics(
-      button: true,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BordaTracejada(
-          color: v.iconStroke.withValues(alpha: 0.55),
-          radius: v.cardRadius,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(v.cardRadius),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.add_a_photo_outlined,
-                    size: 26,
-                    color: v.iconStroke,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Adicionar foto',
-                    style: TextStyle(
-                      color: v.ghostText,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: onTap,
+        icon: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: cor.withValues(alpha: 0.12),
           ),
+          child: ocupado
+              ? Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: cor),
+                )
+              : Icon(icone, color: cor, size: 24),
+        ),
+        label: Text(nome),
+        style: TextButton.styleFrom(
+          foregroundColor: v.titleColor,
+          disabledForegroundColor: v.subtitleColor,
+          padding: const EdgeInsets.only(right: 12),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
     );
   }
 }
 
-/// Localização: só o ícone com o nome. Vermelho para destacar; vira check verde
-/// depois de registrar.
+/// Foto: câmera na cor do app.
+class NovaFotoBotao extends StatelessWidget {
+  const NovaFotoBotao({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _AcaoRedonda(
+      icone: Icons.photo_camera_outlined,
+      nome: 'Nova foto',
+      cor: SoloForteSheetVisuals.of(context).iconStroke,
+      onTap: onTap,
+    );
+  }
+}
+
+/// Localização: vermelho para destacar; vira check verde depois de registrar.
 class LocalizacaoAtualBotao extends StatelessWidget {
   const LocalizacaoAtualBotao({
     super.key,
@@ -80,50 +93,19 @@ class LocalizacaoAtualBotao extends StatelessWidget {
     final verde = v.isDark
         ? PremiumTokens.brandGreenDark
         : PremiumTokens.brandGreenAccessible;
-    final cor = registrada ? verde : PremiumTokens.alertError;
-    final nome = buscando
-        ? 'Buscando posição...'
-        : registrada
-        ? 'Localização registrada'
-        : 'Localização';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextButton.icon(
-          onPressed: buscando ? null : onTap,
-          icon: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: cor.withValues(alpha: 0.12),
-            ),
-            child: buscando
-                ? Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: cor,
-                    ),
-                  )
-                : Icon(
-                    registrada
-                        ? Icons.check_rounded
-                        : Icons.my_location_rounded,
-                    color: cor,
-                    size: 24,
-                  ),
-          ),
-          label: Text(nome),
-          style: TextButton.styleFrom(
-            foregroundColor: v.titleColor,
-            disabledForegroundColor: v.subtitleColor,
-            padding: const EdgeInsets.only(right: 12),
-            textStyle: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+        _AcaoRedonda(
+          icone: registrada ? Icons.check_rounded : Icons.my_location_rounded,
+          nome: buscando
+              ? 'Buscando posição...'
+              : registrada
+              ? 'Localização registrada'
+              : 'Localização',
+          cor: registrada ? verde : PremiumTokens.alertError,
+          ocupado: buscando,
+          onTap: buscando ? null : onTap,
         ),
         if (erro != null)
           Text(erro!, style: TextStyle(fontSize: 12, color: v.subtitleColor)),
