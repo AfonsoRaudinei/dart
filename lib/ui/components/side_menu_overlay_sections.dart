@@ -50,7 +50,7 @@ class _SideMenuContent extends StatelessWidget {
                   ),
                   _MenuItem(
                     icon: Icons.insights_outlined,
-                    label: 'Painel',
+                    label: 'Resumo da lavoura',
                     subtitle: 'Pragas, visitas e talhões',
                     route: AppRoutes.painel,
                   ),

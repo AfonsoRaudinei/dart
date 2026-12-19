@@ -42,7 +42,7 @@ void main() {
       expect(find.text('Receber código'), findsNothing);
       expect(find.text('Relatórios'), findsOneWidget);
       expect(find.text('Carteira'), findsNothing);
-      expect(find.text('Painel'), findsNothing);
+      expect(find.text('Resumo da lavoura'), findsNothing);
       expect(find.text('Estádios'), findsNothing);
       expect(find.text('Fases da soja'), findsNothing);
       expect(find.text('ACESSO RÁPIDO'), findsNothing);
@@ -65,7 +65,7 @@ void main() {
       expect(find.text('Receber código'), findsNothing);
       expect(find.text('Relatórios'), findsWidgets);
       expect(find.text('Carteira'), findsWidgets);
-      expect(find.text('Painel'), findsOneWidget);
+      expect(find.text('Resumo da lavoura'), findsOneWidget);
       expect(find.text('Pragas, visitas e talhões'), findsOneWidget);
       expect(find.text('Estádios'), findsOneWidget);
       expect(find.text('Fases da soja'), findsOneWidget);
@@ -89,7 +89,7 @@ void main() {
         role: UserRole.consultor,
       );
 
-      await tester.tap(find.text('Painel'));
+      await tester.tap(find.text('Resumo da lavoura'));
       await tester.pumpAndSettle();
 
       expect(
