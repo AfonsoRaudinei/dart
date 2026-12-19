@@ -40,8 +40,10 @@ void main() {
           child: MaterialApp(
             home: Builder(
               builder: (context) => TextButton(
-                onPressed: () =>
-                    OccurrenceDetailSheet.show(context, occurrence),
+                onPressed: () => OccurrenceDetailSheet.show(
+                  context,
+                  occurrence,
+                ),
                 child: const Text('abrir-detalhe'),
               ),
             ),
@@ -96,15 +98,15 @@ void main() {
   }
 
   Occurrence buildOccurrence(String category) => Occurrence(
-    id: 'occ-$category',
-    type: 'Média',
-    description: 'sede',
-    status: 'draft',
-    category: category,
-    lat: -10.18,
-    long: -48.88,
-    createdAt: DateTime.utc(2026, 9, 21, 16, 19),
-  );
+        id: 'occ-$category',
+        type: 'Média',
+        description: 'sede',
+        status: 'draft',
+        category: category,
+        lat: -10.18,
+        long: -48.88,
+        createdAt: DateTime.utc(2026, 9, 21, 16, 19),
+      );
 
   testWidgets(
     'área visitada com callback exibe Exportar localização e oculta urgência',
@@ -215,10 +217,7 @@ void main() {
       expect(find.text('Editar'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Excluir ocorrência'), 200);
       expect(find.text('Excluir ocorrência'), findsOneWidget);
-      expect(
-        OccurrenceDetailSheet.occurrencePinCorrectionEligible(mine),
-        isTrue,
-      );
+      expect(OccurrenceDetailSheet.occurrencePinCorrectionEligible(mine), isTrue);
 
       final actions = actionsFor(mine);
       expect(actions.onEdit, isNotNull);
