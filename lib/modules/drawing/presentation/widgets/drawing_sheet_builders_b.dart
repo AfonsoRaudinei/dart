@@ -277,6 +277,7 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
               children: [
                 Expanded(
                   child: OutlinedButton(
+                    key: const Key('drawing_review_cancel_cta'),
                     onPressed: () {
                       _resetReviewForm();
                       _requestClose(
@@ -285,11 +286,13 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
                       );
                     },
                     style: OutlinedButton.styleFrom(
+                      foregroundColor: v.ghostText,
+                      side: BorderSide(color: v.ghostBorder),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: const Text(
                       'CANCELAR',
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -297,9 +300,14 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
                 Expanded(
                   child: ElevatedButton(
                     key: const Key('drawing_review_save_cta_bottom'),
-                    onPressed: _isSaving ? null : _submitReview,
+                    onPressed: (_isSaving || !_canSubmitReview)
+                        ? null
+                        : _submitReview,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: context.themeAccent,
+                      backgroundColor: isIos ? v.ctaBackground : v.accent,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: v.cardBorder,
+                      disabledForegroundColor: v.subtitleColor,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: Text(
@@ -443,14 +451,28 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
     final inputText = v.titleColor;
     final inputHint = v.subtitleColor;
 
-    if (clientState.preSelectedClientId != null) {
+    final preClientId = clientState.preSelectedClientId;
+    if (preClientId != null &&
+        (_selectedClient == null || _selectedClient!.id == preClientId)) {
       final name =
           _selectedClient?.name ??
           clientState.preSelectedClientName ??
           'Cliente selecionado';
       return InputDecorator(
         decoration: _sheetFieldDecoration(
-          suffixIcon: Icon(Icons.lock_outline, size: 18, color: inputHint),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!widget.forceOwnPropertyClient)
+                TextButton(
+                  key: const Key('drawing_review_change_client'),
+                  onPressed: _unlockPreSelection,
+                  child: const Text('Trocar'),
+                ),
+              Icon(Icons.lock_outline, size: 18, color: inputHint),
+              const SizedBox(width: 12),
+            ],
+          ),
         ),
         child: Text(name, style: TextStyle(color: inputText)),
       );
@@ -465,14 +487,10 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
       isLoading: clientState.isLoadingClients,
       onQueryChanged: (value) => _rebuild(() => _clientQuery = value),
       onSelectClient: (client) {
-        _rebuild(() {
-          _selectedClient = client;
-          _selectedFarm = null;
-          _farmQuery = '';
-        });
-        _farmSearchController.clear();
-        ref.read(drawingClientProvider.notifier).loadFarms(client.id);
+        _onClientChosen(client);
       },
+      onClearSelection: _clearClientSelection,
+      clearable: true,
       validator: (value) => value == null ? 'Selecione um cliente' : null,
     );
   }
@@ -483,7 +501,10 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
     final inputText = v.titleColor;
     final inputHint = v.subtitleColor;
 
-    if (clientState.preSelectedFarmId != null) {
+    final lockedFarm =
+        clientState.preSelectedFarmId != null &&
+        clientState.preSelectedClientId == _selectedClient?.id;
+    if (lockedFarm) {
       final name =
           _selectedFarm?.name ??
           clientState.preSelectedFarmName ??
@@ -498,7 +519,7 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
 
     return DrawingFarmSearchField(
       visuals: v,
-      farms: clientState.farms,
+      farms: _farmsOfSelectedClient(clientState),
       searchController: _farmSearchController,
       query: _farmQuery,
       selectedFarm: _selectedFarm,
@@ -506,6 +527,12 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
       isLoading: clientState.isLoadingFarms,
       onQueryChanged: (value) => _rebuild(() => _farmQuery = value),
       onSelectFarm: (farm) => _rebuild(() => _selectedFarm = farm),
+      clearable: true,
+      onClearSelection: () => _rebuild(() {
+        _selectedFarm = null;
+        _farmQuery = '';
+        _farmSearchController.clear();
+      }),
       onNewFarm: () {
         if (_selectedClient == null) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -519,6 +546,61 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
           ? 'Selecione uma fazenda'
           : null,
     );
+  }
+
+  /// Salvar exige cliente + fazenda/grupo + nome.
+  bool get _canSubmitReview {
+    if (_selectedClient == null) return false;
+    final ds = ref.read(drawingClientProvider);
+    final farmOk =
+        _selectedFarm != null ||
+        (ds.preSelectedFarmId != null &&
+            ds.preSelectedClientId == _selectedClient?.id);
+    return farmOk && _nomeController.text.trim().isNotEmpty;
+  }
+
+  /// Só as fazendas do cliente escolhido (defesa extra contra lista de outro
+  /// cliente; fazendas sem clientId, recém-criadas, são mantidas).
+  List<Farm> _farmsOfSelectedClient(DrawingClientState state) {
+    final id = _selectedClient?.id;
+    if (id == null) return const [];
+    return state.farms
+        .where((f) => f.clientId.isEmpty || f.clientId == id)
+        .toList();
+  }
+
+  /// Troca de cliente: limpa fazenda/busca e recarrega só as do novo cliente.
+  void _onClientChosen(Client client) {
+    _rebuild(() {
+      _selectedClient = client;
+      _selectedFarm = null;
+      _farmQuery = '';
+      _clientQuery = '';
+    });
+    _clientSearchController.clear();
+    _farmSearchController.clear();
+    ref.read(drawingClientProvider.notifier).loadFarms(client.id);
+  }
+
+  void _clearClientSelection() {
+    _rebuild(() {
+      _selectedClient = null;
+      _selectedFarm = null;
+      _farmQuery = '';
+      _clientQuery = '';
+    });
+    _clientSearchController.clear();
+    _farmSearchController.clear();
+    ref.read(drawingClientProvider.notifier).clearFarms();
+  }
+
+  /// Destrava cliente/fazenda vindos do fluxo Map-First para o consultor trocar.
+  void _unlockPreSelection() {
+    ref.read(drawingClientProvider.notifier).clearPreSelection();
+    _clearClientSelection();
+    if (_isConsultant) {
+      ref.read(drawingClientProvider.notifier).loadClients();
+    }
   }
 
   // Antigo helper de limpar form

@@ -159,7 +159,21 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
     });
 
     _nomeController.text = _defaultNomeForSketch(widget.controller);
+    _nomeController.addListener(_onNomeChanged);
     widget.controller.addListener(_onDrawingControllerChanged);
+  }
+
+  String _lastNome = '';
+
+  /// Reavalia o estado do botão SALVAR quando o nome muda.
+  void _onNomeChanged() {
+    final trimmed = _nomeController.text.trim();
+    if (!mounted || (trimmed.isEmpty) == (_lastNome.isEmpty)) {
+      _lastNome = trimmed;
+      return;
+    }
+    _lastNome = trimmed;
+    setState(() {});
   }
 
   void _onDrawingControllerChanged() {
@@ -178,6 +192,7 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
   @override
   void dispose() {
     widget.controller.removeListener(_onDrawingControllerChanged);
+    _nomeController.removeListener(_onNomeChanged);
     _nomeController.dispose();
     _descricaoController.dispose();
     _clientSearchController.dispose();
@@ -242,6 +257,10 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
   void _syncPreSelectedContext(DrawingClientState clientState) {
     final preClientId = clientState.preSelectedClientId;
     if (preClientId == null || !mounted) return;
+    // O consultor já escolheu outro cliente à mão: a pré-seleção antiga não
+    // pode sobrescrever cliente/fazenda (causa da fazenda "presa").
+    final current = _selectedClient;
+    if (current != null && current.id != preClientId) return;
 
     Client? nextClient = _selectedClient;
     final clientMatches = clientState.clients.where((c) => c.id == preClientId);
@@ -664,19 +683,19 @@ class _DrawingSheetState extends ConsumerState<DrawingSheet> {
     if (!mounted) return;
 
     final duplicateNotice = widget.controller.takeDuplicateContourNotice();
-    final skippedDuplicates =
-        widget.controller.takeImportSkippedDuplicateLabels();
+    final skippedDuplicates = widget.controller
+        .takeImportSkippedDuplicateLabels();
     if (skippedDuplicates.isNotEmpty) {
       final message = skippedDuplicates.length == 1
           ? '${skippedDuplicates.first}: esse contorno já está no mapa.'
           : 'Já no mapa (ignorados): ${skippedDuplicates.join(', ')}';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     } else if (duplicateNotice != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(duplicateNotice)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(duplicateNotice)));
     }
 
     final saved = savedFeatures.isNotEmpty
