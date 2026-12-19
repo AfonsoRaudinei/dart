@@ -1,14 +1,12 @@
 part of 'occurrence_detail_sheet.dart';
 
 class _DetailRowData {
-  final IconData icon;
   final String label;
   final String? value;
   final WidgetBuilder? valueBuilder;
   final bool selectable;
 
   const _DetailRowData({
-    required this.icon,
     required this.label,
     this.value,
     this.valueBuilder,
@@ -45,7 +43,6 @@ class _HeaderChip extends StatelessWidget {
 class _DetailRow extends StatelessWidget {
   final bool isDark;
   final bool isIos;
-  final IconData icon;
   final String label;
   final String? value;
   final WidgetBuilder? valueBuilder;
@@ -55,7 +52,6 @@ class _DetailRow extends StatelessWidget {
   const _DetailRow({
     required this.isDark,
     this.isIos = false,
-    required this.icon,
     required this.label,
     this.value,
     this.valueBuilder,
@@ -76,17 +72,14 @@ class _DetailRow extends StatelessWidget {
       color: isIos
           ? v.titleColor
           : (isDark
-              ? PremiumTokens.textPrimaryDark
-              : PremiumTokens.textPrimaryLight),
+                ? PremiumTokens.textPrimaryDark
+                : PremiumTokens.textPrimaryLight),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
-    final iconColor = isIos
-        ? v.iconStroke
-        : (isDark ? const Color(0xFF8E8E93) : const Color(0xFF6C6C70));
     final labelColor = isIos
         ? v.subtitleColor
         : (isDark ? const Color(0xFF8E8E93) : const Color(0xFF6C6C70));
@@ -102,8 +95,6 @@ class _DetailRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 18, color: iconColor),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,7 +129,7 @@ class _DetailRow extends StatelessWidget {
         ),
         if (showDivider)
           Padding(
-            padding: const EdgeInsets.only(left: 46),
+            padding: const EdgeInsets.only(left: 16),
             child: Divider(
               thickness: PremiumTokens.hairlineThickness,
               color: dividerColor,
