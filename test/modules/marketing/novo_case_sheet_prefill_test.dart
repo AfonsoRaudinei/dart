@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/modules/marketing/presentation/widgets/comparacao_acoes.dart';
 import 'package:soloforte_app/core/contracts/i_active_visit_context_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
@@ -127,10 +128,7 @@ void main() {
       ),
     );
 
-    final addParametroButton = find.widgetWithText(
-      OutlinedButton,
-      'Adicionar Parâmetro',
-    );
+    final addParametroButton = find.byType(NovoParametroBotao);
     await tester.ensureVisible(addParametroButton);
     await tester.tap(addParametroButton);
     await tester.pump();
