@@ -1040,7 +1040,13 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
           pin,
         );
         if (!isOccurrenceDeleted(stored)) occurrence = stored;
-      } catch (_) {}
+      } catch (e, st) {
+        AppLogger.warning(
+          'Falha ao recarregar ocorrência ${pin.id} do cache; abrindo pin resumido\n$st',
+          tag: 'PrivateMap',
+          error: e,
+        );
+      }
       if (!mounted) return;
     }
     OccurrenceDetailSheet.show(
