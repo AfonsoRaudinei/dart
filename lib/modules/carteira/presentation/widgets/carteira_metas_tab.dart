@@ -4,17 +4,16 @@ import 'package:intl/intl.dart';
 import 'package:soloforte_app/core/extensions/context_extensions.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
-import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/carteira_meta.dart';
 import '../../domain/entities/categoria_global.dart';
 import '../providers/carteira_providers.dart';
 import 'carteira_ajuda_card.dart';
+import 'categoria_meta_card.dart';
 import 'carteira_segment_bar.dart';
 import 'categoria_form_dialog.dart';
 import 'safra_selector_sheet.dart';
-import 'valor_hectare_dialog.dart';
 
 /// Aba unificada "Categorias" da tela Carteira (metas + gestão de categorias).
 ///
@@ -49,8 +48,9 @@ class _CarteiraMetasTabState extends ConsumerState<CarteiraMetasTab> {
     );
     if (result == null) return;
 
-    final categorias =
-        await ref.read(categoriasGlobaisProvider(_userId).future);
+    final categorias = await ref.read(
+      categoriasGlobaisProvider(_userId).future,
+    );
     final now = DateTime.now();
 
     final nova = CategoriaGlobal(
@@ -91,7 +91,9 @@ class _CarteiraMetasTabState extends ConsumerState<CarteiraMetasTab> {
     );
     if (result == null) return;
 
-    await ref.read(carteiraRepositoryProvider).updateCategoria(
+    await ref
+        .read(carteiraRepositoryProvider)
+        .updateCategoria(
           categoria.copyWith(
             nome: result.nome,
             cor: result.corHex,
@@ -219,11 +221,10 @@ class _CarteiraMetasTabState extends ConsumerState<CarteiraMetasTab> {
                     if (semSafra) {
                       return Column(
                         children: ativas.map((cat) {
-                          return _MetaCategoriaItem(
+                          return CategoriaMetaCard(
                             categoria: cat,
                             meta: null,
                             valorGrao: valorGrao,
-                            progressoAsync: const AsyncValue.data(0.0),
                             podeEditarMeta: false,
                             onEditCategoria: () => _editarCategoria(cat),
                             onDesativarCategoria: () =>
@@ -240,14 +241,10 @@ class _CarteiraMetasTabState extends ConsumerState<CarteiraMetasTab> {
                         return Column(
                           children: ativas.map((cat) {
                             final meta = _findMetaByCategoria(metas, cat.id);
-                            final progressoAsync = ref.watch(
-                              progressoCategoriaProvider(cat.id),
-                            );
-                            return _MetaCategoriaItem(
+                            return CategoriaMetaCard(
                               categoria: cat,
                               meta: meta,
                               valorGrao: valorGrao,
-                              progressoAsync: progressoAsync,
                               podeEditarMeta: true,
                               onEditCategoria: () => _editarCategoria(cat),
                               onDesativarCategoria: () =>
@@ -330,7 +327,7 @@ class _ValorGraoInlineItemState extends ConsumerState<_ValorGraoInlineItem> {
 
   void _iniciarEdicao() {
     final valor = widget.valor;
-    _controller.text = valor > 0 ? valor.toStringAsFixed(2) : '';
+    _controller.text = valor > 0 ? CategoriaGlobal.textoParaEdicao(valor) : '';
     setState(() {
       _editando = true;
       _feedback = null;
@@ -346,7 +343,7 @@ class _ValorGraoInlineItemState extends ConsumerState<_ValorGraoInlineItem> {
   }
 
   Future<void> _salvar() async {
-    final parsed = double.tryParse(_controller.text.replaceAll(',', '.'));
+    final parsed = CategoriaGlobal.parseValorBr(_controller.text);
     if (parsed == null || parsed <= 0) {
       setState(() {
         _feedback = 'Informe um valor válido maior que zero';
@@ -528,356 +525,6 @@ class _EmptyState extends StatelessWidget {
           OutlinedButton(onPressed: onAction, child: Text(actionLabel)),
         ],
       ),
-    );
-  }
-}
-
-class _MetaCategoriaItem extends ConsumerWidget {
-  final CategoriaGlobal categoria;
-  final CarteiraMeta? meta;
-  final double valorGrao;
-  final AsyncValue<double> progressoAsync;
-  final bool podeEditarMeta;
-  final VoidCallback onEditCategoria;
-  final VoidCallback onDesativarCategoria;
-
-  const _MetaCategoriaItem({
-    required this.categoria,
-    required this.meta,
-    required this.valorGrao,
-    required this.progressoAsync,
-    required this.podeEditarMeta,
-    required this.onEditCategoria,
-    required this.onDesativarCategoria,
-  });
-
-  Color _parseCor(String hex) {
-    try {
-      final h = hex.replaceAll('#', '');
-      return Color(int.parse('FF$h', radix: 16));
-    } catch (_) {
-      return Colors.grey;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cor = _parseCor(categoria.cor);
-    final unidade = categoria.unidadeLabel;
-    final pct = progressoAsync.valueOrNull ?? 0.0;
-    final metaQtd = meta?.quantidade;
-    final metaLabel = metaQtd == null
-        ? 'Sem meta definida'
-        : 'Meta total da safra: '
-              '${categoria.rotuloTotal(NumberFormat('#,##0.#', 'pt_BR').format(metaQtd))}';
-    final refLabel = categoria.rotuloReferencia();
-    final equivLabel = categoria.rotuloEquivalenteSacasHa(valorGrao);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  categoria.nome,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                _MetaSafraField(
-                  categoria: categoria,
-                  meta: meta,
-                  metaLabel: metaLabel,
-                  enabled: podeEditarMeta,
-                ),
-                if (categoria.converteSacasHa)
-                  ValorHectareLinha(categoria: categoria)
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      'Unidade $unidade: não entra no gráfico de Oportunidades',
-                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-                    ),
-                  ),
-                if (!categoria.converteSacasHa && refLabel != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      'Valor de referência: $refLabel',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                if (equivLabel != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      '$equivLabel (custo por hectare)',
-                      style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                    ),
-                  ),
-                if (metaQtd != null) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: pct / 100.0,
-                            backgroundColor: context.isPremiumDark ? context.premiumHairline : Colors.grey[200],
-                            color: cor,
-                            minHeight: 6,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${pct.toStringAsFixed(0)}% da meta',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          PopupMenuButton<String>(
-                icon: Icon(Icons.more_vert, size: 18, color: Colors.grey[600]),
-                tooltip: 'Mais ações da categoria',
-                onSelected: (value) {
-                  switch (value) {
-                    case 'editar':
-                      onEditCategoria();
-                    case 'desativar':
-                      onDesativarCategoria();
-                  }
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'editar',
-                    child: Text('Editar categoria'),
-                  ),
-                  PopupMenuItem(
-                    value: 'desativar',
-                    child: Text('Desativar categoria'),
-                  ),
-                ],
-              ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MetaSafraField extends ConsumerStatefulWidget {
-  const _MetaSafraField({
-    required this.categoria,
-    required this.meta,
-    required this.metaLabel,
-    required this.enabled,
-  });
-
-  final CategoriaGlobal categoria;
-  final CarteiraMeta? meta;
-  final String metaLabel;
-  final bool enabled;
-
-  @override
-  ConsumerState<_MetaSafraField> createState() => _MetaSafraFieldState();
-}
-
-class _MetaSafraFieldState extends ConsumerState<_MetaSafraField> {
-  late final TextEditingController _controller;
-  bool _editando = false;
-  bool _salvando = false;
-  String? _erro;
-
-  String get _userId => LocalSessionIdentity.resolveUserId();
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _iniciar() {
-    final quantidade = widget.meta?.quantidade;
-    _controller.text = quantidade == null ? '' : quantidade.toString();
-    setState(() {
-      _editando = true;
-      _erro = null;
-    });
-  }
-
-  void _cancelar() {
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _editando = false;
-      _erro = null;
-    });
-  }
-
-  Future<void> _salvar() async {
-    final quantidade = double.tryParse(
-      _controller.text.replaceAll(',', '.'),
-    );
-    if (quantidade == null || quantidade <= 0) {
-      setState(() => _erro = 'Digite uma quantidade válida.');
-      return;
-    }
-    if (_userId.isEmpty) {
-      setState(() => _erro = 'Entre na sua conta para continuar.');
-      return;
-    }
-
-    final safra = await ref.read(safraAtivaProvider.future);
-    if (safra == null) {
-      if (mounted) setState(() => _erro = 'Nenhuma safra ativa');
-      return;
-    }
-
-    setState(() {
-      _salvando = true;
-      _erro = null;
-    });
-    try {
-      final repo = ref.read(carteiraRepositoryProvider);
-      final existente = widget.meta;
-      final meta = CarteiraMeta(
-        id: existente?.id ?? const Uuid().v4(),
-        userId: _userId,
-        safraId: safra.id,
-        categoriaId: widget.categoria.id,
-        quantidade: quantidade,
-        createdAt: existente?.createdAt ?? DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-      if (existente != null) {
-        await repo.updateMeta(meta);
-      } else {
-        await repo.saveMeta(meta);
-      }
-      ref.invalidate(metasSafraAtivaProvider);
-      ref.invalidate(metaCategoriaProvider(widget.categoria.id));
-      ref.invalidate(progressoCategoriaProvider(widget.categoria.id));
-      ref.invalidate(oportunidadesClienteProvider);
-      ref.invalidate(clientOpportunitiesProvider);
-      if (mounted) {
-        setState(() => _editando = false);
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _erro = 'Não deu para salvar a meta. Tente novamente.');
-      }
-    } finally {
-      if (mounted) setState(() => _salvando = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_editando) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  enabled: !_salvando,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _salvar(),
-                  style: const TextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Meta da safra',
-                    suffixText: widget.categoria.unidadeTotal,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: _salvando
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.check, size: 18),
-                onPressed: _salvando ? null : _salvar,
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Salvar meta',
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, size: 18),
-                onPressed: _salvando ? null : _cancelar,
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Cancelar',
-              ),
-            ],
-          ),
-          if (_erro != null)
-            Text(
-              _erro!,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
-            widget.metaLabel,
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-          ),
-        ),
-        if (widget.enabled)
-          IconButton(
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            onPressed: _iniciar,
-            visualDensity: VisualDensity.compact,
-            color: Colors.grey[600],
-            tooltip: 'Editar meta',
-          ),
-      ],
     );
   }
 }
