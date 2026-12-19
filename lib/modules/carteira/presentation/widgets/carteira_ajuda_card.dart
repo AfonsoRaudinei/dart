@@ -25,14 +25,17 @@ class CarteiraAjudaTextos {
       'Toque no produtor para ver as categorias dele.',
       'Em cada categoria, o botão Lançamento registra quanto % do potencial '
           'daquele produtor você já vendeu.',
+      'Potencial = área do produtor × valor por hectare. Vendido = potencial '
+          '× % vendido.',
       'O que ainda não foi fechado vira oportunidade na aba Oportunidades.',
     ],
     CarteiraSegment.categorias => const [
       'Exemplos: Nutrição, Sementes de soja, Defensivos.',
-      'Cada categoria tem uma unidade (R\$/ha, Big Bag, Sacas 60k, '
-          'Sacas 500 mil sementes, R\$ total…). O valor por hectare '
-          'aparece em cada categoria e alimenta Oportunidades — não é meta '
-          'de venda.',
+      'Potencial: quanto os produtores podem comprar (área × valor ou '
+          'quantidade por hectare). Meta: quanto você quer vender na safra. '
+          'Vendido: soma do que você fechou em cada produtor.',
+      'Em R\$ total não há valor por hectare: digite o valor vendido no '
+          'lançamento.',
       'Só categorias em R\$/ha entram no total em reais das Oportunidades. '
           'R\$ total é para metas em valor fechado, como adjuvantes.',
       'Desativar esconde a categoria das telas. Os lançamentos já feitos '
@@ -41,7 +44,7 @@ class CarteiraAjudaTextos {
           'números.',
       'A meta vale por categoria e safra, para a carteira toda — não é uma '
           'meta de cada produtor.',
-      'O progresso vem dos lançamentos registrados na aba Clientes.',
+      'O progresso é o vendido dividido pela meta.',
       'O valor do grão mostra quanto uma categoria em R\$/ha equivale em '
           'sacas por hectare.',
     ],
