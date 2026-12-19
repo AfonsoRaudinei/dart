@@ -92,7 +92,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Painel'), findsOneWidget);
+    expect(find.text('Resumo da lavoura'), findsOneWidget);
     expect(
       find.textContaining('Últimos $kPainelWindowDays dias'),
       findsOneWidget,
@@ -328,9 +328,9 @@ void main() {
   ) async {
     await pumpPainel(tester, initialLocation: AppRoutes.painel);
 
-    expect(find.text('Painel'), findsOneWidget);
+    expect(find.text('Resumo da lavoura'), findsOneWidget);
     expect(
-      find.text('O Painel ainda está em desenvolvimento.'),
+      find.text('O Resumo da lavoura ainda está em desenvolvimento.'),
       findsOneWidget,
     );
     expect(
@@ -339,24 +339,24 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Abrir o Painel'), findsOneWidget);
+    expect(find.text('Abrir o resumo'), findsOneWidget);
     expect(find.text('Enviar uma ideia'), findsOneWidget);
     expect(find.textContaining('Escolha o cliente'), findsNothing);
   });
 
-  testWidgets('Abrir o Painel mostra a lista de clientes', (tester) async {
+  testWidgets('Abrir o resumo mostra a lista de clientes', (tester) async {
     await pumpPainel(
       tester,
       initialLocation: AppRoutes.painel,
       snapshotFor: anaListSnapshot,
     );
 
-    await tester.tap(find.text('Abrir o Painel'));
+    await tester.tap(find.text('Abrir o resumo'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Escolha o cliente'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('O Painel ainda está em desenvolvimento.'), findsNothing);
+    expect(find.text('O Resumo da lavoura ainda está em desenvolvimento.'), findsNothing);
   });
 
   testWidgets('Enviar uma ideia navega para /feedback', (tester) async {
@@ -384,11 +384,11 @@ void main() {
       );
 
       expect(
-        find.text('O Painel ainda está em desenvolvimento.'),
+        find.text('O Resumo da lavoura ainda está em desenvolvimento.'),
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Abrir o Painel'));
+      await tester.tap(find.text('Abrir o resumo'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Escolha o cliente'), findsOneWidget);
 
@@ -404,7 +404,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
       expect(
-        find.text('O Painel ainda está em desenvolvimento.'),
+        find.text('O Resumo da lavoura ainda está em desenvolvimento.'),
         findsOneWidget,
       );
       expect(find.byKey(const Key('stub-map')), findsNothing);
@@ -428,6 +428,6 @@ void main() {
 
     expect(find.textContaining('Escolha o cliente'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('O Painel ainda está em desenvolvimento.'), findsNothing);
+    expect(find.text('O Resumo da lavoura ainda está em desenvolvimento.'), findsNothing);
   });
 }

@@ -20,11 +20,11 @@ class PainelIntro extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, kFabSafeArea),
           children: [
             const PremiumPageTitle(
-              'Painel',
+              'Resumo da lavoura',
               padding: EdgeInsets.fromLTRB(0, 12, 0, 12),
             ),
             Text(
-              'O Painel ainda está em desenvolvimento.',
+              'O Resumo da lavoura ainda está em desenvolvimento.',
               style: TextStyle(
                 fontSize: 16,
                 height: 1.35,
@@ -53,7 +53,7 @@ class PainelIntro extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text('Abrir o Painel'),
+                child: const Text('Abrir o resumo'),
               ),
             ),
             const SizedBox(height: 12),
