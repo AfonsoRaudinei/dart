@@ -14,6 +14,8 @@ class MapCanvas extends StatelessWidget {
   final List<Widget> children;
   final InteractionOptions? interactionOptions;
   final double maxZoom;
+  final LatLng? initialCenter;
+  final double? initialZoom;
 
   const MapCanvas({
     super.key,
@@ -25,6 +27,8 @@ class MapCanvas extends StatelessWidget {
     required this.children,
     this.interactionOptions,
     this.maxZoom = MapConfig.maxZoom,
+    this.initialCenter,
+    this.initialZoom,
   });
 
   @override
@@ -33,8 +37,8 @@ class MapCanvas extends StatelessWidget {
       mapController: mapController,
       options: MapOptions(
         onMapReady: onMapReady,
-        initialCenter: const LatLng(-23.5505, -46.6333),
-        initialZoom: 14.0,
+        initialCenter: initialCenter ?? const LatLng(-23.5505, -46.6333),
+        initialZoom: initialZoom ?? 14.0,
         minZoom: MapConfig.minZoom,
         maxZoom: maxZoom,
         // 🛡 IPA-123: background branco antes dos tiles carregarem
