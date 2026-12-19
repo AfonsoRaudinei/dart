@@ -193,8 +193,16 @@ class MapBuildOrchestrator extends ConsumerWidget {
         ? 'Desenhe o recorte dentro do talhão'
         : null;
 
+    // Com o sheet "Salvar talhão" aberto, a faixa "Revisar e confirmar"
+    // cobria o título: o próprio sheet já diz o que fazer.
+    final reviewSheetOpen =
+        drawingMetrics.state == DrawingState.reviewing &&
+        ref.watch(
+          mapSheetStateProvider.select((s) => s?.type == MapSheetType.draw),
+        );
+
     return DrawingStateOverlay(
-      state: drawingMetrics.state,
+      state: reviewSheetOpen ? DrawingState.idle : drawingMetrics.state,
       tool: drawingMetrics.tool,
       message: holeCutBanner,
       child: Stack(
