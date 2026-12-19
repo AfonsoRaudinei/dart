@@ -44,7 +44,7 @@ class _AvaliacaoLivreReadOnlyCardState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${avaliacao.titulo.isEmpty ? 'Avaliação' : avaliacao.titulo} — ${avaliacao.nomeLadoA} vs ${avaliacao.nomeLadoB}',
+            _tituloComLados(avaliacao),
             style: TextStyle(
               color: widget.titleColor,
               fontSize: 14,
@@ -118,8 +118,12 @@ class _AvaliacaoLivreReadOnlyCardState
               parametros: avaliacao.parametros,
               selecionadoId: _selectedParametroId,
               onSelect: (id) => setState(() => _selectedParametroId = id),
-              testemunhaLabel: avaliacao.nomeLadoA,
-              testeLabel: avaliacao.nomeLadoB,
+              testemunhaLabel: avaliacao.nomeLadoA.trim().isEmpty
+                  ? 'Testemunha'
+                  : avaliacao.nomeLadoA,
+              testeLabel: avaliacao.nomeLadoB.trim().isEmpty
+                  ? 'Produto'
+                  : avaliacao.nomeLadoB,
             ),
           ],
           if (avaliacao.observacoes != null &&
@@ -262,6 +266,14 @@ class _ComparacaoBlocosReadOnly extends StatelessWidget {
 
   List<_FotoComRotulo> _fotosDoBloco(AvaliacaoItem item) =>
       _fotosPreenchidasDoBloco(item);
+}
+
+/// Título do bloco; "A vs B" só quando os dois lados têm nome.
+String _tituloComLados(AvaliacaoItem item) {
+  final titulo = item.titulo.isEmpty ? 'Avaliação' : item.titulo;
+  final a = item.nomeLadoA.trim();
+  final b = item.nomeLadoB.trim();
+  return a.isEmpty || b.isEmpty ? titulo : '$titulo — $a vs $b';
 }
 
 /// Fotos preenchidas do bloco (A, B, C) com o rótulo de cada lado.
