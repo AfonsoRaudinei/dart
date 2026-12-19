@@ -10,6 +10,7 @@ class _CombinedReportEvent {
   final IconData icon;
   final Color accent;
   final Future<String> Function(WidgetRef ref) buildFragment;
+  final List<String> aliasKeys;
 
   const _CombinedReportEvent({
     required this.key,
@@ -21,6 +22,7 @@ class _CombinedReportEvent {
     required this.icon,
     required this.accent,
     required this.buildFragment,
+    this.aliasKeys = const [],
   });
 }
 
@@ -152,7 +154,11 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
       oldestFirst: false,
     ))
       _CombinedReportEvent(
-        key: 'ocorrencia:${resolveOccurrenceGroupId(occurrence)}',
+        key: occurrencePinReportChapterKey(occurrence),
+        aliasKeys: occurrencePinReportLegacyChapterKeys(
+          occurrence,
+          occurrences,
+        ),
         kind: 'ocorrencia',
         occurredAt: occurrence.createdAt,
         title: _occurrenceCardTitle(occurrence),
@@ -494,12 +500,21 @@ class _CombinedReportsComposerState
     }
   }
 
+  _CombinedReportEvent? _eventForChapterKey(String key) {
+    for (final event in widget.events) {
+      if (event.key == key || event.aliasKeys.contains(key)) return event;
+    }
+    return null;
+  }
+
   Future<_GeneratedReportPayload> _payloadForSaved(RelatorioCombinado saved) {
-    final byKey = {for (final event in widget.events) event.key: event};
-    final selected = <_CombinedReportEvent>[
-      for (final key in saved.chapterKeys)
-        if (byKey[key] != null) byKey[key]!,
-    ];
+    final selected = <_CombinedReportEvent>[];
+    final seen = <String>{};
+    for (final key in saved.chapterKeys) {
+      final event = _eventForChapterKey(key);
+      if (event == null || !seen.add(event.key)) continue;
+      selected.add(event);
+    }
     return _buildCombinedReportPayload(
       ref,
       clientId: widget.clientId,
@@ -525,13 +540,12 @@ class _CombinedReportsComposerState
   }
 
   List<_SavedChapterRow> _chapterRows(RelatorioCombinado saved) {
-    final byKey = {for (final event in widget.events) event.key: event};
     return [
       for (final key in saved.chapterKeys)
         _SavedChapterRow(
           key: key,
-          title: byKey[key]?.title ?? key,
-          subtitle: _chapterSubtitle(key, byKey[key]),
+          title: _eventForChapterKey(key)?.title ?? key,
+          subtitle: _chapterSubtitle(key, _eventForChapterKey(key)),
         ),
     ];
   }
