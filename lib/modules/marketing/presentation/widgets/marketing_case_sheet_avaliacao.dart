@@ -276,20 +276,10 @@ String _tituloComLados(AvaliacaoItem item) {
   return a.isEmpty || b.isEmpty ? titulo : '$titulo — $a vs $b';
 }
 
-/// Fotos preenchidas do bloco (A, B, C) com o rótulo de cada lado.
-List<_FotoComRotulo> _fotosPreenchidasDoBloco(AvaliacaoItem item) {
-  final fotos = <_FotoComRotulo>[];
-  void add(String? url, String? rotulo) {
-    final path = url?.trim() ?? '';
-    if (path.isEmpty) return;
-    fotos.add(_FotoComRotulo(path, rotulo?.trim() ?? ''));
-  }
-
-  add(item.fotoLadoAPath, item.nomeLadoA);
-  add(item.fotoLadoBPath, item.nomeLadoB);
-  add(item.fotoLadoCPath, item.nomeLadoC);
-  return fotos;
-}
+/// Fotos preenchidas do bloco, cada uma com a sua legenda.
+List<_FotoComRotulo> _fotosPreenchidasDoBloco(AvaliacaoItem item) => [
+  for (final foto in item.fotos) _FotoComRotulo(foto.url, foto.legenda),
+];
 
 /// Fotos de uma comparação, sempre inteiras: 1 foto ocupa a largura toda; 2 ou
 /// mais viram um carrossel que passa sozinho (vai e volta) e pausa no toque.

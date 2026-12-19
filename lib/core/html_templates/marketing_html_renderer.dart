@@ -461,14 +461,18 @@ class MarketingHtmlRenderer {
       ('a', data.nomeLadoA, data.fotoLadoAPath),
       ('b', data.nomeLadoB, data.fotoLadoBPath),
       ('c', data.nomeLadoC, data.fotoLadoCPath),
+      for (final (i, (nome, url)) in data.fotosExtras.indexed)
+        ('f${i + 4}', nome, url),
+    ];
+    // Lado C em diante só existe com foto; A/B mantêm o espaço comparativo.
+    final visiveis = [
+      for (var i = 0; i < lados.length; i++)
+        if (lados[i].$3?.trim().isNotEmpty == true ||
+            (!ocultarLadosSemFoto && i < 2))
+          lados[i],
     ];
     final figuras = <String>[];
-    for (var i = 0; i < lados.length; i++) {
-      final (lado, nome, foto) = lados[i];
-      final temFoto = foto?.trim().isNotEmpty == true;
-      // Lado C só existe com foto; A/B mantêm o espaço comparativo na avaliação.
-      final obrigatorio = !ocultarLadosSemFoto && i < 2;
-      if (!temFoto && !obrigatorio) continue;
+    for (final (lado, nome, foto) in visiveis) {
       figuras.add(
         await _ladoFigure(
           ordem,
@@ -477,7 +481,11 @@ class MarketingHtmlRenderer {
           foto,
           data.cultura,
           fetchRemoteBytes: fetchRemoteBytes,
-          larguraTotal: i == 2 && figuras.length == 2,
+          // Grade de duas colunas: a que sobra no fim ocupa a linha.
+          larguraTotal:
+              visiveis.length > 1 &&
+              visiveis.length.isOdd &&
+              figuras.length == visiveis.length - 1,
         ),
       );
     }
