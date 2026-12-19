@@ -272,51 +272,55 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
             ),
             const SizedBox(height: 24),
 
-            // Actions Buttons
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: const Key('drawing_review_cancel_cta'),
-                    onPressed: () {
-                      _resetReviewForm();
-                      _requestClose(
-                        DrawingCloseIntent.cancelFlowAndClose,
-                        preferSavedCallback: true,
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: v.ghostText,
-                      side: BorderSide(color: v.ghostBorder),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: const Text(
-                      'CANCELAR',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: ElevatedButton(
-                    key: const Key('drawing_review_save_cta_bottom'),
-                    onPressed: (_isSaving || !_canSubmitReview)
-                        ? null
-                        : _submitReview,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isIos ? v.ctaBackground : v.accent,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: v.cardBorder,
-                      disabledForegroundColor: v.subtitleColor,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: Text(
-                      _isSaving ? 'SALVANDO...' : 'SALVAR',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+            // Actions Buttons. Recuo à direita: o FAB global fica ali e
+            // cobria o SALVAR.
+            Padding(
+              padding: const EdgeInsets.only(right: kFabSafeArea - 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('drawing_review_cancel_cta'),
+                      onPressed: () {
+                        _resetReviewForm();
+                        _requestClose(
+                          DrawingCloseIntent.cancelFlowAndClose,
+                          preferSavedCallback: true,
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: v.ghostText,
+                        side: BorderSide(color: v.ghostBorder),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      child: const Text(
+                        'CANCELAR',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      key: const Key('drawing_review_save_cta_bottom'),
+                      onPressed: (_isSaving || !_canSubmitReview)
+                          ? null
+                          : _submitReview,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isIos ? v.ctaBackground : v.accent,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: v.cardBorder,
+                        disabledForegroundColor: v.subtitleColor,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      child: Text(
+                        _isSaving ? 'SALVANDO...' : 'SALVAR',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             SizedBox(
               height: kFabSafeArea + MediaQuery.of(context).padding.bottom + 16,
@@ -526,7 +530,14 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
       clientSelected: _selectedClient != null,
       isLoading: clientState.isLoadingFarms,
       onQueryChanged: (value) => _rebuild(() => _farmQuery = value),
-      onSelectFarm: (farm) => _rebuild(() => _selectedFarm = farm),
+      onSelectFarm: (farm) {
+        SoloforteKeyboardDismiss.dismiss();
+        _farmSearchController.clear();
+        _rebuild(() {
+          _selectedFarm = farm;
+          _farmQuery = '';
+        });
+      },
       clearable: true,
       onClearSelection: () => _rebuild(() {
         _selectedFarm = null;
@@ -571,6 +582,7 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
 
   /// Troca de cliente: limpa fazenda/busca e recarrega só as do novo cliente.
   void _onClientChosen(Client client) {
+    SoloforteKeyboardDismiss.dismiss();
     _rebuild(() {
       _selectedClient = client;
       _selectedFarm = null;
