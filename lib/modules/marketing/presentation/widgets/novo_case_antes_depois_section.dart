@@ -412,16 +412,14 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
         ],
         const SizedBox(height: 8),
         NovaFotoBotao(onTap: _addFoto),
-        const SizedBox(height: 4),
+        const SizedBox(height: 16),
         LocalizacaoAtualBotao(
           buscando: _capturandoLocal,
           registrada: localRegistrado,
           erro: _erroLocal,
           onTap: _usarLocalizacaoAtual,
         ),
-        const SizedBox(height: 18),
-        const ParametrosCabecalho(),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         ...widget.parametros.map(
           (parametro) => ParametroCard(
             key: ValueKey('${comparacao.id}-${parametro.id}'),
@@ -436,7 +434,7 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
             ),
           ),
         ),
-        AdicionarParametroPilula(onTap: widget.onAddParametroForBloco),
+        NovoParametroBotao(onTap: widget.onAddParametroForBloco),
         const SizedBox(height: 12),
         ComparativoChart(
           parametros: widget.parametros,

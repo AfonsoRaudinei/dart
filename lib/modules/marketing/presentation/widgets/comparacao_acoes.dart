@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 
 import '../../../../ui/theme/premium/design_tokens.dart';
-import 'novo_case_form_helpers.dart';
 
 // Cada ação da comparação se reconhece pelo ícone e pela cor antes do texto.
 
@@ -114,52 +113,19 @@ class LocalizacaoAtualBotao extends StatelessWidget {
   }
 }
 
-/// Parâmetros: seção própria (são números, não mídia) com botão em pílula.
-class ParametrosCabecalho extends StatelessWidget {
-  const ParametrosCabecalho({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final v = SoloForteSheetVisuals.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        novoCaseSectionLabel('Parâmetros'),
-        const SizedBox(height: 4),
-        Text(
-          'Compare números: testemunha e teste.',
-          style: TextStyle(fontSize: 12, color: v.subtitleColor),
-        ),
-      ],
-    );
-  }
-}
-
-class AdicionarParametroPilula extends StatelessWidget {
-  const AdicionarParametroPilula({super.key, required this.onTap});
+/// Parâmetro: gráfico de barras, são números que se comparam.
+class NovoParametroBotao extends StatelessWidget {
+  const NovoParametroBotao({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final v = SoloForteSheetVisuals.of(context);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: FilledButton.icon(
-        onPressed: onTap,
-        icon: const Icon(Icons.bar_chart_rounded, size: 20),
-        label: const Text('Adicionar Parâmetro'),
-        style: FilledButton.styleFrom(
-          backgroundColor: v.ghostText.withValues(alpha: 0.14),
-          foregroundColor: v.ghostText,
-          shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          textStyle: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
+    return _AcaoRedonda(
+      icone: Icons.bar_chart_rounded,
+      nome: 'Parâmetro',
+      cor: SoloForteSheetVisuals.of(context).iconStroke,
+      onTap: onTap,
     );
   }
 }
