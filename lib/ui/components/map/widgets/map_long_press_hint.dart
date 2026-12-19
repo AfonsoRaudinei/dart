@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../screens/map/utils/map_long_press_prefs.dart';
+import 'map_long_press_hand.dart';
 
-/// Mão permanente: toque longo no mapa para registrar ocorrência.
+/// Dica temporária: toque longo no mapa para registrar ocorrência.
 class MapLongPressHint extends StatefulWidget {
   final bool visible;
 
@@ -16,7 +17,7 @@ class _MapLongPressHintState extends State<MapLongPressHint>
     with SingleTickerProviderStateMixin {
   static const Duration _fadeInDuration = Duration(milliseconds: 280);
   static const Duration _fadeOutDuration = Duration(milliseconds: 320);
-  static const double _handSize = 44;
+  static const double _handSize = 72;
 
   late final AnimationController _visibility;
   late final Animation<double> _fadeOpacity;
@@ -74,9 +75,6 @@ class _MapLongPressHintState extends State<MapLongPressHint>
       fontWeight: FontWeight.w500,
       height: 1.25,
     );
-    final cachePx = (_handSize * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(44, 176);
 
     return Positioned.fill(
       child: IgnorePointer(
@@ -87,16 +85,11 @@ class _MapLongPressHintState extends State<MapLongPressHint>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset(
-                  'assets/maozinha-clique-transparente.gif',
-                  key: const Key('map_long_press_hand'),
+                const SizedBox(
+                  key: Key('map_long_press_hand'),
                   width: _handSize,
                   height: _handSize,
-                  cacheWidth: cachePx,
-                  cacheHeight: cachePx,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  gaplessPlayback: true,
+                  child: MapLongPressHand(size: _handSize),
                 ),
                 const SizedBox(height: 8),
                 DecoratedBox(
