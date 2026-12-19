@@ -88,14 +88,15 @@ void main() {
     expect(_campoComHint('Valor *'), findsNothing);
     expect(_campoComHint('Valor'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Nome do Talhão (opcional)'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    expect(find.text('Talhão'), findsNothing);
+    final detalhes = find.text('Adicionar talhão, área e cultura');
+    await tester.ensureVisible(detalhes);
+    await tester.tap(detalhes);
     await tester.pumpAndSettle();
 
-    expect(find.text('Nome do Talhão (opcional)'), findsOneWidget);
+    expect(detalhes, findsNothing);
+    expect(find.text('Talhão'), findsOneWidget);
+    expect(find.text('Cultura'), findsOneWidget);
     expect(find.text('Adicionar comparação'), findsOneWidget);
   });
 
@@ -130,32 +131,35 @@ void main() {
     );
     expect(pickers.every((picker) => picker.required == false), isTrue);
 
-    final antes = _rotuloComTexto('Antes');
-    final depois = _rotuloComTexto('Depois');
-    await tester.scrollUntilVisible(
-      antes,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(antes, findsOneWidget);
-    expect(depois, findsOneWidget);
-    expect(find.text('Antes e depois'), findsOneWidget);
-    expect(find.text('No mesmo dia'), findsOneWidget);
+    final nomes = _campoComHint('Dar um nome');
+    await tester.ensureVisible(nomes.first);
+    await tester.pumpAndSettle();
+    expect(nomes, findsNWidgets(2));
+    expect(_rotuloComTexto('Antes'), findsNothing);
+    expect(_rotuloComTexto('Depois'), findsNothing);
+    expect(find.text('Antes e depois'), findsNothing);
+    expect(find.text('No mesmo dia'), findsNothing);
     expect(find.text('Texto'), findsOneWidget);
     expect(find.byTooltip('Remover foto'), findsNWidgets(2));
 
-    await tester.enterText(antes, 'Concorrente');
-    await tester.pumpAndSettle();
-    expect(_rotuloComTexto('Concorrente'), findsOneWidget);
-    expect(_rotuloComTexto('Antes'), findsNothing);
+    final quadro = tester.getRect(find.byType(FotoPickerWidget).first);
+    final fechar = tester.getRect(find.byTooltip('Remover foto').first);
+    expect(quadro.contains(fechar.center), isTrue);
 
-    await tester.ensureVisible(find.text('No mesmo dia'));
-    await tester.tap(find.text('No mesmo dia'));
+    // Sem foco no nome, nada de sugestões na tela.
+    expect(find.text('Concorrente'), findsNothing);
+    await tester.tap(nomes.last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Testemunha'));
+    await tester.tap(find.text('Testemunha'));
+    await tester.pumpAndSettle();
+    expect(_rotuloComTexto('Testemunha'), findsOneWidget);
+    expect(find.text('Concorrente'), findsNothing);
+
+    await tester.enterText(nomes.first, 'Concorrente');
     await tester.pumpAndSettle();
     expect(_rotuloComTexto('Concorrente'), findsOneWidget);
-    expect(_rotuloComTexto('B'), findsOneWidget);
-    expect(_rotuloComTexto('Depois'), findsNothing);
-    expect(_rotuloComTexto('A'), findsNothing);
+    expect(_rotuloComTexto('Testemunha'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Adicionar foto'));
     await tester.tap(find.text('Adicionar foto'));
@@ -165,16 +169,18 @@ void main() {
     expect(find.text('Adicionar foto'), findsNothing);
     expect(find.byTooltip('Remover foto'), findsNWidgets(3));
 
+    await tester.ensureVisible(find.byTooltip('Remover foto').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remover foto').last);
     await tester.pumpAndSettle();
     expect(find.byType(FotoPickerWidget), findsNWidgets(2));
     expect(find.text('Adicionar foto'), findsOneWidget);
 
-    await _preencher(tester, _campoComHint('Produtor *'), 'Fazenda Sul');
-    await _preencher(tester, _campoComHint('Produto Utilizado *'), 'Produto X');
+    await _preencher(tester, find.widgetWithText(TextFormField, 'Produtor *'), 'Fazenda Sul');
+    await _preencher(tester, find.widgetWithText(TextFormField, 'Produto utilizado *'), 'Produto X');
     await _preencher(
       tester,
-      _campoComHint('Localização (ex: Jataizinho - PR) *'),
+      find.widgetWithText(TextFormField, 'Localização *'),
       'Jataizinho - PR',
     );
     expect(_campoComHint('Valor *'), findsNothing);
@@ -205,7 +211,7 @@ void main() {
     expect(item.longitude, -48.3);
   });
 
-  test('copyWith e troca de modo preservam data e coordenadas', () {
+  test('copyWith preserva data e coordenadas', () {
     final data = DateTime.utc(2026, 6, 2);
     final comparacoes = [
       NovoCaseComparacao(
@@ -220,11 +226,6 @@ void main() {
     expect(soFotos.dataComparacao, data);
     expect(soFotos.latitude, -11);
     expect(soFotos.longitude, -47);
-
-    aplicarModoNasComparacoes(comparacoes, ModoComparativoAvaliacao.mesmoDia);
-    expect(comparacoes.first.dataComparacao, data);
-    expect(comparacoes.first.latitude, -11);
-    expect(comparacoes.first.longitude, -47);
   });
 
   testWidgets(

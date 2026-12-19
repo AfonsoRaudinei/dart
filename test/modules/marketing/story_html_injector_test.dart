@@ -571,6 +571,54 @@ void main() {
       expect(out, isNot(contains('<main class="story split so-foto')));
     });
 
+    String comparativo(Map<String, String?> bloco) => bodyOf(
+      injectStoryData(
+        storyHtml,
+        baseCase(
+          tipo: CaseTipo.antesDepois,
+          avaliacoesJson: jsonEncode([bloco]),
+        ),
+        fotoAntesSrc: 'https://cdn.test/a.jpg',
+        fotoDepoisSrc: 'https://cdn.test/b.jpg',
+      ),
+    );
+
+    test('story usa os nomes dados às fotos', () {
+      final body = comparativo({
+        'nome_lado_a': 'Concorrente',
+        'nome_lado_b': 'Nosso <manejo>',
+        'foto_lado_a_path': 'https://cdn.test/a.jpg',
+        'foto_lado_b_path': 'https://cdn.test/b.jpg',
+      });
+      expect(body, contains('compare-side-label">Concorrente<'));
+      expect(body, contains('compare-side-label">Nosso &lt;manejo&gt;<'));
+      expect(body, contains('kicker">Comparativo<'));
+      expect(body, isNot(contains('compare-side-label">Antes<')));
+    });
+
+    test('story sem nome nas fotos não inventa Antes e Depois', () {
+      final body = comparativo({
+        'nome_lado_a': '',
+        'nome_lado_b': '',
+        'foto_lado_a_path': 'https://cdn.test/a.jpg',
+        'foto_lado_b_path': 'https://cdn.test/b.jpg',
+      });
+      expect(body, isNot(contains('compare-side-label')));
+      expect(body, isNot(contains('Antes e depois')));
+    });
+
+    test('story nomeado Antes e Depois continua igual', () {
+      final body = comparativo({
+        'nome_lado_a': 'Antes',
+        'nome_lado_b': 'Depois',
+        'foto_lado_a_path': 'https://cdn.test/a.jpg',
+        'foto_lado_b_path': 'https://cdn.test/b.jpg',
+      });
+      expect(body, contains('compare-side-label">Antes<'));
+      expect(body, contains('compare-side-label">Depois<'));
+      expect(body, contains('Antes e depois'));
+    });
+
     test('antesDepois ignora storyLinhas desligadas', () {
       final out = injectStoryData(
         storyHtml,

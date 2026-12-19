@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
@@ -10,6 +11,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/contracts/i_client_lookup.dart';
 import '../../../../core/contracts/i_client_lookup_provider.dart';
+import '../../../../core/design/sf_icons.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/marketing_pin_foto.dart';
@@ -25,7 +27,7 @@ import '../providers/marketing_providers.dart';
 import 'case_selectors_widget.dart';
 import 'edit_case_resultado_fields.dart';
 import 'edit_case_sanitize.dart';
-import 'marketing_client_selector.dart';
+import 'marketing_produtor_field.dart';
 import 'novo_case_antes_depois_section.dart';
 import 'novo_case_form_helpers.dart';
 import '../models/novo_case_comparacao.dart';
@@ -69,7 +71,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   List<String> _fotosResultado = const [];
   final _uuid = const Uuid();
   List<NovoCaseComparacao> _comparacoes = [];
-  ModoComparativoAvaliacao _modo = ModoComparativoAvaliacao.antesDepois;
   String? _fotoPinUrl;
   bool _hasConclusao = false;
   bool _isSaving = false;
@@ -98,7 +99,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     _resultado = EditCaseResultadoForm(caso);
     if (_tipo == CaseTipo.antesDepois) {
       _comparacoes = _comparacoesDoCase(caso);
-      _modo = inferirModoComparativo(_comparacoes);
       _fotoPinUrl = primeiraFotoPin(caso.avaliacoesLivres);
     }
     _hydrateSelectedClientNameFallback();
@@ -120,8 +120,11 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
     return [
       NovoCaseComparacao(
         id: primeiro == null || primeiro.id.isEmpty ? _uuid.v4() : primeiro.id,
-        fotoAntesUrl: fotoAntes,
-        fotoDepoisUrl: fotoDepois,
+        // O par legado sempre foi exibido com estes nomes.
+        fotos: [
+          NovoCaseFotoSlot(rotulo: 'Antes', url: fotoAntes),
+          NovoCaseFotoSlot(rotulo: 'Depois', url: fotoDepois),
+        ],
         texto: primeiro?.observacoes ?? '',
         parametros: parametros,
         dataComparacao: primeiro?.dataComparacao,
@@ -396,17 +399,8 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
   }
 
   void _addComparacao() {
-    setState(
-      () => _comparacoes.add(novaComparacaoExtra(id: _uuid.v4(), modo: _modo)),
-    );
+    setState(() => _comparacoes.add(novaComparacaoExtra(id: _uuid.v4())));
     HapticFeedback.lightImpact();
-  }
-
-  void _definirModo(ModoComparativoAvaliacao modo) {
-    setState(() {
-      _modo = modo;
-      aplicarModoNasComparacoes(_comparacoes, modo);
-    });
   }
 
   void _removeComparacao(int index) {
@@ -506,6 +500,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       if (client == null) {
         _clientId = null;
         _selectedClientNameForFallback = null;
+        _fazendaCtrl.clear();
         return;
       }
 
@@ -531,8 +526,6 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       case CaseTipo.antesDepois:
         return NovoCaseAntesDepoisSection(
           comparacoes: _comparacoes,
-          modo: _modo,
-          onModoChanged: _definirModo,
           produtoUtilizado: _produtoCtrl.text,
           hasConclusao: _hasConclusao,
           conclusaoCtrl: _conclusaoTecnicaCtrl,
@@ -704,35 +697,44 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                     resultado ? 'Identificação' : 'Dados principais',
                   ),
                   const SizedBox(height: 10),
-                  MarketingClientSelector(
-                    selectedClientId: _clientId,
-                    onChanged: _handleClientChanged,
+                  MarketingProdutorField(
+                    controller: _produtorCtrl,
+                    clientId: _clientId,
+                    clientName: _selectedClientNameForFallback,
+                    onClientChanged: _handleClientChanged,
                   ),
                   const SizedBox(height: 8),
                   novoCaseFieldBox(
                     child: Column(
                       children: [
-                        novoCaseTextInput(
-                          _produtorCtrl,
-                          'Produtor',
-                          required: marketingProdutorFieldRequired(
-                            clientId: _clientId,
-                          ),
+                        novoCaseCampoLinha(
+                          icon: CupertinoIcons.house,
+                          controller: _fazendaCtrl,
+                          label: 'Fazenda',
+                          exemplo: 'Nome da fazenda',
+                          textCapitalization: TextCapitalization.words,
+                        ),
+                        MarketingFazendaSugestoes(
+                          clientId: _clientId,
+                          controller: _fazendaCtrl,
                         ),
                         const NovoCaseFDivider(),
-                        novoCaseTextInput(_fazendaCtrl, 'Fazenda'),
-                        const NovoCaseFDivider(),
-                        novoCaseTextInput(
-                          _produtoCtrl,
-                          'Produto utilizado',
+                        novoCaseCampoLinha(
+                          icon: SFIcons.science,
+                          controller: _produtoCtrl,
+                          label: 'Produto utilizado *',
+                          exemplo: 'Nome do produto',
                           required: true,
                         ),
                         if (!resultado) ...[
                           const NovoCaseFDivider(),
-                          novoCaseTextInput(
-                            _localizacaoCtrl,
-                            'Localização (ex: Jataizinho - PR)',
+                          novoCaseCampoLinha(
+                            icon: SFIcons.location,
+                            controller: _localizacaoCtrl,
+                            label: 'Localização *',
+                            exemplo: 'Ex.: Jataizinho - PR',
                             required: true,
+                            textCapitalization: TextCapitalization.words,
                           ),
                         ],
                         if (resultado) ...[
