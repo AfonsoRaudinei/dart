@@ -109,22 +109,20 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
             ),
           );
         }),
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed: onAddComparacao,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar comparação'),
           style: novoCaseGhostOutlinedButtonStyle(context),
+          child: const Text('Adicionar comparação'),
         ),
         const SizedBox(height: 10),
         if (!hasConclusao)
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: () {
               HapticFeedback.selectionClick();
               onAddConclusao();
             },
-            icon: const Icon(Icons.notes_rounded),
-            label: const Text('Adicionar Conclusão Técnica'),
             style: novoCaseGhostOutlinedButtonStyle(context),
+            child: const Text('Adicionar Conclusão Técnica'),
           )
         else
           ConclusaoBlocoWidget(
@@ -398,13 +396,12 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           ),
         ],
         const SizedBox(height: 8),
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed: _capturandoLocal ? null : _usarLocalizacaoAtual,
-          icon: const Icon(Icons.my_location_outlined),
-          label: Text(
+          style: novoCaseGhostOutlinedButtonStyle(context),
+          child: Text(
             _capturandoLocal ? 'Buscando posição...' : 'Usar localização atual',
           ),
-          style: novoCaseGhostOutlinedButtonStyle(context),
         ),
         if (localRegistrado) ...[
           const SizedBox(height: 6),
@@ -435,11 +432,10 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
             ),
           ),
         ),
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed: widget.onAddParametroForBloco,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar Parâmetro'),
           style: novoCaseGhostOutlinedButtonStyle(context),
+          child: const Text('Adicionar Parâmetro'),
         ),
         const SizedBox(height: 12),
         ComparativoChart(
@@ -463,11 +459,10 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
         ],
         if (comparacao.fotos.length < 3) ...[
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: _addFoto,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Adicionar foto'),
             style: novoCaseGhostOutlinedButtonStyle(context),
+            child: const Text('Adicionar foto'),
           ),
         ],
         const SizedBox(height: 12),
