@@ -75,14 +75,12 @@ class StartEventUseCase {
           userId: currentUserId,
         ),
       );
-    } catch (error, stackTrace) {
-      AppLogger.error(
+    } catch (error) {
+      AppLogger.warning(
         'StartEventUseCase: falha ao espelhar sessão ${session.id} em visit_sessions',
         tag: 'StartEventUseCase',
         error: error,
-        stackTrace: stackTrace,
       );
-      Error.throwWithStackTrace(error, stackTrace);
     }
 
     return (updatedEvent: updatedEvent, session: session);
