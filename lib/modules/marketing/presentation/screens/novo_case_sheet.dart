@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -745,7 +746,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
               if (_tipo == CaseTipo.resultado)
                 NovoCaseResultadoSection(
                   fotosResultado: _fotosResultado,
-                  onFotosChanged: (urls) => setState(() => _fotosResultado = urls),
+                  onFotosChanged: (urls) =>
+                      setState(() => _fotosResultado = urls),
                   prodSemProdutoCtrl: _prodSemProdutoCtrl,
                   prodComProdutoCtrl: _prodComProdutoCtrl,
                   custoProdutoPorHaCtrl: _custoProdutoPorHaCtrl,
@@ -781,7 +783,8 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                     _conclusaoCtrl.clear();
                   }),
                   fotoPinUrl: _fotoPinUrl,
-                  onFotoPinEscolhida: (url) => setState(() => _fotoPinUrl = url),
+                  onFotoPinEscolhida: (url) =>
+                      setState(() => _fotoPinUrl = url),
                 ),
               novoCaseSectionLabel('Vendedor (opcional)'),
               const SizedBox(height: 8),
@@ -813,21 +816,16 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
                 onPressed: _handlePublicar,
               ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(
+              SheetActionButton(
+                label: _isLoading ? 'Salvando...' : 'Salvar rascunho',
+                role: SheetActionRole.secondary,
                 onPressed: _isLoading ? null : _handleSalvarRascunho,
-                icon: const Icon(Icons.save_outlined, size: 20),
-                label: Text(
-                  _isLoading ? 'Salvando...' : 'Salvar rascunho (Relatórios)',
-                ),
-                style: novoCaseGhostOutlinedButtonStyle(context),
               ),
               const SizedBox(height: 8),
-              TextButton(
+              SheetActionButton(
+                label: 'Cancelar',
+                role: SheetActionRole.secondary,
                 onPressed: widget.onClose,
-                child: Text(
-                  'Cancelar',
-                  style: TextStyle(color: context.premiumTextSecondary),
-                ),
               ),
             ],
           ),

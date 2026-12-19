@@ -18,7 +18,6 @@ class MarketingCaseStoryEntryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SheetActionButton(
-      icon: Icons.auto_awesome_mosaic_rounded,
       label: 'Ver Story',
       onPressed: () {
         HapticFeedback.lightImpact();

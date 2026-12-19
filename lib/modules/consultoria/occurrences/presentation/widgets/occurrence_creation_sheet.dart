@@ -18,6 +18,7 @@ import 'package:soloforte_app/core/contracts/i_active_visit_context_lookup_provi
 import 'package:soloforte_app/core/contracts/i_producer_property_gateway_provider.dart';
 import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/widgets/sheet_section_header.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
@@ -293,8 +294,9 @@ class _OccurrenceCreationSheetState
       if (clientId == null || clientId.isEmpty) return;
       final clients = await _clientsFuture;
       if (!mounted || _selectedClient != null) return;
-      final selected =
-          clients.where((client) => client.id == clientId).firstOrNull;
+      final selected = clients
+          .where((client) => client.id == clientId)
+          .firstOrNull;
       if (selected != null) setState(() => _selectedClient = selected);
     } catch (_) {}
   }
@@ -637,51 +639,22 @@ class _OccurrenceCreationSheetState
               padding: EdgeInsets.fromLTRB(16, 12, 16, actionBarBottomPadding),
               child: Row(
                 children: [
-                  TextButton(
-                    onPressed: _isSaving ? null : _handleCancel,
-                    style: TextButton.styleFrom(
-                      foregroundColor: v.ghostText,
-                      minimumSize: const Size(44, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    child: const Text(
-                      'Cancelar',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.2,
-                      ),
+                  Expanded(
+                    flex: 2,
+                    child: SheetActionButton(
+                      label: 'Cancelar',
+                      role: SheetActionRole.secondary,
+                      onPressed: _isSaving ? null : _handleCancel,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: ElevatedButton(
+                    flex: 3,
+                    child: SheetActionButton(
+                      label: _isSaving
+                          ? 'Salvando...'
+                          : _primarySaveButtonLabel,
                       onPressed: _isSaving ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: v.ctaBackground,
-                        foregroundColor: v.ctaText,
-                        minimumSize: const Size(48, 40),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(v.ctaRadius),
-                        ),
-                      ),
-                      child: _isSaving
-                          ? SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: v.ctaText,
-                              ),
-                            )
-                          : Text(
-                              _primarySaveButtonLabel,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
                     ),
                   ),
                 ],

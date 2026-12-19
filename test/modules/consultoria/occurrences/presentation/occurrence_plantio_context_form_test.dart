@@ -455,7 +455,7 @@ void main() {
       expect(find.text('47 dias após o plantio (DAP)'), findsOneWidget);
       expect(find.text('Sugerido pelos dias de lavoura'), findsOneWidget);
 
-      await tester.tap(find.text('Salvar Alterações'));
+      await tester.tap(find.text('Salvar alterações'));
       await tester.pump();
 
       expect(submitted, isNotNull);
@@ -490,7 +490,7 @@ void main() {
     );
 
     expect(find.text('Sugerido pelos dias de lavoura'), findsNothing);
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
     expect(submitted!.estadioFenologico, 'R1');
   });
@@ -591,7 +591,7 @@ void main() {
       onConfirm: (data) async => submitted = data,
     );
 
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
 
     expect(submitted, isNotNull);
@@ -629,7 +629,7 @@ void main() {
           .text,
       '2026/2027',
     );
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump();
 
     expect(writer.calls, hasLength(1));
@@ -659,7 +659,7 @@ void main() {
 
       expect(find.byKey(const Key('occurrence_location_line')), findsNothing);
 
-      await tester.tap(find.text('Salvar Alterações'));
+      await tester.tap(find.text('Salvar alterações'));
       await tester.pump();
 
       expect(submitted!.fieldId, 'field-3');

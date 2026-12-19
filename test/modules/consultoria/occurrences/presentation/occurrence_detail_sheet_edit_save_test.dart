@@ -110,9 +110,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Editar Ocorrência'), findsOneWidget);
-      expect(find.text('Salvar Alterações'), findsOneWidget);
+      expect(find.text('Salvar alterações'), findsOneWidget);
 
-      await tester.tap(find.text('Salvar Alterações'));
+      await tester.tap(find.text('Salvar alterações'));
       await tester.pumpAndSettle();
 
       expect(repository.lastUpdated, isNotNull);
