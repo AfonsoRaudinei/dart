@@ -114,10 +114,12 @@ class CategoriaGlobal {
       ? r'R$'
       : unidadeLabel.replaceFirst(RegExp(r'\s*/\s*ha$'), '');
 
+  /// Unidade do valor por hectare: `R$/ha`, `Sacas 60k/ha`, `ton/ha`.
+  String get unidadePorHa => '$unidadeTotal/ha';
+
   /// Quantidade total já formatada com a unidade — ex.: `R$ 200.000`.
-  String rotuloTotal(String quantidade) => unidadeTotal == r'R$'
-      ? 'R\$ $quantidade'
-      : '$quantidade $unidadeTotal';
+  String rotuloTotal(String quantidade) =>
+      unidadeTotal == r'R$' ? 'R\$ $quantidade' : '$quantidade $unidadeTotal';
 
   /// Lê um valor digitado em pt-BR: `1.500,50`, `1.500` ou `1500.5`.
   static double? parseValorBr(String texto) {
@@ -129,6 +131,11 @@ class CategoriaGlobal {
     }
     return double.tryParse(t);
   }
+
+  /// Texto para editar um número salvo, relido sem erro por [parseValorBr].
+  static String textoParaEdicao(double valor) => valor % 1 == 0
+      ? valor.toInt().toString()
+      : valor.toString().replaceAll('.', ',');
 
   /// Valor e tipo cadastrados — ex.: `2000 R$/ha`.
   String? rotuloReferencia() {
