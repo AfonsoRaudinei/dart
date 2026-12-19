@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/modules/marketing/presentation/widgets/comparacao_acoes.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
@@ -193,8 +194,16 @@ void main() {
     expect(find.byType(FotoPickerWidget), findsNWidgets(2));
     expect(find.text('Adicionar foto'), findsOneWidget);
 
-    await _preencher(tester, find.widgetWithText(TextFormField, 'Produtor *'), 'Fazenda Sul');
-    await _preencher(tester, find.widgetWithText(TextFormField, 'Produto utilizado *'), 'Produto X');
+    await _preencher(
+      tester,
+      find.widgetWithText(TextFormField, 'Produtor *'),
+      'Fazenda Sul',
+    );
+    await _preencher(
+      tester,
+      find.widgetWithText(TextFormField, 'Produto utilizado *'),
+      'Produto X',
+    );
     await _preencher(
       tester,
       find.widgetWithText(TextFormField, 'Localização *'),
@@ -296,7 +305,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Data desta comparação'), findsNothing);
-      expect(find.text('Usar localização atual'), findsOneWidget);
+      expect(find.byType(LocalizacaoAtualBotao), findsOneWidget);
 
       await tester.ensureVisible(find.text('Adicionar comparação'));
       await tester.tap(find.text('Adicionar comparação'));
@@ -310,7 +319,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Comparação 2'), findsOneWidget);
       expect(find.text('Data desta comparação'), findsOneWidget);
-      expect(find.text('Usar localização atual'), findsNWidgets(2));
+      expect(find.byType(LocalizacaoAtualBotao), findsNWidgets(2));
     },
   );
 }

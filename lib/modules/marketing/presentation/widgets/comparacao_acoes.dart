@@ -58,9 +58,10 @@ class AdicionarFotoQuadro extends StatelessWidget {
   }
 }
 
-/// Localização: linha com botão redondo, que fica verde depois de registrar.
-class LocalizacaoAtualLinha extends StatelessWidget {
-  const LocalizacaoAtualLinha({
+/// Localização: só o ícone com o nome. Vermelho para destacar; vira check verde
+/// depois de registrar.
+class LocalizacaoAtualBotao extends StatelessWidget {
+  const LocalizacaoAtualBotao({
     super.key,
     required this.buscando,
     required this.registrada,
@@ -79,84 +80,54 @@ class LocalizacaoAtualLinha extends StatelessWidget {
     final verde = v.isDark
         ? PremiumTokens.brandGreenDark
         : PremiumTokens.brandGreenAccessible;
-    final cor = registrada ? verde : v.iconStroke;
-    final situacao =
-        erro ??
-        (buscando
-            ? 'Buscando posição...'
-            : registrada
-            ? 'Localização registrada.'
-            : 'Marca onde esta comparação foi feita.');
-    return Semantics(
-      button: true,
-      enabled: !buscando,
-      child: Material(
-        color: v.cardBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(v.cardRadius),
-          side: BorderSide(color: v.cardBorder),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: buscando ? null : onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Usar localização atual',
-                        style: TextStyle(
-                          color: v.titleColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        situacao,
-                        style: TextStyle(
-                          color: registrada && erro == null && !buscando
-                              ? verde
-                              : v.subtitleColor,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
+    final cor = registrada ? verde : PremiumTokens.alertError;
+    final nome = buscando
+        ? 'Buscando posição...'
+        : registrada
+        ? 'Localização registrada'
+        : 'Localização';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton.icon(
+          onPressed: buscando ? null : onTap,
+          icon: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cor.withValues(alpha: 0.12),
+            ),
+            child: buscando
+                ? Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: cor,
+                    ),
+                  )
+                : Icon(
+                    registrada
+                        ? Icons.check_rounded
+                        : Icons.my_location_rounded,
+                    color: cor,
+                    size: 24,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: cor.withValues(alpha: 0.14),
-                  ),
-                  child: buscando
-                      ? Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: cor,
-                          ),
-                        )
-                      : Icon(
-                          registrada
-                              ? Icons.check_rounded
-                              : Icons.my_location_rounded,
-                          color: cor,
-                          size: 22,
-                        ),
-                ),
-              ],
+          ),
+          label: Text(nome),
+          style: TextButton.styleFrom(
+            foregroundColor: v.titleColor,
+            disabledForegroundColor: v.subtitleColor,
+            padding: const EdgeInsets.only(right: 12),
+            textStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
-      ),
+        if (erro != null)
+          Text(erro!, style: TextStyle(fontSize: 12, color: v.subtitleColor)),
+      ],
     );
   }
 }
