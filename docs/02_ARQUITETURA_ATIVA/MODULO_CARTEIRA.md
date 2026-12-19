@@ -124,7 +124,7 @@ Persistência **offline-first com espelho remoto** (ADR-051). As 7 tabelas sincr
 
 ### Detalhe do cliente
 
-Por categoria: meta vs realizado, botão **Lançamento** ([`LancamentoFormDialog`](../../lib/modules/carteira/presentation/widgets/lancamento_form_dialog.dart)), histórico expansível, long-press para editar % legado.
+Por categoria: meta vs realizado, botão **Lançamento** ([`LancamentoFormDialog`](../../lib/modules/carteira/presentation/widgets/lancamento_form_dialog.dart)), histórico expansível, long-press abre o mesmo lançamento. Fora de "R$ total", registrar exige o valor por hectare da categoria.
 
 ---
 
@@ -169,49 +169,17 @@ Só quando `unidade == realPorHa` e ambos valores > 0. Usado na aba Categorias c
 
 ---
 
-### 3. Realizado (volume) — SQL SUM(quantidade)
+### 3. Vendido — potencial do produtor
 
-Em [`carteira_repository_impl.dart`](../../lib/modules/carteira/data/repositories/carteira_repository_impl.dart):
-
-```
-realizadoSafraCategoria     = SUM(quantidade) WHERE safra + categoria
-realizadoClienteCategoria   = SUM(quantidade) WHERE cliente + categoria + safra
-```
-
-Usado por:
-
-- `realizadoCategoriaProvider` / `realizadoClienteCategoriaProvider`
-- Barra de progresso em [`CarteiraClienteScreen`](../../lib/modules/carteira/presentation/screens/carteira_cliente_screen.dart):
-
-```
-pct = (realizado / meta.quantidade × 100).clamp(0, 100)
-```
+`getResumoRealizado` (repositório) aplica `ResumoRealizado.calcular`: `área × valor por hectare × closed_percent`, somado entre produtores. Regras em [`CARTEIRA_CALCULOS.md`](../CARTEIRA_CALCULOS.md), Cálculo 3. Provider: `resumoRealizadoProvider`.
 
 ---
 
-### 4. Progresso por categoria (safra) — SUM(closed_percent)
-
-Em [`carteira_providers.dart`](../../lib/modules/carteira/presentation/providers/carteira_providers.dart), `progressoCategoriaProvider`:
+### 4. Progresso da meta
 
 ```
-progresso = SUM(lancamento.closedPercent).clamp(0, 100)
+progresso = vendido total / meta.quantidade × 100
 ```
-
-Soma todos os lançamentos da categoria na safra ativa (não filtra por cliente).
-
----
-
-### 5. Oportunidades por meta (modelo interno) — `OportunidadeCliente`
-
-Provider `oportunidadesClienteProvider` (aba Oportunidades da tela principal):
-
-```
-progressoPct = (realizado / meta.quantidade × 100).clamp(0, 100)
-restante     = (metaQuantidade - realizado).clamp(0, ∞)
-isAberta     = progressoPct < 100
-```
-
-Ordena por menor progresso primeiro; retorna só abertas.
 
 ---
 
@@ -244,29 +212,9 @@ Fatias do pie chart proporcionais ao valor residual por categoria.
 
 [`agenda_ai_recommendation_context_adapter.dart`](../../lib/app/adapters/agenda_ai_recommendation_context_adapter.dart):
 
-- Seleciona meta com maior `(meta.quantidade - achieved).clamp(0, ∞)`
-- `categoryAchievedValue = target.quantidade × registro.percentualFechado / 100` (legado)
-- `annualAchievedValue = getRealizadoBySafraCategoria` (SUM quantidade)
-
----
-
-## Dois modelos de progresso (importante)
-
-O módulo opera **dois sistemas em paralelo**:
-
-| Aspecto | Modelo legado | Modelo safra (novo) |
-|---------|---------------|---------------------|
-| Tabela | `carteira_cliente_categorias` | `carteira_lancamentos` |
-| Métrica | `percentualFechado` manual | `closedPercent` + `quantidade` |
-| Onde aparece | Média na lista de clientes | Lançamentos, ADR-029, metas |
-| Oportunidade | — | `IOpportunityLookup` |
-
-**Divergência crítica:** [`LancamentoFormDialog._salvar`](../../lib/modules/carteira/presentation/widgets/lancamento_form_dialog.dart) persiste sempre `quantidade: 0.0` e só preenche `closedPercent`. Consequência:
-
-- Cálculos baseados em **SUM(closed_percent)** funcionam (ADR-029, `progressoCategoriaProvider`)
-- Cálculos baseados em **SUM(quantidade)** ficam em **0** para lançamentos novos (barra meta/realizado, `oportunidadesClienteProvider`)
-
-Isso explica por que a aba **Oportunidades** usa dois caminhos distintos: lista principal via meta/quantidade vs detalhe via `OpportunitySummary`/R$.
+- Categoria alvo: entre as ativas com meta, a de maior `1 - vendido / meta`
+- Oportunidades: clientes ativos com menos de 100% vendido nos lançamentos da safra
+- Não lê mais a tabela legada `carteira_cliente_categorias`
 
 ---
 
@@ -328,4 +276,4 @@ flowchart TD
 
 ## Conclusão
 
-O módulo **Carteira** é o centro comercial do SoloForte: categoriza produtos, define metas por safra, registra fechamentos por cliente e calcula oportunidades residuais em R$ (via área × valor/ha × % aberto). A arquitetura respeita bounded contexts via `IClientLookup` e `IOpportunityLookup`, mas convive com um modelo legado de percentuais manuais e uma inconsistência entre `quantidade` e `closedPercent` nos lançamentos novos — ponto central para interpretar métricas na UI.
+O módulo **Carteira** é o centro comercial do SoloForte: categoriza produtos, define metas por safra, registra fechamentos por cliente e calcula oportunidades residuais em R$ (via área × valor/ha × % aberto). A arquitetura respeita bounded contexts via `IClientLookup` e `IOpportunityLookup`. O valor vendido sai do potencial do produtor × % fechado; a tabela legada de percentuais não é mais gravada pela tela do cliente.
