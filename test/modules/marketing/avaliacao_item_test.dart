@@ -39,6 +39,36 @@ void main() {
       expect(item.mediaGanhoPercent, closeTo(31.22, 0.01));
     });
 
+    test('fotosExtras: round-trip, chave sempre presente, lixo ignorado', () {
+      const item = AvaliacaoItem(
+        id: 'av-1',
+        titulo: 'Comparação 1',
+        nomeLadoA: 'Plantio',
+        fotoLadoAPath: 'https://f/1.jpg',
+        fotosExtras: [(url: 'https://f/4.jpg', legenda: 'Florada')],
+      );
+      final volta = AvaliacaoItem.fromJson(item.toJson());
+      expect(volta.fotosExtras, item.fotosExtras);
+      expect(volta.fotos.map((f) => f.legenda), ['Plantio', 'Florada']);
+      expect(volta.copyWith(titulo: 'X').fotosExtras, item.fotosExtras);
+
+      const semExtras = AvaliacaoItem(id: 'av-2', titulo: 'B');
+      expect(semExtras.toJson()['fotos_extras'], isEmpty);
+
+      final lixo = AvaliacaoItem.fromJson({
+        'fotos_extras': [
+          1,
+          {'url': ' '},
+          {'url': 'https://f/5.jpg', 'legenda': 3},
+        ],
+      });
+      expect(lixo.fotosExtras, [(url: 'https://f/5.jpg', legenda: '')]);
+      expect(
+        AvaliacaoItem.fromJson({'fotos_extras': 'x'}).fotosExtras,
+        isEmpty,
+      );
+    });
+
     test('round-trip JSON simples preserva campos', () {
       const original = AvaliacaoItem(
         id: 'av-1',

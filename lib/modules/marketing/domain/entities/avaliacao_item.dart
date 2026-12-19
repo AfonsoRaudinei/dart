@@ -1,5 +1,8 @@
 import 'parametro_comparativo.dart';
 
+/// Foto de uma comparação com a legenda dela.
+typedef FotoComparacao = ({String url, String legenda});
+
 class AvaliacaoItem {
   final String id;
   final String titulo;
@@ -9,6 +12,10 @@ class AvaliacaoItem {
   final String? fotoLadoAPath;
   final String? fotoLadoBPath;
   final String? fotoLadoCPath;
+
+  /// Da 4ª foto em diante (ADR-081). As três primeiras ficam em A/B/C, que é
+  /// o que versões antigas do app leem.
+  final List<FotoComparacao> fotosExtras;
   final String? cultura;
   final List<ParametroComparativo> parametros;
   final String? observacoes;
@@ -31,6 +38,7 @@ class AvaliacaoItem {
     this.fotoLadoAPath,
     this.fotoLadoBPath,
     this.fotoLadoCPath,
+    this.fotosExtras = const [],
     this.cultura,
     this.parametros = const [],
     this.observacoes,
@@ -39,6 +47,18 @@ class AvaliacaoItem {
     this.latitude,
     this.longitude,
   });
+
+  /// Todas as fotos preenchidas, na ordem do formulário.
+  List<FotoComparacao> get fotos => [
+    for (final (url, legenda) in [
+      (fotoLadoAPath, nomeLadoA),
+      (fotoLadoBPath, nomeLadoB),
+      (fotoLadoCPath, nomeLadoC ?? ''),
+    ])
+      if (url != null && url.trim().isNotEmpty)
+        (url: url.trim(), legenda: legenda.trim()),
+    ...fotosExtras,
+  ];
 
   double get mediaGanhoPercent {
     if (parametros.isEmpty) return 0.0;
@@ -61,6 +81,12 @@ class AvaliacaoItem {
       'foto_lado_a_path': fotoLadoAPath,
       'foto_lado_b_path': fotoLadoBPath,
       'foto_lado_c_path': fotoLadoCPath,
+      // Sempre presente: sem a chave, o banco entende que é app antigo e
+      // repõe as fotos que já existiam (ADR-081).
+      'fotos_extras': [
+        for (final foto in fotosExtras)
+          {'url': foto.url, 'legenda': foto.legenda},
+      ],
       'cultura': cultura,
       'parametros': parametros.map((item) => item.toJson()).toList(),
       'observacoes': observacoes,
@@ -82,6 +108,7 @@ class AvaliacaoItem {
       fotoLadoAPath: json['foto_lado_a_path'] as String?,
       fotoLadoBPath: json['foto_lado_b_path'] as String?,
       fotoLadoCPath: json['foto_lado_c_path'] as String?,
+      fotosExtras: _fotosExtras(json['fotos_extras']),
       cultura: json['cultura'] as String?,
       parametros: parametrosRaw is List
           ? parametrosRaw
@@ -110,6 +137,7 @@ class AvaliacaoItem {
     String? fotoLadoAPath,
     String? fotoLadoBPath,
     String? fotoLadoCPath,
+    List<FotoComparacao>? fotosExtras,
     String? cultura,
     List<ParametroComparativo>? parametros,
     String? observacoes,
@@ -140,6 +168,7 @@ class AvaliacaoItem {
       fotoLadoCPath: clearFotoLadoC
           ? null
           : fotoLadoCPath ?? this.fotoLadoCPath,
+      fotosExtras: fotosExtras ?? this.fotosExtras,
       cultura: clearCultura ? null : cultura ?? this.cultura,
       parametros: parametros ?? this.parametros,
       observacoes: clearObservacoes ? null : observacoes ?? this.observacoes,
@@ -161,6 +190,21 @@ class AvaliacaoItem {
     final raw = json[key];
     if (raw is! String) return fallback;
     return raw.trim();
+  }
+
+  /// Item sem URL ou fora do formato é ignorado, sem lançar.
+  static List<FotoComparacao> _fotosExtras(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final item in raw.whereType<Map>())
+        if (_urlOpcional(item['url']) case final url?)
+          (
+            url: url,
+            legenda: item['legenda'] is String
+                ? (item['legenda'] as String).trim()
+                : '',
+          ),
+    ];
   }
 
   static String? _urlOpcional(Object? raw) {

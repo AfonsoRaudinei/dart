@@ -63,6 +63,9 @@ class _MarketingAvaliacaoData {
   final String? fotoLadoAPath;
   final String? fotoLadoBPath;
   final String? fotoLadoCPath;
+
+  /// Da 4ª foto em diante, já com a legenda resolvida (ADR-081).
+  final List<(String nome, String url)> fotosExtras;
   final String? cultura;
   final List<_MarketingParametroData> parametros;
   final String? observacoes;
@@ -78,6 +81,7 @@ class _MarketingAvaliacaoData {
     this.fotoLadoAPath,
     this.fotoLadoBPath,
     this.fotoLadoCPath,
+    this.fotosExtras = const [],
     this.cultura,
     this.parametros = const [],
     this.observacoes,
@@ -90,6 +94,7 @@ class _MarketingAvaliacaoData {
 
   bool get temConteudo =>
       parametros.isNotEmpty ||
+      fotosExtras.isNotEmpty ||
       [
         fotoLadoAPath,
         fotoLadoBPath,
@@ -114,12 +119,13 @@ class _MarketingAvaliacaoData {
         final map = Map<String, dynamic>.from(item);
         return _MarketingAvaliacaoData(
           titulo: map['titulo'] as String? ?? '',
-          nomeLadoA: _nonEmpty(map['nome_lado_a'] as String?, 'Lado A'),
-          nomeLadoB: _nonEmpty(map['nome_lado_b'] as String?, 'Lado B'),
-          nomeLadoC: _nonEmpty(map['nome_lado_c'] as String?, 'Lado C'),
+          nomeLadoA: _nonEmpty(map['nome_lado_a'] as String?, 'Lado A', 1),
+          nomeLadoB: _nonEmpty(map['nome_lado_b'] as String?, 'Lado B', 2),
+          nomeLadoC: _nonEmpty(map['nome_lado_c'] as String?, 'Lado C', 3),
           fotoLadoAPath: map['foto_lado_a_path'] as String?,
           fotoLadoBPath: map['foto_lado_b_path'] as String?,
           fotoLadoCPath: map['foto_lado_c_path'] as String?,
+          fotosExtras: _extrasFrom(map['fotos_extras']),
           cultura: map['cultura'] as String?,
           parametros: _MarketingParametroData.listFrom(map['parametros']),
           observacoes: map['observacoes'] as String?,
@@ -135,8 +141,26 @@ class _MarketingAvaliacaoData {
     }
   }
 
-  static String _nonEmpty(String? value, String fallback) {
-    final trimmed = value?.trim();
-    return trimmed == null || trimmed.isEmpty ? fallback : trimmed;
+  static List<(String, String)> _extrasFrom(dynamic raw) {
+    if (raw is! List) return const [];
+    final extras = <(String, String)>[];
+    for (final item in raw.whereType<Map>()) {
+      final url = item['url'];
+      if (url is! String || url.trim().isEmpty) continue;
+      final legenda = item['legenda'];
+      extras.add((
+        _nonEmpty(legenda is String ? legenda : '', '', extras.length + 4),
+        url.trim(),
+      ));
+    }
+    return extras;
+  }
+
+  /// Nome ausente é case antigo e mantém [legado]. Vazio é foto sem legenda,
+  /// que no relatório vira "Foto N".
+  static String _nonEmpty(String? value, String legado, int ordem) {
+    if (value == null) return legado;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? 'Foto $ordem' : trimmed;
   }
 }
