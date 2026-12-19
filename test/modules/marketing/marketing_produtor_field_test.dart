@@ -7,7 +7,7 @@ import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.d
 import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/domain/enums/plano_marketing.dart';
 import 'package:soloforte_app/modules/marketing/presentation/screens/novo_case_sheet.dart';
-import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_client_selector.dart';
+import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_produtor_field.dart';
 
 void main() {
   testWidgets('permite produtor preenchido sem selecionar cliente', (
@@ -47,13 +47,19 @@ void main() {
           .text,
       'Produtor livre',
     );
-    expect(find.text('Buscar cliente (opcional)'), findsOneWidget);
+    await tester.pump();
+    expect(
+      find.text('Não está nos seus clientes. O nome vale só para este case.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('MarketingClientSelector exibe hint e acha cliente digitando', (
+  testWidgets('busca e nome livre são o mesmo campo', (
     tester,
   ) async {
     ClientSummary? selected;
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -62,9 +68,10 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: MarketingClientSelector(
-              selectedClientId: null,
-              onChanged: (client) => selected = client,
+            body: MarketingProdutorField(
+              controller: controller,
+              clientId: null,
+              onClientChanged: (client) => selected = client,
             ),
           ),
         ),
@@ -72,9 +79,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Buscar cliente (opcional)'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('sheet_client_search')), 'alf');
+    await tester.enterText(find.byKey(const Key('marketing_produtor_busca')), 'alf');
     await tester.pumpAndSettle();
     expect(find.text('Fazenda Beta'), findsNothing);
     await tester.tap(find.text('Fazenda Alfa').last);
@@ -82,6 +89,7 @@ void main() {
 
     expect(selected?.id, 'client-alfa');
     expect(selected?.name, 'Fazenda Alfa');
+    expect(controller.text, 'Fazenda Alfa');
   });
 
   test('MarketingCase sem clientId permanece válido', () {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
@@ -144,6 +145,7 @@ Widget novoCaseTextInput(
   int maxLines = 1,
   void Function(String)? onChanged,
   bool rotuloFixo = false,
+  EdgeInsets scrollPadding = const EdgeInsets.all(20),
 }) {
   return Builder(
     builder: (context) {
@@ -162,6 +164,7 @@ Widget novoCaseTextInput(
             : keyboardType,
         maxLines: maxLines,
         onChanged: onChanged,
+        scrollPadding: scrollPadding,
         style: TextStyle(color: textColor, fontSize: 14),
         decoration: InputDecoration(
           // Com valor já preenchido (edição) o hint some; o rótulo fica.
@@ -187,6 +190,119 @@ Widget novoCaseTextInput(
       );
     },
   );
+}
+
+/// Linha de formulário com ícone e rótulo que sobe ao preencher: o nome do
+/// campo continua na tela. O exemplo só aparece com o campo em foco.
+Widget novoCaseCampoLinha({
+  required IconData icon,
+  required TextEditingController controller,
+  required String label,
+  String? exemplo,
+  bool required = false,
+  FocusNode? focusNode,
+  Key? fieldKey,
+  TextInputType keyboardType = TextInputType.text,
+  TextCapitalization textCapitalization = TextCapitalization.sentences,
+}) {
+  return Builder(
+    builder: (context) {
+      final v = SoloForteSheetVisuals.of(context);
+      return Row(
+        children: [
+          Icon(icon, size: 20, color: v.iconStroke),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextFormField(
+              key: fieldKey,
+              controller: controller,
+              focusNode: focusNode,
+              // O teclado numérico do iOS não tem vírgula sem `decimal: true`.
+              keyboardType: keyboardType == TextInputType.number
+                  ? const TextInputType.numberWithOptions(decimal: true)
+                  : keyboardType,
+              textCapitalization: textCapitalization,
+              autocorrect: false,
+              style: TextStyle(color: v.titleColor, fontSize: 15),
+              decoration: InputDecoration(
+                labelText: label,
+                labelStyle: TextStyle(color: v.subtitleColor, fontSize: 14),
+                floatingLabelStyle: TextStyle(
+                  color: v.subtitleColor,
+                  fontSize: 14,
+                ),
+                hintText: exemplo,
+                hintStyle: TextStyle(
+                  color: v.subtitleColor.withValues(alpha: 0.6),
+                  fontSize: 14,
+                ),
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                isDense: true,
+              ),
+              validator: required
+                  ? (valor) => (valor == null || valor.trim().isEmpty)
+                        ? 'Campo obrigatório'
+                        : null
+                  : null,
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// Sugestões de um toque, em linha que rola. São atalhos: o campo segue livre.
+class NovoCaseSugestoes extends StatelessWidget {
+  const NovoCaseSugestoes({
+    super.key,
+    required this.opcoes,
+    required this.onTap,
+    this.selecionada,
+  });
+
+  final List<String> opcoes;
+  final String? selecionada;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final opcao in opcoes)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: OutlinedButton(
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  onTap(opcao);
+                },
+                style: novoCaseGhostOutlinedButtonStyle(context).copyWith(
+                  minimumSize: const WidgetStatePropertyAll(Size(0, 36)),
+                  backgroundColor: opcao == selecionada
+                      ? WidgetStatePropertyAll(v.ctaBackground)
+                      : null,
+                  foregroundColor: opcao == selecionada
+                      ? WidgetStatePropertyAll(v.ctaText)
+                      : null,
+                ),
+                child: Text(opcao),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Vendedor opcional — mesmo bloco no criar e no editar (avaliação / antes-depois).
