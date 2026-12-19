@@ -505,6 +505,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       saveMapSessionCameraOnLeave(
         container: sessionContainer,
         mapController: _mapController,
+        restoredThisBoot: _restoreSessionCameraOnBoot,
       );
     }
 
