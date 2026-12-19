@@ -38,6 +38,8 @@ import 'core/contracts/i_report_share_link_publisher_provider.dart';
 import 'core/contracts/i_marketing_case_reports_lookup_provider.dart';
 import 'core/contracts/marketing_case_reports_list_provider.dart';
 import 'core/database/database_helper.dart';
+import 'core/database/database_schema_downgrade_exception.dart';
+import 'core/database/database_schema_downgrade_screen.dart';
 import 'core/infra/preferences_service.dart';
 import 'core/release/app_release_gate.dart';
 import 'core/router/app_router.dart';
@@ -177,6 +179,16 @@ Future<void> main() async {
 
         // 4. SharedPreferences
         final prefs = await SharedPreferences.getInstance();
+
+        // Abrir o banco no boot: SessionController engole falha de
+        // repairOrphanUserIds, então o downgrade precisa bloquear aqui.
+        try {
+          await DatabaseHelper.instance.database;
+        } on DatabaseSchemaDowngradeException {
+          runApp(const DatabaseSchemaDowngradeScreen());
+          return;
+        }
+
         final preferencesService = PreferencesService(prefs);
         final clientsRepository = ClientsRepository();
         final fieldRepository = FieldRepository();
