@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -381,56 +382,20 @@ class _DrawingInfoEditSheetState extends ConsumerState<DrawingInfoEditSheet> {
             Divider(color: divColor),
             const SizedBox(height: 12),
 
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _close,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isIos ? v.ghostText : v.onSheetSecondary,
-                      side: BorderSide(color: isIos ? v.ghostBorder : divColor),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text('Cancelar'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: _save,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isIos
-                          ? v.ctaBackground
-                          : const Color(0xFF34C759),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text(
-                      'Salvar',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ],
+            SheetActionButton(label: 'Salvar', onPressed: _save),
+            const SizedBox(height: 8),
+            SheetActionButton(
+              label: 'Cancelar',
+              role: SheetActionRole.secondary,
+              onPressed: _close,
             ),
             if (widget.onDelete != null) ...[
               const SizedBox(height: 8),
-              Center(
-                child: TextButton.icon(
-                  key: const Key('drawing_info_delete'),
-                  onPressed: _confirmDelete,
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Excluir talhão'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFFF3B30),
-                  ),
-                ),
+              SheetActionButton(
+                key: const Key('drawing_info_delete'),
+                label: 'Excluir talhão',
+                role: SheetActionRole.destructive,
+                onPressed: _confirmDelete,
               ),
             ],
           ],
