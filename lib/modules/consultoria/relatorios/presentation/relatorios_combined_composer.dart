@@ -540,14 +540,41 @@ class _CombinedReportsComposerState
   }
 
   List<_SavedChapterRow> _chapterRows(RelatorioCombinado saved) {
-    return [
-      for (final key in saved.chapterKeys)
+    final rows = <_SavedChapterRow>[];
+    final seen = <String>{};
+    for (final key in saved.chapterKeys) {
+      final event = _eventForChapterKey(key);
+      final rowKey = event?.key ?? key;
+      if (!seen.add(rowKey)) continue;
+      rows.add(
         _SavedChapterRow(
-          key: key,
-          title: _eventForChapterKey(key)?.title ?? key,
-          subtitle: _chapterSubtitle(key, _eventForChapterKey(key)),
+          key: rowKey,
+          title: event?.title ?? key,
+          subtitle: _chapterSubtitle(rowKey, event),
         ),
-    ];
+      );
+    }
+    return rows;
+  }
+
+  Future<RelatorioCombinado?> _removeSavedChapter(
+    RelatorioCombinado saved,
+    String key,
+  ) async {
+    final event = _eventForChapterKey(key);
+    final keys = <String>{
+      key,
+      if (event != null) event.key,
+      ...?event?.aliasKeys,
+    };
+    final repo = ref.read(relatorioCombinadoRepositoryProvider);
+    RelatorioCombinado? updated = saved;
+    for (final chapterKey in saved.chapterKeys) {
+      if (!keys.contains(chapterKey)) continue;
+      updated = await repo.removeChapter(saved.id, chapterKey);
+      if (updated == null) return null;
+    }
+    return updated;
   }
 
   String _chapterSubtitle(String key, _CombinedReportEvent? event) {
@@ -690,9 +717,7 @@ class _CombinedReportsComposerState
   ) async {
     final key = await _pickChapterToRemove(viewerContext, saved);
     if (key == null || !mounted) return;
-    final updated = await ref
-        .read(relatorioCombinadoRepositoryProvider)
-        .removeChapter(saved.id, key);
+    final updated = await _removeSavedChapter(saved, key);
     ref.invalidate(relatoriosCombinadosProvider(widget.clientId));
     if (!viewerContext.mounted) return;
     final hostContext = context;
@@ -790,7 +815,7 @@ class _CombinedReportsComposerState
             ),
             eyebrow: 'Salvo',
             title: item.title,
-            subtitle: '${item.chapterKeys.length} relatório(s)',
+            subtitle: '${_chapterRows(item).length} relatório(s)',
             date: widget.dateFormat.format(item.updatedAt.toLocal()),
             enabled: true,
             viewerActions: _actionsFor(item),
