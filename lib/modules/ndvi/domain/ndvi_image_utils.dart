@@ -88,7 +88,8 @@ String? ndviDegradedReasonLabel(String? code) {
     'cdse_process_failed' || 'commercial_process_failed' =>
       'Processamento NDVI falhou nesta data.',
     'requested_date_unavailable' =>
-      'Nenhuma cena NDVI nesta data para o talhao.',
+      'Sem imagem NDVI útil nesta data: não há cena ou o talhão está '
+          'sob nuvem.',
     _ => 'Sentinel indisponivel ($code).',
   };
 }

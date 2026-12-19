@@ -396,6 +396,7 @@ class _IsolatedMarketingMarkersLayerState
         height: MarketingSemMetalPin.size,
         alignment: Alignment.center,
         child: MarketingSemMetalPin(
+          tipo: mCase.tipo,
           onTap: () {
             HapticFeedback.lightImpact();
             MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);

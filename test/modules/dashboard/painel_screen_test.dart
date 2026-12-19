@@ -246,26 +246,64 @@ void main() {
     expect(mapUri, contains('lng=-47.100000'));
   });
 
-  testWidgets('voltar do painel do cliente retorna à lista, depois ao mapa', (
-    tester,
-  ) async {
+  PainelSnapshot anaListSnapshot(String? clientId) {
+    return buildPainelSnapshot(
+      window: window,
+      occurrences: const [],
+      fields: const [],
+      farms: const [],
+      visits: const [],
+      clients: const [PainelClientOption(id: 'c1', name: 'Ana')],
+      clientId: clientId,
+      clientName: clientId == null ? null : 'Ana',
+    );
+  }
+
+  Future<GoRouter> pumpPainel(
+    WidgetTester tester, {
+    required String initialLocation,
+    PainelSnapshot Function(String? clientId)? snapshotFor,
+    bool withSmartButton = false,
+    bool withFeedbackStub = false,
+  }) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final painelRoute = GoRoute(
+      path: AppRoutes.painel,
+      builder: (_, __) => const PainelScreen(),
+    );
+    final mapRoute = GoRoute(
+      path: AppRoutes.map,
+      builder: (_, __) => const SizedBox(key: Key('stub-map')),
+    );
+    final feedbackRoute = GoRoute(
+      path: AppRoutes.feedback,
+      builder: (_, __) => const SizedBox(key: Key('stub-feedback')),
+    );
+
     final router = GoRouter(
-      initialLocation: AppRoutes.painel,
+      initialLocation: initialLocation,
       routes: [
-        ShellRoute(
-          builder: (_, __, child) =>
-              Scaffold(body: child, floatingActionButton: const SmartButton()),
-          routes: [
-            GoRoute(
-              path: AppRoutes.painel,
-              builder: (_, __) => const PainelScreen(),
+        if (withSmartButton)
+          ShellRoute(
+            builder: (_, __, child) => Scaffold(
+              body: child,
+              floatingActionButton: const SmartButton(),
             ),
-            GoRoute(
-              path: AppRoutes.map,
-              builder: (_, __) => const SizedBox(key: Key('stub-map')),
-            ),
-          ],
-        ),
+            routes: [
+              painelRoute,
+              mapRoute,
+              if (withFeedbackStub) feedbackRoute,
+            ],
+          )
+        else ...[
+          painelRoute,
+          mapRoute,
+          if (withFeedbackStub) feedbackRoute,
+        ],
       ],
     );
     addTearDown(router.dispose);
@@ -273,35 +311,123 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          painelSnapshotProvider.overrideWith(
-            (ref, clientId) async => buildPainelSnapshot(
-              window: window,
-              occurrences: const [],
-              fields: const [],
-              farms: const [],
-              visits: const [],
-              clients: const [PainelClientOption(id: 'c1', name: 'Ana')],
-              clientId: clientId,
-              clientName: clientId == null ? null : 'Ana',
+          if (snapshotFor != null)
+            painelSnapshotProvider.overrideWith(
+              (ref, clientId) async => snapshotFor(clientId),
             ),
-          ),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
+    return router;
+  }
 
-    await tester.tap(find.text('Ana'));
-    await tester.pumpAndSettle();
-    expect(find.text('Trocar cliente'), findsOneWidget);
+  testWidgets('/painel mostra o aviso e os dois botões, sem a lista', (
+    tester,
+  ) async {
+    await pumpPainel(tester, initialLocation: AppRoutes.painel);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    expect(find.text('Painel'), findsOneWidget);
+    expect(
+      find.text('O Painel ainda está em desenvolvimento.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Você já pode usar o que está pronto. Se tiver uma ideia para melhorar, mande no Feedback.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Abrir o Painel'), findsOneWidget);
+    expect(find.text('Enviar uma ideia'), findsOneWidget);
+    expect(find.textContaining('Escolha o cliente'), findsNothing);
+  });
+
+  testWidgets('Abrir o Painel mostra a lista de clientes', (tester) async {
+    await pumpPainel(
+      tester,
+      initialLocation: AppRoutes.painel,
+      snapshotFor: anaListSnapshot,
+    );
+
+    await tester.tap(find.text('Abrir o Painel'));
     await tester.pumpAndSettle();
+
     expect(find.textContaining('Escolha o cliente'), findsOneWidget);
-    expect(find.byKey(const Key('stub-map')), findsNothing);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('O Painel ainda está em desenvolvimento.'), findsNothing);
+  });
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+  testWidgets('Enviar uma ideia navega para /feedback', (tester) async {
+    final router = await pumpPainel(
+      tester,
+      initialLocation: AppRoutes.painel,
+      withFeedbackStub: true,
+    );
+
+    await tester.tap(find.text('Enviar uma ideia'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('stub-map')), findsOneWidget);
+
+    expect(find.byKey(const Key('stub-feedback')), findsOneWidget);
+    expect(router.state.uri.path, AppRoutes.feedback);
+  });
+
+  testWidgets(
+    'voltar do painel do cliente retorna à lista, depois ao aviso, depois ao mapa',
+    (tester) async {
+      await pumpPainel(
+        tester,
+        initialLocation: AppRoutes.painel,
+        snapshotFor: anaListSnapshot,
+        withSmartButton: true,
+      );
+
+      expect(
+        find.text('O Painel ainda está em desenvolvimento.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Abrir o Painel'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Escolha o cliente'), findsOneWidget);
+
+      await tester.tap(find.text('Ana'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trocar cliente'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Escolha o cliente'), findsOneWidget);
+      expect(find.byKey(const Key('stub-map')), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('O Painel ainda está em desenvolvimento.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('stub-map')), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('stub-map')), findsOneWidget);
+    },
+  );
+
+  testWidgets('Trocar cliente volta à lista, não ao aviso', (tester) async {
+    await pumpPainel(
+      tester,
+      initialLocation: '${AppRoutes.painel}?cliente=c1',
+      snapshotFor: anaListSnapshot,
+    );
+
+    expect(find.text('Trocar cliente'), findsOneWidget);
+    await tester.tap(find.text('Trocar cliente'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Escolha o cliente'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('O Painel ainda está em desenvolvimento.'), findsNothing);
   });
 }

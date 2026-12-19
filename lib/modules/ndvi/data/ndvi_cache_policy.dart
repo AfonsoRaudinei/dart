@@ -10,7 +10,8 @@ enum NdviCacheStatus {
   /// Passou do TTL. As imagens continuam corretas, só podem faltar cenas novas.
   expired,
 
-  /// Mudou entre padrão e Ouro. As imagens continuam no lugar certo.
+  /// Mudou entre padrão e Ouro, ou a versão da imagem. As salvas continuam no
+  /// lugar certo.
   tierChanged,
 
   /// Outra geometria, ou origem desconhecida: a imagem não serve para o mapa.
@@ -34,8 +35,11 @@ String ndviOriginFingerprint(FieldSummary summary) {
   return '$bbox|$geometry';
 }
 
-const _standardTierSuffix = '|standard';
-const _refinedTierSuffix = '|refined';
+/// `_v2`: imagem com a nuvem descontada. A antiga conta como outro tier, então
+/// é trocada na próxima conexão e, sem rede, continua na tela com aviso.
+const _standardTierSuffix = '|standard_v2';
+const _refinedTierSuffix = '|refined_v2';
+const _legacyTierSuffixes = ['|standard', '|refined'];
 
 /// Tier no fingerprint invalida cache ao mudar entitlement Ouro ↔ padrão.
 /// [refined] nulo = plano ainda não resolvido: o fingerprint sai sem tier.
@@ -46,7 +50,11 @@ String ndviOriginFingerprintWithTier(FieldSummary summary, bool? refined) {
 }
 
 ({String origin, String? tier}) _splitFingerprint(String fingerprint) {
-  for (final suffix in const [_standardTierSuffix, _refinedTierSuffix]) {
+  for (final suffix in const [
+    _standardTierSuffix,
+    _refinedTierSuffix,
+    ..._legacyTierSuffixes,
+  ]) {
     if (fingerprint.endsWith(suffix)) {
       return (
         origin: fingerprint.substring(0, fingerprint.length - suffix.length),

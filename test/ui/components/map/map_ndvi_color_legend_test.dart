@@ -36,6 +36,10 @@ void main() {
       expect(find.text(c.label), matcher, reason: c.label);
       expect(find.text(c.range), matcher, reason: c.range);
     }
+    expect(
+      find.text(kNdviCloudLegendLabel),
+      visible ? findsOneWidget : findsNothing,
+    );
   }
 
   Color swatchColor(WidgetTester tester, NdviColorClass item) {

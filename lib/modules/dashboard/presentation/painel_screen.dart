@@ -10,14 +10,19 @@ import '../../../ui/components/premium/premium_page_title.dart';
 import '../../../ui/theme/premium/design_tokens.dart';
 import '../analytics/painel_models.dart';
 import '../analytics/painel_providers.dart';
+import 'painel_intro.dart';
 
 class PainelScreen extends ConsumerWidget {
   const PainelScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final raw = GoRouterState.of(context).uri.queryParameters['cliente'];
+    final params = GoRouterState.of(context).uri.queryParameters;
+    final raw = params['cliente'];
     final clientId = (raw == null || raw.isEmpty) ? null : raw;
+    if (clientId == null && params['lista'] != '1') {
+      return const PainelIntro();
+    }
     final snapshot = ref.watch(painelSnapshotProvider(clientId));
     return Scaffold(
       backgroundColor: context.premiumBackground,
@@ -144,7 +149,7 @@ class _PainelBody extends ConsumerWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
-            onPressed: () => context.go(AppRoutes.painel),
+            onPressed: () => context.go('${AppRoutes.painel}?lista=1'),
             child: const Text('Trocar cliente'),
           ),
         ),

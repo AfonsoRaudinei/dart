@@ -226,6 +226,10 @@ String injectStoryData(
     );
   }
 
+  if (marketingCase.tipo == CaseTipo.antesDepois) {
+    out = _withNomesDasFotos(out, marketingCase);
+  }
+
   if (marketingCase.tipo == CaseTipo.antesDepois &&
       antes.isNotEmpty &&
       depois.isEmpty) {
@@ -233,6 +237,45 @@ String injectStoryData(
   }
 
   return out;
+}
+
+/// Troca "Antes"/"Depois" do modelo pelos nomes dados às duas fotos do story.
+/// Case legado, sem blocos com foto, mantém o texto do modelo.
+String _withNomesDasFotos(String html, MarketingCase c) {
+  // Mesmo bloco de onde saem as fotos em [storyFotosAntesDepois].
+  final item = c.avaliacoesLivres
+      .where((b) => _urlsDoBloco(b).isNotEmpty)
+      .firstOrNull;
+  if (item == null) return html;
+  final nomes = [
+    for (final (foto, nome) in [
+      (item.fotoLadoAPath, item.nomeLadoA),
+      (item.fotoLadoBPath, item.nomeLadoB),
+      (item.fotoLadoCPath, item.nomeLadoC ?? ''),
+    ])
+      if (foto?.trim().isNotEmpty ?? false) nome.trim(),
+  ];
+  final primeiro = nomes.first;
+  final segundo = nomes.length > 1 ? nomes[1] : '';
+  if (primeiro == 'Antes' && (segundo == 'Depois' || nomes.length == 1)) {
+    return html;
+  }
+  String rotulo(String nome) => nome.isEmpty
+      ? ''
+      : '<div class="compare-side-label">${_escapeText(nome)}</div>';
+  return html
+      .replaceFirst(
+        '<div class="compare-side-label">Antes</div>',
+        rotulo(primeiro),
+      )
+      .replaceFirst(
+        '<div class="compare-side-label">Depois</div>',
+        rotulo(segundo),
+      )
+      .replaceFirst(
+        '<div class="kicker">Antes e depois</div>',
+        '<div class="kicker">Comparativo</div>',
+      );
 }
 
 /// Uma só foto no slide: some o lado "Depois" vazio e o divisor, e também o

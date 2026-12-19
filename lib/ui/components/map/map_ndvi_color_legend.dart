@@ -71,13 +71,35 @@ class _MapNdviColorLegendState extends State<MapNdviColorLegend> {
             horizontal: 1,
             vertical: MapNdviColorLegend.verticalPadding,
           ),
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: widget.labelsToTheRight
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.end,
             children: [
-              if (!widget.labelsToTheRight && labels != null) labels,
-              swatches,
-              if (widget.labelsToTheRight && labels != null) labels,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (!widget.labelsToTheRight && labels != null) labels,
+                  swatches,
+                  if (widget.labelsToTheRight && labels != null) labels,
+                ],
+              ),
+              if (_open)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(6, 4, 6, 2),
+                  child: Text(
+                    kNdviCloudLegendLabel,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: Color(0xFF55555A),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w500,
+                      height: 1,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

@@ -16,8 +16,23 @@ void main() {
     final standard = ndviOriginFingerprintWithTier(summary, false);
     final refined = ndviOriginFingerprintWithTier(summary, true);
 
-    expect(standard, '$base|standard');
-    expect(refined, '$base|refined');
+    expect(standard, '$base|standard_v2');
+    expect(refined, '$base|refined_v2');
     expect(standard, isNot(refined));
+  });
+
+  test('imagem de antes do desconto de nuvem é trocada, não descartada', () async {
+    final base = ndviOriginFingerprint(summary);
+    for (final (legacy, refined) in [('|standard', false), ('|refined', true)]) {
+      final policy = InMemoryNdviCachePolicy()
+        ..fingerprints['F1'] = '$base$legacy'
+        ..syncedAt['F1'] = DateTime.now();
+
+      final current = ndviOriginFingerprintWithTier(summary, refined);
+      expect(await policy.check('F1', current), NdviCacheStatus.tierChanged);
+
+      await policy.markSynced('F1', current);
+      expect(await policy.check('F1', current), NdviCacheStatus.fresh);
+    }
   });
 }
