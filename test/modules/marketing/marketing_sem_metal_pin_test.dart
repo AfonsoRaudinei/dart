@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_sem_metal_pin.dart';
 
 void main() {
-  testWidgets('mostra o ícone vermelho preenchendo o pin de 40 px', (
+  testWidgets('mostra o troféu preenchendo o pin de 40 px', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -38,7 +38,7 @@ void main() {
     );
   });
 
-  testWidgets('toque no ícone vermelho dispara o callback', (tester) async {
+  testWidgets('toque no troféu dispara o callback', (tester) async {
     var tapped = false;
     await tester.pumpWidget(
       MaterialApp(
