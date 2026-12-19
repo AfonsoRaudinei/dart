@@ -1,3 +1,4 @@
+import '../carteira_potencial.dart';
 import '../entities/categoria_global.dart';
 import '../entities/cliente_categoria.dart';
 import '../entities/carteira_safra.dart';
@@ -10,6 +11,15 @@ import '../entities/carteira_tipo_produto.dart';
 /// Cobre: categorias, config global, safras, metas e lançamentos.
 /// ADR-022 — SoloForte
 abstract class ICarteiraRepository {
+  /// Vendido e perdido na unidade da categoria, calculados pelo potencial de
+  /// cada produtor. Sem [clienteId], soma a carteira toda.
+  Future<ResumoRealizado> getResumoRealizado({
+    required String userId,
+    required String safraId,
+    required String categoriaId,
+    String? clienteId,
+  });
+
   // ── Categorias ──────────────────────────────────────────────────
 
   Future<List<CategoriaGlobal>> getCategorias(String userId);
