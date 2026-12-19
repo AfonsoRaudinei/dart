@@ -39,7 +39,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          tiposProdutoProvider(userId).overrideWith((ref) async => [tipoPadrao]),
+          tiposProdutoProvider(
+            userId,
+          ).overrideWith((ref) async => [tipoPadrao]),
         ],
         child: MaterialApp(
           home: viaSheet
@@ -49,11 +51,11 @@ void main() {
                       onPressed: () {
                         Navigator.of(context)
                             .push<CategoriaFormResult>(
-                          MaterialPageRoute(
-                            fullscreenDialog: true,
-                            builder: (_) => Scaffold(body: dialog),
-                          ),
-                        )
+                              MaterialPageRoute(
+                                fullscreenDialog: true,
+                                builder: (_) => Scaffold(body: dialog),
+                              ),
+                            )
                             .then((r) => lastCategoriaFormSaveResult = r);
                       },
                       child: const Text('Abrir'),
@@ -70,24 +72,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('valor por hectare fica em Mais opções', (tester) async {
-    await pumpDialog(tester);
+  testWidgets('valor por hectare é visível e obrigatório', (tester) async {
+    await pumpDialog(tester, viaSheet: true);
 
-    expect(find.text('Mais opções'), findsOneWidget);
-    expect(find.text('Valor por hectare (opcional)'), findsNothing);
-
-    await tester.tap(find.text('Mais opções'));
+    expect(find.text('Valor por hectare'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Categoria teste');
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Valor por hectare (opcional)'), findsOneWidget);
+    expect(lastCategoriaFormSaveResult, isNull);
+    expect(find.text('Informe o valor por hectare'), findsOneWidget);
   });
 
   testWidgets('valor inválido não salva e exibe erro', (tester) async {
     await pumpDialog(tester, viaSheet: true);
 
     await tester.enterText(find.byType(TextFormField).first, 'Categoria teste');
-    await tester.tap(find.text('Mais opções'));
-    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(1), 'abc');
     await tester.ensureVisible(find.text('Salvar'));
     await tester.tap(find.text('Salvar'));
