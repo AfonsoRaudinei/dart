@@ -22,11 +22,15 @@ class MapLocationHandler {
   static StreamSubscription<UserLocationFix>? _followSubscription;
 
   /// Solicita permissão de localização e, se concedida, centraliza o mapa.
+  ///
+  /// [centerOnUser] falso pede GPS/permissão sem mover a câmera — volta com
+  /// câmera de sessão restaurada.
   static Future<void> requestPermission({
     required WidgetRef ref,
     required BuildContext context,
     required MapController mapController,
     required bool isMapReady,
+    bool centerOnUser = true,
   }) async {
     final permission = await ref.read(locationPermissionProvider.future);
     if (!context.mounted) return;
@@ -41,6 +45,7 @@ class MapLocationHandler {
         context: context,
         mapController: mapController,
         isMapReady: isMapReady,
+        centerOnUser: centerOnUser,
       );
     } else {
       await _handlePermissionResult(
@@ -49,6 +54,7 @@ class MapLocationHandler {
         context: context,
         mapController: mapController,
         isMapReady: isMapReady,
+        centerOnUser: centerOnUser,
       );
     }
   }
@@ -59,10 +65,15 @@ class MapLocationHandler {
     required BuildContext context,
     required MapController mapController,
     required bool isMapReady,
+    bool centerOnUser = true,
   }) async {
     if (permission == LocationPermission.whileInUse ||
         permission == LocationPermission.always) {
-      await centerOnUser(
+      if (!centerOnUser) {
+        await ref.read(locationStateProvider.notifier).init();
+        return;
+      }
+      await MapLocationHandler.centerOnUser(
         ref: ref,
         context: context,
         mapController: mapController,
@@ -244,15 +255,11 @@ class MapLocationHandler {
   /// azimute de bússola) e, parado, entrega valores arbitrários — o mapa
   /// ficava com norte nas laterais e sem gesto de rotação para corrigir.
   @visibleForTesting
-  static double? mapRotationForMode({
-    required MapLocationMode mode,
-  }) {
+  static double? mapRotationForMode({required MapLocationMode mode}) {
     return _mapRotationForMode(mode: mode);
   }
 
-  static double? _mapRotationForMode({
-    required MapLocationMode mode,
-  }) {
+  static double? _mapRotationForMode({required MapLocationMode mode}) {
     switch (mode) {
       case MapLocationMode.northLocked:
       case MapLocationMode.following:
