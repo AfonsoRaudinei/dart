@@ -25,9 +25,21 @@ final mapSessionCameraProvider = StateProvider<MapSessionCamera?>(
   (ref) => null,
 );
 
+/// Este boot do mapa privado restaurou a câmera da sessão no canvas.
+/// Ter [mapSessionCameraProvider] preenchido não basta: drawingId/foco/vínculo
+/// nascem em São Paulo e, se o foco falha, o fallback GPS/fazenda deve seguir.
+class MapSessionCameraBootState {
+  bool restoredThisBoot = false;
+}
+
+final mapSessionCameraBootStateProvider = Provider<MapSessionCameraBootState>(
+  (ref) => MapSessionCameraBootState(),
+);
+
 @visibleForTesting
 void mapSessionCameraLogoutInvalidate(dynamic ref) {
   ref.read(mapSessionCameraProvider.notifier).state = null;
+  ref.read(mapSessionCameraBootStateProvider).restoredThisBoot = false;
 }
 
 // ignore: unused_element
@@ -78,6 +90,21 @@ bool shouldRestoreMapSessionCamera({
   return true;
 }
 
+/// GPS/fazenda iniciais só cedem se ESTE boot restaurou a câmera no canvas.
+bool shouldSkipInitialViewportForSessionRestore({
+  required bool restoredThisBoot,
+}) {
+  return restoredThisBoot;
+}
+
+bool shouldSkipViewportReapply({
+  required bool explicitCameraIntentArmed,
+  required bool restoredThisBoot,
+}) {
+  if (explicitCameraIntentArmed) return true;
+  return restoredThisBoot;
+}
+
 MapSessionCamera? resolveMapCanvasSessionCamera({
   required MapSessionCamera? saved,
   required bool explicitCameraIntent,
@@ -113,16 +140,21 @@ void rememberMapSessionCamera({
 }
 
 /// Backup no dispose: o [MapController] ainda vale; o viewport autoDispose pode
-/// já ter sumido. Atualiza se já havia sessão, ou se a câmera saiu do default.
+/// já ter sumido. Não troca sessão útil pelo default de São Paulo se este boot
+/// não restaurou o canvas e o mapa continua no default (foco falhou, sem pan).
 void saveMapSessionCameraOnLeave({
   required ProviderContainer container,
   required MapController mapController,
+  required bool restoredThisBoot,
 }) {
   try {
     final camera = mapController.camera;
     final existing = container.read(mapSessionCameraProvider);
-    if (existing == null &&
-        isDefaultPrivateMapCamera(camera.center, camera.zoom)) {
+    final atDefault = isDefaultPrivateMapCamera(camera.center, camera.zoom);
+    if (atDefault && !restoredThisBoot) {
+      return;
+    }
+    if (existing == null && atDefault) {
       return;
     }
     container.read(mapSessionCameraProvider.notifier).state = MapSessionCamera(
@@ -149,6 +181,7 @@ bool armMapSessionCameraRestoreIfNeeded({
     saved: ref.read(mapSessionCameraProvider),
     explicitCameraIntent: explicit,
   );
+  ref.read(mapSessionCameraBootStateProvider).restoredThisBoot = restore;
   if (restore) {
     ref.read(explicitMapCameraIntentProvider).armed = true;
   }
