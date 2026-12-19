@@ -440,6 +440,19 @@ class FakeOccurrenceRepository extends OccurrenceRepository {
   }
 
   @override
+  Future<List<Occurrence>> getOccurrencesByGroupId(String groupId) async {
+    final normalized = groupId.trim();
+    return _store.values.where((occurrence) {
+      if (occurrence.syncStatus == 'deleted' ||
+          occurrence.syncStatus == 'deleted_local') {
+        return false;
+      }
+      return occurrence.id == normalized ||
+          resolveOccurrenceGroupId(occurrence) == normalized;
+    }).toList();
+  }
+
+  @override
   Future<void> updateOccurrence(Occurrence occurrence) async {
     updateCount++;
     _store[occurrence.id] = occurrence.copyWith(

@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 /// Marca SoloForte para telas de entrada: símbolo vetorial limpo (casa + folhas)
 /// ao lado do nome em tipografia moderna.
 ///
-/// Substitui o banner 3D com brilho e ruído (`E351DC81-…png`), que parecia
-/// "de template". Só usa o símbolo plano `soloforte_logo.png`.
 class SoloForteLockup extends StatelessWidget {
   /// Altura do símbolo; o texto escala junto.
   final double markHeight;

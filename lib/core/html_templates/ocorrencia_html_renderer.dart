@@ -143,6 +143,7 @@ class OcorrenciaHtmlRenderer {
         amostraTramiteLabel,
       ),
       'amostra_laudo_texto': RelatorioHtmlRenderer.escapeHtml(amostraLaudo),
+      'sequencia_pin': data['sequencia_pin'] as String? ?? '',
     });
 
     final galeria = await _renderGaleria(
@@ -255,14 +256,15 @@ class OcorrenciaHtmlRenderer {
       'lat && long',
       data['lat'] != null && data['long'] != null,
     );
+    final sequencia = (data['sequencia_pin'] as String?)?.trim() ?? '';
+    tpl = _resolveRepeatedIf(tpl, 'sequencia_pin', sequencia.isNotEmpty);
+    tpl = _resolveRepeatedIf(tpl, 'registro_unico', sequencia.isEmpty);
 
     return RelatorioHtmlRenderer.completeRender(tpl, asFragment: asFragment);
   }
 
-  static bool _isAreaVisitada(String? category) {
-    final value = category?.trim() ?? '';
-    return value == 'area_visitada' || value == 'areaVisitada';
-  }
+  static bool _isAreaVisitada(String? category) =>
+      category?.trim() == 'area_visitada' || category?.trim() == 'areaVisitada';
 
   /// Área visitada: só produtor + localização, assinatura e rodapé.
   static Future<String> _renderAreaVisitada(
