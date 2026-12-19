@@ -43,10 +43,7 @@ void main() {
 
       expect(pageSource.contains('occurrencesListProvider'), isTrue);
       expect(pageSource.contains('_relatoriosTecnicosListProvider'), isTrue);
-      expect(
-        marketingSource.contains('marketingCaseReportsListProvider'),
-        isTrue,
-      );
+      expect(marketingSource.contains('marketingCaseReportsListProvider'), isTrue);
       expect(pageSource.contains('ref.watch(relatoriosListProvider)'), isFalse);
     });
 
@@ -55,7 +52,10 @@ void main() {
       (tester) async {
         final relatorioRepository = FakeRelatorioRepository();
         relatorioRepository.seed([
-          makeRelatorio(id: 'r1', farmName: 'Fazenda Regression Shield'),
+          makeRelatorio(
+            id: 'r1',
+            farmName: 'Fazenda Regression Shield',
+          ),
         ]);
 
         await _pumpRelatoriosScreen(
@@ -73,49 +73,51 @@ void main() {
       },
     );
 
-    testWidgets('seção de ocorrências exibe item de occurrencesListProvider', (
-      tester,
-    ) async {
-      final occurrenceRepository = FakeOccurrenceRepository()
-        ..seed([
-          Occurrence(
-            id: 'o1',
-            type: 'Alta',
-            description: 'Ocorrência regression shield',
-            category: 'insetos',
-            status: 'draft',
-            createdAt: DateTime.utc(2026, 7, 30, 12),
-          ),
-        ]);
+    testWidgets(
+      'seção de ocorrências exibe item de occurrencesListProvider',
+      (tester) async {
+        final occurrenceRepository = FakeOccurrenceRepository()
+          ..seed([
+            Occurrence(
+              id: 'o1',
+              type: 'Alta',
+              description: 'Ocorrência regression shield',
+              category: 'insetos',
+              status: 'draft',
+              createdAt: DateTime.utc(2026, 7, 30, 12),
+            ),
+          ]);
 
-      await _pumpRelatoriosScreen(
-        tester,
-        relatorioRepository: FakeRelatorioRepository(),
-        occurrenceRepository: occurrenceRepository,
-      );
+        await _pumpRelatoriosScreen(
+          tester,
+          relatorioRepository: FakeRelatorioRepository(),
+          occurrenceRepository: occurrenceRepository,
+        );
 
-      await tester.tap(find.text('Ocorrências').first);
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Ocorrências').first);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Ocorrências Registradas'), findsOneWidget);
-      expect(find.textContaining('Insetos'), findsWidgets);
-      expect(find.text('Urgência: Alta'), findsOneWidget);
-      expect(find.text('Nenhuma ocorrência registrada.'), findsNothing);
-    });
+        expect(find.text('Ocorrências Registradas'), findsOneWidget);
+        expect(find.textContaining('Insetos'), findsWidgets);
+        expect(find.text('Urgência: Alta'), findsOneWidget);
+        expect(find.text('Nenhuma ocorrência registrada.'), findsNothing);
+      },
+    );
 
-    testWidgets('produtor não vê aba Visitas e abre em Ocorrências', (
-      tester,
-    ) async {
-      await _pumpRelatoriosScreen(
-        tester,
-        relatorioRepository: FakeRelatorioRepository(),
-        occurrenceRepository: FakeOccurrenceRepository(),
-        role: UserRole.produtor,
-      );
+    testWidgets(
+      'produtor não vê aba Visitas e abre em Ocorrências',
+      (tester) async {
+        await _pumpRelatoriosScreen(
+          tester,
+          relatorioRepository: FakeRelatorioRepository(),
+          occurrenceRepository: FakeOccurrenceRepository(),
+          role: UserRole.produtor,
+        );
 
-      expect(find.text('Visitas'), findsNothing);
-      expect(find.text('Ocorrências Registradas'), findsOneWidget);
-    });
+        expect(find.text('Visitas'), findsNothing);
+        expect(find.text('Ocorrências Registradas'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'seção de marketing exibe item de marketingCaseReportsListProvider',
@@ -131,10 +133,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Marketing'), findsWidgets);
-        expect(
-          find.text('Produtor Regression - Fazenda Marketing'),
-          findsOneWidget,
-        );
+        expect(find.text('Produtor Regression - Fazenda Marketing'), findsOneWidget);
       },
     );
   });
