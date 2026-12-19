@@ -132,9 +132,10 @@ class MapViewportController {
   }) async {
     if (!isMounted) return;
 
-    if (shouldRestoreMapSessionCamera(
-      saved: ref.read(mapSessionCameraProvider),
-      explicitCameraIntent: ref.read(explicitMapCameraIntentProvider).armed,
+    if (shouldSkipInitialViewportForSessionRestore(
+      restoredThisBoot: ref
+          .read(mapSessionCameraBootStateProvider)
+          .restoredThisBoot,
     )) {
       ref.read(viewportStateProvider.notifier).state =
           InitialViewportState.applied;
