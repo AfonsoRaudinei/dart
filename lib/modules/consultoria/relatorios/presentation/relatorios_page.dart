@@ -62,6 +62,7 @@ import '../../occurrences/presentation/widgets/occurrence_photo_gallery.dart';
 import '../../occurrences/domain/occurrence_photo_paths.dart';
 // hide SyncStatus para evitar conflito com o enum de relatorio.dart
 import '../../occurrences/domain/occurrence.dart' hide SyncStatus;
+import '../../occurrences/domain/occurrence_pin_report.dart';
 import '../../occurrences/domain/occurrence_andamento.dart';
 import '../../occurrences/presentation/widgets/occurrence_filters.dart';
 import '../../../../core/contracts/marketing_case_reports_list_provider.dart';
@@ -485,11 +486,28 @@ class _RelatorioCardState extends ConsumerState<_RelatorioCard> {
   }
 }
 
+String? _occurrencePinCardSubtitle(
+  Occurrence occurrence, {
+  String? clientName,
+  required int pinRegistroCount,
+}) {
+  final base = _occurrenceCardSubtitle(occurrence, clientName: clientName);
+  final label = occurrencePinReportCountLabel(pinRegistroCount);
+  if (label.isEmpty) return base;
+  if (base == null || base.isEmpty) return label;
+  return '$base · $label';
+}
+
 class _OccurrenciaCard extends ConsumerStatefulWidget {
   final Occurrence occurrence;
   final DateFormat dateFormat;
+  final int pinRegistroCount;
 
-  const _OccurrenciaCard({required this.occurrence, required this.dateFormat});
+  const _OccurrenciaCard({
+    required this.occurrence,
+    required this.dateFormat,
+    this.pinRegistroCount = 1,
+  });
 
   @override
   ConsumerState<_OccurrenciaCard> createState() => _OccurrenciaCardState();
@@ -654,7 +672,11 @@ class _OccurrenciaCardState extends ConsumerState<_OccurrenciaCard> {
       leading: _occurrenceCardLeading(occurrence),
       eyebrow: 'Ocorrência',
       title: _occurrenceCardTitle(occurrence),
-      subtitle: _occurrenceCardSubtitle(occurrence, clientName: clientName),
+      subtitle: _occurrencePinCardSubtitle(
+        occurrence,
+        clientName: clientName,
+        pinRegistroCount: widget.pinRegistroCount,
+      ),
       date: widget.dateFormat.format(occurrence.createdAt.toLocal()),
       statusLabel: _occStatusLabel(occurrence.status),
       statusColor: _occStatusColor(occurrence.status),
