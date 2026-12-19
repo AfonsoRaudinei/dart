@@ -81,11 +81,12 @@ class AvaliacaoItem {
       'foto_lado_a_path': fotoLadoAPath,
       'foto_lado_b_path': fotoLadoBPath,
       'foto_lado_c_path': fotoLadoCPath,
-      if (fotosExtras.isNotEmpty)
-        'fotos_extras': [
-          for (final foto in fotosExtras)
-            {'url': foto.url, 'legenda': foto.legenda},
-        ],
+      // Sempre presente: sem a chave, o banco entende que é app antigo e
+      // repõe as fotos que já existiam (ADR-081).
+      'fotos_extras': [
+        for (final foto in fotosExtras)
+          {'url': foto.url, 'legenda': foto.legenda},
+      ],
       'cultura': cultura,
       'parametros': parametros.map((item) => item.toJson()).toList(),
       'observacoes': observacoes,
