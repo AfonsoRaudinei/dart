@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/modules/carteira/domain/carteira_potencial.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_meta.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/carteira_safra.dart';
 import 'package:soloforte_app/modules/carteira/domain/entities/categoria_global.dart';
@@ -50,10 +51,17 @@ void main() {
       overrides: [
         valorGraoProvider.overrideWith((ref) async => 120.0),
         safraAtivaProvider.overrideWith((ref) async => safra),
-        categoriasGlobaisProvider(userId).overrideWith((ref) async => [categoria]),
-        metasSafraAtivaProvider.overrideWith((ref) async => const <CarteiraMeta>[]),
-        progressoCategoriaProvider('cat-1')
-            .overrideWith((ref) async => 0.0),
+        categoriasGlobaisProvider(
+          userId,
+        ).overrideWith((ref) async => [categoria]),
+        metasSafraAtivaProvider.overrideWith(
+          (ref) async => const <CarteiraMeta>[],
+        ),
+        carteiraClientesProvider.overrideWith((ref) async => []),
+        resumoRealizadoProvider((
+          clienteId: null,
+          categoriaId: 'cat-1',
+        )).overrideWith((ref) async => const ResumoRealizado()),
       ],
       child: MaterialApp(home: Scaffold(body: child)),
     );
@@ -103,44 +111,48 @@ void main() {
     expect(find.text('Desativar categoria'), findsOneWidget);
   });
 
-  testWidgets(
-    'sem safra ativa ainda lista categorias com banner e menu',
-    (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            valorGraoProvider.overrideWith((ref) async => 120.0),
-            safraAtivaProvider.overrideWith((ref) async => null),
-            categoriasGlobaisProvider(userId)
-                .overrideWith((ref) async => [categoria]),
-            metasSafraAtivaProvider
-                .overrideWith((ref) async => const <CarteiraMeta>[]),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: CarteiraMetasTab()),
+  testWidgets('sem safra ativa ainda lista categorias com banner e menu', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          valorGraoProvider.overrideWith((ref) async => 120.0),
+          safraAtivaProvider.overrideWith((ref) async => null),
+          categoriasGlobaisProvider(
+            userId,
+          ).overrideWith((ref) async => [categoria]),
+          metasSafraAtivaProvider.overrideWith(
+            (ref) async => const <CarteiraMeta>[],
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+          carteiraClientesProvider.overrideWith((ref) async => []),
+          resumoRealizadoProvider((
+            clienteId: null,
+            categoriaId: 'cat-1',
+          )).overrideWith((ref) async => const ResumoRealizado()),
+        ],
+        child: const MaterialApp(home: Scaffold(body: CarteiraMetasTab())),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Nenhuma safra ativa'), findsOneWidget);
-      expect(find.text('+ Nova safra'), findsOneWidget);
-      expect(
-        find.text('Crie uma safra para definir metas por categoria.'),
-        findsOneWidget,
-      );
-      expect(find.text('Nutrição'), findsOneWidget);
-      expect(find.text('Sem meta definida'), findsOneWidget);
-      final menu = find.byIcon(Icons.more_vert);
-      expect(menu, findsOneWidget);
+    expect(find.text('Nenhuma safra ativa'), findsOneWidget);
+    expect(find.text('+ Nova safra'), findsOneWidget);
+    expect(
+      find.text('Crie uma safra para definir metas por categoria.'),
+      findsOneWidget,
+    );
+    expect(find.text('Nutrição'), findsOneWidget);
+    expect(find.text('Sem meta definida'), findsOneWidget);
+    final menu = find.byIcon(Icons.more_vert);
+    expect(menu, findsOneWidget);
 
-      await tester.ensureVisible(menu);
-      await tester.pumpAndSettle();
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
 
-      expect(find.text('Editar categoria'), findsOneWidget);
-      expect(find.text('Desativar categoria'), findsOneWidget);
-    },
-  );
+    expect(find.text('Editar categoria'), findsOneWidget);
+    expect(find.text('Desativar categoria'), findsOneWidget);
+  });
 }
