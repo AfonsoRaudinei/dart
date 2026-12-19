@@ -20,6 +20,7 @@ import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'package:soloforte_app/core/ui/sheets/widgets/sheet_section_header.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
+import 'package:soloforte_app/ui/components/premium/premium_motion.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 
 import '../../domain/occurrence.dart';
@@ -45,6 +46,7 @@ import 'occurrence_audio_field.dart';
 import 'occurrence_photo_gallery.dart';
 import 'occurrence_plantio_summary_card.dart';
 
+part 'occurrence_creation_sheet_category_picker.dart';
 part 'occurrence_creation_sheet_models.dart';
 part 'occurrence_creation_sheet_ui_helpers.dart';
 part 'occurrence_creation_sheet_draft.dart';
@@ -293,8 +295,9 @@ class _OccurrenceCreationSheetState
       if (clientId == null || clientId.isEmpty) return;
       final clients = await _clientsFuture;
       if (!mounted || _selectedClient != null) return;
-      final selected =
-          clients.where((client) => client.id == clientId).firstOrNull;
+      final selected = clients
+          .where((client) => client.id == clientId)
+          .firstOrNull;
       if (selected != null) setState(() => _selectedClient = selected);
     } catch (_) {}
   }
@@ -540,9 +543,12 @@ class _OccurrenceCreationSheetState
                   const OccurrenceSectionHeader(
                     title: 'Categorias da Ocorrência',
                   ),
-                  const SizedBox(height: 8),
-                  _buildCategoryPicker(),
                   const SizedBox(height: 12),
+                  _CategoryPicker(
+                    selectedValue: _selectedCategoryValue,
+                    onSelected: _selectCategory,
+                  ),
+                  const SizedBox(height: 16),
                   // Card da categoria colado nos chips; abre em sanfona.
                   AnimatedSize(
                     duration: const Duration(milliseconds: 300),
@@ -555,7 +561,12 @@ class _OccurrenceCreationSheetState
                             .where(
                               (cat) => cat != OccurrenceCategory.areaVisitada,
                             )
-                            .map((cat) => _buildCategorySection(cat)),
+                            .map(
+                              (cat) => PremiumEntrance(
+                                key: ValueKey(cat),
+                                child: _buildCategorySection(cat),
+                              ),
+                            ),
                       ],
                     ),
                   ),
@@ -654,34 +665,43 @@ class _OccurrenceCreationSheetState
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: _isSaving ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: v.ctaBackground,
-                        foregroundColor: v.ctaText,
-                        minimumSize: const Size(48, 40),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(
+                    child: PressableScale(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(v.ctaRadius),
+                          boxShadow: _isSaving ? null : v.ctaShadows,
+                        ),
+                        child: ElevatedButton(
+                          onPressed: _isSaving ? null : _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: v.ctaBackground,
+                            foregroundColor: v.ctaText,
+                            elevation: 0,
+                            minimumSize: const Size(48, 46),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(v.ctaRadius),
+                            ),
+                          ),
+                          child: _isSaving
+                              ? SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: v.ctaText,
+                                  ),
+                                )
+                              : Text(
+                                  _primarySaveButtonLabel,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
                         ),
                       ),
-                      child: _isSaving
-                          ? SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                color: v.ctaText,
-                              ),
-                            )
-                          : Text(
-                              _primarySaveButtonLabel,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
                     ),
                   ),
                 ],

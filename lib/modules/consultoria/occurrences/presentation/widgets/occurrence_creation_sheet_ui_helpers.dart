@@ -675,70 +675,18 @@ extension _OccurrenceCreationSheetFormSections
     );
   }
 
-  Widget _buildCategoryPicker() {
-    final v = SoloForteSheetVisuals.of(context);
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      alignment: WrapAlignment.center,
-      children: _categories.map((cat) {
-        final isSelected = _selectedCategoryValue == cat.value;
-        final selectedColor =
-            cat.enumValue?.markerColor ?? const Color(0xFF795548);
-        return GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            _patchForm(() {
-              _selectedCategoryValue = cat.value;
-              _cats.clear();
-              if (cat.enumValue != null) {
-                _cats.add(cat.enumValue!);
-              }
-              if (cat.value == kOccurrenceAreaVisitadaCategory) {
-                _selectedClient = null;
-              }
-            });
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isSelected
-                      ? selectedColor.withValues(alpha: 0.2)
-                      : v.cardBackground,
-                  border: isSelected
-                      ? Border.all(color: selectedColor, width: 2)
-                      : (v.isDark ? null : Border.all(color: v.cardBorder)),
-                ),
-                child: Icon(
-                  cat.icon,
-                  size: 22,
-                  color: isSelected ? selectedColor : v.subtitleColor,
-                ),
-              ),
-              const SizedBox(height: 4),
-              SizedBox(
-                width: 64,
-                child: Text(
-                  cat.label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: isSelected ? selectedColor : v.subtitleColor,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
+  void _selectCategory(_OccurrenceCategory cat) {
+    HapticFeedback.selectionClick();
+    _patchForm(() {
+      _selectedCategoryValue = cat.value;
+      _cats.clear();
+      if (cat.enumValue != null) {
+        _cats.add(cat.enumValue!);
+      }
+      if (cat.value == kOccurrenceAreaVisitadaCategory) {
+        _selectedClient = null;
+      }
+    });
   }
 
   Widget _buildUrgencySelector() => OccurrenceUrgencySlider(

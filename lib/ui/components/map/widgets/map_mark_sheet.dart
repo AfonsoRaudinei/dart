@@ -21,6 +21,7 @@ import '../occurrence_talhao_prefill.dart';
 import '../../../../modules/marketing/domain/entities/campo_teste_case_seed.dart';
 import '../../../../modules/marketing/domain/entities/marketing_case.dart';
 import '../../../../modules/marketing/domain/enums/case_tipo.dart';
+import '../../premium/premium_motion.dart';
 import '../../../screens/map/campo_teste_case_handoff.dart';
 import '../../../screens/map/controllers/map_sheet_controller.dart';
 import '../../../../modules/marketing/presentation/screens/novo_case_type_sheets.dart';
@@ -174,14 +175,13 @@ class _MapMarkSheetState extends ConsumerState<MapMarkSheet> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 4),
                     _MarkKindToggleBar(
                       selected: _kind,
                       labelFor: _label,
                       iconFor: _icon,
                       onSelected: _select,
                     ),
-                    const SizedBox(height: 8),
                     Expanded(child: _body()),
                   ],
                 ),
@@ -236,12 +236,14 @@ class _MapMarkSheetState extends ConsumerState<MapMarkSheet> {
       case MapMarkKind.avaliacao:
         return KeyedSubtree(
           key: ValueKey(kind),
-          child: _caseForm(kind, lat, lng),
+          child: PremiumEntrance(child: _caseForm(kind, lat, lng)),
         );
       case MapMarkKind.ocorrencia:
         return KeyedSubtree(
           key: ValueKey(kind),
-          child: _occurrenceForm(lat: lat, lng: lng),
+          child: PremiumEntrance(
+            child: _occurrenceForm(lat: lat, lng: lng),
+          ),
         );
     }
   }
@@ -407,45 +409,52 @@ class _DrawCampoTesteButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
-    return Material(
-      color: v.cardBackground,
-      borderRadius: BorderRadius.circular(v.cardRadius),
-      child: InkWell(
-        key: const Key('desenhar_campo_teste_btn'),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onPressed();
-        },
-        borderRadius: BorderRadius.circular(v.cardRadius),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
+    return PressableScale(
+      child: DecoratedBox(
+        // Cor e sombra juntas: separadas, a sombra aparecia dentro do botão.
+        decoration: BoxDecoration(
+          color: v.cardBackground,
+          borderRadius: BorderRadius.circular(v.cardRadius),
+          border: Border.all(color: v.cardBorder),
+          boxShadow: v.cardShadows,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: const Key('desenhar_campo_teste_btn'),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              onPressed();
+            },
             borderRadius: BorderRadius.circular(v.cardRadius),
-            border: Border.all(color: v.cardBorder),
-            boxShadow: v.cardShadows,
-          ),
-          child: Row(
-            children: [
-              Icon(SFIcons.science, color: v.accent, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Desenhar campo de teste',
-                  style: TextStyle(
-                    color: v.titleColor,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Row(
+                children: [
+                  Icon(SFIcons.science, color: v.accent, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Desenhar campo de teste',
+                      style: TextStyle(
+                        color: v.titleColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
                   ),
-                ),
+                  Icon(Icons.chevron_right, color: v.subtitleColor, size: 20),
+                ],
               ),
-              Icon(Icons.chevron_right, color: v.subtitleColor, size: 20),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+const _kToggleShadowRoom = 10.0;
 
 class _MarkKindToggleBar extends StatefulWidget {
   final MapMarkKind? selected;
@@ -509,14 +518,20 @@ class _MarkKindToggleBarState extends State<_MarkKindToggleBar> {
       child: Padding(
         padding: const EdgeInsets.only(left: 16),
         child: SizedBox(
-          height: 40,
+          // 40 da pílula + respiro para a sombra não ser cortada.
+          height: 40 + _kToggleShadowRoom * 2,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               ListView.separated(
                 controller: _scrollController,
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.fromLTRB(
+                  0,
+                  _kToggleShadowRoom,
+                  12,
+                  _kToggleShadowRoom,
+                ),
                 clipBehavior: Clip.hardEdge,
                 itemCount: _visibleMarkKinds.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -633,21 +648,23 @@ class _MarkToggleSegment extends StatelessWidget {
     final idleLabel = v.titleColor;
     final selectedLabel = v.ctaText;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    return PressableScale(
+      child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: isSelected ? selectedBg : idleBg,
             borderRadius: BorderRadius.circular(12),
-            border: isSelected
-                ? null
-                : Border.all(color: idleBorder, width: 0.5),
+            border: Border.all(
+              color: isSelected ? selectedBg : idleBorder,
+              width: 0.5,
+            ),
+            boxShadow: isSelected ? v.ctaShadows : v.cardShadows,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
