@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/domain/publicacao.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 
 // ════════════════════════════════════════════════════════════════════
 // PREVIEW INDIVIDUAL DE PIN DE PUBLICAÇÃO (iOS Maps Style)
@@ -52,13 +53,11 @@ class _PublicacaoPreviewSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     final bg = v.sheetBackground;
     final radius = v.sheetRadius;
-    final handleColor = isIos
-        ? v.handleColor
-        : context.premiumSurface;
+    final handleColor = isIos ? v.handleColor : context.premiumSurface;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.32, // Peek ~30% (iOS Maps style)
@@ -72,9 +71,7 @@ class _PublicacaoPreviewSheet extends StatelessWidget {
             color: bg,
             borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
             border: isIos
-                ? Border(
-                    top: BorderSide(color: v.sheetBorder),
-                  )
+                ? Border(top: BorderSide(color: v.sheetBorder))
                 : null,
             boxShadow: const [
               BoxShadow(
@@ -133,9 +130,7 @@ class _CoverSection extends StatelessWidget {
     final cover = publicacao.coverMedia;
     final hasCover = cover.path.isNotEmpty;
     final isIos = v.isIos;
-    final surface = isIos
-        ? v.cardBackground
-        : context.premiumSurface;
+    final surface = isIos ? v.cardBackground : context.premiumSurface;
     final radius = v.cardRadius;
 
     return Container(
@@ -144,9 +139,7 @@ class _CoverSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(radius),
-        border: isIos
-            ? Border.all(color: v.cardBorder)
-            : null,
+        border: isIos ? Border.all(color: v.cardBorder) : null,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
@@ -168,9 +161,7 @@ class _CoverSection extends StatelessWidget {
       child: Icon(
         SFIcons.image,
         size: 48,
-        color: isIos
-            ? v.subtitleColor
-            : context.premiumTextTertiary,
+        color: isIos ? v.subtitleColor : context.premiumTextTertiary,
       ),
     );
   }
@@ -185,8 +176,7 @@ class _HeaderSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final titleColor =
-        v.isIos ? v.titleColor : null;
+    final titleColor = v.isIos ? v.titleColor : null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -201,16 +191,12 @@ class _HeaderSection extends StatelessWidget {
                   ? v.badgeBackground
                   : _getTypeColor().withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(4),
-              border: isIos
-                  ? Border.all(color: v.badgeBorder)
-                  : null,
+              border: isIos ? Border.all(color: v.badgeBorder) : null,
             ),
             child: Text(
               _getTypeLabel(),
               style: TextStyle(
-                color: isIos
-                    ? v.badgeText
-                    : _getTypeColor(),
+                color: isIos ? v.badgeText : _getTypeColor(),
                 fontSize: 10.0,
                 fontWeight: FontWeight.w500,
               ),
@@ -273,12 +259,8 @@ class _InfoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final subtitle = isIos
-        ? v.subtitleColor
-        : context.premiumTextSecondary;
-    final tertiary = isIos
-        ? v.subtitleColor
-        : context.premiumTextTertiary;
+    final subtitle = isIos ? v.subtitleColor : context.premiumTextSecondary;
+    final tertiary = isIos ? v.subtitleColor : context.premiumTextTertiary;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -302,11 +284,7 @@ class _InfoSection extends StatelessWidget {
             children: [
               // Cliente
               if (publicacao.clientName != null) ...[
-                Icon(
-                  SFIcons.personOutline,
-                  size: 14,
-                  color: tertiary,
-                ),
+                Icon(SFIcons.personOutline, size: 14, color: tertiary),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
@@ -320,11 +298,7 @@ class _InfoSection extends StatelessWidget {
               ],
               // Área
               if (publicacao.areaName != null) ...[
-                Icon(
-                  SFIcons.place,
-                  size: 14,
-                  color: tertiary,
-                ),
+                Icon(SFIcons.place, size: 14, color: tertiary),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
@@ -342,22 +316,14 @@ class _InfoSection extends StatelessWidget {
           // Data + Mídias
           Row(
             children: [
-              Icon(
-                SFIcons.calendar,
-                size: 14,
-                color: tertiary,
-              ),
+              Icon(SFIcons.calendar, size: 14, color: tertiary),
               const SizedBox(width: 4),
               Text(
                 DateFormat('dd/MM/yyyy').format(publicacao.createdAt),
                 style: TextStyle(fontSize: 12, color: subtitle),
               ),
               const SizedBox(width: 16),
-              Icon(
-                SFIcons.photoLibrary,
-                size: 14,
-                color: tertiary,
-              ),
+              Icon(SFIcons.photoLibrary, size: 14, color: tertiary),
               const SizedBox(width: 4),
               Text(
                 '${publicacao.media.length} ${publicacao.media.length == 1 ? 'foto' : 'fotos'}',
@@ -379,40 +345,17 @@ class _CTASection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final v = SoloForteSheetVisuals.of(context);
-    final isIos = v.isIos;
-    final ctaBg = isIos
-        ? v.ctaBackground
-        : PremiumTokens.brandGreen;
-    final ctaRadius = v.ctaRadius;
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: SizedBox(
-        width: double.infinity,
-        child: ElevatedButton.icon(
-          onPressed: () {
-            // ⚠️ pop() local do sheet — encerra APENAS o preview (estado local).
-            // NÃO é navegação entre rotas. Permitido por ADR-007.
-            Navigator.of(context).pop();
-            // Navegar via CTA explícito para rota top-level /publicacoes/edit (ADR-007)
-            context.go('/publicacoes/edit?id=${publicacao.id}');
-          },
-          icon: const Icon(SFIcons.openInNew, size: 18),
-          label: const Text('Ver detalhes'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: ctaBg,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(ctaRadius),
-            ),
-            textStyle: const TextStyle(
-              fontSize: 12.0,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
+      child: SheetActionButton(
+        label: 'Ver detalhes',
+        onPressed: () {
+          // ⚠️ pop() local do sheet — encerra APENAS o preview (estado local).
+          // NÃO é navegação entre rotas. Permitido por ADR-007.
+          Navigator.of(context).pop();
+          // Navegar via CTA explícito para rota top-level /publicacoes/edit (ADR-007)
+          context.go('/publicacoes/edit?id=${publicacao.id}');
+        },
       ),
     );
   }
