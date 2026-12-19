@@ -63,9 +63,7 @@ void main() {
     }
   });
 
-  testWidgets('ações reais de relatório publicam e excluem', (
-    tester,
-  ) async {
+  testWidgets('ações reais de relatório publicam e excluem', (tester) async {
     final relatorioRepository = FakeRelatorioRepository();
     relatorioRepository.seed([
       makeRelatorio(
@@ -192,10 +190,7 @@ void main() {
     await _pumpActionFrame(tester);
 
     expect(occurrenceRepository.get('occ-1')?.syncStatus, 'deleted');
-    expect(
-      find.textContaining('Nenhuma ocorrência ainda.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Nenhuma ocorrência ainda.'), findsOneWidget);
   });
 
   testWidgets('editar ocorrência pelo viewer faz backfill do talhão do pin', (
@@ -241,90 +236,91 @@ void main() {
     expect(saved.long, -48.38);
   });
 
-  testWidgets('exibe UI dedicada: Marketing=Publicações, Consolidados e Ocorrências', (
-    tester,
-  ) async {
-    final relatorioRepository = FakeRelatorioRepository();
-    relatorioRepository.seed([
-      makeRelatorio(
-        id: 'rel-consolidated',
-        farmName: 'Fazenda Consolidada',
-        status: RelatorioStatus.publicado,
-      ).copyWith(
-        talhoes: const [
-          TalhaoVisitado(
-            talhaoId: 'talhao-1',
-            nomeTalhao: 'Talhao Norte',
-            areaHectares: 42,
-            cultura: 'Soja',
-            safra: '2025/26',
-          ),
-        ],
-      ),
-    ]);
-
-    final occurrenceRepository = FakeOccurrenceRepository()
-      ..seed([
-        Occurrence(
-          id: 'occ-consolidated',
-          type: 'Baixa',
-          description: 'Ocorrência consolidada',
-          category: 'daninhas',
-          status: 'confirmed',
-          clientId: 'cli-test-1',
-          createdAt: DateTime.utc(2026, 6, 4, 12),
+  testWidgets(
+    'exibe UI dedicada: Marketing=Publicações, Consolidados e Ocorrências',
+    (tester) async {
+      final relatorioRepository = FakeRelatorioRepository();
+      relatorioRepository.seed([
+        makeRelatorio(
+          id: 'rel-consolidated',
+          farmName: 'Fazenda Consolidada',
+          status: RelatorioStatus.publicado,
+        ).copyWith(
+          talhoes: const [
+            TalhaoVisitado(
+              talhaoId: 'talhao-1',
+              nomeTalhao: 'Talhao Norte',
+              areaHectares: 42,
+              cultura: 'Soja',
+              safra: '2025/26',
+            ),
+          ],
         ),
       ]);
 
-    await _pumpScreen(
-      tester,
-      relatorioRepository: relatorioRepository,
-      occurrenceRepository: occurrenceRepository,
-      marketingCases: [_marketingCase()],
-    );
+      final occurrenceRepository = FakeOccurrenceRepository()
+        ..seed([
+          Occurrence(
+            id: 'occ-consolidated',
+            type: 'Baixa',
+            description: 'Ocorrência consolidada',
+            category: 'daninhas',
+            status: 'confirmed',
+            clientId: 'cli-test-1',
+            createdAt: DateTime.utc(2026, 6, 4, 12),
+          ),
+        ]);
 
-    await _selectSegment(tester, 'Ocorrências');
-    expect(find.text('Lista de Ocorrências'), findsOneWidget);
-    expect(find.text('Exportar lista'), findsOneWidget);
+      await _pumpScreen(
+        tester,
+        relatorioRepository: relatorioRepository,
+        occurrenceRepository: occurrenceRepository,
+        marketingCases: [_marketingCase()],
+      );
 
-    await _selectSegment(tester, 'Marketing');
-    expect(find.text('Relatórios do produtor'), findsNothing);
-    expect(find.text('Lista de Ocorrências'), findsNothing);
-    expect(find.text('Resultado'), findsWidgets);
-    expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
-    expect(find.text('Relatórios Consolidados'), findsNothing);
+      await _selectSegment(tester, 'Ocorrências');
+      expect(find.text('Lista de Ocorrências'), findsOneWidget);
+      expect(find.text('Exportar lista'), findsOneWidget);
 
-    await _selectSegment(tester, 'Consolidados');
-    expect(find.text('Relatórios Consolidados'), findsOneWidget);
-    expect(find.text('Resumo da Propriedade'), findsOneWidget);
-    expect(find.text('Histórico de Visitas'), findsOneWidget);
-    expect(find.textContaining('Combinar relatórios'), findsOneWidget);
-    expect(find.text('Combinar'), findsOneWidget);
-    expect(find.text('Relatório combinado'), findsNothing);
-    expect(find.text('Toque para abrir'), findsWidgets);
-    expect(find.text('Lista de Ocorrências'), findsNothing);
+      await _selectSegment(tester, 'Marketing');
+      expect(find.text('Relatórios do produtor'), findsNothing);
+      expect(find.text('Lista de Ocorrências'), findsNothing);
+      expect(find.text('Resultado'), findsWidgets);
+      expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
+      expect(find.text('Relatórios Consolidados'), findsNothing);
 
-    // OCULTO — 17/08/2026
-    // Segmento Mídia suspenso temporariamente.
-    // Fotos agora pertencem a cases de marketing.
-    // Reativar quando relatório HTML de marketing estiver pronto.
-    // await _selectSegment(tester, 'Mídia');
-    // expect(find.text('Fotos da visita'), findsOneWidget);
-    // expect(
-    //   find.text('Nenhuma foto registrada. Use o botão + no mapa.'),
-    //   findsOneWidget,
-    // );
-    // expect(find.text('Todas'), findsOneWidget);
-    // expect(find.text('Foto rápida'), findsWidgets);
-    // expect(find.text('Inversão vegetal'), findsOneWidget);
-    // expect(find.text('Órfãs'), findsOneWidget);
+      await _selectSegment(tester, 'Consolidados');
+      expect(find.text('Relatórios Consolidados'), findsOneWidget);
+      expect(find.text('Resumo da Propriedade'), findsOneWidget);
+      expect(find.text('Histórico de Visitas'), findsOneWidget);
+      expect(find.textContaining('Combinar relatórios'), findsOneWidget);
+      expect(find.text('Combinar'), findsOneWidget);
+      expect(find.text('Relatório combinado'), findsNothing);
+      expect(find.text('Toque para abrir'), findsWidgets);
+      expect(find.text('Lista de Ocorrências'), findsNothing);
 
-    await _selectSegment(tester, 'Consolidados');
-    await _openReportCardByTitle(tester, 'Resumo da Propriedade');
-    expect(find.text('Pré-visualização HTML'), findsOneWidget);
-    expect(find.byTooltip('Exportar'), findsOneWidget);
-    expect(find.byTooltip('Excluir'), findsNothing);
-  });
+      // OCULTO — 17/08/2026
+      // Segmento Mídia suspenso temporariamente.
+      // Fotos agora pertencem a cases de marketing.
+      // Reativar quando relatório HTML de marketing estiver pronto.
+      // await _selectSegment(tester, 'Mídia');
+      // expect(find.text('Fotos da visita'), findsOneWidget);
+      // expect(
+      //   find.text('Nenhuma foto registrada. Use o botão + no mapa.'),
+      //   findsOneWidget,
+      // );
+      // expect(find.text('Todas'), findsOneWidget);
+      // expect(find.text('Foto rápida'), findsWidgets);
+      // expect(find.text('Inversão vegetal'), findsOneWidget);
+      // expect(find.text('Órfãs'), findsOneWidget);
+
+      await _selectSegment(tester, 'Consolidados');
+      await _openReportCardByTitle(tester, 'Resumo da Propriedade');
+      expect(find.text('Pré-visualização HTML'), findsOneWidget);
+      expect(find.byTooltip('Exportar'), findsOneWidget);
+      expect(find.byTooltip('Excluir'), findsNothing);
+    },
+  );
 
   group('consolidados não expõem UUID', () {
     const currentAgronomistUuid = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
@@ -340,31 +336,30 @@ void main() {
     );
 
     FakeRelatorioRepository seededRepository() {
-      return FakeRelatorioRepository()
-        ..seed([
-          makeRelatorio(
-            id: 'rel-current',
-            agronomistId: currentAgronomistUuid,
-            farmName: 'Fazenda Atual',
-            status: RelatorioStatus.publicado,
-          ).copyWith(
-            talhoes: const [
-              TalhaoVisitado(
-                talhaoId: talhaoUuid,
-                nomeTalhao: 'Talhao Norte',
-                areaHectares: 42,
-                cultura: 'Soja',
-                safra: '2025/26',
-              ),
-            ],
-          ),
-          makeRelatorio(
-            id: 'rel-other',
-            agronomistId: otherAgronomistUuid,
-            farmName: 'Fazenda Outra',
-            status: RelatorioStatus.publicado,
-          ),
-        ]);
+      return FakeRelatorioRepository()..seed([
+        makeRelatorio(
+          id: 'rel-current',
+          agronomistId: currentAgronomistUuid,
+          farmName: 'Fazenda Atual',
+          status: RelatorioStatus.publicado,
+        ).copyWith(
+          talhoes: const [
+            TalhaoVisitado(
+              talhaoId: talhaoUuid,
+              nomeTalhao: 'Talhao Norte',
+              areaHectares: 42,
+              cultura: 'Soja',
+              safra: '2025/26',
+            ),
+          ],
+        ),
+        makeRelatorio(
+          id: 'rel-other',
+          agronomistId: otherAgronomistUuid,
+          farmName: 'Fazenda Outra',
+          status: RelatorioStatus.publicado,
+        ),
+      ]);
     }
 
     testWidgets('histórico usa nome do consultor e omite UUID do agrônomo', (
@@ -621,12 +616,7 @@ void main() {
 
     await _selectSegment(tester, 'Consolidados');
 
-    expect(
-      find.text(
-        'Escolha o produtor.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Escolha o produtor.'), findsOneWidget);
     expect(find.text('Vazio'), findsNothing);
 
     await tester.tap(find.byKey(const Key('sheet_client_search')));
@@ -909,10 +899,7 @@ void main() {
 
       await _selectSegment(tester, 'Marketing');
 
-      expect(
-        find.text('Escolha o produtor.'),
-        findsOneWidget,
-      );
+      expect(find.text('Escolha o produtor.'), findsOneWidget);
       expect(find.byKey(const Key('sheet_client_search')), findsOneWidget);
       expect(find.text('Lista de Ocorrências'), findsNothing);
 
@@ -953,44 +940,41 @@ void main() {
     expect(find.text('Publicado'), findsWidgets);
   });
 
-  testWidgets('publicação em Marketing: Publicar draft exibe snackbar de sucesso', (
-    tester,
-  ) async {
-    final marketingRepo = FakeMarketingCaseRepository([
-      _marketingCase(
-        id: 'mkt-draft-publish',
-        produtorFazenda: 'Case para publicar',
-        status: 'draft',
-      ),
-    ]);
+  testWidgets(
+    'publicação em Marketing: Publicar draft exibe snackbar de sucesso',
+    (tester) async {
+      final marketingRepo = FakeMarketingCaseRepository([
+        _marketingCase(
+          id: 'mkt-draft-publish',
+          produtorFazenda: 'Case para publicar',
+          status: 'draft',
+        ),
+      ]);
 
-    await _pumpScreen(
-      tester,
-      relatorioRepository: FakeRelatorioRepository(),
-      occurrenceRepository: FakeOccurrenceRepository(),
-      marketingRepository: marketingRepo,
-      planoOverride: UserPlan.free(userId: 'test-user').copyWith(
-        id: 'plan-ouro',
-        plano: PlanoTipo.ouro,
-      ),
-    );
+      await _pumpScreen(
+        tester,
+        relatorioRepository: FakeRelatorioRepository(),
+        occurrenceRepository: FakeOccurrenceRepository(),
+        marketingRepository: marketingRepo,
+        planoOverride: UserPlan.free(
+          userId: 'test-user',
+        ).copyWith(id: 'plan-ouro', plano: PlanoTipo.ouro),
+      );
 
-    await _selectSegment(tester, 'Marketing');
-    await _openReportCardByTitle(tester, 'Case para publicar');
-    expect(find.byTooltip('Publicar'), findsOneWidget);
+      await _selectSegment(tester, 'Marketing');
+      await _openReportCardByTitle(tester, 'Case para publicar');
+      expect(find.byTooltip('Publicar'), findsOneWidget);
 
-    await _tapViewerToolbar(tester, 'Publicar');
-    expect(find.text('Colocar no seu mapa?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Publicar'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+      await _tapViewerToolbar(tester, 'Publicar');
+      expect(find.text('Colocar no seu mapa?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Publicar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('O pin ficou no seu mapa.'), findsOneWidget);
-    expect(
-      marketingRepo.cases.single.status.toValue(),
-      'published',
-    );
-  });
+      expect(find.text('O pin ficou no seu mapa.'), findsOneWidget);
+      expect(marketingRepo.cases.single.status.toValue(), 'published');
+    },
+  );
 
   testWidgets('publicação em Marketing não oferece Compartilhar pack', (
     tester,
@@ -1009,43 +993,44 @@ void main() {
     expect(find.byTooltip('Editar'), findsOneWidget);
   });
 
-  testWidgets('filtro status Publicados oculta rascunhos e Rascunhos oculta publicados', (
-    tester,
-  ) async {
-    await _pumpScreen(
-      tester,
-      relatorioRepository: FakeRelatorioRepository(),
-      occurrenceRepository: FakeOccurrenceRepository(),
-      marketingCases: [
-        _marketingCase(id: 'mkt-published'),
-        _marketingCase(
-          id: 'mkt-draft-filter',
-          produtorFazenda: 'Somente rascunho',
-          status: 'draft',
-        ),
-      ],
-    );
+  testWidgets(
+    'filtro status Publicados oculta rascunhos e Rascunhos oculta publicados',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        relatorioRepository: FakeRelatorioRepository(),
+        occurrenceRepository: FakeOccurrenceRepository(),
+        marketingCases: [
+          _marketingCase(id: 'mkt-published'),
+          _marketingCase(
+            id: 'mkt-draft-filter',
+            produtorFazenda: 'Somente rascunho',
+            status: 'draft',
+          ),
+        ],
+      );
 
-    await _selectSegment(tester, 'Marketing');
-    expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
-    expect(find.text('Somente rascunho'), findsOneWidget);
+      await _selectSegment(tester, 'Marketing');
+      expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
+      expect(find.text('Somente rascunho'), findsOneWidget);
 
-    await tester.tap(find.text('Rascunhos'));
-    await tester.pumpAndSettle();
-    expect(find.text('Somente rascunho'), findsOneWidget);
-    expect(find.text('Produtor Teste - Fazenda Marketing'), findsNothing);
+      await tester.tap(find.text('Rascunhos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Somente rascunho'), findsOneWidget);
+      expect(find.text('Produtor Teste - Fazenda Marketing'), findsNothing);
 
-    final statusBar = find.ancestor(
-      of: find.text('Rascunhos'),
-      matching: find.byWidgetPredicate((widget) => widget is Wrap),
-    );
-    await tester.tap(
-      find.descendant(of: statusBar, matching: find.text('Publicados')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
-    expect(find.text('Somente rascunho'), findsNothing);
-  });
+      final statusBar = find.ancestor(
+        of: find.text('Rascunhos'),
+        matching: find.byWidgetPredicate((widget) => widget is Wrap),
+      );
+      await tester.tap(
+        find.descendant(of: statusBar, matching: find.text('Publicados')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
+      expect(find.text('Somente rascunho'), findsNothing);
+    },
+  );
 
   testWidgets(
     'publicação em Marketing no limite exibe sheet de planos e mantém draft',
@@ -1083,7 +1068,9 @@ void main() {
 
       expect(find.text('Limite de publicações atingido'), findsOneWidget);
       expect(
-        marketingRepo.cases.singleWhere((c) => c.id == 'mkt-draft-limit').status
+        marketingRepo.cases
+            .singleWhere((c) => c.id == 'mkt-draft-limit')
+            .status
             .toValue(),
         'draft',
       );
@@ -1131,9 +1118,9 @@ Future<void> _pumpScreen(
     ),
     if (useVisitPushRouter)
       ...relatorioRepository.storedIds.map(
-        (id) => relatorioDetailProvider(id: id).overrideWith(
-          (ref) async => relatorioRepository.get(id),
-        ),
+        (id) => relatorioDetailProvider(
+          id: id,
+        ).overrideWith((ref) async => relatorioRepository.get(id)),
       ),
     occurrenceRepositoryProvider.overrideWithValue(occurrenceRepository),
     marketingCaseRepositoryProvider.overrideWithValue(
@@ -1303,6 +1290,19 @@ class FakeOccurrenceRepository extends OccurrenceRepository {
   }
 
   @override
+  Future<List<Occurrence>> getOccurrencesByGroupId(String groupId) async {
+    final normalized = groupId.trim();
+    return _store.values.where((occurrence) {
+      if (occurrence.syncStatus == 'deleted' ||
+          occurrence.syncStatus == 'deleted_local') {
+        return false;
+      }
+      return occurrence.id == normalized ||
+          resolveOccurrenceGroupId(occurrence) == normalized;
+    }).toList();
+  }
+
+  @override
   Future<void> updateOccurrence(Occurrence occurrence) async {
     _store[occurrence.id] = occurrence.copyWith(
       updatedAt: DateTime.now().toUtc(),
@@ -1445,13 +1445,13 @@ MarketingCase _marketingCase({
   });
 }
 
-
 class _PinFieldLookup implements IFieldLookup {
   static const _field = FieldSummary(
     id: 'field-3',
     name: 'Talhão 3',
     farmId: '',
-    geometry: '{"type":"Polygon","coordinates":[[[-48.40,-10.80],'
+    geometry:
+        '{"type":"Polygon","coordinates":[[[-48.40,-10.80],'
         '[-48.30,-10.80],[-48.30,-10.70],[-48.40,-10.70],[-48.40,-10.80]]]}',
   );
 
@@ -1471,8 +1471,7 @@ class _NoFarmLookup implements IFarmLookup {
   Future<FarmSummary?> findById(String farmId) async => null;
 
   @override
-  Future<List<FarmSummary>> getFarmsByClient(String clientId) async =>
-      const [];
+  Future<List<FarmSummary>> getFarmsByClient(String clientId) async => const [];
 
   @override
   Future<void> saveFarm({
