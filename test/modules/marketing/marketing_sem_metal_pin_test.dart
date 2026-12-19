@@ -21,14 +21,23 @@ void main() {
       'assets/images/marketing_pin_sem_metal.png',
     );
     expect(MarketingSemMetalPin.size, 40);
-    expect(image.fit, BoxFit.contain);
+    expect(image.fit, BoxFit.cover);
     expect(image.width, MarketingSemMetalPin.size);
     expect(image.height, MarketingSemMetalPin.size);
 
-    final box = tester.widget<DecoratedBox>(find.byType(DecoratedBox));
-    final decoration = box.decoration as BoxDecoration;
+    final container = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(MarketingSemMetalPin),
+        matching: find.byType(Container),
+      ).first,
+    );
+    final decoration = container.decoration! as BoxDecoration;
     expect(decoration.shape, BoxShape.circle);
-    expect(decoration.boxShadow, isNotNull);
+    expect(decoration.border, isA<Border>());
+    expect(
+      (decoration.border! as Border).top.width,
+      closeTo(2.5, 0.01),
+    );
     expect(decoration.boxShadow, hasLength(1));
     expect(decoration.boxShadow!.first.blurRadius, 4);
     expect(decoration.boxShadow!.first.offset, const Offset(0, 2));
@@ -36,6 +45,7 @@ void main() {
       decoration.boxShadow!.first.color,
       Colors.black.withValues(alpha: 0.28),
     );
+    expect(find.byType(ClipOval), findsOneWidget);
   });
 
   testWidgets('toque no troféu dispara o callback', (tester) async {
