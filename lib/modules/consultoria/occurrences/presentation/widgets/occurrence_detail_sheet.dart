@@ -395,7 +395,6 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     final detailRows = <_DetailRowData>[
       if (live.clientId != null && live.clientId!.isNotEmpty)
         _DetailRowData(
-          icon: SFIcons.person,
           label: 'Cliente',
           valueBuilder: (context) => FutureBuilder<String?>(
             future: _resolveClientName(ref, live.clientId!),
@@ -409,19 +408,10 @@ class OccurrenceDetailSheet extends ConsumerWidget {
           ),
         ),
       if (location?.farmName case final farmName?)
-        _DetailRowData(
-          icon: SFIcons.agriculture,
-          label: 'Fazenda',
-          value: farmName,
-        ),
+        _DetailRowData(label: 'Fazenda', value: farmName),
       if (location != null)
-        _DetailRowData(
-          icon: SFIcons.agriculture,
-          label: 'Talhão',
-          value: location.fieldName,
-        ),
+        _DetailRowData(label: 'Talhão', value: location.fieldName),
       _DetailRowData(
-        icon: SFIcons.description,
         label: 'Descrição',
         value: live.description.isNotEmpty
             ? live.description
@@ -430,45 +420,19 @@ class OccurrenceDetailSheet extends ConsumerWidget {
             : 'Sem descrição — toque em Editar para preencher',
       ),
       for (final row in ordem.rows)
-        _DetailRowData(
-          icon: SFIcons.description,
-          label: row.label,
-          value: row.value,
-          selectable: true,
-        ),
+        _DetailRowData(label: row.label, value: row.value, selectable: true),
       if (metricLabel != null)
-        _DetailRowData(
-          icon: SFIcons.barChart,
-          label: 'Indicador',
-          value: metricLabel,
-        ),
+        _DetailRowData(label: 'Indicador', value: metricLabel),
       if (estadioComIdade.isNotEmpty)
-        _DetailRowData(
-          icon: SFIcons.leaf,
-          label: 'Estádio fenológico',
-          value: estadioComIdade,
-        ),
+        _DetailRowData(label: 'Estádio fenológico', value: estadioComIdade),
       if (live.cultivar != null && live.cultivar!.isNotEmpty)
-        _DetailRowData(
-          icon: SFIcons.agriculture,
-          label: 'Cultivar',
-          value: live.cultivar!,
-        ),
+        _DetailRowData(label: 'Cultivar', value: live.cultivar!),
       if (live.cultura?.trim().isNotEmpty == true)
-        _DetailRowData(
-          icon: SFIcons.agriculture,
-          label: 'Cultura',
-          value: live.cultura!.trim(),
-        ),
+        _DetailRowData(label: 'Cultura', value: live.cultura!.trim()),
       if (live.safra?.trim().isNotEmpty == true)
-        _DetailRowData(
-          icon: SFIcons.calendar,
-          label: 'Safra',
-          value: live.safra!.trim(),
-        ),
+        _DetailRowData(label: 'Safra', value: live.safra!.trim()),
       if (live.dataPlantio != null && live.dataPlantio!.isNotEmpty)
         _DetailRowData(
-          icon: SFIcons.calendar,
           label: live.dataFimPlantio?.isNotEmpty == true
               ? 'Início do plantio'
               : 'Data de plantio',
@@ -476,82 +440,51 @@ class OccurrenceDetailSheet extends ConsumerWidget {
         ),
       if (live.dataFimPlantio?.isNotEmpty == true)
         _DetailRowData(
-          icon: SFIcons.calendar,
           label: 'Término do plantio',
           value: live.dataFimPlantio!,
         ),
       if (occurrenceCicloLabel(live.cicloDias) case final cicloLabel?)
-        _DetailRowData(
-          icon: SFIcons.calendar,
-          label: 'Ciclo',
-          value: cicloLabel,
-        ),
+        _DetailRowData(label: 'Ciclo', value: cicloLabel),
       if (live.dataValidacao?.isNotEmpty == true)
-        _DetailRowData(
-          icon: SFIcons.calendar,
-          label: 'Validação (visita)',
-          value: live.dataValidacao!,
-        ),
+        _DetailRowData(label: 'Validação (visita)', value: live.dataValidacao!),
       if (live.dataEmergencia?.isNotEmpty == true)
         _DetailRowData(
-          icon: SFIcons.calendar,
           label: 'Data de emergência',
           value: live.dataEmergencia!,
         ),
       if (live.avaliacaoEmergencia == 'boa' ||
           live.avaliacaoEmergencia == 'ruim')
         _DetailRowData(
-          icon: SFIcons.agriculture,
           label: 'Avaliação da emergência',
           value: live.avaliacaoEmergencia == 'boa' ? 'Boa' : 'Ruim',
         ),
       if (live.sementesPorMetro != null)
         _DetailRowData(
-          icon: SFIcons.agriculture,
           label: 'Sementes por metro',
           value: '${live.sementesPorMetro}',
         ),
       if (live.estandePlantas != null)
         _DetailRowData(
-          icon: SFIcons.agriculture,
           label: 'Estande de plantas',
           value: '${live.estandePlantas}',
         ),
       if (live.avaliacaoPlantio == 'boa' || live.avaliacaoPlantio == 'ruim')
         _DetailRowData(
-          icon: SFIcons.agriculture,
           label: 'Avaliação do plantio',
           value: live.avaliacaoPlantio == 'boa' ? 'Boa' : 'Ruim',
         ),
       if (live.objetivoPlantio?.isNotEmpty == true)
-        _DetailRowData(
-          icon: SFIcons.agriculture,
-          label: 'Objetivo',
-          value: live.objetivoPlantio!,
-        ),
+        _DetailRowData(label: 'Objetivo', value: live.objetivoPlantio!),
       if (live.externalSource != null)
-        _DetailRowData(
-          icon: SFIcons.science,
-          label: 'Origem externa',
-          value: live.externalSource!,
-        ),
+        _DetailRowData(label: 'Origem externa', value: live.externalSource!),
       if (live.externalAnalysisId != null)
-        _DetailRowData(
-          icon: SFIcons.description,
-          label: 'ID da análise',
-          value: live.externalAnalysisId!,
-        ),
+        _DetailRowData(label: 'ID da análise', value: live.externalAnalysisId!),
       if (_formatPayload(live.analysisPayloadJson) != null)
         _DetailRowData(
-          icon: SFIcons.barChart,
           label: 'Dados da análise',
           value: _formatPayload(live.analysisPayloadJson)!,
         ),
-      _DetailRowData(
-        icon: SFIcons.calendar,
-        label: 'Registrada em',
-        value: formattedDate,
-      ),
+      _DetailRowData(label: 'Registrada em', value: formattedDate),
     ];
 
     return SafeArea(
@@ -709,7 +642,6 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                           _DetailRow(
                             isDark: isDark,
                             isIos: isIos,
-                            icon: detailRows[i].icon,
                             label: detailRows[i].label,
                             value: detailRows[i].value,
                             valueBuilder: detailRows[i].valueBuilder,
@@ -744,10 +676,10 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                                 label: 'Corrigir posição',
                                 onTap: () =>
                                     launchOccurrencePinCorrectionSession(
-                                  context,
-                                  ref,
-                                  live,
-                                ),
+                                      context,
+                                      ref,
+                                      live,
+                                    ),
                               ),
                             OccurrenceHideFromMapButton(occurrenceId: live.id),
                           ],
