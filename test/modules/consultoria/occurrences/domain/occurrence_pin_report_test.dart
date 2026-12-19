@@ -85,4 +85,21 @@ void main() {
     expect(occurrencePinReportCountLabel(2), '2 registros neste pin');
     expect(occurrencePinReportCountLabel(1), '');
   });
+
+  test('combinado salvo pelo id da continuação ainda acha o pin', () {
+    final first = _occ(
+      id: 'raiz',
+      groupId: 'raiz',
+      createdAt: DateTime.utc(2026, 12, 1),
+    );
+    final second = _occ(
+      id: 'cont',
+      groupId: 'raiz',
+      createdAt: DateTime.utc(2026, 12, 10),
+    );
+    expect(occurrencePinReportChapterKey(second), 'ocorrencia:raiz');
+    expect(occurrencePinReportLegacyChapterKeys(second, [first, second]), [
+      'ocorrencia:cont',
+    ]);
+  });
 }
