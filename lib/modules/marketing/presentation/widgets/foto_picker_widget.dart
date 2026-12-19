@@ -171,7 +171,7 @@ class _FotoPickerWidgetState extends State<FotoPickerWidget> {
           boxShadow: hasPhoto || convite ? null : v.cardShadows,
         ),
         foregroundDecoration: convite
-            ? _BordaTracejada(
+            ? BordaTracejada(
                 color: v.iconStroke.withValues(alpha: 0.55),
                 radius: radius,
               )
@@ -374,8 +374,8 @@ class _FotoPickerWidgetState extends State<FotoPickerWidget> {
 }
 
 /// Contorno tracejado: lê-se como "espaço para colocar algo aqui".
-class _BordaTracejada extends Decoration {
-  const _BordaTracejada({required this.color, required this.radius});
+class BordaTracejada extends Decoration {
+  const BordaTracejada({required this.color, required this.radius});
 
   final Color color;
   final double radius;

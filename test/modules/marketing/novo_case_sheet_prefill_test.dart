@@ -127,10 +127,7 @@ void main() {
       ),
     );
 
-    final addParametroButton = find.widgetWithText(
-      OutlinedButton,
-      'Adicionar Parâmetro',
-    );
+    final addParametroButton = find.text('Adicionar Parâmetro');
     await tester.ensureVisible(addParametroButton);
     await tester.tap(addParametroButton);
     await tester.pump();
