@@ -1,7 +1,7 @@
 # Termos de Serviço — SoloForte App
 
 **Última atualização:** 20 de dezembro de 2026  
-**Contato de privacidade:** privacidade@soloforte.app  
+**Contato de privacidade:** raudyneyb@icloud.com  
 **Página publicada:** `https://afonsoraudinei.github.io/SoloForte-Termos-de-Uso/`
 
 ## 1. Aceite
@@ -67,5 +67,5 @@ Fica eleito o foro da comarca do domicílio do usuário no Brasil, conforme legi
 
 ## 13. Contato
 
-Privacidade: privacidade@soloforte.app  
+Privacidade: raudyneyb@icloud.com  
 Suporte de uso: a página de suporte publicada junto da Política de Privacidade.
