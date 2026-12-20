@@ -197,6 +197,9 @@ class DrawingController extends ChangeNotifier {
   /// Qualidade atual do sinal GPS para o overlay.
   GpsQuality get gpsAccuracyQuality => _gpsOrchestrator.gpsAccuracyQuality;
 
+  /// `true` enquanto o GPS Walk espera o GNSS firmar antes do primeiro vértice.
+  bool get gpsWarmingUp => _gpsOrchestrator.gpsWarmingUp;
+
   @override
   void dispose() {
     if (_isDisposed) return; // 🔧 FIX-DRAW-FLOW-02: Permitir múltiplos dispose
