@@ -3,8 +3,23 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
 import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
 import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
+
+StreamController<Position> _broadcastPositionHub() =>
+    StreamController<Position>.broadcast(sync: true);
+
+PositionStreamFactory _freshBroadcastFactory({
+  void Function(LocationSettings settings)? onOpen,
+  StreamController<Position>? reuseHub,
+}) {
+  return (LocationSettings settings) {
+    onOpen?.call(settings);
+    if (reuseHub != null) return reuseHub.stream;
+    return _broadcastPositionHub().stream;
+  };
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,12 +49,15 @@ void main() {
     });
 
     test('propaga accuracyM do Position no stream', () async {
-      final positions = StreamController<Position>();
-      LocationService.debugSetPositionStreamFactory((_) => positions.stream);
+      final positions = _broadcastPositionHub();
+      LocationService.debugSetPositionStreamFactory(
+        _freshBroadcastFactory(reuseHub: positions),
+      );
 
       final locationService = LocationService();
       final fixes = <UserLocationFix>[];
       final sub = locationService.locationStream.listen(fixes.add);
+      await Future<void>.delayed(Duration.zero);
 
       positions.add(
         Position(
@@ -68,12 +86,15 @@ void main() {
     });
 
     test('heading inválido não é propagado no stream', () async {
-      final positions = StreamController<Position>();
-      LocationService.debugSetPositionStreamFactory((_) => positions.stream);
+      final positions = _broadcastPositionHub();
+      LocationService.debugSetPositionStreamFactory(
+        _freshBroadcastFactory(reuseHub: positions),
+      );
 
       final locationService = LocationService();
       final fixes = <UserLocationFix>[];
       final sub = locationService.locationStream.listen(fixes.add);
+      await Future<void>.delayed(Duration.zero);
 
       positions.add(
         Position(
@@ -100,17 +121,21 @@ void main() {
 
     test('cancela assinatura nativa quando último listener sai', () async {
       var cancelCount = 0;
-      final positions = StreamController<Position>(
+      final positions = StreamController<Position>.broadcast(
         onCancel: () {
           cancelCount++;
         },
+        sync: true,
       );
-      LocationService.debugSetPositionStreamFactory((_) => positions.stream);
+      LocationService.debugSetPositionStreamFactory(
+        _freshBroadcastFactory(reuseHub: positions),
+      );
 
       final locationService = LocationService();
       final stream = locationService.locationStream;
       final first = stream.listen((_) {});
       final second = stream.listen((_) {});
+      await Future<void>.delayed(Duration.zero);
 
       expect(locationService.hasActiveNativeStream, isTrue);
 
@@ -142,6 +167,73 @@ void main() {
       final locationService = LocationService();
       locationService.locationStream;
       expect(() => locationService.dispose(), returnsNormally);
+    });
+
+    test('background cancela assinatura nativa com listeners ativos', () async {
+      LocationService.debugSetPositionStreamFactory(_freshBroadcastFactory());
+
+      final locationService = LocationService();
+      final sub = locationService.locationStream.listen((_) {});
+
+      await Future<void>.delayed(Duration.zero);
+      expect(locationService.hasActiveNativeStream, isTrue);
+
+      locationService.setAppLifecycleForeground(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(locationService.hasActiveNativeStream, isFalse);
+
+      locationService.setAppLifecycleForeground(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(locationService.hasActiveNativeStream, isTrue);
+
+      await sub.cancel();
+    });
+
+    test('GPS Walk ativo usa perfil de navegação no factory', () async {
+      final opened = <LocationSettings>[];
+      LocationService.debugSetPositionStreamFactory(
+        _freshBroadcastFactory(onOpen: opened.add),
+      );
+
+      final locationService = LocationService();
+      final sub = locationService.locationStream.listen((_) {});
+
+      await Future<void>.delayed(Duration.zero);
+      expect(opened.last, soloforteGnssMapLocationSettings);
+
+      locationService.setGpsWalkNavigationActive(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(opened.last, soloforteGnssWalkLocationSettings);
+
+      locationService.setGpsWalkNavigationActive(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(opened.last, soloforteGnssMapLocationSettings);
+
+      await sub.cancel();
+    });
+
+    test('pausa do GPS Walk rebaixa para perfil de mapa', () async {
+      final opened = <LocationSettings>[];
+      LocationService.debugSetPositionStreamFactory(
+        _freshBroadcastFactory(onOpen: opened.add),
+      );
+
+      final locationService = LocationService();
+      final sub = locationService.locationStream.listen((_) {});
+
+      locationService.setGpsWalkNavigationActive(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(opened.last, soloforteGnssWalkLocationSettings);
+
+      locationService.setGpsWalkPaused(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(opened.last, soloforteGnssMapLocationSettings);
+
+      locationService.setGpsWalkPaused(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(opened.last, soloforteGnssWalkLocationSettings);
+
+      await sub.cancel();
     });
   });
 
