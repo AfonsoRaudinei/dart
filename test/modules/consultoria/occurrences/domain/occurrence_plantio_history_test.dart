@@ -155,6 +155,27 @@ void main() {
     expect(result.markers.map((m) => m.id), ['p2']);
   });
 
+  test('ocultar o plantio mais recente deixa o pin anterior', () {
+    final first = _plantio(
+      id: 'p1',
+      createdAt: DateTime.utc(2026, 11, 2),
+      lat: -10.21,
+      lng: -48.31,
+    );
+    final second = _plantio(
+      id: 'p2',
+      createdAt: DateTime.utc(2026, 11, 6),
+      lat: -10.28,
+      lng: -48.36,
+    );
+    final visible = [
+      for (final occurrence in [first, second])
+        if (occurrence.id != 'p2') occurrence,
+    ];
+    final result = OccurrencePinGenerator.projectOccurrences(visible);
+    expect(result.markers.map((m) => m.id), ['p1']);
+  });
+
   test('sequência de outro pin continua pelo group_id', () {
     final first = Occurrence(
       id: 'raiz',
