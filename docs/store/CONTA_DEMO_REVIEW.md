@@ -16,9 +16,12 @@ Fornecer estas credenciais nos campos "App Review Information" / "Instruções p
 ## Status no Supabase (produção — pyoejhhkjlrjijiviryq)
 
 - [x] Usuário `review@soloforte.app` criado, e-mail confirmado
-- [x] Cliente demo "Fazenda Demo" criado
-- [x] Fazenda demo (50 ha) com 1 talhão "Talhão Demo 01" (geometria simples, 10 ha)
-- [x] Edge Function `delete-user` publicada e atualizada (v15)
+- [x] Login da conta de revisão conferido em 20/dez/2026
+- [x] Cliente demo criado
+- [x] Fazenda demo "Fazenda Demo" com 1 talhão "Talhão Demo 01"
+- [x] Edge Function `delete-user` publicada
+- [x] Edge Function `loja-verificar-compra` publicada em 20/dez/2026
+- [x] Conta de revisão **sem** plano pago, para o revisor testar a compra na loja
 
 ---
 
@@ -32,6 +35,7 @@ Fornecer estas credenciais nos campos "App Review Information" / "Instruções p
 5. GPS: permitir localização quando solicitado.
 6. Exclusão de conta: Configurações → Excluir minha conta (não use em demo permanente).
 7. Modo offline: Configurações → Modo Offline (pausa sync).
+8. Planos: Menu → Meu Plano. A compra usa só a App Store. A conta demo começa sem plano pago.
 ```
 
 ---
