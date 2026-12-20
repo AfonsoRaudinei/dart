@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
+import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/models/gps_walk_session.dart';
@@ -121,10 +122,17 @@ class GpsWalkNotifier extends AutoDisposeNotifier<GpsWalkSession?> {
         return;
       }
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+        locationSettings: soloforteGnssLocationSettingsWithTimeout(
+          const Duration(seconds: 10),
         ),
       );
+      if (!isTrustworthyPositionForGpsWalk(pos)) {
+        AppLogger.warning(
+          'GPS Walk: posição simulada rejeitada para ponto manual',
+          tag: 'GpsWalkNotifier',
+        );
+        return;
+      }
       _dc.addManualGpsPoint(LatLng(pos.latitude, pos.longitude));
       AppLogger.debug(
         'GPS Walk: ponto manual adicionado',
