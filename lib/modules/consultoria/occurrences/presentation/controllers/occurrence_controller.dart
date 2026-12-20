@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:convert';
+import 'package:soloforte_app/core/contracts/i_field_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_access_reader_provider.dart';
 import 'package:soloforte_app/core/domain/occurrence_recomendacao_ordem.dart';
 import 'package:soloforte_app/core/services/sync_status_contract.dart';
 import 'package:soloforte_app/core/session/session_controller.dart';
 import '../../domain/occurrence.dart';
+import '../../domain/occurrence_plantio_history.dart';
 import '../../data/occurrence_repository.dart';
 import 'package:uuid/uuid.dart';
 
@@ -13,11 +15,8 @@ final occurrenceRepositoryProvider = Provider<OccurrenceRepository>((ref) {
   return OccurrenceRepository();
 });
 
-final occurrenceGroupHistoryProvider =
-    FutureProvider.autoDispose.family<List<Occurrence>, String>((
-      ref,
-      groupId,
-    ) async {
+final occurrenceGroupHistoryProvider = FutureProvider.autoDispose
+    .family<List<Occurrence>, String>((ref, groupId) async {
       return ref
           .watch(occurrenceRepositoryProvider)
           .getOccurrencesByGroupId(groupId);
@@ -36,9 +35,32 @@ final occurrencesListProvider = FutureProvider.autoDispose<List<Occurrence>>((
   final activeClientIds = await ref.watch(
     occurrenceShareClientIdsProvider.future,
   );
-  if (activeClientIds.isEmpty) return repo.getAllOccurrences();
-  return repo.getAllAuthorizedOccurrences(authorizedClientIds: activeClientIds);
+  final rows = activeClientIds.isEmpty
+      ? await repo.getAllOccurrences()
+      : await repo.getAllAuthorizedOccurrences(
+          authorizedClientIds: activeClientIds,
+        );
+  return _plantiosWithResolvedField(ref, rows);
 });
+
+/// Só na leitura: o pull não devolve `field_id`, e o ponto ainda cai no talhão.
+Future<List<Occurrence>> _plantiosWithResolvedField(
+  Ref ref,
+  List<Occurrence> rows,
+) async {
+  final needsField = rows.any(
+    (row) =>
+        (row.category ?? '').trim().toLowerCase() == 'plantio' &&
+        (row.fieldId?.trim() ?? '').isEmpty,
+  );
+  if (!needsField) return rows;
+  try {
+    final fields = await ref.read(iFieldLookupProvider).listAll();
+    return enrichPlantioFieldIds(rows, fields);
+  } catch (_) {
+    return rows;
+  }
+}
 
 // ignore: unused_element
 final _occurrencesLogoutInvalidationRegistration = () {
@@ -240,9 +262,7 @@ class OccurrenceController {
 
     final groupId = resolveOccurrenceGroupId(original);
     if ((original.groupId?.trim() ?? '').isEmpty) {
-      await _repository.updateOccurrence(
-        original.copyWith(groupId: groupId),
-      );
+      await _repository.updateOccurrence(original.copyWith(groupId: groupId));
     }
 
     final newId = const Uuid().v4();
