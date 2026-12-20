@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
+import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import '../../domain/entities/visit.dart';
 import '../../domain/enums/event_type.dart';
@@ -53,8 +54,8 @@ class _VisitFormDialogState extends ConsumerState<VisitFormDialog> {
   Future<void> _capturarLocalizacao() async {
     try {
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+        locationSettings: soloforteGnssLocationSettingsWithTimeout(
+          const Duration(seconds: 10),
         ),
       );
       if (!mounted) return;
