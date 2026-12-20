@@ -838,12 +838,11 @@ class _MapControlsHost extends ConsumerWidget {
                 'active';
             if (!isActive) {
               final locationFix = ref.read(locationStreamProvider).valueOrNull;
-              final accuracyM = locationFix?.accuracyM;
-              if (!isGnssAccuracyAcceptableForCheckIn(accuracyM)) {
-                if (accuracyM != null) {
+              if (!isStreamFixAcceptableForCheckInPreview(locationFix)) {
+                if (locationFix != null) {
                   MapLocationHandler.showGpsLowAccuracyMessage(
                     context: context,
-                    accuracyMeters: locationFix!.effectiveAccuracyM,
+                    accuracyMeters: locationFix.effectiveAccuracyM,
                   );
                 } else {
                   MapLocationHandler.showGPSRequiredMessage(

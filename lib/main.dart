@@ -58,6 +58,7 @@ import 'core/contracts/i_ndvi_field_refresh_provider.dart';
 import 'core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'core/contracts/i_ndvi_refined_entitlement_provider.dart';
 import 'core/contracts/i_drawing_sync_quota_provider.dart';
+import 'core/contracts/i_user_location_lookup_provider.dart';
 import 'modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
 import 'app/adapters/agenda_ai_recommendation_context_adapter.dart';
 import 'modules/consultoria/clients/data/clients_repository.dart';
@@ -90,6 +91,7 @@ import 'modules/agenda/infra/agenda_domain_adapters.dart';
 import 'modules/agenda/infra/agenda_ai_visit_writer_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_presenter_adapter.dart';
 import 'modules/drawing/infra/drawing_visible_field_resolver_adapter.dart';
+import 'modules/dashboard/infra/location_lookup_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_cache_retarget_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_refresh_adapter.dart';
 import 'modules/ndvi/infra/ndvi_latest_lookup_adapter.dart';
@@ -211,6 +213,9 @@ Future<void> main() async {
               // ADR-015: implementação concreta de IClientLookup
               clientLookupProvider.overrideWithValue(
                 ClientLookupAdapter(clientsRepository),
+              ),
+              userLocationLookupProvider.overrideWith(
+                (ref) => LocationLookupAdapter(ref),
               ),
               agendaAiLauncherProvider.overrideWithValue(
                 const AgendaAiLauncherAdapter(),

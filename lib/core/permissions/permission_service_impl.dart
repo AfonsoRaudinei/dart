@@ -5,14 +5,6 @@ class PermissionServiceImpl implements IPermissionService {
   @override
   Future<PermissionStatus> request(PermissionType type) async {
     final phType = _mapTypeToPhType(type);
-
-    if (type == PermissionType.locationAlways) {
-      final inUseStatus = await ph.Permission.locationWhenInUse.status;
-      if (!inUseStatus.isGranted) {
-        return PermissionStatus.denied;
-      }
-    }
-
     final phStatus = await phType.request();
     return _mapPhStatusToStatus(phStatus);
   }
@@ -35,10 +27,6 @@ class PermissionServiceImpl implements IPermissionService {
         return ph.Permission.camera;
       case PermissionType.photoLibrary:
         return ph.Permission.photos;
-      case PermissionType.locationWhenInUse:
-        return ph.Permission.locationWhenInUse;
-      case PermissionType.locationAlways:
-        return ph.Permission.locationAlways;
     }
   }
 

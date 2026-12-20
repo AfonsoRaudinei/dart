@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
+import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/models/gps_walk_session.dart';
@@ -108,24 +107,24 @@ class GpsWalkNotifier extends AutoDisposeNotifier<GpsWalkSession?> {
   Future<void> addManualPoint() async {
     if (state == null) return;
     try {
-      LocationPermission perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await LocationPermissionGate.request();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
+      final locationService = LocationService();
+      final permitted = await locationService.ensureLocationPermission();
+      if (!permitted) {
         AppLogger.warning(
           'GPS Walk: permissão negada para ponto manual',
           tag: 'GpsWalkNotifier',
         );
         return;
       }
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-        ),
-      );
-      _dc.addManualGpsPoint(LatLng(pos.latitude, pos.longitude));
+      final fix = await locationService.getCurrentPositionForGpsWalk();
+      if (fix == null) {
+        AppLogger.warning(
+          'GPS Walk: posição inválida ou indisponível para ponto manual',
+          tag: 'GpsWalkNotifier',
+        );
+        return;
+      }
+      _dc.addManualGpsPoint(fix.position, accuracyM: fix.accuracyM);
       AppLogger.debug(
         'GPS Walk: ponto manual adicionado',
         tag: 'GpsWalkNotifier',

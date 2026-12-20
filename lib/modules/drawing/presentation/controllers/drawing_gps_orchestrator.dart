@@ -1,21 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
+import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
+import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/drawing_state.dart';
 import '../../domain/models/drawing_models.dart';
 import '../../domain/services/gps_tracking_service.dart';
+import '../../domain/services/gps_walk_fix_filter.dart';
 
 /// Orquestra ciclo de vida do GPS tracking no módulo drawing.
 ///
 /// Extraído de [DrawingController] para reduzir acoplamento de estado.
+/// Usa o [LocationService] compartilhado (stream único com o mapa/geofence).
 class DrawingGpsOrchestrator extends ChangeNotifier {
   DrawingGpsOrchestrator({
     required GpsTrackingService gpsTrackingService,
+    LocationService? locationService,
     required bool Function() isDisposed,
     required DrawingState Function() currentState,
     required bool Function() startGpsTrackingState,
@@ -25,6 +28,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     required void Function(DrawingOrigin? origin) setImportOrigin,
     required void Function() notifyHost,
   }) : _gpsTrackingService = gpsTrackingService,
+       _locationService = locationService ?? LocationService(),
        _isDisposed = isDisposed,
        _currentState = currentState,
        _startGpsTrackingState = startGpsTrackingState,
@@ -35,6 +39,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
        _notifyHost = notifyHost;
 
   final GpsTrackingService _gpsTrackingService;
+  final LocationService _locationService;
   final bool Function() _isDisposed;
   final DrawingState Function() _currentState;
   final bool Function() _startGpsTrackingState;
@@ -49,11 +54,13 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
   bool _gpsIsPaused = false;
   bool _gpsStoppedOpen = false;
   bool _gpsOriginReview = false;
-  StreamSubscription<Position>? _gpsSub;
+  StreamSubscription<UserLocationFix>? _gpsSub;
+  final GpsWalkFixFilter _gpsWalkFixFilter = GpsWalkFixFilter();
 
   List<LatLng> get gpsVertices => List.unmodifiable(_gpsVertices);
   double get gpsLastAccuracyM => _gpsLastAccuracyM;
   bool get gpsIsPaused => _gpsIsPaused;
+  bool get gpsWarmingUp => _gpsWalkFixFilter.isWarmingUp;
 
   /// Stream encerrado com os vértices preservados. O anel continua aberto.
   bool get gpsStoppedOpen => _gpsStoppedOpen;
@@ -65,12 +72,8 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
   Future<void> startGpsTracking() async {
     if (_isDisposed()) return;
 
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await LocationPermissionGate.request();
-    }
-    if (permission == LocationPermission.deniedForever ||
-        permission == LocationPermission.denied) {
+    final permitted = await _locationService.ensureLocationPermission();
+    if (!permitted) {
       _setErrorMessage('Permissão de localização negada');
       _notifyHost();
       return;
@@ -83,6 +86,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     _gpsLastAccuracyM = 0.0;
     _gpsIsPaused = false;
     _gpsStoppedOpen = false;
+    _gpsWalkFixFilter.reset();
 
     final ok = _startGpsTrackingState();
     if (!ok) {
@@ -93,29 +97,33 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
       return;
     }
 
-    const settings = LocationSettings(
-      accuracy: LocationAccuracy.best,
-      distanceFilter: 2,
-    );
+    _locationService.setGpsWalkNavigationActive(true);
+    _locationService.setGpsWalkPaused(false);
 
-    _gpsSub = Geolocator.getPositionStream(locationSettings: settings).listen(
-      (Position pos) {
+    _gpsSub = _locationService.locationStream.listen(
+      (UserLocationFix fix) {
         if (_isDisposed()) return;
         if (_gpsIsPaused || _gpsStoppedOpen) return;
         if (_currentState() != DrawingState.gpsTracking) {
+          _stopWalkNativeProfile();
           _gpsSub?.cancel();
           return;
         }
 
-        final result = _gpsTrackingService.processPosition(
-          vertices: _gpsVertices,
-          newPoint: LatLng(pos.latitude, pos.longitude),
-          accuracyM: pos.accuracy,
-        );
+        final filtered = _gpsWalkFixFilter.process(fix);
+        _gpsLastAccuracyM = filtered.lastAccuracyM;
+        final smoothed = filtered.point;
+        if (smoothed != null) {
+          final result = _gpsTrackingService.processPosition(
+            vertices: _gpsVertices,
+            newPoint: smoothed,
+            accuracyM: fix.accuracyM,
+          );
 
-        _gpsLastAccuracyM = result.lastAccuracyM ?? _gpsLastAccuracyM;
-        if (result.accepted) {
-          _gpsVertices = result.vertices;
+          _gpsLastAccuracyM = result.lastAccuracyM ?? _gpsLastAccuracyM;
+          if (result.accepted) {
+            _gpsVertices = result.vertices;
+          }
         }
         _notifyHost();
       },
@@ -138,12 +146,16 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
   void pauseGpsTracking() {
     if (_isDisposed()) return;
     _gpsIsPaused = true;
+    _gpsWalkFixFilter.reset();
+    _locationService.setGpsWalkPaused(true);
     _notifyHost();
   }
 
   void resumeGpsTracking() {
     if (_isDisposed()) return;
     _gpsIsPaused = false;
+    _gpsWalkFixFilter.reset();
+    _locationService.setGpsWalkPaused(false);
     _notifyHost();
   }
 
@@ -165,8 +177,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
       return;
     }
 
-    _gpsSub?.cancel();
-    _gpsSub = null;
+    _stopWalkStreamAndProfile();
 
     _setPreviewGeometry(polygon);
     _setImportOrigin(null);
@@ -183,27 +194,27 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     _gpsVertices = [];
     _gpsIsPaused = false;
     _gpsStoppedOpen = false;
+    _gpsWalkFixFilter.reset();
     _notifyHost();
   }
 
   /// Encerra o stream GPS e mantém os vértices.
-  ///
-  /// Não monta polígono, não transiciona para reviewing e não apaga o traço.
-  /// Exige pelo menos 2 pontos. O estado do desenho permanece `gpsTracking`.
   void stopGpsStreamKeepingVertices() {
     if (_isDisposed()) return;
     if (_currentState() != DrawingState.gpsTracking) return;
     if (_gpsStoppedOpen) return;
     if (_gpsVertices.length < 2) return;
 
+    _stopWalkNativeProfile();
     _gpsSub?.cancel();
     _gpsSub = null;
     _gpsIsPaused = false;
     _gpsStoppedOpen = true;
+    _gpsWalkFixFilter.reset();
     _notifyHost();
   }
 
-  void addManualGpsPoint(LatLng point) {
+  void addManualGpsPoint(LatLng point, {required double accuracyM}) {
     if (_isDisposed()) return;
     if (_currentState() != DrawingState.gpsTracking) {
       AppLogger.debug(
@@ -217,7 +228,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     final result = _gpsTrackingService.processPosition(
       vertices: _gpsVertices,
       newPoint: point,
-      accuracyM: 0.0,
+      accuracyM: accuracyM,
     );
 
     _gpsLastAccuracyM = result.lastAccuracyM ?? _gpsLastAccuracyM;
@@ -229,21 +240,31 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
 
   void cancelTracking() {
     if (_currentState() != DrawingState.gpsTracking) return;
-    _gpsSub?.cancel();
-    _gpsSub = null;
+    _stopWalkStreamAndProfile();
     _gpsVertices = [];
     _gpsIsPaused = false;
     _gpsStoppedOpen = false;
+    _gpsWalkFixFilter.reset();
   }
 
   void clearReviewOrigin() {
     _gpsOriginReview = false;
   }
 
-  @override
-  void dispose() {
+  void _stopWalkNativeProfile() {
+    _locationService.setGpsWalkPaused(false);
+    _locationService.setGpsWalkNavigationActive(false);
+  }
+
+  void _stopWalkStreamAndProfile() {
+    _stopWalkNativeProfile();
     _gpsSub?.cancel();
     _gpsSub = null;
+  }
+
+  @override
+  void dispose() {
+    _stopWalkStreamAndProfile();
     super.dispose();
   }
 }

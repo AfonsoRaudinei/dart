@@ -6,6 +6,7 @@ class UserLocationFix {
     required this.position,
     required this.accuracyM,
     this.headingDeg,
+    this.timestamp,
   });
 
   final LatLng position;
@@ -15,6 +16,9 @@ class UserLocationFix {
 
   /// Rumo GNSS em graus (0° = norte). `null` quando inválido (`Position.heading < 0`).
   final double? headingDeg;
+
+  /// Instantâneo do fix (`Position.timestamp`). `null` quando o caller não informa.
+  final DateTime? timestamp;
 
   /// Valor seguro para UX quando o SO retorna 0 ou negativo.
   double get effectiveAccuracyM => accuracyM > 0 ? accuracyM : 12.0;

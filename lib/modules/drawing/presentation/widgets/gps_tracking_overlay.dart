@@ -78,6 +78,8 @@ class GpsTrackingOverlay extends StatelessWidget {
             Text(
               stoppedOpen
                   ? 'Desenho aberto. Nada foi salvo.'
+                  : controller.gpsWarmingUp && !isPaused
+                  ? 'Aguardando o GPS firmar. Fique parado alguns segundos.'
                   : 'O traço fica aberto. A distância é o caminho que você andou.',
               style: TextStyle(
                 color: v.subtitleColor,

@@ -197,6 +197,9 @@ class DrawingController extends ChangeNotifier {
   /// Qualidade atual do sinal GPS para o overlay.
   GpsQuality get gpsAccuracyQuality => _gpsOrchestrator.gpsAccuracyQuality;
 
+  /// `true` enquanto o GPS Walk espera o GNSS firmar antes do primeiro vértice.
+  bool get gpsWarmingUp => _gpsOrchestrator.gpsWarmingUp;
+
   @override
   void dispose() {
     if (_isDisposed) return; // 🔧 FIX-DRAW-FLOW-02: Permitir múltiplos dispose
@@ -2177,8 +2180,8 @@ class DrawingController extends ChangeNotifier {
   void stopGpsStreamKeepingVertices() =>
       _gpsOrchestrator.stopGpsStreamKeepingVertices();
 
-  void addManualGpsPoint(LatLng point) =>
-      _gpsOrchestrator.addManualGpsPoint(point);
+  void addManualGpsPoint(LatLng point, {required double accuracyM}) =>
+      _gpsOrchestrator.addManualGpsPoint(point, accuracyM: accuracyM);
 
   /// Called by the Map Widget to update the current manual drawing sketch
   void updateManualSketch(DrawingGeometry? geometry) {

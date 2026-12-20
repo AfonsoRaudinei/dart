@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../domain/models/gps_walk_session.dart';
+import '../providers/drawing_provider.dart';
 import '../providers/gps_walk_providers.dart';
 import 'gps_walk_bottom_bar.dart';
 import 'gps_walk_metrics_bar.dart';
@@ -20,6 +21,7 @@ class GpsWalkControlsOverlay extends ConsumerWidget {
     if (session == null || session.status == GpsWalkStatus.finished) {
       return const SizedBox.shrink();
     }
+    final warmingUp = ref.watch(drawingControllerProvider).gpsWarmingUp;
 
     final v = SoloForteSheetVisuals.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -59,7 +61,7 @@ class GpsWalkControlsOverlay extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                _lead(session.status),
+                _lead(session.status, warmingUp: warmingUp),
                 style: TextStyle(
                   color: v.subtitleColor,
                   fontSize: 14,
@@ -82,12 +84,16 @@ class GpsWalkControlsOverlay extends ConsumerWidget {
     );
   }
 
-  String _lead(GpsWalkStatus status) {
+  String _lead(GpsWalkStatus status, {required bool warmingUp}) {
     switch (status) {
       case GpsWalkStatus.stoppedOpen:
         return 'Desenho aberto. Nada foi salvo.';
-      case GpsWalkStatus.idle:
       case GpsWalkStatus.measuring:
+        if (warmingUp) {
+          return 'Aguardando o GPS firmar. Fique parado alguns segundos.';
+        }
+        return 'O traço fica aberto. A distância é o caminho que você andou.';
+      case GpsWalkStatus.idle:
       case GpsWalkStatus.paused:
         return 'O traço fica aberto. A distância é o caminho que você andou.';
       case GpsWalkStatus.finished:
