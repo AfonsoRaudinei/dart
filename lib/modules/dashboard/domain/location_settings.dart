@@ -1,14 +1,37 @@
 import 'package:geolocator/geolocator.dart';
 
-/// Configuração GNSS unificada do SoloForte.
+/// Configuração GNSS do SoloForte — perfis por uso (mapa vs GPS Walk vs leitura pontual).
 /// Multi-constelação (GPS+GLONASS+BeiDou+Galileo) é delegada ao OS/chipset.
-const LocationAccuracy soloforteGnssAccuracy = LocationAccuracy.bestForNavigation;
-const int soloforteGnssDistanceFilter = 5;
 
-const LocationSettings soloforteGnssLocationSettings = LocationSettings(
-  accuracy: soloforteGnssAccuracy,
-  distanceFilter: soloforteGnssDistanceFilter,
+/// Stream padrão: ponto azul, geofence e mapa (sem `bestForNavigation` contínuo).
+const LocationAccuracy soloforteGnssMapAccuracy = LocationAccuracy.best;
+const int soloforteGnssMapDistanceFilter = 5;
+
+const LocationSettings soloforteGnssMapLocationSettings = LocationSettings(
+  accuracy: soloforteGnssMapAccuracy,
+  distanceFilter: soloforteGnssMapDistanceFilter,
 );
+
+/// GPS Walk — coleta de vértices; único consumer de `bestForNavigation` contínuo.
+const LocationAccuracy soloforteGnssWalkAccuracy =
+    LocationAccuracy.bestForNavigation;
+const int soloforteGnssWalkDistanceFilter = 2;
+
+const LocationSettings soloforteGnssWalkLocationSettings = LocationSettings(
+  accuracy: soloforteGnssWalkAccuracy,
+  distanceFilter: soloforteGnssWalkDistanceFilter,
+);
+
+/// Leituras pontuais (check-in, centralizar mapa) — precisão de navegação sem stream.
+const LocationSettings soloforteGnssPointReadLocationSettings =
+    LocationSettings(
+  accuracy: LocationAccuracy.bestForNavigation,
+  distanceFilter: 0,
+);
+
+/// Alias legado — perfil do mapa.
+const LocationSettings soloforteGnssLocationSettings =
+    soloforteGnssMapLocationSettings;
 
 /// Precisão máxima (metros) aceita para check-in de visita em campo.
 const double soloforteGnssMaxCheckInAccuracyMeters = 30;
@@ -38,8 +61,8 @@ bool shouldAcceptLiveLocationFix({
 /// Settings para requisições pontuais com timeout (ex.: geofence).
 LocationSettings soloforteGnssLocationSettingsWithTimeout(Duration timeLimit) {
   return LocationSettings(
-    accuracy: soloforteGnssAccuracy,
-    distanceFilter: soloforteGnssDistanceFilter,
+    accuracy: soloforteGnssPointReadLocationSettings.accuracy,
+    distanceFilter: soloforteGnssMapDistanceFilter,
     timeLimit: timeLimit,
   );
 }
