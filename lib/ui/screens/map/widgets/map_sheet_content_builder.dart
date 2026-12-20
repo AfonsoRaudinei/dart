@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
+import '../../../../modules/dashboard/domain/location_settings.dart';
 import '../../../../modules/dashboard/services/location_service.dart';
+import '../handlers/map_location_handler.dart';
 import '../../../../modules/map/presentation/widgets/visit_sheet.dart';
 import '../../../../modules/visitas/presentation/controllers/visit_controller.dart';
 import '../../../../ui/components/map/map_sheet_state.dart';
@@ -85,17 +87,25 @@ Widget buildSheetContent(
               final locationService = LocationService();
               final isAvailable = await locationService.checkAvailability();
               final fix = isAvailable
-                  ? await locationService.getCurrentPosition()
+                  ? await locationService.getCurrentPositionForCheckIn()
                   : null;
 
               if (!context.mounted) return;
 
-              if (fix == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
-                    backgroundColor: PremiumTokens.alertError,
-                  ),
+              if (!isAvailable || fix == null) {
+                await widgetRef.read(locationStateProvider.notifier).init();
+                if (!context.mounted) return;
+                MapLocationHandler.showGPSRequiredMessage(
+                  ref: widgetRef,
+                  context: context,
+                );
+                return;
+              }
+
+              if (!isGnssAccuracyAcceptableForCheckIn(fix.accuracyM)) {
+                MapLocationHandler.showGpsLowAccuracyMessage(
+                  context: context,
+                  accuracyMeters: fix.effectiveAccuracyM,
                 );
                 return;
               }

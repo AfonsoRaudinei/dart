@@ -661,18 +661,15 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
         final locationService = LocationService();
         final isAvailable = await locationService.checkAvailability();
         final fix = isAvailable
-            ? await locationService.getCurrentPosition()
+            ? await locationService.getCurrentPositionForCheckIn()
             : null;
 
         if (!mounted) return;
 
-        if (fix == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
-              backgroundColor: PremiumTokens.alertError,
-            ),
-          );
+        if (!isAvailable || fix == null) {
+          await ref.read(locationStateProvider.notifier).init();
+          if (!mounted) return;
+          MapLocationHandler.showGPSRequiredMessage(ref: ref, context: context);
           return;
         }
 
