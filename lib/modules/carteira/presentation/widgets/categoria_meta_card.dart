@@ -91,6 +91,7 @@ class CategoriaMetaCard extends ConsumerWidget {
                 ),
                 PopupMenuButton<String>(
                   icon: Icon(
+                    // icone-acao: abre o menu da categoria
                     Icons.more_vert,
                     size: 18,
                     color: Colors.grey[600],
@@ -350,12 +351,14 @@ class _MetaSafraFieldState extends ConsumerState<_MetaSafraField> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
+                    // icone-acao: salva a meta
                     : const Icon(Icons.check, size: 18),
                 onPressed: _salvando ? null : _salvar,
                 visualDensity: VisualDensity.compact,
                 tooltip: 'Salvar meta',
               ),
               IconButton(
+                // icone-acao: cancela a edição
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: _salvando ? null : _cancelar,
                 visualDensity: VisualDensity.compact,
@@ -403,6 +406,7 @@ class _MetaSafraFieldState extends ConsumerState<_MetaSafraField> {
         ),
         if (widget.enabled)
           IconButton(
+            // icone-acao: edita a meta
             icon: const Icon(Icons.edit_outlined, size: 18),
             onPressed: _iniciar,
             visualDensity: VisualDensity.compact,
