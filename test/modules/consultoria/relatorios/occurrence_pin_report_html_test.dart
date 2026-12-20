@@ -28,7 +28,7 @@ void main() {
 
     expect(html, contains('Ficha técnica'));
     expect(html, contains('Ferrugem'));
-    expect(html, isNot(contains('Sequência deste pin')));
+    expect(html, isNot(contains('Histórico')));
     expect(html, isNot(contains('registro_unico')));
     expect(html, isNot(contains(RegExp(r'\{\{[^}]+\}\}'))));
   });
@@ -45,7 +45,7 @@ void main() {
 
     final html = await OcorrenciaHtmlRenderer.renderDetalhe(data);
 
-    expect(html, contains('Sequência deste pin'));
+    expect(html, contains('Histórico'));
     expect(html, contains('Registro 1 · 01/12/2026'));
     expect(html, contains('Registro 2 · 10/12/2026'));
     expect(html, contains('Avançou'));
