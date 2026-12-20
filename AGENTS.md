@@ -89,7 +89,7 @@ Nunca assumir onde um arquivo está. Sempre auditar primeiro.
 
 ### Estado
 
-- ❌ Não criar `StateNotifier` ou `ChangeNotifier` (exceto os 10 casos legados whitelisted no ADR-044)
+- ❌ Não criar `StateNotifier` ou `ChangeNotifier` (exceto os 11 casos legados whitelisted no ADR-044)
 - ❌ Não alterar providers compartilhados de `lib/core/` sem revisar impacto
 - ✅ Usar `@riverpod` (function ou `AsyncNotifier`)
 - ✅ `StateProvider<T>` para primitivos (bool, int, DateTime)
