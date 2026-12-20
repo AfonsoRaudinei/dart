@@ -4,7 +4,7 @@ Respostas para colar no App Store Connect. Fonte oficial consultada em 8 de nove
 
 O binário iOS é `com.soloforte.soloforteApp`, só iPhone (`TARGETED_DEVICE_FAMILY = 1`). A ficha tem de ser desse bundle. `com.soloforte.app` é o ID do Android.
 
-Versão no `pubspec.yaml`: **1.34.0 (311)**. No TestFlight, o build enviado precisa ser maior que o último aceito.
+Versão no `pubspec.yaml` da `main`: **1.41.0 (402)**. Na loja, a versão pública é **1.40.0** (build **383**). A versão **1.41.0** já existe no Connect, aprovada, em **PENDING_DEVELOPER_RELEASE**, com o build **387** selecionado e liberação manual. O build **402** está VALID no TestFlight e **não** pode ser anexado enquanto a 1.41.0 estiver nesse estado. Não liberar a 1.41.0 com o build 387.
 
 As URLs abaixo só valem depois de publicar `docs/legal/github-pages/` (ver `PUBLICAR.md`).
 
@@ -178,10 +178,17 @@ Contact: `privacidade@soloforte.app`. O telefone é o do titular da conta Apple.
 SoloForte is a field app for agricultural consultants. Sign in with the demo account.
 
 After login the map opens. Allow location when prompted.
-The round button at the bottom right opens Clientes, Agenda and Configurações.
+The round button at the bottom right opens Clientes, Agenda, Meu Plano and Configurações.
 To record a field note: arm occurrence mode on the map, tap the map, and save.
 Account deletion is in Configurações → Excluir minha conta. Please do not delete this demo account.
-Paid checkout is turned off. The app shows plan status only.
+
+Plans are sold only with Apple In-App Purchase. There is no external checkout on iOS.
+Open Meu Plano to see Bronze, Prata and Ouro with the price returned by the App Store.
+A purchase or Restore Purchases grants the plan only after the receipt is validated on our server.
+The demo account starts without a paid plan so the purchase flow can be tested.
+The products are non-renewing: Bronze 3 months, Prata 6 months, Ouro 12 months.
+IDs: soloforte_plano_bronze, soloforte_plano_prata, soloforte_plano_ouro.
+
 The app is iPhone only. Location is used while the app is open.
 ```
 
@@ -194,8 +201,8 @@ Attachment: nenhum.
 1. Confirmar o app com bundle `com.soloforte.soloforteApp`.
 2. Preencher seções 1 a 7.
 3. Publicar as páginas HTML e testar as três URLs no navegador.
-4. Subir o IPA 1.34.0 (311). O arquivo conferido nesta máquina está em `~/.soloforte-release/store-1.34.0-311/soloforte_app.ipa`: bundle `com.soloforte.soloforteApp`, `ITSAppUsesNonExemptEncryption=false`, 10 tipos no manifesto (incluindo Audio Data) e sem a chave de localização Always. O upload é pelo Transporter ou pelo Xcode. O build precisa ser maior que o último já aceito no TestFlight; se 311 já entrou, subir o número no `pubspec.yaml` e gerar de novo.
-5. Anexar os screenshots e selecionar o build.
-6. Colar a conta de revisão e enviar para review.
+4. O IPA atual é `~/Desktop/soloforte_app_402.ipa` (`1.41.0+402`). Ele já foi enviado em 20/dez/2026 e está VALID no TestFlight. Export compliance do build: `usesNonExemptEncryption=false`.
+5. A versão 1.41.0 no Connect está aprovada e aguarda liberação manual, ainda com o build 387. Não selecionar o 402 nesse estado: a Apple recusa a troca. Não apertar Release enquanto o build selecionado for o 387.
+6. A conta de revisão e as notas de compra ficam na seção 9. Submit de um binário novo só depois de a versão editável apontar para o build certo.
 
 Sem as páginas no ar, sem a conta de revisão e sem os screenshots, o Submit volta.
