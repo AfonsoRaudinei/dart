@@ -1,5 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
+
+Position _samplePosition({
+  DateTime? timestamp,
+  double accuracy = 8,
+  bool isMocked = false,
+}) {
+  return Position(
+    latitude: -15,
+    longitude: -48,
+    timestamp: timestamp ?? DateTime.utc(2026, 7, 6, 12),
+    accuracy: accuracy,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+    isMocked: isMocked,
+  );
+}
 
 void main() {
   group('isGnssAccuracyAcceptableForCheckIn', () {
@@ -15,6 +36,71 @@ void main() {
     test('rejeita precisão acima de 30m', () {
       expect(isGnssAccuracyAcceptableForCheckIn(31), isFalse);
       expect(isGnssAccuracyAcceptableForCheckIn(120), isFalse);
+    });
+  });
+
+  group('isLastKnownPositionAcceptableForCheckIn', () {
+    final now = DateTime.utc(2026, 7, 6, 12);
+
+    test('rejeita posição antiga', () {
+      expect(
+        isLastKnownPositionAcceptableForCheckIn(
+          timestamp: now.subtract(const Duration(minutes: 6)),
+          accuracyMeters: 10,
+          now: now,
+        ),
+        isFalse,
+      );
+    });
+
+    test('aceita posição recente e precisa', () {
+      expect(
+        isLastKnownPositionAcceptableForCheckIn(
+          timestamp: now.subtract(const Duration(minutes: 2)),
+          accuracyMeters: 20,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('isLastKnownPositionAcceptable', () {
+    final now = DateTime.utc(2026, 7, 6, 12);
+
+    test('aceita fallback geral com limites mais soltos', () {
+      expect(
+        isLastKnownPositionAcceptable(
+          timestamp: now.subtract(const Duration(minutes: 20)),
+          accuracyMeters: 80,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejeita precisão muito ruim', () {
+      expect(
+        isLastKnownPositionAcceptable(
+          timestamp: now.subtract(const Duration(minutes: 5)),
+          accuracyMeters: 150,
+          now: now,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('isTrustworthyPositionForCheckIn', () {
+    test('rejeita mock', () {
+      expect(
+        isTrustworthyPositionForCheckIn(_samplePosition(isMocked: true)),
+        isFalse,
+      );
+    });
+
+    test('aceita fix real com precisão ok', () {
+      expect(isTrustworthyPositionForCheckIn(_samplePosition()), isTrue);
     });
   });
 

@@ -241,7 +241,7 @@ void main() {
     Position sample(double lat) => Position(
       latitude: lat,
       longitude: -48,
-      timestamp: DateTime.utc(2026, 7, 6),
+      timestamp: DateTime.now(),
       accuracy: 6,
       altitude: 0,
       altitudeAccuracy: 0,
@@ -281,6 +281,69 @@ void main() {
       final fix = await resolveCurrentOrLastKnown(
         readCurrent: () => Future<Position>.error(TimeoutException('gps')),
         readLastKnown: () async => null,
+      );
+
+      expect(fix, isNull);
+    });
+
+    test('descarta última posição antiga no fallback geral', () async {
+      final fix = await resolveCurrentOrLastKnown(
+        readCurrent: () => Future<Position>.error(TimeoutException('gps')),
+        readLastKnown: () async => Position(
+          latitude: -16,
+          longitude: -48,
+          timestamp: DateTime.now().subtract(const Duration(hours: 2)),
+          accuracy: 20,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: 0,
+          speedAccuracy: 0,
+        ),
+      );
+
+      expect(fix, isNull);
+    });
+
+    test('check-in rejeita última posição imprecisa', () async {
+      final fix = await resolveCurrentOrLastKnown(
+        readCurrent: () => Future<Position>.error(TimeoutException('gps')),
+        readLastKnown: () async => Position(
+          latitude: -16,
+          longitude: -48,
+          timestamp: DateTime.now(),
+          accuracy: 50,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: 0,
+          speedAccuracy: 0,
+        ),
+        lastKnownPolicy: SoloforteGnssLastKnownPolicy.checkIn,
+        trust: GnssFixTrustPolicy.checkIn,
+      );
+
+      expect(fix, isNull);
+    });
+
+    test('userLocationFixFromPosition rejeita mock no GPS Walk', () {
+      final fix = userLocationFixFromPosition(
+        Position(
+          latitude: -10,
+          longitude: -48,
+          timestamp: DateTime.utc(2026, 7, 6),
+          accuracy: 4,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: 0,
+          speedAccuracy: 0,
+          isMocked: true,
+        ),
+        trust: GnssFixTrustPolicy.gpsWalk,
       );
 
       expect(fix, isNull);

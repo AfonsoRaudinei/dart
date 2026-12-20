@@ -9,19 +9,64 @@ import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
 typedef PositionStreamFactory =
     Stream<Position> Function(LocationSettings locationSettings);
 
+/// Política de confiança ao mapear [Position] → [UserLocationFix].
+enum GnssFixTrustPolicy {
+  /// Aceita qualquer fix reportado pelo SO (mapa, marketing, etc.).
+  none,
+
+  /// Check-in de visita — rejeita mock e precisão > 30 m.
+  checkIn,
+
+  /// Vértice GPS Walk — rejeita apenas mock.
+  gpsWalk,
+}
+
+/// Critério para aceitar `getLastKnownPosition` como fallback.
+enum SoloforteGnssLastKnownPolicy {
+  /// Centralizar mapa e leituras pontuais gerais.
+  general,
+
+  /// Check-in de visita (idade + precisão estritas).
+  checkIn,
+}
+
+bool _isLastKnownAcceptable(
+  Position position,
+  SoloforteGnssLastKnownPolicy policy,
+) {
+  switch (policy) {
+    case SoloforteGnssLastKnownPolicy.checkIn:
+      return isLastKnownPositionAcceptableForCheckIn(
+        timestamp: position.timestamp,
+        accuracyMeters: position.accuracy,
+      );
+    case SoloforteGnssLastKnownPolicy.general:
+      return isLastKnownPositionAcceptable(
+        timestamp: position.timestamp,
+        accuracyMeters: position.accuracy,
+      );
+  }
+}
+
 /// Fix atual, ou a última posição conhecida quando o GNSS demora (offline).
 @visibleForTesting
 Future<UserLocationFix?> resolveCurrentOrLastKnown({
   required Future<Position> Function() readCurrent,
   required Future<Position?> Function() readLastKnown,
   Duration timeout = const Duration(seconds: 10),
+  SoloforteGnssLastKnownPolicy lastKnownPolicy =
+      SoloforteGnssLastKnownPolicy.general,
+  GnssFixTrustPolicy trust = GnssFixTrustPolicy.none,
 }) async {
   try {
     final position = await readCurrent().timeout(timeout);
-    return userLocationFixFromPosition(position);
+    return userLocationFixFromPosition(position, trust: trust);
   } catch (_) {
     try {
-      return userLocationFixFromPosition(await readLastKnown());
+      final last = await readLastKnown();
+      if (last == null) return null;
+      if (!_isLastKnownAcceptable(last, lastKnownPolicy)) return null;
+      return userLocationFixFromPosition(last, trust: trust);
     } catch (_) {
       return null;
     }
@@ -29,8 +74,19 @@ Future<UserLocationFix?> resolveCurrentOrLastKnown({
 }
 
 @visibleForTesting
-UserLocationFix? userLocationFixFromPosition(Position? position) {
+UserLocationFix? userLocationFixFromPosition(
+  Position? position, {
+  GnssFixTrustPolicy trust = GnssFixTrustPolicy.none,
+}) {
   if (position == null) return null;
+  switch (trust) {
+    case GnssFixTrustPolicy.none:
+      break;
+    case GnssFixTrustPolicy.checkIn:
+      if (!isTrustworthyPositionForCheckIn(position)) return null;
+    case GnssFixTrustPolicy.gpsWalk:
+      if (!isTrustworthyPositionForGpsWalk(position)) return null;
+  }
   return UserLocationFix(
     position: LatLng(position.latitude, position.longitude),
     accuracyM: position.accuracy,
@@ -131,15 +187,16 @@ class LocationService {
 
     _subscription = _positionStreamFactory(desired).listen(
       (Position position) {
+        if (_gpsWalkNavigationActive &&
+            !_gpsWalkPaused &&
+            !isTrustworthyPositionForGpsWalk(position)) {
+          return;
+        }
+        final fix = userLocationFixFromPosition(position);
+        if (fix == null) return;
         final controller = _controller;
         if (controller != null && !controller.isClosed) {
-          controller.add(
-            UserLocationFix(
-              position: LatLng(position.latitude, position.longitude),
-              accuracyM: position.accuracy,
-              headingDeg: position.heading >= 0 ? position.heading : null,
-            ),
-          );
+          controller.add(fix);
         }
       },
       onError: (Object error) {
@@ -190,12 +247,32 @@ class LocationService {
     return true;
   }
 
+  static const Duration _pointReadTimeout = Duration(seconds: 10);
+
   Future<UserLocationFix?> getCurrentPosition() async {
     return resolveCurrentOrLastKnown(
       readCurrent: () => Geolocator.getCurrentPosition(
-        locationSettings: soloforteGnssPointReadLocationSettings,
+        locationSettings: soloforteGnssLocationSettingsWithTimeout(
+          _pointReadTimeout,
+        ),
       ),
       readLastKnown: Geolocator.getLastKnownPosition,
+      timeout: _pointReadTimeout,
+    );
+  }
+
+  /// Fix para check-in: preferência pelo GNSS ao vivo; cache só se recente e ≤30 m.
+  Future<UserLocationFix?> getCurrentPositionForCheckIn() async {
+    return resolveCurrentOrLastKnown(
+      readCurrent: () => Geolocator.getCurrentPosition(
+        locationSettings: soloforteGnssLocationSettingsWithTimeout(
+          _pointReadTimeout,
+        ),
+      ),
+      readLastKnown: Geolocator.getLastKnownPosition,
+      timeout: _pointReadTimeout,
+      lastKnownPolicy: SoloforteGnssLastKnownPolicy.checkIn,
+      trust: GnssFixTrustPolicy.checkIn,
     );
   }
 

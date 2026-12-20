@@ -36,6 +36,15 @@ const LocationSettings soloforteGnssLocationSettings =
 /// Precisão máxima (metros) aceita para check-in de visita em campo.
 const double soloforteGnssMaxCheckInAccuracyMeters = 30;
 
+/// Idade máxima da última posição em cache aceita para check-in (sem fix ao vivo).
+const Duration soloforteGnssMaxLastKnownAgeForCheckIn = Duration(minutes: 5);
+
+/// Fallback de centralizar mapa / leituras gerais — mais permissivo que check-in.
+const Duration soloforteGnssMaxLastKnownAgeGeneral = Duration(minutes: 30);
+
+/// Precisão máxima (metros) da última posição aceita para centralizar o mapa.
+const double soloforteGnssMaxLastKnownAccuracyGeneralMeters = 100;
+
 /// Precisão máxima (metros) aceita para atualizar o ponto azul ao vivo no mapa.
 /// Leituras piores que isso só são aceitas se melhorarem a precisão do último
 /// fix mostrado (evita que o marcador fique travado em sinal ruim prolongado).
@@ -46,6 +55,43 @@ bool isGnssAccuracyAcceptableForCheckIn(double? accuracyMeters) {
   if (accuracyMeters == null) return false;
   return accuracyMeters <= soloforteGnssMaxCheckInAccuracyMeters;
 }
+
+/// Última posição do SO só vale para check-in se for recente e precisa.
+bool isLastKnownPositionAcceptableForCheckIn({
+  required DateTime timestamp,
+  required double accuracyMeters,
+  DateTime? now,
+}) {
+  final reference = now ?? DateTime.now();
+  if (reference.difference(timestamp) >
+      soloforteGnssMaxLastKnownAgeForCheckIn) {
+    return false;
+  }
+  return isGnssAccuracyAcceptableForCheckIn(accuracyMeters);
+}
+
+/// Última posição aceita para fallback geral (ex.: centralizar mapa).
+bool isLastKnownPositionAcceptable({
+  required DateTime timestamp,
+  required double accuracyMeters,
+  DateTime? now,
+}) {
+  final reference = now ?? DateTime.now();
+  if (reference.difference(timestamp) > soloforteGnssMaxLastKnownAgeGeneral) {
+    return false;
+  }
+  if (accuracyMeters <= 0) return false;
+  return accuracyMeters <= soloforteGnssMaxLastKnownAccuracyGeneralMeters;
+}
+
+/// Rejeita simulador / mock location para check-in de visita.
+bool isTrustworthyPositionForCheckIn(Position position) {
+  if (position.isMocked) return false;
+  return isGnssAccuracyAcceptableForCheckIn(position.accuracy);
+}
+
+/// Rejeita mock para vértice do GPS Walk (stream ou ponto manual).
+bool isTrustworthyPositionForGpsWalk(Position position) => !position.isMocked;
 
 /// Decide se [nextAccuracyM] deve substituir [lastAcceptedAccuracyM] no ponto azul.
 /// `lastAcceptedAccuracyM == null` sempre aceita (primeiro fix).
@@ -62,7 +108,7 @@ bool shouldAcceptLiveLocationFix({
 LocationSettings soloforteGnssLocationSettingsWithTimeout(Duration timeLimit) {
   return LocationSettings(
     accuracy: soloforteGnssPointReadLocationSettings.accuracy,
-    distanceFilter: soloforteGnssMapDistanceFilter,
+    distanceFilter: soloforteGnssPointReadLocationSettings.distanceFilter,
     timeLimit: timeLimit,
   );
 }
