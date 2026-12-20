@@ -13,6 +13,9 @@ const LocationSettings soloforteGnssLocationSettings = LocationSettings(
 /// Precisão máxima (metros) aceita para check-in de visita em campo.
 const double soloforteGnssMaxCheckInAccuracyMeters = 30;
 
+/// Idade máxima da última posição em cache aceita para check-in (sem fix ao vivo).
+const Duration soloforteGnssMaxLastKnownAgeForCheckIn = Duration(minutes: 5);
+
 /// Precisão máxima (metros) aceita para atualizar o ponto azul ao vivo no mapa.
 /// Leituras piores que isso só são aceitas se melhorarem a precisão do último
 /// fix mostrado (evita que o marcador fique travado em sinal ruim prolongado).
@@ -22,6 +25,19 @@ const double soloforteGnssMaxLiveMarkerAccuracyMeters = 25;
 bool isGnssAccuracyAcceptableForCheckIn(double? accuracyMeters) {
   if (accuracyMeters == null) return false;
   return accuracyMeters <= soloforteGnssMaxCheckInAccuracyMeters;
+}
+
+/// Última posição do SO só vale para check-in se for recente e precisa.
+bool isLastKnownPositionAcceptableForCheckIn({
+  required DateTime timestamp,
+  required double accuracyMeters,
+  DateTime? now,
+}) {
+  final reference = now ?? DateTime.now();
+  if (reference.difference(timestamp) > soloforteGnssMaxLastKnownAgeForCheckIn) {
+    return false;
+  }
+  return isGnssAccuracyAcceptableForCheckIn(accuracyMeters);
 }
 
 /// Decide se [nextAccuracyM] deve substituir [lastAcceptedAccuracyM] no ponto azul.
