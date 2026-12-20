@@ -15,7 +15,7 @@ lib/modules/agenda_ai/presentation/widgets/agenda_ai_sheet.dart 2
 lib/modules/auth/widgets/profile_avatar_picker.dart 4
 lib/modules/carteira/presentation/screens/carteira_cliente_screen.dart 7
 lib/modules/carteira/presentation/widgets/carteira_ajuda_card.dart 2
-lib/modules/carteira/presentation/widgets/carteira_metas_tab.dart 8
+lib/modules/carteira/presentation/widgets/carteira_metas_tab.dart 4
 lib/modules/carteira/presentation/widgets/categoria_form_dialog.dart 2
 lib/modules/carteira/presentation/widgets/safra_selector_sheet.dart 2
 lib/modules/consultoria/clients/presentation/providers/talhao_card_ndvi_provider.dart 2
