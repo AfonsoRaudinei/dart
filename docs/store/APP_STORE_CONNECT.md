@@ -150,10 +150,12 @@ Dados coletados, ligados à identidade, sem tracking, finalidade **App Functiona
 | Audio Data | Áudio de até 30 segundos na ocorrência |
 | Other User Content | Clientes, fazendas, talhões, visitas, ocorrências e relatórios |
 | Customer Support | Mensagens de feedback |
+| Product Interaction | Já aparece na ficha publicada e no `PrivacyInfo.xcprivacy` |
+| Purchase History | Compra de plano processada pela Apple; o app grava vigência em `user_plans` (sem dados de cartão no SoloForte) |
 
-Marcar **Purchase History**: compra de plano processada pela Apple; o app grava vigência em `user_plans` (sem dados de cartão no SoloForte).
+Em 20/dez/2026 a ficha pública ainda não lista Audio Data, Customer Support nem Purchase History. Marcar os três em App Store Connect → App Privacy. A API oficial não altera essa ficha.
 
-Não marcar: Contacts, Health, Financial Info (sem cartão no app), Browsing History, Search History, Advertising Data, Crash Data, Product Interaction, Coarse Location, Sensitive Info.
+Não marcar: Contacts, Health, Financial Info (sem cartão no app), Browsing History, Search History, Advertising Data, Crash Data, Coarse Location, Sensitive Info.
 
 Perguntas de cada tipo: collected, linked to the user, not used for tracking, purpose App Functionality.
 
