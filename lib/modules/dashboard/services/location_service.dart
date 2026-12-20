@@ -155,6 +155,26 @@ class LocationService {
     );
   }
 
+  /// Fix para check-in: preferência pelo GNSS ao vivo; cache só se recente e ≤30 m.
+  Future<UserLocationFix?> getCurrentPositionForCheckIn() async {
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: soloforteGnssLocationSettings,
+      ).timeout(const Duration(seconds: 10));
+      return userLocationFixFromPosition(position);
+    } catch (_) {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last == null) return null;
+      if (!isLastKnownPositionAcceptableForCheckIn(
+        timestamp: last.timestamp,
+        accuracyMeters: last.accuracy,
+      )) {
+        return null;
+      }
+      return userLocationFixFromPosition(last);
+    }
+  }
+
   void dispose() {
     unawaited(_stopListening());
   }

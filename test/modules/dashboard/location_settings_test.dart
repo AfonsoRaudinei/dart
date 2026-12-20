@@ -18,6 +18,43 @@ void main() {
     });
   });
 
+  group('isLastKnownPositionAcceptableForCheckIn', () {
+    final now = DateTime(2026, 7, 6, 12);
+
+    test('rejeita cache mais antigo que 5 minutos', () {
+      expect(
+        isLastKnownPositionAcceptableForCheckIn(
+          timestamp: now.subtract(const Duration(minutes: 6)),
+          accuracyMeters: 10,
+          now: now,
+        ),
+        isFalse,
+      );
+    });
+
+    test('aceita cache recente com precisão boa', () {
+      expect(
+        isLastKnownPositionAcceptableForCheckIn(
+          timestamp: now.subtract(const Duration(minutes: 2)),
+          accuracyMeters: 20,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejeita cache recente mas imprecisa', () {
+      expect(
+        isLastKnownPositionAcceptableForCheckIn(
+          timestamp: now.subtract(const Duration(minutes: 1)),
+          accuracyMeters: 45,
+          now: now,
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('shouldAcceptLiveLocationFix', () {
     test('primeiro fix sempre aceita', () {
       expect(
