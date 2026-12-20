@@ -168,7 +168,7 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
               pinRegistroCount:
                   occurrencePinReportCounts(
                     occurrences,
-                  )[resolveOccurrenceGroupId(occurrence)] ??
+                  )[occurrenceReportCollapseKey(occurrence)] ??
                   1,
             ) ??
             'Ocorrência',
