@@ -17,6 +17,8 @@ import '../../../../core/state/story_chrome_state.dart';
 import '../../../../core/domain/publicacao.dart';
 import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
+import '../../../../modules/consultoria/occurrences/domain/occurrence_plantio_history.dart';
+import '../../../../core/contracts/i_field_lookup.dart';
 import '../../../../modules/dashboard/providers/location_providers.dart';
 import '../../../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../../../modules/marketing/domain/entities/marketing_case.dart';
@@ -146,7 +148,10 @@ Occurrence linkedOccurrenceForMap(
     localId: source.id,
     cachedByUserId: viewerId.isEmpty ? 'vinculo' : viewerId,
   );
-  return Occurrence.fromMap(row);
+  final occurrence = Occurrence.fromMap(row);
+  final fieldId = source.record['field_id']?.toString().trim() ?? '';
+  if (fieldId.isEmpty) return occurrence;
+  return occurrence.copyWith(fieldId: fieldId);
 }
 
 /// `occ_<id>` e `occ_<id>_cache_<user>` viram a mesma chave `occ_<id-fonte>`.
@@ -184,7 +189,22 @@ List<Marker> _linkedOccurrenceMarkers({
     }
   }
   if (occurrences.isEmpty) return const [];
-  final projection = OccurrencePinGenerator.projectOccurrences(occurrences);
+  final fields = <FieldSummary>[
+    for (final client in clients)
+      for (final farm in client.farms)
+        for (final field in farm.fields)
+          FieldSummary(
+            id: field.id,
+            name: field.name,
+            farmId: farm.id,
+            areaHa: field.areaHa,
+            geometry: field.geometryJson,
+            clientId: client.link.clientId,
+          ),
+  ];
+  final projection = OccurrencePinGenerator.projectOccurrences(
+    enrichPlantioFieldIds(occurrences, fields),
+  );
   return OccurrencePinGenerator.buildMarkers(
     markerData: projection.markers,
     onPinTap: onTap,
