@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # UUID do dispositivo CoreDevice (wireless) — iPhone 16 "Raudinei"
-DEVICE_ID="00008140-00160D362151801C"
+DEVICE_ID="00008140-000A2CE92E29401C"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # shellcheck disable=SC1091
