@@ -406,6 +406,71 @@ void main() {
   });
 
   testWidgets(
+    'edição: pan/zoom da câmera reprojeta a alça e o drag ainda move o vértice',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _UpsertDrawingRepository(_feature());
+      final controller = DrawingController(repository: repository);
+      addTearDown(controller.dispose);
+      await controller.loadFeatures();
+      controller.selectFeature(controller.features.single);
+      controller.startEditMode();
+
+      final mapController = MapController();
+      await _pumpInteractiveHandles(
+        tester,
+        controller: controller,
+        mapController: mapController,
+        center: const LatLng(0, 0),
+        zoom: 13,
+      );
+
+      final handle = find.byKey(const Key('drawing_vertex_hit_0_0'));
+      expect(handle, findsOneWidget);
+
+      final ring =
+          (controller.liveGeometry! as DrawingPolygon).coordinates.first;
+      final latLng = LatLng(ring[0][1], ring[0][0]);
+      final beforeRect = tester.getRect(handle);
+      final beforeScreen = mapController.camera.latLngToScreenPoint(latLng);
+      expect(beforeRect.top, closeTo(beforeScreen.y, 2));
+      expect(beforeRect.center.dx, closeTo(beforeScreen.x, 2));
+
+      mapController.move(const LatLng(0.015, -0.012), 14);
+      await tester.pump();
+
+      final afterScreen = mapController.camera.latLngToScreenPoint(latLng);
+      final afterRect = tester.getRect(handle);
+      expect(afterRect.top, closeTo(afterScreen.y, 2));
+      expect(afterRect.center.dx, closeTo(afterScreen.x, 2));
+      expect(
+        (afterRect.topLeft - beforeRect.topLeft).distance,
+        greaterThan(8),
+        reason: 'a key da alça acompanha o pixel após pan/zoom da câmera',
+      );
+
+      controller.selectEditVertex(0, 0);
+      await tester.pumpAndSettle();
+
+      final beforeVertex =
+          (controller.liveGeometry! as DrawingPolygon).coordinates.first.first;
+      await tester.dragFrom(
+        _vertexGotaDragStart(tester, handle),
+        const Offset(36, 24),
+      );
+      await tester.pumpAndSettle();
+
+      final afterVertex =
+          (controller.liveGeometry! as DrawingPolygon).coordinates.first.first;
+      expect(afterVertex, isNot(equals(beforeVertex)));
+    },
+  );
+
+  testWidgets(
     'edição: canto da alça não seleciona; toque na gota volta à bolinha',
     (tester) async {
       tester.view.physicalSize = const Size(800, 800);
