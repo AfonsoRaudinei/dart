@@ -19,6 +19,7 @@
 #   REGRA-UI-MAP-CTA — anti-regressão CTA fantasma + sombra de atribuição
 #   REGRA-RESTORE-1 — push agronômico PT-only (BUG-011 restore pós-reinstall)
 #   REGRA-SHEET-CONTRAST-1 / REGRA-SHEET-VISUALS-1 — cores de sheet via Visuals (ratchet)
+#   REGRA-ICON-1 — sem ícone novo em sheets/cards/botões (ratchet — tool/icon_ratchet_check.sh)
 #   REGRA-TEST-CLOCK — bombas-relógio em test/ (WARNING-ONLY — tool/test_clock_bomb_check.sh)
 #   REGRA-AGENTE-DRAWINGS-1 — docs + testes enforcement anti-gravação drawings
 # =============================================================================
@@ -1191,6 +1192,23 @@ if [ ! -f "lib/modules/drawing/domain/drawing_geometry_identity.dart" ]; then
 else
   pass "drawing_geometry_identity.dart presente"
 fi
+
+echo ""
+
+# =============================================================================
+# REGRA-ICON-1 — nenhum ícone novo em sheets, cards e botões (ratchet)
+# Detalhe e exceções: tool/icon_ratchet_check.sh
+# =============================================================================
+echo -e "── ${CYAN}REGRA-ICON-1${NC}: sem ícone novo em sheets/cards/botões ──────────"
+echo ""
+
+if ICON_REPORT=$("$SCRIPT_DIR/icon_ratchet_check.sh" 2>&1); then
+  pass "nenhum ícone novo em sheets, cards e botões (REGRA-ICON-1)"
+  [ -n "$ICON_REPORT" ] && warn "REGRA-ICON-1: a contagem diminuiu"
+else
+  fail "REGRA-ICON-1: ícone novo. Use só texto; se o ícone for a ação, marque '// icone-acao: motivo'."
+fi
+[ -n "$ICON_REPORT" ] && printf '%s\n' "$ICON_REPORT"
 
 echo ""
 
