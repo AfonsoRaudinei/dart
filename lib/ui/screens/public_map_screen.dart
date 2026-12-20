@@ -28,6 +28,7 @@ import '../../core/permissions/permission_provider.dart';
 import '../../core/permissions/location_permission_gate.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/state/story_chrome_state.dart';
+import '../../core/widgets/map/floating_map_pin.dart';
 
 /// GPS de entrada não recentraliza quando a volta da story já tem um ponto.
 bool shouldRecenterPublicMapOnGpsEntry({required bool hasStoryReturn}) =>
@@ -326,31 +327,41 @@ class _PublicMapScreenState extends ConsumerState<PublicMapScreen> {
                                 ),
                               )
                               .map((mCase) {
+                                final bodyHeight =
+                                    MarketingCaseMarker.pinHeight(
+                                      mCase.visibilidade,
+                                      zoom: _currentZoom,
+                                      aspect: MarketingCaseMarker.cachedAspect(
+                                        MarketingCaseMarker.primaryPhotoUrl(
+                                          mCase,
+                                        ),
+                                      ),
+                                    ) +
+                                    MarketingCaseMarker.pointerHeight;
+                                final height = FloatingMapPin.heightFor(
+                                  bodyHeight,
+                                );
                                 return Marker(
                                   point: LatLng(mCase.lat, mCase.lng),
                                   width: MarketingCaseMarker.pinWidth(
                                     mCase.visibilidade,
                                     zoom: _currentZoom,
                                   ),
-                                  height:
-                                      MarketingCaseMarker.pinHeight(
-                                        mCase.visibilidade,
-                                        zoom: _currentZoom,
-                                        aspect: MarketingCaseMarker.cachedAspect(
-                                          MarketingCaseMarker.primaryPhotoUrl(
-                                            mCase,
-                                          ),
-                                        ),
-                                      ) +
-                                      MarketingCaseMarker.pointerHeight,
-                                  alignment: Alignment.topCenter,
-                                  child: MarketingCaseMarker(
-                                    marketingCase: mCase,
-                                    zoom: _currentZoom,
-                                    onTap: () {
-                                      HapticFeedback.lightImpact();
-                                      MarketingCaseSheet.show(context, mCase);
-                                    },
+                                  height: height,
+                                  alignment: FloatingMapPin.alignmentFor(
+                                    height,
+                                  ),
+                                  child: FloatingMapPin(
+                                    bodyHeight: bodyHeight,
+                                    seed: LatLng(mCase.lat, mCase.lng),
+                                    child: MarketingCaseMarker(
+                                      marketingCase: mCase,
+                                      zoom: _currentZoom,
+                                      onTap: () {
+                                        HapticFeedback.lightImpact();
+                                        MarketingCaseSheet.show(context, mCase);
+                                      },
+                                    ),
                                   ),
                                 );
                               })
