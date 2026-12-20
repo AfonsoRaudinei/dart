@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence_pin_report.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence_plantio_history.dart';
@@ -118,6 +119,40 @@ void main() {
     ]);
     expect(result.markers.map((m) => m.id), ['p2', 'd1']);
     expect(result.markers.first.position.latitude, -10.28);
+  });
+
+  test('plantio sem field_id cai no talhão do ponto', () {
+    const geometry =
+        '{"type":"Polygon","coordinates":[[[-48.4,-10.3],[-48.2,-10.3],[-48.2,-10.1],[-48.4,-10.1],[-48.4,-10.3]]]}';
+    final first = _plantio(
+      id: 'p1',
+      createdAt: DateTime.utc(2026, 11, 2),
+      fieldId: null,
+      lat: -10.21,
+      lng: -48.31,
+    ).copyWith(clientId: 'cli-1');
+    final second = _plantio(
+      id: 'p2',
+      createdAt: DateTime.utc(2026, 11, 6),
+      fieldId: null,
+      lat: -10.28,
+      lng: -48.36,
+    ).copyWith(clientId: 'cli-1');
+    final enriched = enrichPlantioFieldIds(
+      [first, second],
+      const [
+        FieldSummary(
+          id: 'talhao-3',
+          name: 'Th 3',
+          farmId: 'faz-1',
+          clientId: 'cli-1',
+          geometry: geometry,
+        ),
+      ],
+    );
+    expect(enriched.map((o) => o.fieldId), ['talhao-3', 'talhao-3']);
+    final result = OccurrencePinGenerator.projectOccurrences(enriched);
+    expect(result.markers.map((m) => m.id), ['p2']);
   });
 
   test('sequência de outro pin continua pelo group_id', () {
