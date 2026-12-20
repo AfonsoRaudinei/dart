@@ -24,7 +24,7 @@ As URLs só valem depois de publicar `docs/legal/github-pages/`.
 | Free or paid | Free |
 | Category | Business |
 | Countries / regions | Brasil |
-| Email | privacidade@soloforte.app |
+| Email | raudyneyb@icloud.com |
 | Advertising ID | No. O app não usa ID de publicidade. |
 
 **Short description** (73 caracteres, limite 80):
