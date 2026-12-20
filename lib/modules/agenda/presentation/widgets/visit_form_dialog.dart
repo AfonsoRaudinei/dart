@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import '../../domain/entities/visit.dart';
@@ -52,6 +53,37 @@ class _VisitFormDialogState extends ConsumerState<VisitFormDialog> {
 
   Future<void> _capturarLocalizacao() async {
     try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
+      if (!serviceEnabled) {
+        setState(() {
+          _errorMessage =
+              'GPS desligado. Ative a localização nas configurações do aparelho.';
+        });
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (!mounted) return;
+      if (permission == LocationPermission.denied) {
+        permission = await LocationPermissionGate.request();
+        if (!mounted) return;
+      }
+      if (permission == LocationPermission.deniedForever) {
+        setState(() {
+          _errorMessage =
+              'Localização bloqueada. Abra Configurações e permita o SoloForte.';
+        });
+        return;
+      }
+      if (permission == LocationPermission.denied) {
+        setState(() {
+          _errorMessage =
+              'Para vincular o ponto à visita, permita a localização quando o app pedir.';
+        });
+        return;
+      }
+
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
@@ -61,9 +93,14 @@ class _VisitFormDialogState extends ConsumerState<VisitFormDialog> {
       setState(() {
         _latitude = position.latitude;
         _longitude = position.longitude;
+        _errorMessage = null;
       });
     } catch (_) {
-      // Falha silenciosa: coordenadas permanecem null.
+      if (!mounted) return;
+      setState(() {
+        _errorMessage =
+            'Não achamos sua posição. Confira o GPS e tente salvar de novo.';
+      });
     }
   }
 
