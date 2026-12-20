@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
+import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
 import 'package:soloforte_app/core/ui/sheets/sheet_close_button.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 
@@ -323,8 +324,8 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
         return;
       }
       final posicao = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+        locationSettings: soloforteGnssLocationSettingsWithTimeout(
+          const Duration(seconds: 10),
         ),
       );
       if (!mounted) return;
