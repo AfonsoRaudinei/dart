@@ -37,22 +37,56 @@ Subtitle tem 29 caracteres (limite 30).
 
 ---
 
-## 3. Texto da versão 1.34.0
+## 3. Texto da versão 1.41.0
 
-**Keywords** (84 caracteres):
+Texto conferido na localização pt-BR da versão 1.41.0 em 20/dez/2026. `docs/store/METADADOS_LOJAS.md` ainda descreve a ficha antiga 1.34.0 e não é a fonte desta versão.
+
+**Keywords** (99 caracteres):
 
 ```
-agrícola,campo,consultoria,mapa,visitas,ocorrências,offline,fazenda,talhão,agronomia
+agrícola,campo,consultoria,mapa,visitas,ocorrências,offline,fazenda,talhão,relatórios,agronomia,pdf
 ```
 
-**Description:** o bloco em `docs/store/METADADOS_LOJAS.md`.
+**Description:**
+
+```
+SoloForte nasceu para resolver um problema simples: quem trabalha no campo perde tempo preenchendo papel ou redigitando tudo quando volta pro escritório.
+
+Com o app, você registra visitas, ocorrências e observações na hora, no talhão — mesmo sem internet. Quando o sinal volta, tudo sincroniza sozinho.
+
+O QUE VOCÊ FAZ NO APP
+• Abre o mapa técnico com talhões e camadas de satélite/terreno
+• Registra visitas de campo com localização automática
+• Marca ocorrências agronômicas — pragas, doenças, daninhas, deficiência nutricional, água — direto no ponto do talhão
+• Gera relatórios em PDF para enviar ao cliente
+• Cadastra clientes, fazendas e talhões
+• Organiza a agenda de visitas e atividades
+
+FUNCIONA OFFLINE DE VERDADE
+Sem sinal no meio da lavoura? Sem problema. O SoloForte guarda tudo localmente e sincroniza em segundo plano assim que encontra internet, sem travar seu trabalho.
+
+PARA QUEM É
+Consultores, técnicos agrícolas, agrônomos e equipes de campo que precisam de um jeito rápido de registrar o que veem no talhão e transformar isso em relatório organizado.
+
+SOBRE PRIVACIDADE
+Usamos localização, fotos e dados de conta só para o app funcionar — nada de anúncios, nada de rastreamento entre outros apps. Você pode excluir sua conta e seus dados quando quiser, direto nas Configurações. Política de privacidade completa disponível no app.
+
+TERMOS DE USO
+Ao assinar um dos planos (Bronze, Prata ou Ouro), você concorda com os Termos de Uso padrão da Apple (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+```
 
 **Promotional text:** deixar vazio.
 
 **What's New:**
 
 ```
-Consultoria agrícola de campo com mapa, visitas, ocorrências, fotos, áudio e sincronização offline.
+Painel por cliente e talhão, com pressão, estádio, NDVI e visitas.
+NDVI mais estável: a imagem permanece sem rede, e datas e legendas foram corrigidas.
+No mapa, a câmera volta ao sair de outro módulo. Os pins de Resultado e Avaliação ficaram distintos.
+Salvar talhão mostra com clareza o cliente e a fazenda.
+A Avaliação aceita várias fotos e as ações ficaram em ícones.
+Relatórios em PDF e PPTX mais estáveis.
+O calendário do produtor mostra plantio, cultivar e ciclo.
 ```
 
 **Copyright:** `2026 SoloForte`
