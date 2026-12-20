@@ -21,7 +21,7 @@
   <main class="wrap">
     <article>
       <h1>Política de Privacidade</h1>
-      <p class="updated">SoloForte para iPhone e Android · 8 de novembro de 2026</p>
+      <p class="updated">SoloForte para iPhone e Android · 20 de dezembro de 2026</p>
 
       <p>Esta página descreve como o aplicativo SoloForte trata dados pessoais de quem cria uma conta e usa o app na App Store ou na Google Play. O controlador é SoloForte. O contato de privacidade é <a href="mailto:privacidade@soloforte.app">privacidade@soloforte.app</a>.</p>
 
@@ -32,28 +32,33 @@
         <li><strong>Fotos:</strong> imagens que você fotografa ou escolhe para anexar a ocorrências, relatórios e perfil.</li>
         <li><strong>Áudio:</strong> gravação de até 30 segundos no ponto da ocorrência. O arquivo fica com a ocorrência e sincroniza com a conta.</li>
         <li><strong>Conteúdo agrícola:</strong> clientes, fazendas, talhões, visitas, ocorrências, relatórios e anotações que você insere.</li>
+        <li><strong>Anotações de clima:</strong> o texto de clima que você digita no relatório. O módulo de previsão do tempo foi retirado do app.</li>
         <li><strong>Telefone:</strong> números que você digita em cadastros, como cliente ou contato de um caso.</li>
+        <li><strong>Compra na loja:</strong> identificador do produto, identificador da transação, loja, plano e vigência. O SoloForte não recebe número de cartão.</li>
         <li><strong>Preferências e cache:</strong> ajustes do app e dados salvos no aparelho para funcionar sem internet.</li>
         <li><strong>Mensagens de feedback:</strong> o texto que você envia pelo próprio app.</li>
       </ul>
       <p>O app não usa esses dados para publicidade e não faz rastreamento entre aplicativos.</p>
 
       <h2>2. Para que servem</h2>
-      <p>Os dados servem para autenticar a conta, registrar o trabalho de campo, mostrar o mapa, gerar relatórios, guardar o conteúdo offline e sincronizar quando houver internet.</p>
-      <p>A base legal, na LGPD, é a execução do serviço que você contratou ao criar a conta, o consentimento das permissões do aparelho (localização, câmera, microfone, fotos e notificações) e o legítimo interesse de segurança da conta.</p>
+      <p>Os dados servem para autenticar a conta, registrar o trabalho de campo, mostrar o mapa, gerar o NDVI do talhão, liberar o plano comprado na loja, gerar relatórios, guardar o conteúdo offline e sincronizar quando houver internet.</p>
+      <p>A base legal, na LGPD, é a execução do serviço que você contratou ao criar a conta e ao comprar um plano, o consentimento das permissões do aparelho (localização, câmera, microfone, fotos e notificações) e o legítimo interesse de segurança da conta.</p>
 
       <h2>3. Com quem os dados são compartilhados</h2>
       <ul>
         <li><strong>Supabase:</strong> autenticação, banco de dados e armazenamento dos arquivos da conta (fotos e áudio).</li>
-        <li><strong>Provedores de mapa</strong> (OpenStreetMap, ArcGIS e OpenTopoMap): o app pede os tiles do mapa. Essa requisição leva o identificador técnico do app, sem o cadastro agrícola.</li>
-        <li><strong>Apple e Google:</strong> distribuição do aplicativo nas lojas.</li>
+        <li><strong>Provedores de mapa</strong> (OpenStreetMap, ArcGIS, OpenTopoMap, MapTiler e, na camada de satélite atualizado, INPE): o app pede os tiles do mapa. Essa requisição leva o identificador técnico do app, sem o cadastro agrícola.</li>
+        <li><strong>Sentinel Hub, Copernicus Data Space e Planet:</strong> quando você abre o NDVI de um talhão, o servidor do SoloForte pede a imagem daquela área. Esses provedores recebem a geometria do talhão, sem o cadastro de clientes.</li>
+        <li><strong>Apple e Google:</strong> distribuição do aplicativo e cobrança da compra dentro do app. A loja processa o pagamento. O SoloForte recebe a confirmação da compra para liberar o plano na conta.</li>
       </ul>
-      <p>O SoloForte não vende dados pessoais. A versão atual do app não cobra dentro do aplicativo e não guarda número de cartão.</p>
+      <p>O SoloForte não vende dados pessoais. O app cobra planos dentro do aplicativo, pela App Store ou pela Google Play, e não guarda número de cartão.</p>
+      <p>Esta versão não consulta um serviço de previsão do tempo e não envia a localização a um provedor de clima.</p>
 
       <h2>4. Onde ficam e por quanto tempo</h2>
       <p>O conteúdo de campo fica no aparelho para uso offline e é enviado à conta na nuvem quando a sincronização está ligada. A comunicação com o servidor usa HTTPS.</p>
       <p>Os dados da conta permanecem enquanto a conta existir. Quando a exclusão termina, a conta de acesso e os registros ligados a ela são apagados no servidor. Um registro só permanece se uma obrigação legal exigir a guarda.</p>
       <p>No aparelho, a exclusão feita dentro do app também apaga os dados locais daquela conta. Se a exclusão for pedida só por e-mail, os arquivos que continuarem no aparelho saem quando você apaga os dados do app ou desinstala.</p>
+      <p>A Apple ou o Google guardam o comprovante da compra na loja. Na conta SoloForte, o plano e a vigência saem junto com a exclusão da conta.</p>
 
       <h2>5. Seus direitos</h2>
       <p>Você pode pedir acesso, correção, portabilidade, informação sobre o uso e revogação de consentimento em <a href="mailto:privacidade@soloforte.app">privacidade@soloforte.app</a>.</p>
