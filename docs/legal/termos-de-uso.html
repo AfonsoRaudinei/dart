@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Termos de Uso — SoloForte</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --petrol:        #2C5564;
+      --petrol-deep:   #1C3A46;
+      --petrol-light:  #EAF1F4;
+      --samsung:       #1428A0;
+      --samsung-mid:   #1E3FCA;
+      --samsung-light: #E8ECFA;
+      --silver:        #B0BEC5;
+      --silver-light:  #ECEFF1;
+      --ice:           #F7F9FA;
+      --white:         #FFFFFF;
+      --text-primary:  #1A2530;
+      --text-secondary:#546E7A;
+      --text-muted:    #90A4AE;
+      --border:        #CFD8DC;
+      --gold:          #B8860B;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--ice);
+      color: var(--text-primary);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--petrol-deep) 0%, var(--petrol) 50%, var(--samsung) 100%);
+      color: var(--white);
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 260px; height: 260px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -40px; left: 30%;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.03);
+    }
+    .header-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 44px 32px 40px;
+      position: relative;
+      z-index: 1;
+    }
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .logo-mark { width: 52px; height: 52px; flex-shrink: 0; }
+    .logo-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .logo-text .brand { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; color: var(--white); }
+    .logo-text .tagline { font-size: 0.72rem; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.6); }
+    .header-divider { height: 1px; background: rgba(255,255,255,0.12); margin: 0 0 24px; }
+    .header-title { font-size: 1.1rem; font-weight: 600; color: var(--white); margin-bottom: 6px; }
+    .header-meta { font-size: 0.8rem; color: rgba(255,255,255,0.55); display: flex; gap: 16px; flex-wrap: wrap; }
+    .header-meta span::before { content: '·'; margin-right: 8px; opacity: 0.5; }
+    .header-meta span:first-child::before { content: none; }
+
+    /* ── BRAND STRIP ── */
+    .brand-strip { background: var(--petrol-deep); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .brand-strip-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px 32px;
+      display: flex;
+      gap: 32px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .brand-strip-inner::-webkit-scrollbar { display: none; }
+    .brand-pill { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 0.78rem; color: rgba(255,255,255,0.55); font-weight: 500; }
+    .brand-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--samsung-mid); flex-shrink: 0; }
+
+    /* ── PAGE NAV ── */
+    .page-nav {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px 32px;
+      display: flex;
+      gap: 8px;
+    }
+    .page-nav a {
+      font-size: 0.82rem;
+      padding: 6px 14px;
+      border-radius: 20px;
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .page-nav a.active {
+      background: var(--samsung);
+      color: var(--white);
+    }
+    .page-nav a:not(.active) {
+      background: var(--white);
+      color: var(--petrol);
+      border: 1px solid var(--border);
+    }
+    .page-nav a:not(.active):hover { border-color: var(--samsung); color: var(--samsung); }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 760px;
+      margin: 16px auto 0;
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: 0 2px 24px rgba(28,58,70,0.08), 0 1px 4px rgba(28,58,70,0.04);
+      overflow: hidden;
+    }
+
+    /* ── TOC ── */
+    .toc { background: var(--silver-light); border-bottom: 1px solid var(--border); padding: 20px 32px; }
+    .toc-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; }
+    .toc-grid a { font-size: 0.8rem; color: var(--petrol); text-decoration: none; padding: 3px 0; display: flex; align-items: center; gap: 6px; transition: color 0.15s; }
+    .toc-grid a:hover { color: var(--samsung); }
+    .toc-grid a::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--silver); flex-shrink: 0; }
+
+    /* ── CONTENT ── */
+    .content { padding: 40px 40px 48px; }
+
+    .section { margin-bottom: 40px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
+    .section:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+    h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--petrol);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      scroll-margin-top: 16px;
+    }
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px; height: 24px;
+      border-radius: 6px;
+      background: var(--petrol-light);
+      color: var(--petrol);
+      font-size: 0.72rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    p { font-size: 0.92rem; margin-bottom: 10px; color: var(--text-secondary); }
+    p:last-child { margin-bottom: 0; }
+
+    ul { padding-left: 0; margin: 10px 0; list-style: none; }
+    li {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      padding: 6px 0 6px 20px;
+      position: relative;
+      border-bottom: 1px solid var(--silver-light);
+    }
+    li:last-child { border-bottom: none; }
+    li::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 14px;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--petrol);
+      opacity: 0.4;
+    }
+
+    strong { color: var(--text-primary); font-weight: 600; }
+    a { color: var(--samsung); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── PLANOS ── */
+    .planos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+    .plano-card { border-radius: 12px; padding: 16px; border: 1px solid var(--border); background: var(--white); }
+    .plano-card.bronze { border-top: 3px solid #A0522D; }
+    .plano-card.prata  { border-top: 3px solid var(--silver); }
+    .plano-card.ouro   { border-top: 3px solid var(--gold); background: linear-gradient(135deg, #FFFDF0 0%, #FFF 100%); }
+    .plano-badge { font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+    .plano-card.bronze .plano-badge { color: #A0522D; }
+    .plano-card.prata  .plano-badge { color: #607D8B; }
+    .plano-card.ouro   .plano-badge { color: var(--gold); }
+    .plano-desc { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+
+    /* ── ALERTAS ── */
+    .alert { display: flex; gap: 12px; align-items: flex-start; border-radius: 10px; padding: 14px 16px; font-size: 0.87rem; margin: 16px 0; line-height: 1.55; }
+    .alert-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .alert.danger  { background: #FFF0EF; border-left: 3px solid #FF3B30; color: #7B1616; }
+    .alert.info    { background: var(--samsung-light); border-left: 3px solid var(--samsung-mid); color: #12287A; }
+    .alert.neutral { background: var(--petrol-light); border-left: 3px solid var(--petrol); color: var(--petrol-deep); }
+
+    /* ── CONTACT ── */
+    .contact-card {
+      background: linear-gradient(135deg, var(--petrol-light) 0%, var(--samsung-light) 100%);
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: grid;
+      gap: 10px;
+    }
+    .contact-row { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; color: var(--text-secondary); }
+    .contact-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); min-width: 75px; }
+
+    /* ── FOOTER ── */
+    footer { max-width: 760px; margin: 0 auto; padding: 24px 32px 48px; }
+    .footer-inner {
+      background: linear-gradient(135deg, var(--petrol-deep) 0%, var(--samsung) 100%);
+      border-radius: 14px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .footer-logo { display: flex; align-items: center; gap: 10px; }
+    .footer-logo .brand { color: var(--white); font-weight: 700; font-size: 1rem; }
+    .footer-logo .tagline { color: rgba(255,255,255,0.5); font-size: 0.7rem; letter-spacing: 1.5px; text-transform: uppercase; }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .footer-links a { color: rgba(255,255,255,0.55); font-size: 0.8rem; text-decoration: none; transition: color 0.15s; }
+    .footer-links a:hover { color: var(--white); }
+    .footer-copy { font-size: 0.75rem; color: rgba(255,255,255,0.3); padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      .header-inner { padding: 32px 20px 28px; }
+      .brand-strip-inner { padding: 14px 20px; }
+      .page-nav { padding: 12px 20px; }
+      main { margin: 0; border-radius: 0; }
+      .content { padding: 28px 20px 40px; }
+      .toc { padding: 16px 20px; }
+      .planos-grid { grid-template-columns: 1fr; }
+      footer { padding: 16px 0 0; }
+      .footer-inner { border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-wrap">
+      <svg class="logo-mark" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SoloForte">
+        <rect width="52" height="52" rx="13" fill="rgba(255,255,255,0.08)"/>
+        <rect x="8" y="32" width="36" height="6" rx="3" fill="rgba(255,255,255,0.15)"/>
+        <rect x="8" y="39" width="36" height="6" rx="3" fill="rgba(255,255,255,0.08)"/>
+        <path d="M26 30 L26 18" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M26 22 C22 20 18 15 20 10 C24 12 27 17 26 22Z" fill="rgba(255,255,255,0.75)"/>
+        <path d="M26 25 C30 23 35 18 33 12 C29 14 26 20 26 25Z" fill="white"/>
+        <path d="M26 30 C24 32 21 33 20 36" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M26 30 C28 32 31 33 32 36" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="26" cy="18" r="2.5" fill="rgba(255,255,255,0.9)"/>
+      </svg>
+      <div class="logo-text">
+        <span class="brand">SoloForte</span>
+        <span class="tagline">Gestão Agronômica</span>
+      </div>
+    </div>
+    <div class="header-divider"></div>
+    <div class="header-title">Termos de Uso — iPhone e Android</div>
+    <div class="header-meta">
+      <span>20 de dezembro de 2026</span>
+      <span>Compra pela App Store ou Google Play</span>
+    </div>
+  </div>
+</header>
+
+<div class="brand-strip">
+  <div class="brand-strip-inner">
+    <div class="brand-pill"><span class="dot"></span>Simples. Poderoso. Seu.</div>
+    <div class="brand-pill"><span class="dot"></span>Colheita começa com decisão</div>
+    <div class="brand-pill"><span class="dot"></span>Offline-first &amp; sincronização segura</div>
+    <div class="brand-pill"><span class="dot"></span>Dados que se explicam sozinhos</div>
+    <div class="brand-pill"><span class="dot"></span>Do campo ao relatório em segundos</div>
+  </div>
+</div>
+
+<nav class="page-nav" aria-label="Navegação entre documentos">
+  <a href="https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/">Política de Privacidade</a>
+  <a href="https://afonsoraudinei.github.io/SoloForte-Termos-de-Uso/" class="active">Termos de Uso</a>
+</nav>
+
+<main>
+  <nav class="toc" aria-label="Índice">
+    <div class="toc-label">Índice de seções</div>
+    <div class="toc-grid">
+      <a href="#s1">Aceitação dos termos</a>
+      <a href="#s2">Descrição do serviço</a>
+      <a href="#s3">Planos e pagamentos</a>
+      <a href="#s4">Vigência e reembolso</a>
+      <a href="#s5">Obrigações do usuário</a>
+      <a href="#s6">Propriedade intelectual</a>
+      <a href="#s7">Disponibilidade</a>
+      <a href="#s8">Limitação de responsabilidade</a>
+      <a href="#s9">Exclusão de conta</a>
+      <a href="#s10">Alterações nos termos</a>
+      <a href="#s11">Lei aplicável e foro</a>
+      <a href="#s12">Contato</a>
+    </div>
+  </nav>
+
+  <div class="content">
+
+    <section class="section" id="s1">
+      <h2><span class="section-num">1</span>Aceitação dos termos</h2>
+      <p>Ao instalar, acessar ou utilizar o aplicativo <strong>SoloForte</strong> no iPhone ou no Android, você concorda com estes Termos de Uso. Se não concordar com alguma cláusula, não utilize o aplicativo.</p>
+      <p>O SoloForte é um aplicativo de gestão agrícola voltado para <strong>agrônomos e profissionais do agronegócio</strong>. Seu uso é exclusivo para fins profissionais ou comerciais legítimos.</p>
+      <div class="alert neutral">
+        <span class="alert-icon">🌱</span>
+        <span>O SoloForte foi criado para transformar complexidade em decisões simples e produtivas — do campo ao relatório, com inteligência agronômica real.</span>
+      </div>
+    </section>
+
+    <section class="section" id="s2">
+      <h2><span class="section-num">2</span>Descrição do serviço</h2>
+      <p>O SoloForte oferece as seguintes funcionalidades principais:</p>
+      <ul>
+        <li>Mapeamento e gestão de talhões agrícolas com georreferenciamento.</li>
+        <li>Registro de visitas técnicas, ocorrências e relatórios de campo.</li>
+        <li>Análise de imagens NDVI para monitoramento de lavouras.</li>
+        <li>Gestão de clientes e Marketing Cases com rastreabilidade.</li>
+        <li>Sincronização offline-first com backup em nuvem segura.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="s3">
+      <h2><span class="section-num">3</span>Planos e pagamentos</h2>
+      <p>O SoloForte oferece planos pagos com diferentes níveis de acesso:</p>
+      <div class="planos-grid">
+        <div class="plano-card bronze">
+          <div class="plano-badge">Bronze</div>
+          <div class="plano-desc">Funcionalidades essenciais de mapeamento e visitas técnicas.</div>
+        </div>
+        <div class="plano-card prata">
+          <div class="plano-badge">Prata</div>
+          <div class="plano-desc">Inclui NDVI, relatórios avançados e Marketing Cases.</div>
+        </div>
+        <div class="plano-card ouro">
+          <div class="plano-badge">Ouro</div>
+          <div class="plano-desc">Acesso completo a todas as funcionalidades e suporte prioritário.</div>
+        </div>
+      </div>
+      <ul>
+        <li>A compra é feita dentro do app, pela <strong>App Store</strong> no iPhone ou pela <strong>Google Play</strong> no Android.</li>
+        <li>Bronze vale 3 meses, Prata vale 6 meses e Ouro vale 12 meses.</li>
+        <li>O pagamento é único. O plano não renova sozinho.</li>
+        <li>O preço cobrado é o que a loja mostra na hora da compra, em <strong>Configurações → Meu Plano</strong>.</li>
+        <li>A Apple ou o Google processam o pagamento. O SoloForte não recebe número de cartão.</li>
+        <li>Depois da confirmação da loja, o plano entra na sua conta pelo prazo comprado. Restaurar compra usa a mesma conta da loja.</li>
+      </ul>
+      <div class="alert info">
+        <span class="alert-icon">ℹ️</span>
+        <span>O SoloForte cobra o plano pela compra dentro do aplicativo, pela Apple In-App Purchase no iPhone ou pela Google Play no Android.</span>
+      </div>
+    </section>
+
+    <section class="section" id="s4">
+      <h2><span class="section-num">4</span>Vigência e reembolso</h2>
+      <ul>
+        <li>O plano vale pelo prazo comprado: 3, 6 ou 12 meses. Não há renovação automática para cancelar.</li>
+        <li>O acesso permanece até o fim desse prazo, enquanto a conta existir.</li>
+        <li>Reembolso de compra na App Store é pedido à Apple. Reembolso de compra na Google Play é pedido ao Google.</li>
+        <li>Dúvida de uso do plano: <a href="https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html">página de suporte</a>.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="s5">
+      <h2><span class="section-num">5</span>Obrigações do usuário</h2>
+      <p>Ao usar o SoloForte, você se compromete a:</p>
+      <ul>
+        <li>Fornecer informações verdadeiras no cadastro.</li>
+        <li>Não compartilhar suas credenciais de acesso com terceiros.</li>
+        <li>Usar o aplicativo exclusivamente para fins lícitos e profissionais.</li>
+        <li>Não tentar reverter engenharia, descompilar ou modificar o aplicativo.</li>
+        <li>Não usar o app para coletar dados de terceiros sem autorização.</li>
+      </ul>
+      <div class="alert danger">
+        <span class="alert-icon">🚫</span>
+        <span>É estritamente proibido usar o SoloForte para fins fraudulentos, violação de propriedade intelectual ou qualquer atividade ilegal. Violações resultam em suspensão imediata da conta.</span>
+      </div>
+    </section>
+
+    <section class="section" id="s6">
+      <h2><span class="section-num">6</span>Propriedade intelectual</h2>
+      <p>Todo o conteúdo do SoloForte — código, design, marca, ícones e documentação — é de propriedade exclusiva da <strong>SoloForte Tecnologia Agrícola</strong> e protegido pela Lei de Direitos Autorais (Lei 9.610/1998) e demais leis aplicáveis.</p>
+      <p>Os <strong>dados que você insere</strong> (talhões, relatórios, ocorrências) pertencem a você. Concedemos a você uma licença não exclusiva para usá-los dentro do app.</p>
+    </section>
+
+    <section class="section" id="s7">
+      <h2><span class="section-num">7</span>Disponibilidade e limitações</h2>
+      <p>O SoloForte opera em modelo <strong>offline-first</strong>: funcionalidades essenciais estão disponíveis sem conexão com a internet. Sincronização e publicação requerem conectividade.</p>
+      <p>Não garantimos disponibilidade ininterrupta dos servidores. Manutenções programadas serão comunicadas com antecedência via app ou e-mail.</p>
+    </section>
+
+    <section class="section" id="s8">
+      <h2><span class="section-num">8</span>Limitação de responsabilidade</h2>
+      <p>O SoloForte fornece ferramentas de suporte à decisão técnica. As decisões agronômicas finais são de responsabilidade exclusiva do profissional habilitado. Não nos responsabilizamos por perdas decorrentes de decisões baseadas exclusivamente nos dados do aplicativo.</p>
+    </section>
+
+    <section class="section" id="s9">
+      <h2><span class="section-num">9</span>Exclusão de conta</h2>
+      <p>Peça a exclusão da sua conta em <strong>Configurações → Excluir minha conta</strong> dentro do app. A exclusão remove a conta de acesso e os registros ligados a ela no servidor, conforme a <a href="https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/">Política de Privacidade</a>.</p>
+    </section>
+
+    <section class="section" id="s10">
+      <h2><span class="section-num">10</span>Alterações nos termos</h2>
+      <p>Podemos atualizar estes Termos periodicamente. Notificaremos alterações significativas via e-mail ou notificação no app. O uso continuado após as alterações implica aceite.</p>
+    </section>
+
+    <section class="section" id="s11">
+      <h2><span class="section-num">11</span>Lei aplicável e foro</h2>
+      <p>Estes Termos são regidos pelas leis da República Federativa do Brasil. Fica eleito o foro da comarca do domicílio do usuário no Brasil, conforme a legislação aplicável.</p>
+    </section>
+
+    <section class="section" id="s12">
+      <h2><span class="section-num">12</span>Contato</h2>
+      <div class="contact-card">
+        <div class="contact-row">
+          <span class="contact-label">Empresa</span>
+          <strong>SoloForte Tecnologia Agrícola</strong>
+        </div>
+        <div class="contact-row">
+          <span class="contact-label">Suporte</span>
+          <a href="https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html">página de suporte</a>
+        </div>
+        <div class="contact-row">
+          <span class="contact-label">Privacidade</span>
+          <a href="mailto:privacidade@soloforte.app">privacidade@soloforte.app</a>
+        </div>
+        <div class="contact-row">
+          <span class="contact-label">Política</span>
+          <a href="https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/">Política de Privacidade</a>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <svg width="32" height="32" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="52" height="52" rx="13" fill="rgba(255,255,255,0.08)"/>
+        <rect x="8" y="32" width="36" height="6" rx="3" fill="rgba(255,255,255,0.15)"/>
+        <rect x="8" y="39" width="36" height="6" rx="3" fill="rgba(255,255,255,0.08)"/>
+        <path d="M26 30 L26 18" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M26 22 C22 20 18 15 20 10 C24 12 27 17 26 22Z" fill="rgba(255,255,255,0.75)"/>
+        <path d="M26 25 C30 23 35 18 33 12 C29 14 26 20 26 25Z" fill="white"/>
+        <circle cx="26" cy="18" r="2.5" fill="rgba(255,255,255,0.9)"/>
+      </svg>
+      <div>
+        <div class="brand">SoloForte</div>
+        <div class="tagline">Gestão Agronômica</div>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/">Política de Privacidade</a>
+      <a href="https://afonsoraudinei.github.io/SoloForte-Termos-de-Uso/">Termos de Uso</a>
+      <a href="https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html">Suporte</a>
+      <a href="mailto:privacidade@soloforte.app">Privacidade</a>
+    </div>
+    <div class="footer-copy">
+      © 2026 SoloForte Tecnologia Agrícola. Todos os direitos reservados.
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
