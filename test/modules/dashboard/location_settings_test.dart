@@ -179,4 +179,16 @@ void main() {
       );
     });
   });
+
+  group('GPS Walk vertex accuracy', () {
+    test('aceita até 25 m', () {
+      expect(isGnssAccuracyAcceptableForGpsWalkVertex(25), isTrue);
+      expect(isGnssAccuracyAcceptableForGpsWalkVertex(25.1), isFalse);
+    });
+
+    test('rejeita precisão zero ou ausente', () {
+      expect(isGnssAccuracyAcceptableForGpsWalkVertex(0), isFalse);
+      expect(isGnssAccuracyAcceptableForGpsWalkVertex(null), isFalse);
+    });
+  });
 }
