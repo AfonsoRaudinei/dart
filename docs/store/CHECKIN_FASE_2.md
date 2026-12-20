@@ -14,9 +14,9 @@ Repositório publicado: [SoloForte-Política-de-Privacidade](https://github.com/
 
 | Página | URL | Verificação (8 nov 2026) |
 |---|---|---|
-| Política de Privacidade | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/` | HTTP 200; iOS e Android; câmera, microfone, áudio (até 30 s), telefone e localização; exclusão em **Configurações → Excluir minha conta**; contato `privacidade@soloforte.app` |
+| Política de Privacidade | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/` | HTTP 200; iOS e Android; câmera, microfone, áudio (até 30 s), telefone e localização; exclusão em **Configurações → Excluir minha conta**; contato `raudyneyb@icloud.com` |
 | Pedido de exclusão | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/exclusao-de-conta.html` | HTTP 200 (antes 404); atende link web da Play |
-| Suporte | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html` | HTTP 200 (antes 404); Support URL HTTPS da Apple (`suporte@soloforte.com`) |
+| Suporte | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html` | HTTP 200 (antes 404); Support URL HTTPS da Apple (`raudyneyb@icloud.com`) |
 
 Fonte no app (referência, já na `main`): `docs/legal/github-pages/` e `docs/legal/github-pages/PUBLICAR.md`.
 
