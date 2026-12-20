@@ -459,10 +459,14 @@ class _PublicMapScreenState extends ConsumerState<PublicMapScreen> {
               onRetry: () => ref.invalidate(publicPublicationsProvider),
             ),
 
-          // Overlay de erro para localização
-          if (locationState.status == PublicLocationStatus.error)
+          // Localização: permissão, GPS off ou erro — não só ícone do botão
+          if (locationState.status == PublicLocationStatus.error ||
+              locationState.status == PublicLocationStatus.permissionDenied ||
+              locationState.status == PublicLocationStatus.serviceDisabled)
             PublicMapErrorOverlay(
-              message: 'Não foi possível obter sua localização',
+              message:
+                  locationState.errorMessage ??
+                  'Não achamos sua posição. Confira o GPS e toque em Tentar de novo.',
               icon: Icons.location_off_outlined,
               onRetry: () => ref
                   .read(publicLocationNotifierProvider.notifier)

@@ -58,7 +58,8 @@ class PublicLocationNotifier extends _$PublicLocationNotifier {
       if (!serviceEnabled) {
         state = state.copyWith(
           status: PublicLocationStatus.serviceDisabled,
-          errorMessage: 'Serviço de localização desabilitado',
+          errorMessage:
+              'GPS desligado no aparelho. Ative a localização em Configurações.',
         );
         return;
       }
@@ -73,7 +74,8 @@ class PublicLocationNotifier extends _$PublicLocationNotifier {
         if (permission == LocationPermission.denied) {
           state = state.copyWith(
             status: PublicLocationStatus.permissionDenied,
-            errorMessage: 'Permissão de localização negada',
+            errorMessage:
+                'Sem permissão de localização. Toque em Tentar de novo e permita o acesso.',
           );
           return;
         }
@@ -82,7 +84,8 @@ class PublicLocationNotifier extends _$PublicLocationNotifier {
       if (permission == LocationPermission.deniedForever) {
         state = state.copyWith(
           status: PublicLocationStatus.permissionDenied,
-          errorMessage: 'Permissão de localização negada permanentemente',
+          errorMessage:
+              'Localização bloqueada. Abra Configurações e permita o SoloForte.',
         );
         return;
       }
@@ -99,10 +102,11 @@ class PublicLocationNotifier extends _$PublicLocationNotifier {
         status: PublicLocationStatus.available,
         position: LatLng(position.latitude, position.longitude),
       );
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(
         status: PublicLocationStatus.error,
-        errorMessage: e.toString(),
+        errorMessage:
+            'Não achamos sua posição. Confira o GPS e toque em Tentar de novo.',
       );
     }
   }
