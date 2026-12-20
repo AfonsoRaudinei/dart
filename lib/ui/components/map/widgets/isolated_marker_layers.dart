@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/map/floating_map_pin.dart';
+import 'package:soloforte_app/core/state/hidden_occurrence_categories_state.dart';
 import 'package:soloforte_app/core/state/hidden_occurrences_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -32,6 +33,7 @@ import '../../../../modules/marketing/presentation/widgets/marketing_sem_metal_p
 import '../../../../modules/settings/presentation/providers/user_profile_provider.dart';
 import '../../../../modules/produtor/data/producer_link_models.dart';
 import '../../../screens/map/layers/linked_consultant_field_layer.dart';
+import '../occurrence_category_map_filter.dart';
 import '../occurrence_pins.dart';
 import '../providers/marker_providers.dart';
 
@@ -90,13 +92,19 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     // 🎯 OBSERVA SOMENTE markers finais
     final markers = ref.watch(occurrenceMarkersProvider(onOccurrenceTap));
     final hidden = ref.watch(hiddenOccurrencesProvider);
+    final hiddenCategories = ref.watch(hiddenOccurrenceCategoriesProvider);
     final ownPlantioKeys = <String>{
       for (final occurrence
           in ref.watch(occurrencesListProvider).valueOrNull ??
               const <Occurrence>[])
         if (!hidden.contains(occurrenceSourceId(occurrence.id)))
-          if (plantioHistoryKey(occurrence) != null)
-            plantioHistoryKey(occurrence)!,
+          if (!occurrencePinHiddenByCategories(
+            category: occurrence.category,
+            categoriasJson: occurrence.categoriasJson,
+            hiddenCategories: hiddenCategories,
+          ))
+            if (plantioHistoryKey(occurrence) != null)
+              plantioHistoryKey(occurrence)!,
     };
     final linked = _linkedOccurrenceMarkers(
       clients:
@@ -108,6 +116,7 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
       ]),
       coveredPlantioKeys: ownPlantioKeys,
       hidden: hidden,
+      hiddenCategories: hiddenCategories,
       onTap: onOccurrenceTap,
     );
     final combined = [...markers, ...linked];
@@ -179,6 +188,7 @@ List<Marker> _linkedOccurrenceMarkers({
   required Set<String> alreadyShown,
   required Set<String> coveredPlantioKeys,
   required Set<String> hidden,
+  required Set<String> hiddenCategories,
   required void Function(Occurrence) onTap,
 }) {
   final viewerId = LocalSessionIdentity.resolveUserId();
@@ -197,6 +207,13 @@ List<Marker> _linkedOccurrenceMarkers({
         clientId: client.link.clientId,
         viewerId: viewerId,
       );
+      if (occurrencePinHiddenByCategories(
+        category: mapped.category,
+        categoriasJson: mapped.categoriasJson,
+        hiddenCategories: hiddenCategories,
+      )) {
+        continue;
+      }
       occurrences.add(mapped);
     }
   }

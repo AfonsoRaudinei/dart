@@ -12,6 +12,8 @@ import 'package:soloforte_app/core/contracts/i_agenda_session_bridge_provider.da
 import 'package:soloforte_app/core/providers/connectivity_provider.dart';
 import 'package:soloforte_app/core/session/session_controller.dart';
 import 'package:soloforte_app/core/session/session_models.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/core/state/hidden_occurrence_categories_state.dart';
 import 'package:soloforte_app/core/state/map_state.dart';
 import 'package:soloforte_app/modules/drawing/domain/drawing_state.dart';
 import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
@@ -22,8 +24,7 @@ import 'package:soloforte_app/ui/components/map/widgets/map_controls_overlay.dar
 
 void main() {
   test('SFIcons.satellite não reutiliza ícone de bússola/nearMe', () {
-    final source =
-        File('lib/core/design/sf_icons.dart').readAsStringSync();
+    final source = File('lib/core/design/sf_icons.dart').readAsStringSync();
     expect(source.contains('location_north_fill'), isTrue);
     expect(
       source.contains('satellite =\n      CupertinoIcons.location_north_fill'),
@@ -32,31 +33,32 @@ void main() {
     expect(source.contains('Icons.satellite_alt_outlined'), isTrue);
   });
 
-  testWidgets('toggle basemap no chrome cicla activeLayerProvider em 3 estados', (
-    tester,
-  ) async {
-    await _pumpOverlay(tester, themeId: 'green');
+  testWidgets(
+    'toggle basemap no chrome cicla activeLayerProvider em 3 estados',
+    (tester) async {
+      await _pumpOverlay(tester, themeId: 'green');
 
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(MapControlsOverlay)),
-    );
-    expect(container.read(activeLayerProvider), LayerType.satellite);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MapControlsOverlay)),
+      );
+      expect(container.read(activeLayerProvider), LayerType.satellite);
 
-    await tester.tap(find.byKey(const Key('map_control_basemap_toggle_btn')));
-    await tester.pump();
+      await tester.tap(find.byKey(const Key('map_control_basemap_toggle_btn')));
+      await tester.pump();
 
-    expect(container.read(activeLayerProvider), LayerType.satelliteUpdated);
+      expect(container.read(activeLayerProvider), LayerType.satelliteUpdated);
 
-    await tester.tap(find.byKey(const Key('map_control_basemap_toggle_btn')));
-    await tester.pump();
+      await tester.tap(find.byKey(const Key('map_control_basemap_toggle_btn')));
+      await tester.pump();
 
-    expect(container.read(activeLayerProvider), LayerType.standard);
+      expect(container.read(activeLayerProvider), LayerType.standard);
 
-    await tester.tap(find.byKey(const Key('map_control_basemap_toggle_btn')));
-    await tester.pump();
+      await tester.tap(find.byKey(const Key('map_control_basemap_toggle_btn')));
+      await tester.pump();
 
-    expect(container.read(activeLayerProvider), LayerType.satellite);
-  });
+      expect(container.read(activeLayerProvider), LayerType.satellite);
+    },
+  );
 
   testWidgets('toggle pinos no chrome alterna showMarkersProvider', (
     tester,
@@ -78,6 +80,65 @@ void main() {
 
     expect(container.read(showMarkersProvider), isTrue);
   });
+
+  testWidgets('slash só aparece com pinos desligados', (tester) async {
+    await _pumpOverlay(tester, themeId: 'green');
+
+    Finder slashOnPins() => find.descendant(
+      of: find.byKey(const Key('map_control_pins_toggle_btn')),
+      matching: find.byType(CustomPaint),
+    );
+
+    expect(slashOnPins(), findsNothing);
+
+    await tester.tap(find.byKey(const Key('map_control_pins_toggle_btn')));
+    await tester.pump();
+
+    expect(slashOnPins(), findsOneWidget);
+    expect(
+      find.byKey(const Key('map_control_pins_partial_filter_badge')),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'badge de filtro parcial aparece com pinos ligados e categoria oculta',
+    (tester) async {
+      LocalSessionIdentity.resetForTesting();
+      addTearDown(LocalSessionIdentity.resetForTesting);
+      LocalSessionIdentity.remember('user-a');
+      await _pumpOverlay(tester, themeId: 'green');
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MapControlsOverlay)),
+      );
+      expect(container.read(showMarkersProvider), isTrue);
+      expect(
+        find.byKey(const Key('map_control_pins_partial_filter_badge')),
+        findsNothing,
+      );
+
+      container
+          .read(hiddenOccurrenceCategoriesProvider.notifier)
+          .hide('doenca');
+      await tester.pump();
+
+      expect(
+        find.byKey(const Key('map_control_pins_partial_filter_badge')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('map_control_pins_toggle_btn')));
+      await tester.pump();
+
+      expect(container.read(showMarkersProvider), isFalse);
+      expect(
+        find.byKey(const Key('map_control_pins_partial_filter_badge')),
+        findsNothing,
+      );
+      expect(container.read(hiddenOccurrenceCategoriesProvider), {'doenca'});
+    },
+  );
 
   for (final themeId in ['green', 'blue', 'black']) {
     testWidgets('botão basemap renderiza com tema $themeId', (tester) async {
