@@ -43,6 +43,7 @@ import '../../modules/consultoria/clients/presentation/farm_map_download_control
 import 'public_map/public_access_cta_policy.dart';
 import 'side_menu_overlay.dart';
 import 'smart_button.dart';
+import '../../modules/dashboard/services/location_service.dart';
 
 /// Host estável do FAB global.
 ///
@@ -63,7 +64,7 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
   late final AppLinks _appLinks;
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<Uri>? _deepLinkSubscription;
@@ -72,15 +73,32 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initDeepLinks();
     _listenAuthChanges();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authSubscription?.cancel();
     _deepLinkSubscription?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final locationService = LocationService();
+    switch (state) {
+      case AppLifecycleState.resumed:
+        locationService.setAppLifecycleForeground(true);
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+        locationService.setAppLifecycleForeground(false);
+      case AppLifecycleState.detached:
+        break;
+    }
   }
 
   // ─────────────────────────────────────────────────────────────────
