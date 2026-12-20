@@ -16,6 +16,7 @@ import '../../../../core/config/cerrado_satellite_overlay.dart';
 import '../../../../core/domain/map_basemap_labels.dart';
 import '../../../../core/domain/map_models.dart';
 import '../../../../core/services/inpe_stac_acquisition_label_service.dart';
+import '../../../../core/state/hidden_occurrence_categories_state.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/utils/area_display_format.dart';
 import '../../../../modules/drawing/domain/drawing_state.dart';
@@ -505,8 +506,8 @@ class _MapToolsFab extends StatelessWidget {
             width: kMapActionColumnButtonSize,
             height: kMapActionColumnButtonSize,
             decoration: map3dButtonDecoration(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Icon(
               SFIcons.edit,
               color: isActive ? activeColor : Colors.grey.shade600,
@@ -663,8 +664,9 @@ class _BasemapToggleButtonState extends ConsumerState<_BasemapToggleButton> {
           child: _MapRoundToggleButton(
             buttonKey: const Key('map_control_basemap_toggle_btn'),
             icon: _iconFor(layer),
-            iconColor:
-                isHighlighted ? widget.activeColor : Colors.grey.shade600,
+            iconColor: isHighlighted
+                ? widget.activeColor
+                : Colors.grey.shade600,
             isOn: isHighlighted,
             showSlash: false,
             onTap: () {
@@ -715,8 +717,12 @@ class _PinsToggleButtonState extends ConsumerState<_PinsToggleButton> {
   @override
   Widget build(BuildContext context) {
     final showMarkers = ref.watch(showMarkersProvider);
+    final hiddenCategories = ref.watch(hiddenOccurrenceCategoriesProvider);
+    final partialFilter = showMarkers && hiddenCategories.isNotEmpty;
     final stateDescription = showMarkers
-        ? 'Mostra marcadores de talhões, ocorrências e outros pinos.'
+        ? (partialFilter
+              ? 'Algumas categorias estão ocultas no mapa.'
+              : 'Mostra marcadores de talhões, ocorrências e outros pinos.')
         : 'Oculta todos os pinos sobre o mapa.';
 
     return Row(
@@ -731,10 +737,9 @@ class _PinsToggleButtonState extends ConsumerState<_PinsToggleButton> {
           child: _MapRoundToggleButton(
             buttonKey: const Key('map_control_pins_toggle_btn'),
             icon: SFIcons.pinFill,
-            iconColor: showMarkers
-                ? widget.activeColor
-                : Colors.grey.shade600,
+            iconColor: showMarkers ? widget.activeColor : Colors.grey.shade600,
             isOn: showMarkers,
+            showPartialFilter: partialFilter,
             onTap: () {
               HapticFeedback.selectionClick();
               ref.read(showMarkersProvider.notifier).toggle();
@@ -757,6 +762,7 @@ class _MapRoundToggleButton extends StatelessWidget {
     required this.iconColor,
     required this.isOn,
     this.showSlash,
+    this.showPartialFilter = false,
     this.onTap,
     this.onLongPress,
   });
@@ -769,6 +775,7 @@ class _MapRoundToggleButton extends StatelessWidget {
   /// Quando null, o risco segue `!isOn`. Offline da chuva passa `false`
   /// (`wifi_off` já comunica desligado).
   final bool? showSlash;
+  final bool showPartialFilter;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -790,6 +797,17 @@ class _MapRoundToggleButton extends StatelessWidget {
             children: [
               Icon(icon, size: 22, color: iconColor),
               if (slash) const Positioned.fill(child: _IconOffSlash()),
+              if (showPartialFilter)
+                const Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Icon(
+                    Icons.circle,
+                    key: Key('map_control_pins_partial_filter_badge'),
+                    size: 8,
+                    color: Color(0xFFE53935),
+                  ),
+                ),
             ],
           ),
         ),
