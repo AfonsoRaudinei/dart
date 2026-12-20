@@ -2,12 +2,10 @@ part of 'occurrence_creation_sheet.dart';
 
 class _OccurrenceCategory {
   final String label;
-  final IconData icon;
   final String value;
   final OccurrenceCategory? enumValue; // compatibilidade com métricas (SEÇÃO 4)
   const _OccurrenceCategory({
     required this.label,
-    required this.icon,
     required this.value,
     this.enumValue,
   });
@@ -16,49 +14,41 @@ class _OccurrenceCategory {
 const _categories = [
   _OccurrenceCategory(
     label: 'Doença',
-    icon: Icons.coronavirus_outlined,
     value: 'doenca',
     enumValue: OccurrenceCategory.doenca,
   ),
   _OccurrenceCategory(
     label: 'Insetos',
-    icon: Icons.bug_report_outlined,
     value: 'insetos',
     enumValue: OccurrenceCategory.insetos,
   ),
   _OccurrenceCategory(
     label: 'Ervas Daninhas',
-    icon: Icons.grass_outlined,
     value: 'ervas_daninhas',
     enumValue: OccurrenceCategory.daninhas,
   ),
   _OccurrenceCategory(
     label: 'Nutrientes',
-    icon: Icons.science_outlined,
     value: 'nutrientes',
     enumValue: OccurrenceCategory.nutricional,
   ),
   _OccurrenceCategory(
     label: 'Água',
-    icon: Icons.water_drop_outlined,
     value: 'agua',
     enumValue: OccurrenceCategory.agua,
   ),
   _OccurrenceCategory(
     label: 'Amostra\nde Solo',
-    icon: Icons.biotech_outlined,
     value: 'amostra_solo',
     enumValue: OccurrenceCategory.amostraSolo,
   ),
   _OccurrenceCategory(
     label: 'Plantio',
-    icon: Icons.agriculture_outlined,
     value: 'plantio',
     enumValue: OccurrenceCategory.plantio,
   ),
   _OccurrenceCategory(
     label: 'Nódulos',
-    icon: Icons.eco_outlined,
     value: 'nodulos',
     enumValue: OccurrenceCategory.nodulos,
   ),
