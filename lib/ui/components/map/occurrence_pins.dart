@@ -5,7 +5,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/utils/map_logger.dart';
+import '../../../core/widgets/map/floating_map_pin.dart';
 import '../../../modules/consultoria/occurrences/domain/occurrence.dart';
+import '../../../modules/consultoria/occurrences/presentation/widgets/occurrence_category_icon.dart';
 
 @immutable
 class OccurrenceMarkerData {
@@ -46,9 +48,9 @@ class OccurrenceProjectionResult {
 class OccurrencePinGenerator {
   static const double pinSize = 40;
 
-  /// Pino, respiro e nome, com folga para a fonte ampliada até
+  /// Pino flutuante, respiro e nome, com folga para a fonte ampliada até
   /// [legendMaxTextScale].
-  static const double legendMarkerHeight = 64;
+  static const double legendMarkerHeight = 76;
   static const double legendMaxTextScale = 1.2;
 
   static OccurrenceProjectionResult projectOccurrences(
@@ -109,13 +111,17 @@ class OccurrencePinGenerator {
           final legend = data.pinLegend?.trim();
           final hasLegend = legend != null && legend.isNotEmpty;
           final width = hasLegend ? _legendMarkerWidth(legend) : pinSize;
-          final height = hasLegend ? legendMarkerHeight : pinSize;
+          final pinHeight = FloatingMapPin.heightFor(pinSize);
+          final height = hasLegend ? legendMarkerHeight : pinHeight;
+          // A sombra do pino fica sobre a coordenada; o nome, abaixo dela.
+          final anchor = FloatingMapPin.heightAboveGround(pinHeight);
           return Marker(
             key: ValueKey('occ_${data.id}'),
             point: data.position,
             width: width,
             height: height,
-            alignment: hasLegend ? Alignment.bottomCenter : Alignment.center,
+            alignment: Alignment(0, 1 - 2 * anchor / height),
+            rotate: true,
             child: GestureDetector(
               onTap: () => onPinTap(data.occurrence),
               child: OccurrenceMapPin(data: data),
@@ -214,43 +220,10 @@ class OccurrenceMapPin extends StatelessWidget {
     }
   }
 
-  static IconData _iconForCategory(String? category) {
-    switch ((category ?? '').toLowerCase()) {
-      case 'doenca':
-      case 'doença':
-        return Icons.coronavirus_outlined;
-      case 'insetos':
-      case 'pragas':
-        return Icons.bug_report_outlined;
-      case 'daninhas':
-      case 'ervas_daninhas':
-      case 'ervas daninhas':
-        return Icons.grass_outlined;
-      case 'nutricional':
-      case 'nutrientes':
-        return Icons.science_outlined;
-      case 'agua':
-      case 'água':
-        return Icons.water_drop_outlined;
-      case 'amostra_solo':
-      case 'amostra solo':
-        return Icons.biotech_outlined;
-      case 'nodulos':
-      case 'nódulos':
-        return Icons.eco_outlined;
-      case 'area_visitada':
-      case 'area visitada':
-        return Icons.place_outlined;
-      default:
-        return Icons.place_outlined;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final categoryColor = _colorForCategory(data.category);
     final urgencyColor = _colorForUrgency(data.urgency);
-    final icon = _iconForCategory(data.category);
     final isDraft = data.status == 'draft';
     final pendingLink = data.occurrence.pendingClientLink;
     final legend = data.pinLegend?.trim();
@@ -275,16 +248,23 @@ class OccurrenceMapPin extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  blurRadius: 4,
+                  color: Colors.black.withValues(alpha: 0.30),
+                  blurRadius: 10,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 3,
                   offset: const Offset(0, 2),
                 ),
               ],
             ),
-            child: Icon(
-              icon,
-              color: Colors.white.withValues(alpha: opacity),
-              size: 18,
+            child: Center(
+              child: OccurrenceCategoryIcon(
+                category: data.category,
+                size: 18,
+                color: Colors.white.withValues(alpha: opacity),
+              ),
             ),
           ),
           if (pendingLink)
@@ -327,12 +307,22 @@ class OccurrenceMapPin extends StatelessWidget {
       ),
     );
 
-    if (!hasLegend) return pin;
+    final floating = SizedBox(
+      width: OccurrencePinGenerator.pinSize,
+      height: FloatingMapPin.heightFor(OccurrencePinGenerator.pinSize),
+      child: FloatingMapPin(
+        bodyHeight: OccurrencePinGenerator.pinSize,
+        seed: data.position,
+        child: pin,
+      ),
+    );
+
+    if (!hasLegend) return floating;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        pin,
+        floating,
         const SizedBox(height: 2),
         Material(
           elevation: 2,
