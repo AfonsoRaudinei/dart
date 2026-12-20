@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
 import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
 import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
 import '../../../../core/utils/app_logger.dart';
@@ -71,12 +69,8 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
   Future<void> startGpsTracking() async {
     if (_isDisposed()) return;
 
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await LocationPermissionGate.request();
-    }
-    if (permission == LocationPermission.deniedForever ||
-        permission == LocationPermission.denied) {
+    final permitted = await _locationService.ensureLocationPermission();
+    if (!permitted) {
       _setErrorMessage('Permissão de localização negada');
       _notifyHost();
       return;
