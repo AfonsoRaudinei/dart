@@ -63,6 +63,7 @@ import '../../occurrences/domain/occurrence_photo_paths.dart';
 // hide SyncStatus para evitar conflito com o enum de relatorio.dart
 import '../../occurrences/domain/occurrence.dart' hide SyncStatus;
 import '../../occurrences/domain/occurrence_pin_report.dart';
+import '../../occurrences/domain/occurrence_plantio_history.dart';
 import '../../occurrences/domain/occurrence_andamento.dart';
 import '../../occurrences/presentation/widgets/occurrence_filters.dart';
 import '../../../../core/contracts/marketing_case_reports_list_provider.dart';
@@ -492,7 +493,7 @@ String? _occurrencePinCardSubtitle(
   required int pinRegistroCount,
 }) {
   final base = _occurrenceCardSubtitle(occurrence, clientName: clientName);
-  final label = occurrencePinReportCountLabel(pinRegistroCount);
+  final label = occurrenceReportCountLabel(occurrence, pinRegistroCount);
   if (label.isEmpty) return base;
   if (base == null || base.isEmpty) return label;
   return '$base · $label';
