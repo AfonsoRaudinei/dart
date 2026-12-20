@@ -51,6 +51,15 @@ const double soloforteGnssMaxLastKnownAccuracyGeneralMeters = 100;
 /// fix mostrado (evita que o marcador fique travado em sinal ruim prolongado).
 const double soloforteGnssMaxLiveMarkerAccuracyMeters = 25;
 
+/// GPS Walk — precisão máxima para aceitar um vértice (mesmo teto do ponto azul).
+const double soloforteGnssMaxWalkVertexAccuracyMeters = 25;
+
+/// Distância mínima entre vértices consecutivos ao caminhar o perímetro.
+const double soloforteGnssMinWalkSegmentMeters = 3;
+
+/// Abaixo disso o overlay de caminhada marca sinal excelente.
+const double soloforteGnssWalkExcellentAccuracyMeters = 8;
+
 /// Retorna true se a precisão GNSS é suficiente para check-in.
 bool isGnssAccuracyAcceptableForCheckIn(double? accuracyMeters) {
   if (accuracyMeters == null) return false;
@@ -97,8 +106,17 @@ bool isTrustworthyPositionForCheckIn(Position position) {
   return isGnssAccuracyAcceptableForCheckIn(position.accuracy);
 }
 
-/// Rejeita mock para vértice do GPS Walk (stream ou ponto manual).
-bool isTrustworthyPositionForGpsWalk(Position position) => !position.isMocked;
+/// Precisão suficiente para gravar vértice no GPS Walk.
+bool isGnssAccuracyAcceptableForGpsWalkVertex(double? accuracyMeters) {
+  if (accuracyMeters == null || accuracyMeters <= 0) return false;
+  return accuracyMeters <= soloforteGnssMaxWalkVertexAccuracyMeters;
+}
+
+/// Rejeita mock e precisão ruim para vértice do GPS Walk (stream ou ponto manual).
+bool isTrustworthyPositionForGpsWalk(Position position) {
+  if (position.isMocked) return false;
+  return isGnssAccuracyAcceptableForGpsWalkVertex(position.accuracy);
+}
 
 /// Decide se [nextAccuracyM] deve substituir [lastAcceptedAccuracyM] no ponto azul.
 /// `lastAcceptedAccuracyM == null` sempre aceita (primeiro fix).
