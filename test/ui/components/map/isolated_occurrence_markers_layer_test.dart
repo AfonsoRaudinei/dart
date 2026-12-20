@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/infra/preferences_service.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/core/state/hidden_occurrence_categories_state.dart';
 import 'package:soloforte_app/core/state/hidden_occurrences_state.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
@@ -202,6 +204,81 @@ void main() {
     container.read(hiddenOccurrencesProvider.notifier).hide('p2');
     await tester.pump();
     expect(keys(), ['occ_p1_cache_user']);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+  });
+
+  testWidgets('filtro de categoria tira o pino próprio e o do vínculo', (
+    tester,
+  ) async {
+    LocalSessionIdentity.resetForTesting();
+    addTearDown(LocalSessionIdentity.resetForTesting);
+    LocalSessionIdentity.remember('user-a');
+    final preferencesService = await _buildPreferencesService(
+      showMarkers: true,
+    );
+    final own = _buildOccurrence();
+    final container = ProviderContainer(
+      overrides: [
+        preferencesServiceProvider.overrideWithValue(preferencesService),
+        occurrencesListProvider.overrideWith((ref) async => [own]),
+        linkedConsultantMapClientsProvider.overrideWith(
+          (ref) async => [
+            _linkedClient([
+              ProducerLinkedOccurrence(
+                id: 'linked-agua',
+                title: 'Água',
+                createdAt: DateTime.utc(2026, 7, 21),
+                latitude: -10.27,
+                longitude: -48.34,
+                category: 'agua',
+                urgency: 'Média',
+                description: 'Água',
+                record: {
+                  'id': 'linked-agua',
+                  'category': 'agua',
+                  'created_at': DateTime.utc(2026, 7, 21).toIso8601String(),
+                  'updated_at': DateTime.utc(2026, 7, 21).toIso8601String(),
+                },
+              ),
+            ]),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: FlutterMap(
+            options: const MapOptions(
+              initialCenter: LatLng(-10.25, -48.32),
+              initialZoom: 14,
+            ),
+            children: [IsolatedOccurrenceMarkersLayer(onOccurrenceTap: (_) {})],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    List<String> keys() => tester
+        .widget<MarkerLayer>(find.byType(MarkerLayer))
+        .markers
+        .map((marker) => (marker.key! as ValueKey<String>).value)
+        .toList();
+
+    expect(keys(), containsAll(['occ_occ-1', 'occ_linked-agua']));
+
+    container.read(hiddenOccurrenceCategoriesProvider.notifier).hide('doenca');
+    await tester.pump();
+    expect(keys(), ['occ_linked-agua']);
+
+    container.read(hiddenOccurrenceCategoriesProvider.notifier).hide('agua');
+    await tester.pump();
+    expect(find.byType(MarkerLayer), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
