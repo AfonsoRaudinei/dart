@@ -56,7 +56,7 @@ Este revisor é **bom** para o projeto **se** operar por lote/diff, exigir
 | Tecnologia | Flutter / Dart |
 | Arquitetura | Map-First + Clean Architecture + Bounded Contexts |
 | Estado | Riverpod `@riverpod` / `AsyncNotifier` (ADR-008) |
-| Legado estado | Whitelist **exata** ADR-044 (10 notifiers) — fora dela = violação |
+| Legado estado | Whitelist **exata** ADR-044 (11 notifiers) — fora dela = violação |
 | Navegação | `context.go()` / `context.push()` — **nunca** `pop()` / `canPop()` |
 | Persistência | SQLite offline-first — schema **v64** (`database_helper.dart`) |
 | Mapa | `flutter_map` — **nunca** `google_maps_flutter` |
@@ -231,7 +231,7 @@ rg -n "userMetadata\['role'\]" lib/<lote>/
 ```
 Procurar: `ref.watch` em callback · `ref.read` para dado que deveria reagir · **novo** StateNotifier/ChangeNotifier fora da whitelist ADR-044 · `keepAlive` sem invalidação no logout/troca de conta · role via `userMetadata` em vez do provider de perfil · decisão de rota em `AsyncLoading`.
 
-✅ Whitelist ADR-044 (não flagar como violação nova): `RouterNotifier`, `DrawingController`, `DrawingGpsOrchestrator`, `SyncOrchestrator`, `VisitController`, `ProfileNotifier`, `ReportBrandingNotifier`, `ThemeNotifier`, `MarketingCasesNotifier`, `LocationStateNotifier`.
+✅ Whitelist ADR-044 (não flagar como violação nova): `RouterNotifier`, `DrawingController`, `DrawingGpsOrchestrator`, `SyncOrchestrator`, `VisitController`, `ProfileNotifier`, `ReportBrandingNotifier`, `ThemeNotifier`, `MarketingCasesNotifier`, `LocationStateNotifier`, `VertexHandleDragPreview`.
 
 ### EIXO 3 — Navegação / Map-First
 ```bash
@@ -409,7 +409,7 @@ O revisor **não mantém lista mental congelada**. Débito “protegido” só e
 - `lib/modules/drawing/domain/drawing_utils.dart`
 - `lib/ui/screens/private_map_screen.dart`
 
-**Whitelist viva de estado legado** — ADR-044 (10 itens). Fora dela = P1 se for **novo**.
+**Whitelist viva de estado legado** — ADR-044 (11 itens). Fora dela = P1 se for **novo**.
 
 Se o diff **piorar** débito conhecido (mais linhas no God Object, mais acoplamento, expandir bypass) → reportar como regressão, não como “já era assim”.
 
