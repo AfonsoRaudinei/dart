@@ -1,3 +1,5 @@
+import '../../../../core/contracts/i_field_lookup.dart';
+import '../../../../core/domain/point_in_field_geometry.dart';
 import 'occurrence.dart';
 import 'occurrence_plantio_context.dart';
 
@@ -68,6 +70,43 @@ List<Occurrence> plantioHistorySequence(
     return a.createdAt.compareTo(b.createdAt);
   });
   return live;
+}
+
+/// `field_id` gravado vence. Sem ele, o talhão do mesmo cliente que contém o ponto.
+List<Occurrence> enrichPlantioFieldIds(
+  Iterable<Occurrence> occurrences,
+  Iterable<FieldSummary> fields,
+) {
+  final byClient = <String, List<FieldSummary>>{};
+  for (final field in fields) {
+    final clientId = field.clientId?.trim() ?? '';
+    if (clientId.isEmpty) continue;
+    byClient.putIfAbsent(clientId, () => []).add(field);
+  }
+  return [
+    for (final occurrence in occurrences)
+      _plantioWithField(occurrence, byClient),
+  ];
+}
+
+Occurrence _plantioWithField(
+  Occurrence occurrence,
+  Map<String, List<FieldSummary>> byClient,
+) {
+  if (!isPlantioOccurrence(occurrence)) return occurrence;
+  if ((occurrence.fieldId?.trim() ?? '').isNotEmpty) return occurrence;
+  final clientId = occurrence.clientId?.trim() ?? '';
+  final lat = occurrence.lat;
+  final lng = occurrence.long;
+  if (clientId.isEmpty || lat == null || lng == null) return occurrence;
+  final field = smallestFieldAt(
+    byClient[clientId] ?? const [],
+    lat: lat,
+    lng: lng,
+  );
+  final fieldId = field?.id.trim() ?? '';
+  if (fieldId.isEmpty) return occurrence;
+  return occurrence.copyWith(fieldId: fieldId);
 }
 
 /// No mapa fica só o Plantio mais recente de cada talhão e safra.
