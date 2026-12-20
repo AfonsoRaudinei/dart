@@ -79,7 +79,7 @@ lib/modules/produtor/presentation/plantios/producer_planting_card.dart 1
 lib/modules/produtor/presentation/plantios/producer_plantios_section_card.dart 2
 lib/modules/settings/presentation/screens/settings_screen.dart 17
 lib/ui/components/consultant_share_accept_dialog.dart 2
-lib/ui/components/map/map_bottom_sheet.dart 2
+lib/ui/components/map/map_bottom_sheet.dart 1
 lib/ui/components/map/map_go_to_local_sheet.dart 2
 lib/ui/components/map/map_municipality_search_sheet.dart 1
 lib/ui/components/map/map_sheets.dart 10
