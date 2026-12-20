@@ -98,8 +98,13 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
           in ref.watch(occurrencesListProvider).valueOrNull ??
               const <Occurrence>[])
         if (!hidden.contains(occurrenceSourceId(occurrence.id)))
-          if (plantioHistoryKey(occurrence) != null)
-            plantioHistoryKey(occurrence)!,
+          if (!occurrencePinHiddenByCategories(
+            category: occurrence.category,
+            categoriasJson: occurrence.categoriasJson,
+            hiddenCategories: hiddenCategories,
+          ))
+            if (plantioHistoryKey(occurrence) != null)
+              plantioHistoryKey(occurrence)!,
     };
     final linked = _linkedOccurrenceMarkers(
       clients:
