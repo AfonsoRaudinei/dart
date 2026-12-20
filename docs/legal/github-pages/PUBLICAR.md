@@ -20,3 +20,9 @@ URLs para as lojas, depois que a página abrir no navegador:
 | Suporte (App Store, Support URL) | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html` |
 
 O app já aponta a Política de Privacidade para a primeira URL. As outras duas passam a existir quando estes arquivos estiverem no ar.
+
+Os Termos de Uso que o app abre ficam em outro repositório:
+
+`https://afonsoraudinei.github.io/SoloForte-Termos-de-Uso/`
+
+A fonte no app é `docs/legal/termos-de-uso.html`. Publique esse arquivo como `index.html` na branch `main` de `SoloForte-Termos-de-Uso`.
