@@ -17,9 +17,11 @@ usuario, pois ficam associados ao usuario autenticado no Supabase.
 | User ID | Supabase Auth, `user_id` e sync remoto | Nao |
 | Precise Location | GPS para mapa, talhoes, ocorrencias e visitas | Nao |
 | Photos or Videos | Fotos de perfil, ocorrencias, relatorios e marketing cases | Nao |
+| Audio Data | Audio de ate 30 segundos na ocorrencia | Nao |
 | Other User Content | Fazendas, talhoes, visitas, relatorios, ocorrencias, NDVI e anotacoes | Nao |
 | Product Interaction | Uso operacional do app e estados de sincronizacao quando armazenados | Nao |
 | Customer Support | Feedback e contatos de suporte quando enviados pelo usuario | Nao |
+| Purchase History | Compra de plano na loja; a conta grava plano e vigencia, sem numero de cartao | Nao |
 
 Finalidade principal para todos: App Functionality.
 
@@ -28,10 +30,12 @@ Finalidade principal para todos: App Functionality.
 Incluir nas respostas do App Store Connect e na politica de privacidade:
 
 - Supabase: autenticacao, banco remoto, storage, edge functions e sincronizacao.
-- Provedores de mapa/tiles: Stadia, MapTiler/Google tiles conforme build ativo.
-- Google Weather/OpenWeather/servicos de clima configurados via dart-define.
-- Mercado Pago: pagamentos e webhooks enquanto o fluxo estiver ativo.
+- Provedores de mapa/tiles: OpenStreetMap, ArcGIS, OpenTopoMap, MapTiler e INPE na camada de satelite atualizado.
+- Sentinel Hub, Copernicus Data Space e Planet: imagem NDVI da geometria do talhao.
+- Apple e Google: distribuicao do app e cobranca da compra dentro do aplicativo. O SoloForte nao recebe numero de cartao.
 - Apple/iOS: notificacoes, camera, fotos, localizacao e compartilhamento nativo.
+
+O modulo de previsao do tempo foi retirado. Esta versao nao envia a localizacao a um provedor de clima. A compra do plano nao passa pelo Mercado Pago.
 
 ## Permissoes iOS
 
@@ -85,7 +89,8 @@ A pagina publica deve declarar:
 - fotos/imagens anexadas pelo usuario
 - dados de clientes, fazendas, talhoes, visitas, ocorrencias e relatorios
 - sincronizacao com Supabase
-- uso de provedores de mapas, clima e pagamento
+- uso de provedores de mapas, NDVI (Sentinel/Planet) e compra pela Apple ou Google
+- anotações de clima digitadas no relatório; o módulo de previsão do tempo foi retirado
 - exclusao de conta dentro do app
 - contato de suporte e prazo de atendimento
 
