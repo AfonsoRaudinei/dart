@@ -29,3 +29,5 @@ Bundle iOS: `com.soloforte.soloforteApp`. Pacote Android: `com.soloforte.app`.
 ## Nota sugerida ao revisor
 
 O aplicativo não oferece compra de planos digitais por checkout externo. A compra dentro do app usa o faturamento da própria loja. O plano só é concedido depois da validação do recibo no servidor.
+
+A conta de revisão começa sem plano pago. Em Meu Plano o revisor vê Bronze, Prata e Ouro com o preço da App Store, pode comprar e pode restaurar compras.
