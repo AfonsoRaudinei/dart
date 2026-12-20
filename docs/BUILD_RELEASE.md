@@ -15,7 +15,7 @@ flutter run \
   --dart-define=SUPABASE_ANON_KEY=SUA_ANON_KEY \
   --dart-define=PRIVACY_POLICY_URL=https://SEU_DOMINIO/politica-de-privacidade \
   --dart-define=TERMS_URL=https://SEU_DOMINIO/termos-de-servico \
-  --dart-define=LGPD_CONTACT_EMAIL=privacidade@soloforte.app
+  --dart-define=LGPD_CONTACT_EMAIL=raudyneyb@icloud.com
 ```
 
 > Nunca commitar `SUPABASE_ANON_KEY` em arquivos versionados.
