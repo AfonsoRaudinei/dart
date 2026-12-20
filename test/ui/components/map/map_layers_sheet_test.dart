@@ -8,9 +8,11 @@ import 'package:soloforte_app/core/infra/preferences_service.dart';
 import 'package:soloforte_app/core/services/connectivity_service.dart';
 import 'package:soloforte_app/core/session/session_controller.dart';
 import 'package:soloforte_app/core/session/session_models.dart';
+import 'package:soloforte_app/core/state/hidden_occurrence_categories_state.dart';
 import 'package:soloforte_app/core/state/map_ui_providers.dart';
 import 'package:soloforte_app/core/state/map_long_press_hand_enabled.dart';
 import 'package:soloforte_app/core/state/map_state.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/ui/components/map/map_layer_preferences_section.dart';
 import 'package:soloforte_app/ui/components/map/map_layers_sheet.dart';
 
@@ -93,6 +95,15 @@ void main() {
 
       expect(find.text('Pinos no mapa'), findsOneWidget);
       expect(find.byKey(const Key('map_settings_show_pins')), findsOneWidget);
+      expect(find.text('Categorias no mapa'), findsOneWidget);
+      expect(
+        find.text('Mostra todas as categorias de ocorrência.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('map_settings_occurrence_category_doenca')),
+        findsOneWidget,
+      );
       expect(find.text('Cases de sucesso'), findsOneWidget);
       expect(
         find.byKey(const Key('map_settings_show_marketing_cases')),
@@ -171,12 +182,76 @@ void main() {
       );
       expect(container.read(showMarketingCasesProvider), isTrue);
 
+      await tester.ensureVisible(
+        find.byKey(const Key('map_settings_show_marketing_cases')),
+      );
       await tester.tap(
         find.byKey(const Key('map_settings_show_marketing_cases')),
       );
       await tester.pump();
 
       expect(container.read(showMarketingCasesProvider), isFalse);
+    });
+
+    testWidgets('alterna categoria de ocorrência em Configurações do mapa', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      LocalSessionIdentity.resetForTesting();
+      addTearDown(LocalSessionIdentity.resetForTesting);
+      LocalSessionIdentity.remember('user-a');
+      final preferencesService = PreferencesService(
+        await SharedPreferences.getInstance(),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            preferencesServiceProvider.overrideWithValue(preferencesService),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: MapLayerPreferencesSection()),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MapLayerPreferencesSection)),
+      );
+      expect(container.read(hiddenOccurrenceCategoriesProvider), isEmpty);
+      expect(find.text('Mostrar todas'), findsNothing);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('map_settings_occurrence_category_doenca')),
+      );
+      await tester.tap(
+        find.byKey(const Key('map_settings_occurrence_category_doenca')),
+      );
+      await tester.pump();
+
+      expect(container.read(hiddenOccurrenceCategoriesProvider), {'doenca'});
+      expect(
+        find.text('Algumas categorias estão ocultas no mapa.'),
+        findsOneWidget,
+      );
+      expect(find.text('Mostrar todas'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('map_settings_occurrence_categories_show_all')),
+      );
+      await tester.tap(
+        find.byKey(const Key('map_settings_occurrence_categories_show_all')),
+      );
+      await tester.pump();
+
+      expect(container.read(hiddenOccurrenceCategoriesProvider), isEmpty);
+      expect(
+        find.text('Mostra todas as categorias de ocorrência.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('alterna dica de toque no mapa em Configurações do mapa', (
@@ -210,6 +285,9 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.ensureVisible(
+        find.byKey(const Key('map_settings_long_press_hand')),
+      );
       await tester.tap(find.byKey(const Key('map_settings_long_press_hand')));
       await tester.pump();
 
