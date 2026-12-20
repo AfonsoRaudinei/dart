@@ -23,6 +23,13 @@ Detalhe dos produtos (texto para colar): [`PRODUTOS_IAP_LOJAS.md`](PRODUTOS_IAP_
 
 ---
 
+## Estado em 20/dez/2026 (produção)
+
+- Edge `loja-verificar-compra` publicada. Sem JWT a rota responde 401. Com JWT e transação falsa, depois dos secrets Apple, responde 502 `apple_http_error`.
+- Secrets Apple presentes: `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_PRIVATE_KEY`, `APPLE_BUNDLE_ID`.
+- Compra e restauração em aparelho físico ainda não foram feitas: o iPhone de teste estava offline.
+- Secret Google Play ainda ausente. Android fica para depois do iOS.
+
 ## Parte B — você: Supabase (obrigatório antes de testar compra)
 
 Sem isto, a loja pode cobrar e o plano **não** aparece na conta.
