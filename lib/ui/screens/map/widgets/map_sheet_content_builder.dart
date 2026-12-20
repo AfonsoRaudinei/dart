@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
-import '../../../../modules/dashboard/services/location_service.dart';
 import '../../../../modules/map/presentation/widgets/visit_sheet.dart';
 import '../../../../modules/visitas/presentation/controllers/visit_controller.dart';
 import '../../../../ui/components/map/map_sheet_state.dart';
@@ -10,6 +8,7 @@ import 'active_visit_sheet.dart';
 import '../../../../modules/dashboard/providers/location_providers.dart';
 import '../handlers/visit_check_in_map_focus.dart';
 import '../handlers/visit_check_in_talhoes.dart';
+import '../handlers/visit_check_in_confirm.dart';
 
 /// Constrói o widget de conteúdo correto para cada [MapSheetType].
 ///
@@ -81,57 +80,16 @@ Widget buildSheetContent(
               widgetRef,
               () => Navigator.of(context).pop(),
             ),
-            onConfirm: (clientId, farmId, areaId, activity) async {
-              final locationService = LocationService();
-              final isAvailable = await locationService.checkAvailability();
-
-              if (!context.mounted) return;
-
-              if (!isAvailable) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
-                    backgroundColor: PremiumTokens.alertError,
-                  ),
-                );
-                return;
-              }
-
-              final fix = await locationService.getCurrentPositionForCheckIn();
-
-              if (!context.mounted) return;
-
-              if (fix == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
-                    backgroundColor: PremiumTokens.alertError,
-                  ),
-                );
-                return;
-              }
-
-              await widgetRef
-                  .read(visitControllerProvider.notifier)
-                  .startSession(
-                    clientId,
-                    areaId,
-                    activity,
-                    fix.position.latitude,
-                    fix.position.longitude,
-                    farmId: farmId,
-                  );
-
-              if (!context.mounted) return;
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Visita iniciada. Bom trabalho!'),
-                  backgroundColor: PremiumTokens.brandGreenDark,
-                ),
-              );
-              Navigator.of(context).pop();
-            },
+            onConfirm: (clientId, farmId, areaId, activityType) =>
+                confirmVisitCheckIn(
+              context: context,
+              ref: widgetRef,
+              onCloseModal: () => Navigator.of(context).pop(),
+              clientId: clientId,
+              farmId: farmId,
+              areaId: areaId,
+              activityType: activityType,
+            ),
           );
         },
       );

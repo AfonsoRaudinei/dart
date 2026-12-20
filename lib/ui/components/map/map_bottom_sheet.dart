@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/design/sf_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../theme/premium/design_tokens.dart';
 import '../premium/premium_glass_panel.dart';
 import 'package:latlong2/latlong.dart';
 import 'map_layers_sheet.dart';
@@ -17,7 +16,6 @@ import '../../../modules/drawing/presentation/controllers/drawing_controller.dar
 import '../../../modules/drawing/presentation/coordinators/drawing_close_coordinator.dart';
 import '../../../modules/drawing/domain/drawing_state.dart';
 import '../../../modules/drawing/domain/models/drawing_models.dart';
-import '../../../modules/map/presentation/widgets/visit_sheet.dart';
 import '../../../modules/visitas/presentation/controllers/visit_controller.dart';
 import '../../../../modules/consultoria/occurrences/presentation/widgets/occurrence_list_sheet.dart';
 import '../../../../modules/consultoria/occurrences/presentation/providers/occurrence_draft_provider.dart';
@@ -25,17 +23,12 @@ import 'occurrence_talhao_prefill.dart';
 import '../../../../modules/consultoria/occurrences/presentation/coordinators/occurrence_close_coordinator.dart';
 import '../../../../modules/consultoria/occurrences/presentation/coordinators/occurrence_form_guard.dart';
 import '../../screens/map/providers/occurrence_form_guard_provider.dart';
-import '../../../modules/dashboard/services/location_service.dart';
-import '../../../modules/dashboard/providers/location_providers.dart';
-import '../../screens/map/handlers/visit_check_in_map_focus.dart';
-import '../../screens/map/handlers/visit_check_in_talhoes.dart';
 import 'map_sheet_state.dart'; // 🛡 REFATORAÇÃO: Modelo compartilhado
 import '../../../core/utils/app_logger.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import '../../../core/state/map_ui_providers.dart';
 import '../../../../core/contracts/i_visit_session_lookup_provider.dart';
 import '../../../../core/ui/sheets/sheet_tokens.dart';
-import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 
@@ -547,7 +540,12 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
             ? _buildOccurrenceForm()
             : _buildOccurrenceList();
       case MapSheetType.checkIn:
-        return _buildCheckIn();
+        // Caminho ativo: MapSheetController → buildSheetContent (sheet modal).
+        assert(
+          false,
+          'checkIn deve ser tratado pelo sheet modal — não pelo MapBottomSheet',
+        );
+        return const SizedBox.shrink();
     }
   }
 
@@ -577,134 +575,6 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
             child: LayersSheet(onClose: widget.onClose),
           ),
         );
-      },
-    );
-  }
-
-  Widget _buildCheckIn() {
-    return SingleChildScrollView(
-      controller: _scrollController,
-      physics: const BouncingScrollPhysics(),
-      child: _buildCheckInContent(),
-    );
-  }
-
-  Widget _buildCheckInContent() {
-    final visitSession = ref.watch(visitControllerProvider).valueOrNull;
-    final isActive = visitSession?.status == 'active';
-
-    if (isActive) {
-      // Já está em visita - mostrar status
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const Icon(
-              SFIcons.checkCircle,
-              size: 64,
-              color: PremiumTokens.brandGreen,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Visita em Andamento',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 32),
-            SheetActionButton(
-              label: 'Encerrar visita',
-              role: SheetActionRole.destructive,
-              onPressed: () async {
-                HapticFeedback.mediumImpact(); // ✅ iOS Premium
-                await ref.read(visitControllerProvider.notifier).endSession();
-
-                if (!mounted) return;
-
-                final visitState = ref.read(visitControllerProvider);
-                if (visitState.hasError) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Erro ao encerrar visita: ${visitState.error}',
-                      ),
-                    ),
-                  );
-                  return;
-                }
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Visita encerrada com sucesso.'),
-                  ),
-                );
-                widget.onClose();
-              },
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Iniciar visita
-    final userPosition = ref
-        .watch(locationStreamProvider)
-        .valueOrNull
-        ?.position;
-    return VisitSheet(
-      userPosition: userPosition,
-      loadTalhoes: (farmId) => loadVisitTalhaoOptions(ref, farmId),
-      onRateTalhao: (talhaoId, condicao) =>
-          applyVisitTalhaoCondicao(ref, fieldId: talhaoId, condicao: condicao),
-      onNavigateToArea: buildVisitCheckInNavigateHandler(ref, widget.onClose),
-      onConfirm: (clientId, farmId, areaId, activity) async {
-        final locationService = LocationService();
-        final isAvailable = await locationService.checkAvailability();
-
-        if (!mounted) return;
-
-        if (!isAvailable) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
-              backgroundColor: PremiumTokens.alertError,
-            ),
-          );
-          return;
-        }
-
-        final fix = await locationService.getCurrentPositionForCheckIn();
-
-        if (!mounted) return;
-
-        if (fix == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
-              backgroundColor: PremiumTokens.alertError,
-            ),
-          );
-          return;
-        }
-
-        await ref
-            .read(visitControllerProvider.notifier)
-            .startSession(
-              clientId,
-              areaId,
-              activity,
-              fix.position.latitude,
-              fix.position.longitude,
-              farmId: farmId,
-            );
-
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Visita iniciada. Bom trabalho!'),
-            backgroundColor: PremiumTokens.brandGreenDark,
-          ),
-        );
-        widget.onClose();
       },
     );
   }
