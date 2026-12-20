@@ -2,6 +2,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
+import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
 
 part 'public_location_provider.g.dart';
 
@@ -87,17 +88,20 @@ class PublicLocationNotifier extends _$PublicLocationNotifier {
         return;
       }
 
-      // 3. Obter posição atual
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 10,
-        ),
-      );
+      // 3. Obter posição atual (ou última conhecida aceitável)
+      final fix = await LocationService().getCurrentPosition();
+
+      if (fix == null) {
+        state = state.copyWith(
+          status: PublicLocationStatus.error,
+          errorMessage: 'Não achamos sua posição. Confira se o GPS está ligado.',
+        );
+        return;
+      }
 
       state = state.copyWith(
         status: PublicLocationStatus.available,
-        position: LatLng(position.latitude, position.longitude),
+        position: fix.position,
       );
     } catch (e) {
       state = state.copyWith(
