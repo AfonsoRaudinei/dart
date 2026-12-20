@@ -7,6 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/design/map_pin_appearance.dart';
+import 'core/state/map_pin_icon_style.dart';
 import 'core/config/app_config.dart';
 import 'core/contracts/calendar_marks.dart';
 import 'core/contracts/i_client_lookup_provider.dart';
@@ -543,7 +545,15 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
                 ),
               ),
             );
-        final gated = AppReleaseGate(child: appChild);
+        // Aparência dos pinos para todo o app, inclusive sheets e diálogos.
+        final gated = Consumer(
+          builder: (context, ref, child) => MapPinAppearance(
+            style: ref.watch(mapPinIconStylePreferenceProvider),
+            animate: true,
+            child: child!,
+          ),
+          child: AppReleaseGate(child: appChild),
+        );
         if (_useDevicePreview) {
           return DevicePreview.appBuilder(context, gated);
         }
