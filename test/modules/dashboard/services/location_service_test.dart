@@ -80,6 +80,7 @@ void main() {
       expect(fixes.single.accuracyM, 4.2);
       expect(fixes.single.effectiveAccuracyM, 4.2);
       expect(fixes.single.headingDeg, 0);
+      expect(fixes.single.timestamp, DateTime.utc(2026, 7, 6));
 
       await sub.cancel();
       await positions.close();
