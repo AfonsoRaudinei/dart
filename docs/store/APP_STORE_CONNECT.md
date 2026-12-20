@@ -4,7 +4,7 @@ Respostas para colar no App Store Connect. Fonte oficial consultada em 8 de nove
 
 O binário iOS é `com.soloforte.soloforteApp`, só iPhone (`TARGETED_DEVICE_FAMILY = 1`). A ficha tem de ser desse bundle. `com.soloforte.app` é o ID do Android.
 
-Versão no `pubspec.yaml` da `main`: **1.41.0 (402)**. Na loja, a versão pública é **1.40.0** (build **383**). A versão **1.41.0** já existe no Connect, aprovada, em **PENDING_DEVELOPER_RELEASE**, com o build **387** selecionado e liberação manual. O build **402** está VALID no TestFlight e **não** pode ser anexado enquanto a 1.41.0 estiver nesse estado. Não liberar a 1.41.0 com o build 387.
+Versão no `pubspec.yaml` da `main`: **1.41.0 (402)**. Na loja, a versão pública é **1.40.0** (build **383**). Em 20/dez/2026 a versão **1.41.0** foi rejeitada pelo desenvolvedor (estava aprovada no build **387**), o build **402** foi selecionado e a versão voltou para **WAITING_FOR_REVIEW**. Liberação continua manual. Não liberar até a Apple aprovar de novo.
 
 As URLs abaixo só valem depois de publicar `docs/legal/github-pages/` (ver `PUBLICAR.md`).
 
@@ -202,7 +202,7 @@ Attachment: nenhum.
 2. Preencher seções 1 a 7.
 3. Publicar as páginas HTML e testar as três URLs no navegador.
 4. O IPA atual é `~/Desktop/soloforte_app_402.ipa` (`1.41.0+402`). Ele já foi enviado em 20/dez/2026 e está VALID no TestFlight. Export compliance do build: `usesNonExemptEncryption=false`.
-5. A versão 1.41.0 no Connect está aprovada e aguarda liberação manual, ainda com o build 387. Não selecionar o 402 nesse estado: a Apple recusa a troca. Não apertar Release enquanto o build selecionado for o 387.
-6. A conta de revisão e as notas de compra ficam na seção 9. Submit de um binário novo só depois de a versão editável apontar para o build certo.
+5. O build **402** está selecionado na versão 1.41.0. What’s New e as notas de revisão foram atualizados em 20/dez/2026. A versão está em **WAITING_FOR_REVIEW**.
+6. A conta de revisão e as notas de compra ficam na seção 9. Depois da aprovação, a liberação é manual.
 
 Sem as páginas no ar, sem a conta de revisão e sem os screenshots, o Submit volta.
