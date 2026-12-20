@@ -1,4 +1,5 @@
 import 'occurrence.dart';
+import 'occurrence_plantio_history.dart';
 
 /// Ocorrência viva que entra no relatório do pin.
 bool occurrencePinReportIsLive(Occurrence occurrence) {
@@ -31,7 +32,7 @@ List<Occurrence> collapseOccurrencePinCards(
   final latestByGroup = <String, Occurrence>{};
   for (final occurrence in occurrences) {
     if (!occurrencePinReportIsLive(occurrence)) continue;
-    final groupId = resolveOccurrenceGroupId(occurrence);
+    final groupId = occurrenceReportCollapseKey(occurrence);
     final current = latestByGroup[groupId];
     if (current == null || occurrence.createdAt.isAfter(current.createdAt)) {
       latestByGroup[groupId] = occurrence;
@@ -50,7 +51,7 @@ Map<String, int> occurrencePinReportCounts(Iterable<Occurrence> rows) {
   final counts = <String, int>{};
   for (final occurrence in rows) {
     if (!occurrencePinReportIsLive(occurrence)) continue;
-    final groupId = resolveOccurrenceGroupId(occurrence);
+    final groupId = occurrenceReportCollapseKey(occurrence);
     counts[groupId] = (counts[groupId] ?? 0) + 1;
   }
   return counts;
@@ -62,22 +63,36 @@ String occurrencePinReportCountLabel(int count) {
   return '$count registros neste pin';
 }
 
-/// Capítulo do combinado: um pin, uma chave.
-String occurrencePinReportChapterKey(Occurrence occurrence) =>
-    'ocorrencia:${resolveOccurrenceGroupId(occurrence)}';
+/// Plantio fala do talhão. As outras categorias falam do pin.
+String occurrenceReportCountLabel(Occurrence occurrence, int count) {
+  if (count <= 1) return '';
+  if (plantioHistoryKey(occurrence) != null) {
+    return '$count plantios neste talhão';
+  }
+  return occurrencePinReportCountLabel(count);
+}
 
-/// Chaves antigas do combinado, pelo id de cada registro do pin.
+/// Capítulo do combinado: um pin, ou um talhão e safra de Plantio.
+String occurrencePinReportChapterKey(Occurrence occurrence) =>
+    'ocorrencia:${occurrenceReportCollapseKey(occurrence)}';
+
+/// Chaves antigas do combinado, pelo id e pelo pin de cada registro.
 List<String> occurrencePinReportLegacyChapterKeys(
   Occurrence card,
   Iterable<Occurrence> rows,
 ) {
-  final groupId = resolveOccurrenceGroupId(card);
+  final collapseKey = occurrenceReportCollapseKey(card);
+  final canonical = 'ocorrencia:$collapseKey';
   final keys = <String>[];
   for (final row in rows) {
     if (!occurrencePinReportIsLive(row)) continue;
-    if (resolveOccurrenceGroupId(row) != groupId) continue;
-    final key = 'ocorrencia:${row.id}';
-    if (key != 'ocorrencia:$groupId') keys.add(key);
+    if (occurrenceReportCollapseKey(row) != collapseKey) continue;
+    for (final key in [
+      'ocorrencia:${row.id}',
+      'ocorrencia:${resolveOccurrenceGroupId(row)}',
+    ]) {
+      if (key != canonical && !keys.contains(key)) keys.add(key);
+    }
   }
   return keys;
 }
