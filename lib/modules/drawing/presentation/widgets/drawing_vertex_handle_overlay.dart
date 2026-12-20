@@ -46,17 +46,21 @@ class _DrawingVertexHandleOverlayState
   VertexHandleDrag? _active;
   _PivotHandleRole? _activePivotRole;
   bool _activePivotSketch = false;
+  List<_VertexHandleTarget> _snapshot = const [];
+  final ValueNotifier<int> _projectionTick = ValueNotifier<int>(0);
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onController);
     widget.controller.vertexDragPreview.addListener(_onPreview);
-    _cameraSub = widget.mapController.mapEventStream.listen((_) {
-      if (mounted) setState(() {});
-    });
+    _cameraSub = widget.mapController.mapEventStream.listen(_onCameraEvent);
+    _recaptureSnapshot();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      _recaptureSnapshot();
+      _bumpProjection();
+      setState(() {});
     });
   }
 
@@ -68,12 +72,12 @@ class _DrawingVertexHandleOverlayState
       oldWidget.controller.vertexDragPreview.removeListener(_onPreview);
       widget.controller.addListener(_onController);
       widget.controller.vertexDragPreview.addListener(_onPreview);
+      _recaptureSnapshot();
     }
     if (oldWidget.mapController != widget.mapController) {
       _cameraSub?.cancel();
-      _cameraSub = widget.mapController.mapEventStream.listen((_) {
-        if (mounted) setState(() {});
-      });
+      _cameraSub = widget.mapController.mapEventStream.listen(_onCameraEvent);
+      _bumpProjection();
     }
   }
 
@@ -82,24 +86,54 @@ class _DrawingVertexHandleOverlayState
     _cameraSub?.cancel();
     widget.controller.removeListener(_onController);
     widget.controller.vertexDragPreview.removeListener(_onPreview);
+    _projectionTick.dispose();
     super.dispose();
   }
 
   void _onController() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _recaptureSnapshot();
+    setState(() {});
   }
 
   void _onPreview() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _recaptureSnapshot();
+    setState(() {});
+  }
+
+  void _onCameraEvent(MapEvent event) {
+    if (!mounted) return;
+    if (event is! MapEventWithMove) return;
+    _bumpProjection();
+  }
+
+  void _bumpProjection() {
+    _projectionTick.value = _projectionTick.value + 1;
+  }
+
+  void _recaptureSnapshot() {
+    _snapshot = _handles();
+  }
+
+  void _syncLocalDragSnapshot() {
+    if (!mounted) return;
+    _recaptureSnapshot();
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final handles = _handles();
-    if (handles.isEmpty) return const SizedBox.shrink();
+    return ValueListenableBuilder<int>(
+      valueListenable: _projectionTick,
+      builder: (context, _, __) {
+        final handles = _snapshot;
+        if (handles.isEmpty) return const SizedBox.shrink();
 
-    return _NearestVertexHandleStack(
-      children: [for (final handle in handles) _positioned(handle)],
+        return _NearestVertexHandleStack(
+          children: [for (final handle in handles) _positioned(handle)],
+        );
+      },
     );
   }
 
@@ -329,6 +363,7 @@ class _DrawingVertexHandleOverlayState
         pointIndex: handle.pointIndex,
         position: handle.point,
       );
+      _syncLocalDragSnapshot();
       return;
     }
     final controller = widget.controller;
@@ -345,6 +380,7 @@ class _DrawingVertexHandleOverlayState
     );
     _active = drag;
     _publish(drag);
+    _syncLocalDragSnapshot();
   }
 
   void _onPanUpdate(DragUpdateDetails details, _VertexHandleTarget handle) {
@@ -370,6 +406,7 @@ class _DrawingVertexHandleOverlayState
         position: next,
       );
       _applyPivotHandle(handle, next);
+      _syncLocalDragSnapshot();
       return;
     }
     final drag = VertexHandleDrag(
@@ -380,6 +417,7 @@ class _DrawingVertexHandleOverlayState
     );
     _active = drag;
     _publish(drag);
+    _syncLocalDragSnapshot();
   }
 
   void _onPanEnd(_VertexHandleTarget handle) {
@@ -395,6 +433,7 @@ class _DrawingVertexHandleOverlayState
       }
       controller.endPivotHandleDrag();
       controller.vertexDragPreview.clear();
+      _syncLocalDragSnapshot();
       return;
     }
     final controller = widget.controller;
@@ -416,6 +455,7 @@ class _DrawingVertexHandleOverlayState
       controller.onDragEnd(persist: false);
     }
     controller.vertexDragPreview.clear();
+    _syncLocalDragSnapshot();
   }
 
   void _applyPivotHandle(
@@ -453,6 +493,7 @@ class _DrawingVertexHandleOverlayState
       if (!pivotSketch) widget.controller.finishEditPivotGesture();
       widget.controller.endPivotHandleDrag();
       widget.controller.vertexDragPreview.clear();
+      _syncLocalDragSnapshot();
       return;
     }
     if (wasSketch) {
@@ -461,6 +502,7 @@ class _DrawingVertexHandleOverlayState
       widget.controller.onDragEnd(persist: false);
     }
     widget.controller.vertexDragPreview.clear();
+    _syncLocalDragSnapshot();
   }
 
   void _publish(VertexHandleDrag drag) {
