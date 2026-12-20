@@ -80,17 +80,47 @@ class MapLocationHandler {
         isMapReady: isMapReady,
       );
     } else if (permission == LocationPermission.deniedForever) {
+      await ref.read(locationStateProvider.notifier).init();
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Permissão de localização negada permanentemente. Ative nas configurações do dispositivo.',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
+        showLocationPermissionBlockedMessage(
+          context: context,
+          forever: true,
+        );
+      }
+    } else if (permission == LocationPermission.denied) {
+      await ref.read(locationStateProvider.notifier).init();
+      if (context.mounted) {
+        showLocationPermissionBlockedMessage(
+          context: context,
+          forever: false,
         );
       }
     }
+  }
+
+  static void showLocationPermissionBlockedMessage({
+    required BuildContext context,
+    required bool forever,
+  }) {
+    final content = forever
+        ? 'Localização bloqueada. Abra Configurações e permita o SoloForte.'
+        : 'Para usar o mapa no campo, permita a localização quando o app pedir.';
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(content),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+        action: forever
+            ? SnackBarAction(
+                label: 'Configurações',
+                onPressed: () {
+                  unawaited(Geolocator.openAppSettings());
+                },
+              )
+            : null,
+      ),
+    );
   }
 
   static void showGPSRequiredMessage({
@@ -103,17 +133,18 @@ class MapLocationHandler {
     switch (state) {
       case LocationState.permissionDenied:
         message =
-            'GPS indisponível: permissão negada. Habilite nas configurações do app.';
+            'Sem permissão de localização. Toque em Localização de novo e permita o acesso.';
         break;
       case LocationState.serviceDisabled:
         message =
-            'GPS desligado. Ative o GPS nas configurações do dispositivo.';
+            'GPS desligado no aparelho. Ative a localização em Configurações e tente de novo.';
         break;
       case LocationState.checking:
-        message = 'Aguardando verificação do GPS...';
+        message = 'Verificando o GPS...';
         break;
       default:
-        message = 'GPS indisponível. Funções geográficas bloqueadas.';
+        message =
+            'Não achamos sua posição. Confira permissão e GPS, e tente de novo.';
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -195,6 +226,19 @@ class MapLocationHandler {
         fix: position,
         zoom: 16.0,
         mode: locationMode,
+      );
+      return;
+    }
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ainda não achamos sua posição. Espere o sinal melhor ou abra uma área aberta.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 3),
+        ),
       );
     }
   }
