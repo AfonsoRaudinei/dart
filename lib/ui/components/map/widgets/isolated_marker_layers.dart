@@ -89,6 +89,7 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     });
     // 🎯 OBSERVA SOMENTE markers finais
     final markers = ref.watch(occurrenceMarkersProvider(onOccurrenceTap));
+    final hidden = ref.watch(hiddenOccurrencesProvider);
     final linked = _linkedOccurrenceMarkers(
       clients:
           ref.watch(linkedConsultantMapClientsProvider).valueOrNull ?? const [],
@@ -97,10 +98,10 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
           if (marker.key is ValueKey<String>)
             (marker.key! as ValueKey<String>).value,
       ]),
+      hidden: hidden,
       onTap: onOccurrenceTap,
     );
     final combined = [...markers, ...linked];
-    final hidden = ref.watch(hiddenOccurrencesProvider);
     final filtered = combined
         .where((marker) {
           final key = marker.key;
@@ -167,6 +168,7 @@ Set<String> occurrencePinAlreadyShownKeys(Iterable<String> markerKeys) {
 List<Marker> _linkedOccurrenceMarkers({
   required List<ProducerLinkedClient> clients,
   required Set<String> alreadyShown,
+  required Set<String> hidden,
   required void Function(Occurrence) onTap,
 }) {
   final viewerId = LocalSessionIdentity.resolveUserId();
@@ -179,6 +181,7 @@ List<Marker> _linkedOccurrenceMarkers({
       if (alreadyShown.contains('occ_${occurrenceSourceId(occurrence.id)}')) {
         continue;
       }
+      if (hidden.contains(occurrenceSourceId(occurrence.id))) continue;
       occurrences.add(
         linkedOccurrenceForMap(
           occurrence,
