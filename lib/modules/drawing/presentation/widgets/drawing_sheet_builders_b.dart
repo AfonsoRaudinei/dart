@@ -227,7 +227,7 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
 
             Text('Fazenda / Grupo', style: sectionLabelStyle),
             const SizedBox(height: 8),
-            _buildFarmField(),
+            _buildFarmFieldWithHint(muted),
             const SizedBox(height: 16),
 
             Text(
@@ -409,7 +409,9 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
             onPressed: () async {
               if (nameController.text.trim().isEmpty) return;
 
-              final clientId = _selectedClient?.id;
+              final clientId = _effectiveReviewClientId(
+                ref.read(drawingClientProvider),
+              );
               if (clientId == null) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -499,15 +501,37 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
     );
   }
 
+  Widget _buildFarmFieldWithHint(Color muted) {
+    final clientState = ref.watch(drawingClientProvider);
+    final showFarmHint =
+        _hasEffectiveReviewClient(clientState) &&
+        _nomeController.text.trim().isNotEmpty &&
+        !_isReviewFarmOk(clientState);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildFarmField(),
+        if (showFarmHint) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Escolha uma fazenda ou grupo para liberar o Salvar.',
+            style: TextStyle(fontSize: 13, color: muted),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildFarmField() {
     final v = SoloForteSheetVisuals.of(context);
     final clientState = ref.watch(drawingClientProvider);
     final inputText = v.titleColor;
     final inputHint = v.subtitleColor;
+    final effectiveClientId = _effectiveReviewClientId(clientState);
 
     final lockedFarm =
         clientState.preSelectedFarmId != null &&
-        clientState.preSelectedClientId == _selectedClient?.id;
+        clientState.preSelectedClientId == effectiveClientId;
     if (lockedFarm) {
       final name =
           _selectedFarm?.name ??
@@ -527,7 +551,7 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
       searchController: _farmSearchController,
       query: _farmQuery,
       selectedFarm: _selectedFarm,
-      clientSelected: _selectedClient != null,
+      clientSelected: effectiveClientId != null,
       isLoading: clientState.isLoadingFarms,
       onQueryChanged: (value) => _rebuild(() => _farmQuery = value),
       onSelectFarm: (farm) {
@@ -545,7 +569,7 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
         _farmSearchController.clear();
       }),
       onNewFarm: () {
-        if (_selectedClient == null) {
+        if (effectiveClientId == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Selecione o Cliente primeiro')),
           );
@@ -561,19 +585,15 @@ extension _DrawingSheetBuildersB on _DrawingSheetState {
 
   /// Salvar exige cliente + fazenda/grupo + nome.
   bool get _canSubmitReview {
-    if (_selectedClient == null) return false;
     final ds = ref.read(drawingClientProvider);
-    final farmOk =
-        _selectedFarm != null ||
-        (ds.preSelectedFarmId != null &&
-            ds.preSelectedClientId == _selectedClient?.id);
-    return farmOk && _nomeController.text.trim().isNotEmpty;
+    if (!_hasEffectiveReviewClient(ds)) return false;
+    return _isReviewFarmOk(ds) && _nomeController.text.trim().isNotEmpty;
   }
 
   /// Só as fazendas do cliente escolhido (defesa extra contra lista de outro
   /// cliente; fazendas sem clientId, recém-criadas, são mantidas).
   List<Farm> _farmsOfSelectedClient(DrawingClientState state) {
-    final id = _selectedClient?.id;
+    final id = _effectiveReviewClientId(state);
     if (id == null) return const [];
     return state.farms
         .where((f) => f.clientId.isEmpty || f.clientId == id)

@@ -10,6 +10,7 @@ import '../../../../core/html_templates/ocorrencia_html_renderer.dart';
 import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/contracts/i_field_lookup.dart';
 import '../../occurrences/domain/occurrence.dart';
+import '../../occurrences/domain/occurrence_pin_report.dart';
 import '../../occurrences/data/occurrence_photo_download.dart';
 import '../../occurrences/domain/occurrence_amostra_solo.dart';
 import '../../occurrences/domain/occurrence_historico_talhao.dart';
@@ -123,6 +124,85 @@ Future<String> buildOccurrenceReportHtml(
   Occurrence occurrence, {
   bool asFragment = false,
 }) async {
+  final sequence = await _pinReportSequence(ref, occurrence);
+  final head = sequence.isEmpty ? occurrence : sequence.last;
+  final branding = await resolveReportBrandingContext(
+    ref,
+    fallbackConsultantName: 'Equipe técnica',
+    fallbackConsultantRole: 'Consultoria',
+  );
+
+  if (sequence.length >= 2 && !isAreaVisitadaCategory(head.category)) {
+    final steps = StringBuffer();
+    for (var i = 0; i < sequence.length; i++) {
+      final step = sequence[i];
+      final stepData = await _occurrenceReportData(ref, step);
+      final fragment = await OcorrenciaHtmlRenderer.renderDetalhe(
+        stepData,
+        reportBrandName: branding.brandName,
+        reportLogoPath: branding.logoPath,
+        consultantName: branding.consultantName,
+        consultantRole: branding.consultantRole,
+        asFragment: true,
+      );
+      final when = RelatorioHtmlRenderer.formatDate(step.createdAt.toLocal());
+      final label = when.isEmpty
+          ? 'Registro ${i + 1}'
+          : 'Registro ${i + 1} · $when';
+      steps
+        ..write('<section class="sf-section">')
+        ..write(
+          '<h2 class="sf-section-title"><span class="sf-section-num"></span>'
+          '${RelatorioHtmlRenderer.escapeHtml(label)}</h2>',
+        )
+        ..write(fragment)
+        ..write('</section>');
+    }
+    final data = await _occurrenceReportData(ref, head);
+    data['sequencia_pin'] = steps.toString();
+    return OcorrenciaHtmlRenderer.renderDetalhe(
+      data,
+      reportBrandName: branding.brandName,
+      reportLogoPath: branding.logoPath,
+      consultantName: branding.consultantName,
+      consultantRole: branding.consultantRole,
+      asFragment: asFragment,
+    );
+  }
+
+  final data = await _occurrenceReportData(ref, occurrence);
+  return OcorrenciaHtmlRenderer.renderDetalhe(
+    data,
+    reportBrandName: branding.brandName,
+    reportLogoPath: branding.logoPath,
+    consultantName: branding.consultantName,
+    consultantRole: branding.consultantRole,
+    asFragment: asFragment,
+  );
+}
+
+Future<List<Occurrence>> _pinReportSequence(
+  WidgetRef ref,
+  Occurrence occurrence,
+) async {
+  final repo = _tryReadContract(() => ref.read(occurrenceRepositoryProvider));
+  if (repo == null) return occurrencePinReportSequence([occurrence]);
+  try {
+    final rows = await repo.getOccurrencesByGroupId(
+      resolveOccurrenceGroupId(occurrence),
+    );
+    final sequence = occurrencePinReportSequence(rows);
+    if (sequence.isEmpty) return occurrencePinReportSequence([occurrence]);
+    return sequence;
+  } catch (_) {
+    return occurrencePinReportSequence([occurrence]);
+  }
+}
+
+Future<Map<String, dynamic>> _occurrenceReportData(
+  WidgetRef ref,
+  Occurrence occurrence,
+) async {
   // Ocorrência de outra conta: os arquivos podem ainda não estar aqui.
   if (occurrence.cachedByUserId != null) {
     await downloadPhotosOfOccurrence(occurrence);
@@ -179,17 +259,5 @@ Future<String> buildOccurrenceReportHtml(
     );
     data['amostra_tramite_label'] = tramite?.label;
   }
-  final branding = await resolveReportBrandingContext(
-    ref,
-    fallbackConsultantName: 'Equipe técnica',
-    fallbackConsultantRole: 'Consultoria',
-  );
-  return OcorrenciaHtmlRenderer.renderDetalhe(
-    data,
-    reportBrandName: branding.brandName,
-    reportLogoPath: branding.logoPath,
-    consultantName: branding.consultantName,
-    consultantRole: branding.consultantRole,
-    asFragment: asFragment,
-  );
+  return data;
 }

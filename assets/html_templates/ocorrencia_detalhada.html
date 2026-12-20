@@ -35,6 +35,14 @@
 
   <main>
 
+    <!-- {{#if sequencia_pin}} -->
+    <section class="sf-section">
+      <h2 class="sf-section-title"><span class="sf-section-num"></span>Sequência deste pin</h2>
+      {{sequencia_pin}}
+    </section>
+    <!-- {{/if}} -->
+
+    <!-- {{#if registro_unico}} -->
     <!-- {{#if ordem_aplicacao}} -->
     <section class="sf-section">
       <h2 class="sf-section-title"><span class="sf-section-num"></span>Ordem de aplicação</h2>
@@ -130,6 +138,7 @@
     <!-- {{/if}} -->
 
     <!-- {{#if nutrientes && nutrientes.length > 0}} -->
+    <!-- {{/if}} -->
     <!-- {{/if}} -->
 
   </main>

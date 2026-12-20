@@ -156,8 +156,8 @@ class _PainelBody extends ConsumerWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
-            // go: Relatórios é L1; o clienteId já é lido pela rota.
-            onPressed: () => context.go(
+            // push: o voltar do SmartButton retorna a este resumo.
+            onPressed: () => context.push(
               '${AppRoutes.reports}?clienteId=${Uri.encodeQueryComponent(clientId)}',
             ),
             child: const Text('Ver relatórios deste cliente'),

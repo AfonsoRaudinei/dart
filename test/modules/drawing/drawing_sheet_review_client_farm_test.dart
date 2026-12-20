@@ -9,6 +9,7 @@ import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart'
 import 'package:soloforte_app/modules/drawing/domain/repositories/i_clients_repository.dart';
 import 'package:soloforte_app/modules/drawing/infra/clients/i_clients_repository_provider.dart';
 import 'package:soloforte_app/modules/drawing/presentation/controllers/drawing_controller.dart';
+import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_client_provider.dart';
 import 'package:soloforte_app/modules/drawing/presentation/widgets/drawing_sheet.dart';
 
 class _MockDrawingRepository extends DrawingRepository {
@@ -174,5 +175,98 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '  ');
     await tester.pumpAndSettle();
     expect(_saveButton(tester).onPressed, isNull, reason: 'sem nome');
+  });
+
+  testWidgets(
+    'cliente map-first sem fazenda habilita busca de fazenda e exibe dica',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer(
+        overrides: [
+          drawingClientsRepositoryProvider.overrideWithValue(
+            _ClientsRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(drawingClientProvider.notifier).setClienteAtivo(
+            'c1',
+            clientName: 'Gustavo lang',
+          );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(home: Scaffold(body: _harness(controller))),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Gustavo lang'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextField, 'Buscar fazenda / grupo'),
+        findsOneWidget,
+      );
+      expect(_saveButton(tester).onPressed, isNull);
+
+      expect(
+        find.text('Escolha uma fazenda ou grupo para liberar o Salvar.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Buscar fazenda / grupo'),
+        'faz',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fazenda Gustavo'));
+      await tester.pumpAndSettle();
+
+      expect(_saveButton(tester).onPressed, isNotNull);
+      expect(
+        find.text('Escolha uma fazenda ou grupo para liberar o Salvar.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('SALVAR habilita com fazenda só na pré-seleção do mapa', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        drawingClientsRepositoryProvider.overrideWithValue(
+          _ClientsRepository(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(drawingClientProvider.notifier).setClienteAtivo(
+          'c1',
+          clientName: 'Gustavo lang',
+          farmId: 'f1',
+          farmName: 'Fazenda Gustavo',
+        );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: Scaffold(body: _harness(controller))),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(_saveButton(tester).onPressed, isNotNull);
   });
 }

@@ -10,6 +10,7 @@ class _CombinedReportEvent {
   final IconData icon;
   final Color accent;
   final Future<String> Function(WidgetRef ref) buildFragment;
+  final List<String> aliasKeys;
 
   const _CombinedReportEvent({
     required this.key,
@@ -21,6 +22,7 @@ class _CombinedReportEvent {
     required this.icon,
     required this.accent,
     required this.buildFragment,
+    this.aliasKeys = const [],
   });
 }
 
@@ -147,13 +149,29 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
         buildFragment: (ref) =>
             buildRelatorioVisitHtml(ref, report, asFragment: true),
       ),
-    for (final occurrence in occurrences)
+    for (final occurrence in collapseOccurrencePinCards(
+      occurrences,
+      oldestFirst: false,
+    ))
       _CombinedReportEvent(
-        key: 'ocorrencia:${occurrence.id}',
+        key: occurrencePinReportChapterKey(occurrence),
+        aliasKeys: occurrencePinReportLegacyChapterKeys(
+          occurrence,
+          occurrences,
+        ),
         kind: 'ocorrencia',
         occurredAt: occurrence.createdAt,
         title: _occurrenceCardTitle(occurrence),
-        subtitle: _occurrenceCardSubtitle(occurrence) ?? 'Ocorrência',
+        subtitle:
+            _occurrencePinCardSubtitle(
+              occurrence,
+              pinRegistroCount:
+                  occurrencePinReportCounts(
+                    occurrences,
+                  )[resolveOccurrenceGroupId(occurrence)] ??
+                  1,
+            ) ??
+            'Ocorrência',
         detail: occurrenceDetails[occurrence.id] ?? '',
         icon: _relatoriosOccurrenceCategoryIcon(occurrence.category),
         accent: _relatoriosOccurrenceCategoryColor(occurrence.category),
@@ -482,12 +500,21 @@ class _CombinedReportsComposerState
     }
   }
 
+  _CombinedReportEvent? _eventForChapterKey(String key) {
+    for (final event in widget.events) {
+      if (event.key == key || event.aliasKeys.contains(key)) return event;
+    }
+    return null;
+  }
+
   Future<_GeneratedReportPayload> _payloadForSaved(RelatorioCombinado saved) {
-    final byKey = {for (final event in widget.events) event.key: event};
-    final selected = <_CombinedReportEvent>[
-      for (final key in saved.chapterKeys)
-        if (byKey[key] != null) byKey[key]!,
-    ];
+    final selected = <_CombinedReportEvent>[];
+    final seen = <String>{};
+    for (final key in saved.chapterKeys) {
+      final event = _eventForChapterKey(key);
+      if (event == null || !seen.add(event.key)) continue;
+      selected.add(event);
+    }
     return _buildCombinedReportPayload(
       ref,
       clientId: widget.clientId,
@@ -513,15 +540,41 @@ class _CombinedReportsComposerState
   }
 
   List<_SavedChapterRow> _chapterRows(RelatorioCombinado saved) {
-    final byKey = {for (final event in widget.events) event.key: event};
-    return [
-      for (final key in saved.chapterKeys)
+    final rows = <_SavedChapterRow>[];
+    final seen = <String>{};
+    for (final key in saved.chapterKeys) {
+      final event = _eventForChapterKey(key);
+      final rowKey = event?.key ?? key;
+      if (!seen.add(rowKey)) continue;
+      rows.add(
         _SavedChapterRow(
-          key: key,
-          title: byKey[key]?.title ?? key,
-          subtitle: _chapterSubtitle(key, byKey[key]),
+          key: rowKey,
+          title: event?.title ?? key,
+          subtitle: _chapterSubtitle(rowKey, event),
         ),
-    ];
+      );
+    }
+    return rows;
+  }
+
+  Future<RelatorioCombinado?> _removeSavedChapter(
+    RelatorioCombinado saved,
+    String key,
+  ) async {
+    final event = _eventForChapterKey(key);
+    final keys = <String>{
+      key,
+      if (event != null) event.key,
+      ...?event?.aliasKeys,
+    };
+    final repo = ref.read(relatorioCombinadoRepositoryProvider);
+    RelatorioCombinado? updated = saved;
+    for (final chapterKey in saved.chapterKeys) {
+      if (!keys.contains(chapterKey)) continue;
+      updated = await repo.removeChapter(saved.id, chapterKey);
+      if (updated == null) return null;
+    }
+    return updated;
   }
 
   String _chapterSubtitle(String key, _CombinedReportEvent? event) {
@@ -664,9 +717,7 @@ class _CombinedReportsComposerState
   ) async {
     final key = await _pickChapterToRemove(viewerContext, saved);
     if (key == null || !mounted) return;
-    final updated = await ref
-        .read(relatorioCombinadoRepositoryProvider)
-        .removeChapter(saved.id, key);
+    final updated = await _removeSavedChapter(saved, key);
     ref.invalidate(relatoriosCombinadosProvider(widget.clientId));
     if (!viewerContext.mounted) return;
     final hostContext = context;
@@ -764,7 +815,7 @@ class _CombinedReportsComposerState
             ),
             eyebrow: 'Salvo',
             title: item.title,
-            subtitle: '${item.chapterKeys.length} relatório(s)',
+            subtitle: '${_chapterRows(item).length} relatório(s)',
             date: widget.dateFormat.format(item.updatedAt.toLocal()),
             enabled: true,
             viewerActions: _actionsFor(item),
