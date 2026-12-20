@@ -3,6 +3,7 @@ import '../../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../../core/design/sf_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/state/hidden_occurrences_state.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/domain/publicacao.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
@@ -100,10 +101,15 @@ final publicationMarkersProvider = Provider<List<Marker>>((ref) {
 /// Mesmas otimizações de publicationMarkersProvider
 final occurrenceMarkersProvider =
     Provider.family<List<Marker>, void Function(Occurrence)>((ref, onTap) {
+      final hidden = ref.watch(hiddenOccurrencesProvider);
       final occurrences = ref.watch(
         occurrencesListProvider.select((asyncOcc) {
           if (!asyncOcc.hasValue) return <Occurrence>[];
-          return asyncOcc.value!;
+          return [
+            for (final occurrence in asyncOcc.value!)
+              if (!hidden.contains(occurrenceSourceId(occurrence.id)))
+                occurrence,
+          ];
         }),
       );
 
