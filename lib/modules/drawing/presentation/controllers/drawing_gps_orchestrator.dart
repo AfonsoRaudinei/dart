@@ -9,6 +9,7 @@ import '../../../../core/utils/app_logger.dart';
 import '../../domain/drawing_state.dart';
 import '../../domain/models/drawing_models.dart';
 import '../../domain/services/gps_tracking_service.dart';
+import '../../domain/services/gps_walk_fix_filter.dart';
 
 /// Orquestra ciclo de vida do GPS tracking no módulo drawing.
 ///
@@ -54,10 +55,12 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
   bool _gpsStoppedOpen = false;
   bool _gpsOriginReview = false;
   StreamSubscription<UserLocationFix>? _gpsSub;
+  final GpsWalkFixFilter _gpsWalkFixFilter = GpsWalkFixFilter();
 
   List<LatLng> get gpsVertices => List.unmodifiable(_gpsVertices);
   double get gpsLastAccuracyM => _gpsLastAccuracyM;
   bool get gpsIsPaused => _gpsIsPaused;
+  bool get gpsWarmingUp => _gpsWalkFixFilter.isWarmingUp;
 
   /// Stream encerrado com os vértices preservados. O anel continua aberto.
   bool get gpsStoppedOpen => _gpsStoppedOpen;
@@ -83,6 +86,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     _gpsLastAccuracyM = 0.0;
     _gpsIsPaused = false;
     _gpsStoppedOpen = false;
+    _gpsWalkFixFilter.reset();
 
     final ok = _startGpsTrackingState();
     if (!ok) {
@@ -106,15 +110,20 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
           return;
         }
 
-        final result = _gpsTrackingService.processPosition(
-          vertices: _gpsVertices,
-          newPoint: fix.position,
-          accuracyM: fix.accuracyM,
-        );
+        final filtered = _gpsWalkFixFilter.process(fix);
+        _gpsLastAccuracyM = filtered.lastAccuracyM;
+        final smoothed = filtered.point;
+        if (smoothed != null) {
+          final result = _gpsTrackingService.processPosition(
+            vertices: _gpsVertices,
+            newPoint: smoothed,
+            accuracyM: fix.accuracyM,
+          );
 
-        _gpsLastAccuracyM = result.lastAccuracyM ?? _gpsLastAccuracyM;
-        if (result.accepted) {
-          _gpsVertices = result.vertices;
+          _gpsLastAccuracyM = result.lastAccuracyM ?? _gpsLastAccuracyM;
+          if (result.accepted) {
+            _gpsVertices = result.vertices;
+          }
         }
         _notifyHost();
       },
@@ -137,6 +146,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
   void pauseGpsTracking() {
     if (_isDisposed()) return;
     _gpsIsPaused = true;
+    _gpsWalkFixFilter.reset();
     _locationService.setGpsWalkPaused(true);
     _notifyHost();
   }
@@ -144,6 +154,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
   void resumeGpsTracking() {
     if (_isDisposed()) return;
     _gpsIsPaused = false;
+    _gpsWalkFixFilter.reset();
     _locationService.setGpsWalkPaused(false);
     _notifyHost();
   }
@@ -183,6 +194,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     _gpsVertices = [];
     _gpsIsPaused = false;
     _gpsStoppedOpen = false;
+    _gpsWalkFixFilter.reset();
     _notifyHost();
   }
 
@@ -198,6 +210,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     _gpsSub = null;
     _gpsIsPaused = false;
     _gpsStoppedOpen = true;
+    _gpsWalkFixFilter.reset();
     _notifyHost();
   }
 
@@ -231,6 +244,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     _gpsVertices = [];
     _gpsIsPaused = false;
     _gpsStoppedOpen = false;
+    _gpsWalkFixFilter.reset();
   }
 
   void clearReviewOrigin() {
