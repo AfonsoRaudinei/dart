@@ -26,9 +26,9 @@ const LocationSettings soloforteGnssWalkLocationSettings = LocationSettings(
 /// Leituras pontuais (check-in, centralizar mapa) — precisão de navegação sem stream.
 const LocationSettings soloforteGnssPointReadLocationSettings =
     LocationSettings(
-  accuracy: LocationAccuracy.bestForNavigation,
-  distanceFilter: 0,
-);
+      accuracy: LocationAccuracy.bestForNavigation,
+      distanceFilter: 0,
+    );
 
 /// Alias legado — perfil do mapa.
 const LocationSettings soloforteGnssLocationSettings =
@@ -56,6 +56,21 @@ const double soloforteGnssMaxWalkVertexAccuracyMeters = 25;
 
 /// Distância mínima entre vértices consecutivos ao caminhar o perímetro.
 const double soloforteGnssMinWalkSegmentMeters = 3;
+
+/// GPS Walk — precisão para contar um fix como “GPS firmou” no warm-up.
+const double soloforteGnssWalkWarmupAccuracyMeters = 12;
+
+/// GPS Walk — fixes consecutivos ≤ [soloforteGnssWalkWarmupAccuracyMeters] para liberar vértices.
+const int soloforteGnssWalkWarmupGoodFixes = 3;
+
+/// GPS Walk — após este tempo, libera se o último fix ainda cabe no teto de 25 m.
+const Duration soloforteGnssWalkWarmupTimeout = Duration(seconds: 8);
+
+/// GPS Walk — velocidade máxima (m/s) entre fixes aceitos; acima disso é salto.
+const double soloforteGnssWalkMaxSpeedMps = 4.0;
+
+/// GPS Walk — janela da média móvel de lat/lng após o warm-up.
+const int soloforteGnssWalkSmoothWindow = 3;
 
 /// Abaixo disso o overlay de caminhada marca sinal excelente.
 const double soloforteGnssWalkExcellentAccuracyMeters = 8;
