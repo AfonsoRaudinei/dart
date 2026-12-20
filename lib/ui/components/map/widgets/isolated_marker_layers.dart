@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/map/floating_map_pin.dart';
 import 'package:soloforte_app/core/state/hidden_occurrences_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -309,25 +310,20 @@ class _IsolatedMarketingMarkersLayerState
         : const <String>{};
 
     final publishedCases = ref
-              .watch(publishedCasesProvider)
-              .where(
-                (c) =>
-                    widget.excludedMarkerId == null ||
-                    c.id != widget.excludedMarkerId,
-              )
-              .where((c) {
-                if (MarketingVisibilityPolicy.somenteAutorNoMapa(
-                  c,
-                  currentUserId,
-                )) {
-                  final owner = c.ownerUserId;
-                  return owner != null &&
-                      owner.isNotEmpty &&
-                      owner == currentUserId;
-                }
-                return true;
-              })
-              .toList(growable: false);
+        .watch(publishedCasesProvider)
+        .where(
+          (c) =>
+              widget.excludedMarkerId == null ||
+              c.id != widget.excludedMarkerId,
+        )
+        .where((c) {
+          if (MarketingVisibilityPolicy.somenteAutorNoMapa(c, currentUserId)) {
+            final owner = c.ownerUserId;
+            return owner != null && owner.isNotEmpty && owner == currentUserId;
+          }
+          return true;
+        })
+        .toList(growable: false);
 
     final cases =
         (isProdutor
@@ -393,17 +389,33 @@ class _IsolatedMarketingMarkersLayerState
         key: ValueKey('mkt_${mCase.id}'),
         point: LatLng(mCase.lat, mCase.lng),
         width: MarketingSemMetalPin.size,
-        height: MarketingSemMetalPin.size,
-        alignment: Alignment.center,
-        child: MarketingSemMetalPin(
-          tipo: mCase.tipo,
-          onTap: () {
-            HapticFeedback.lightImpact();
-            MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);
-          },
+        height: FloatingMapPin.heightFor(MarketingSemMetalPin.size),
+        alignment: FloatingMapPin.alignmentFor(
+          FloatingMapPin.heightFor(MarketingSemMetalPin.size),
+        ),
+        child: FloatingMapPin(
+          bodyHeight: MarketingSemMetalPin.size,
+          seed: LatLng(mCase.lat, mCase.lng),
+          child: MarketingSemMetalPin(
+            tipo: mCase.tipo,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);
+            },
+          ),
         ),
       );
     }
+    final bodyHeight =
+        MarketingCaseMarker.pinHeight(
+          mCase.visibilidade,
+          zoom: currentZoom,
+          aspect: MarketingCaseMarker.cachedAspect(
+            MarketingCaseMarker.primaryPhotoUrl(mCase),
+          ),
+        ) +
+        MarketingCaseMarker.pointerHeight;
+    final height = FloatingMapPin.heightFor(bodyHeight);
     return Marker(
       key: ValueKey('mkt_${mCase.id}'),
       point: LatLng(mCase.lat, mCase.lng),
@@ -411,23 +423,19 @@ class _IsolatedMarketingMarkersLayerState
         mCase.visibilidade,
         zoom: currentZoom,
       ),
-      height:
-          MarketingCaseMarker.pinHeight(
-            mCase.visibilidade,
-            zoom: currentZoom,
-            aspect: MarketingCaseMarker.cachedAspect(
-              MarketingCaseMarker.primaryPhotoUrl(mCase),
-            ),
-          ) +
-          MarketingCaseMarker.pointerHeight,
-      alignment: Alignment.topCenter,
-      child: MarketingCaseMarker(
-        marketingCase: mCase,
-        zoom: currentZoom,
-        onTap: () {
-          HapticFeedback.lightImpact();
-          MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);
-        },
+      height: height,
+      alignment: FloatingMapPin.alignmentFor(height),
+      child: FloatingMapPin(
+        bodyHeight: bodyHeight,
+        seed: LatLng(mCase.lat, mCase.lng),
+        child: MarketingCaseMarker(
+          marketingCase: mCase,
+          zoom: currentZoom,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            MarketingCaseSheet.show(context, mCase, allowPinCorrection: true);
+          },
+        ),
       ),
     );
   }
