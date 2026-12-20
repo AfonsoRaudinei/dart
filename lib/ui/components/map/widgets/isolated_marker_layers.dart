@@ -90,6 +90,14 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
     // 🎯 OBSERVA SOMENTE markers finais
     final markers = ref.watch(occurrenceMarkersProvider(onOccurrenceTap));
     final hidden = ref.watch(hiddenOccurrencesProvider);
+    final ownPlantioKeys = <String>{
+      for (final occurrence
+          in ref.watch(occurrencesListProvider).valueOrNull ??
+              const <Occurrence>[])
+        if (!hidden.contains(occurrenceSourceId(occurrence.id)))
+          if (plantioHistoryKey(occurrence) != null)
+            plantioHistoryKey(occurrence)!,
+    };
     final linked = _linkedOccurrenceMarkers(
       clients:
           ref.watch(linkedConsultantMapClientsProvider).valueOrNull ?? const [],
@@ -98,6 +106,7 @@ class IsolatedOccurrenceMarkersLayer extends ConsumerWidget {
           if (marker.key is ValueKey<String>)
             (marker.key! as ValueKey<String>).value,
       ]),
+      coveredPlantioKeys: ownPlantioKeys,
       hidden: hidden,
       onTap: onOccurrenceTap,
     );
@@ -168,6 +177,7 @@ Set<String> occurrencePinAlreadyShownKeys(Iterable<String> markerKeys) {
 List<Marker> _linkedOccurrenceMarkers({
   required List<ProducerLinkedClient> clients,
   required Set<String> alreadyShown,
+  required Set<String> coveredPlantioKeys,
   required Set<String> hidden,
   required void Function(Occurrence) onTap,
 }) {
@@ -182,13 +192,12 @@ List<Marker> _linkedOccurrenceMarkers({
         continue;
       }
       if (hidden.contains(occurrenceSourceId(occurrence.id))) continue;
-      occurrences.add(
-        linkedOccurrenceForMap(
-          occurrence,
-          clientId: client.link.clientId,
-          viewerId: viewerId,
-        ),
+      final mapped = linkedOccurrenceForMap(
+        occurrence,
+        clientId: client.link.clientId,
+        viewerId: viewerId,
       );
+      occurrences.add(mapped);
     }
   }
   if (occurrences.isEmpty) return const [];
@@ -205,9 +214,12 @@ List<Marker> _linkedOccurrenceMarkers({
             clientId: client.link.clientId,
           ),
   ];
-  final projection = OccurrencePinGenerator.projectOccurrences(
-    enrichPlantioFieldIds(occurrences, fields),
-  );
+  final enriched = enrichPlantioFieldIds(occurrences, fields);
+  final projection = OccurrencePinGenerator.projectOccurrences([
+    for (final occurrence in enriched)
+      if (!coveredPlantioKeys.contains(plantioHistoryKey(occurrence)))
+        occurrence,
+  ]);
   return OccurrencePinGenerator.buildMarkers(
     markerData: projection.markers,
     onPinTap: onTap,
