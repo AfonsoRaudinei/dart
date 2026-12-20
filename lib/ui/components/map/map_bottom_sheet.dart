@@ -26,8 +26,6 @@ import '../../../../modules/consultoria/occurrences/presentation/coordinators/oc
 import '../../../../modules/consultoria/occurrences/presentation/coordinators/occurrence_form_guard.dart';
 import '../../screens/map/providers/occurrence_form_guard_provider.dart';
 import '../../../modules/dashboard/services/location_service.dart';
-import '../../../modules/dashboard/domain/location_settings.dart';
-import '../../screens/map/handlers/map_location_handler.dart';
 import '../../../modules/dashboard/providers/location_providers.dart';
 import '../../screens/map/handlers/visit_check_in_map_focus.dart';
 import '../../screens/map/handlers/visit_check_in_talhoes.dart';
@@ -660,13 +658,10 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
       onConfirm: (clientId, farmId, areaId, activity) async {
         final locationService = LocationService();
         final isAvailable = await locationService.checkAvailability();
-        final fix = isAvailable
-            ? await locationService.getCurrentPosition()
-            : null;
 
         if (!mounted) return;
 
-        if (fix == null) {
+        if (!isAvailable) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
@@ -676,10 +671,16 @@ class _MapBottomSheetState extends ConsumerState<MapBottomSheet>
           return;
         }
 
-        if (!isGnssAccuracyAcceptableForCheckIn(fix.accuracyM)) {
-          MapLocationHandler.showGpsLowAccuracyMessage(
-            context: context,
-            accuracyMeters: fix.effectiveAccuracyM,
+        final fix = await locationService.getCurrentPositionForCheckIn();
+
+        if (!mounted) return;
+
+        if (fix == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
+              backgroundColor: PremiumTokens.alertError,
+            ),
           );
           return;
         }

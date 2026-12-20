@@ -59,6 +59,9 @@ class _VisitFormDialogState extends ConsumerState<VisitFormDialog> {
         ),
       );
       if (!mounted) return;
+      if (!isTrustworthyPositionForGpsWalk(position)) {
+        return;
+      }
       setState(() {
         _latitude = position.latitude;
         _longitude = position.longitude;

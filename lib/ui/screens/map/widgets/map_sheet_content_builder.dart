@@ -84,9 +84,20 @@ Widget buildSheetContent(
             onConfirm: (clientId, farmId, areaId, activity) async {
               final locationService = LocationService();
               final isAvailable = await locationService.checkAvailability();
-              final fix = isAvailable
-                  ? await locationService.getCurrentPosition()
-                  : null;
+
+              if (!context.mounted) return;
+
+              if (!isAvailable) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Não achamos sua posição. Confira se o GPS está ligado.'),
+                    backgroundColor: PremiumTokens.alertError,
+                  ),
+                );
+                return;
+              }
+
+              final fix = await locationService.getCurrentPositionForCheckIn();
 
               if (!context.mounted) return;
 
