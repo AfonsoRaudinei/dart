@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/map_pin_appearance.dart';
 import '../../../core/services/local_geotiff_service.dart';
+import '../../../core/state/hidden_occurrence_categories_state.dart';
 import '../../../core/state/map_long_press_hand_enabled.dart';
 import '../../../core/state/map_pin_icon_style.dart';
 import '../../../core/state/map_state.dart';
 import '../../../modules/consultoria/occurrences/domain/occurrence.dart';
 import '../../../modules/consultoria/occurrences/presentation/widgets/occurrence_category_icon.dart';
+import 'occurrence_category_map_filter.dart';
 
 /// Ajustes de mapa que se fazem uma vez. A ficha do mapa não mostra mais isto.
 class MapLayerPreferencesSection extends ConsumerWidget {
@@ -41,6 +43,7 @@ class MapLayerPreferencesSection extends ConsumerWidget {
             ref.read(showMarkersProvider.notifier).setEnabled(enabled);
           },
         ),
+        const _OccurrenceCategoryMapFilter(),
         const _PinIconStylePicker(),
         SwitchListTile(
           key: const Key('map_settings_show_marketing_cases'),
@@ -144,6 +147,73 @@ class MapLayerPreferencesSection extends ConsumerWidget {
           ),
           onTap: () => showMapRasterConfigDialog(context, ref, raster),
         ),
+      ],
+    );
+  }
+}
+
+/// Categorias de ocorrência visíveis no mapa. Ligado = aparece.
+class _OccurrenceCategoryMapFilter extends ConsumerWidget {
+  const _OccurrenceCategoryMapFilter();
+
+  static const _categories = OccurrenceCategory.values;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(hiddenOccurrenceCategoriesProvider);
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Categorias no mapa', style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 4),
+              Text(
+                hidden.isEmpty
+                    ? 'Mostra todas as categorias de ocorrência.'
+                    : 'Algumas categorias estão ocultas no mapa.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        for (final category in _categories)
+          SwitchListTile(
+            key: Key(
+              'map_settings_occurrence_category_${occurrenceCategoryStorageKey(category)}',
+            ),
+            title: Text(category.label),
+            value: !hidden.contains(occurrenceCategoryStorageKey(category)),
+            onChanged: (visible) {
+              HapticFeedback.selectionClick();
+              final key = occurrenceCategoryStorageKey(category);
+              final notifier = ref.read(
+                hiddenOccurrenceCategoriesProvider.notifier,
+              );
+              if (visible) {
+                notifier.show(key);
+              } else {
+                notifier.hide(key);
+              }
+            },
+          ),
+        if (hidden.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('map_settings_occurrence_categories_show_all'),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                ref.read(hiddenOccurrenceCategoriesProvider.notifier).showAll();
+              },
+              child: const Text('Mostrar todas'),
+            ),
+          ),
       ],
     );
   }
