@@ -11,6 +11,8 @@ import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/contracts/i_field_lookup.dart';
 import '../../occurrences/domain/occurrence.dart';
 import '../../occurrences/domain/occurrence_pin_report.dart';
+import '../../occurrences/domain/occurrence_plantio_history.dart';
+import '../../occurrences/domain/occurrence_plantio_context.dart';
 import '../../occurrences/data/occurrence_photo_download.dart';
 import '../../occurrences/domain/occurrence_amostra_solo.dart';
 import '../../occurrences/domain/occurrence_historico_talhao.dart';
@@ -145,7 +147,10 @@ Future<String> buildOccurrenceReportHtml(
         consultantRole: branding.consultantRole,
         asFragment: true,
       );
-      final when = RelatorioHtmlRenderer.formatDate(step.createdAt.toLocal());
+      final stepDate = isPlantioOccurrence(step)
+          ? plantioReportStepDate(step)
+          : step.createdAt;
+      final when = RelatorioHtmlRenderer.formatDate(stepDate.toLocal());
       final label = when.isEmpty
           ? 'Registro ${i + 1}'
           : 'Registro ${i + 1} · $when';
@@ -188,6 +193,13 @@ Future<List<Occurrence>> _pinReportSequence(
   final repo = _tryReadContract(() => ref.read(occurrenceRepositoryProvider));
   if (repo == null) return occurrencePinReportSequence([occurrence]);
   try {
+    final plantioKey = plantioHistoryKey(occurrence);
+    final fieldId = occurrence.fieldId?.trim() ?? '';
+    if (plantioKey != null && fieldId.isNotEmpty) {
+      final rows = await repo.getPlantioOccurrencesByFieldId(fieldId);
+      final history = plantioHistorySequence(rows, occurrence);
+      if (history.isNotEmpty) return history;
+    }
     final rows = await repo.getOccurrencesByGroupId(
       resolveOccurrenceGroupId(occurrence),
     );
