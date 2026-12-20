@@ -844,7 +844,7 @@ class _OccurrenciasSectionState extends ConsumerState<_OccurrenciasSection> {
                   occurrence: occurrence,
                   dateFormat: widget.dateFormat,
                   pinRegistroCount:
-                      pinCounts[resolveOccurrenceGroupId(occurrence)] ?? 1,
+                      pinCounts[occurrenceReportCollapseKey(occurrence)] ?? 1,
                 ),
               ),
             const SizedBox(height: kFabSafeArea),
