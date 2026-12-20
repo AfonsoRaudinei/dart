@@ -124,7 +124,7 @@ class GpsWalkNotifier extends AutoDisposeNotifier<GpsWalkSession?> {
         );
         return;
       }
-      _dc.addManualGpsPoint(fix.position);
+      _dc.addManualGpsPoint(fix.position, accuracyM: fix.accuracyM);
       AppLogger.debug(
         'GPS Walk: ponto manual adicionado',
         tag: 'GpsWalkNotifier',

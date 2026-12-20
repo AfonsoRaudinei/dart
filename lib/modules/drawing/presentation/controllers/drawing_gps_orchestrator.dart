@@ -201,7 +201,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     _notifyHost();
   }
 
-  void addManualGpsPoint(LatLng point) {
+  void addManualGpsPoint(LatLng point, {required double accuracyM}) {
     if (_isDisposed()) return;
     if (_currentState() != DrawingState.gpsTracking) {
       AppLogger.debug(
@@ -215,7 +215,7 @@ class DrawingGpsOrchestrator extends ChangeNotifier {
     final result = _gpsTrackingService.processPosition(
       vertices: _gpsVertices,
       newPoint: point,
-      accuracyM: 0.0,
+      accuracyM: accuracyM,
     );
 
     _gpsLastAccuracyM = result.lastAccuracyM ?? _gpsLastAccuracyM;

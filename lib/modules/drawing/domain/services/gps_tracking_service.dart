@@ -2,16 +2,11 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
+import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
+
 import '../../../../core/utils/app_logger.dart';
 import '../drawing_utils.dart';
 import '../models/drawing_models.dart';
-
-// ─── Constantes de qualidade GPS ─────────────────────────────────────────────
-/// Precisão máxima aceitável em metros (descarta pontos com pior precisão)
-const double kGpsMaxAccuracyM = 15.0;
-
-/// Distância mínima entre vértices aceitos (evita pontos duplicados)
-const double kGpsMinSegmentM = 5.0;
 
 /// Mínimo de vértices distintos para fechar o polígono
 const int kGpsMinVertices = 3;
@@ -22,10 +17,10 @@ enum GpsQuality {
   /// Precisão < 5 m — excelente para campo
   excellent,
 
-  /// Precisão entre 5 m e [kGpsMaxAccuracyM] — aceitável
+  /// Precisão entre excelente e [soloforteGnssMaxWalkVertexAccuracyMeters] — aceitável
   acceptable,
 
-  /// Precisão > [kGpsMaxAccuracyM] — ponto será descartado
+  /// Precisão acima do teto de walk — ponto será descartado
   poor,
 }
 
@@ -85,9 +80,9 @@ class GpsTrackingService {
     required double accuracyM,
   }) {
     // Filtro 1 — precisão abaixo do limiar
-    if (accuracyM > kGpsMaxAccuracyM) {
+    if (!isGnssAccuracyAcceptableForGpsWalkVertex(accuracyM)) {
       AppLogger.debug(
-        'GPS: ponto descartado — precisao ${accuracyM.toStringAsFixed(1)}m > ${kGpsMaxAccuracyM}m',
+        'GPS: ponto descartado — precisao ${accuracyM.toStringAsFixed(1)}m > ${soloforteGnssMaxWalkVertexAccuracyMeters}m',
         tag: 'GpsTrackingService',
       );
       return GpsTrackingResult(
@@ -102,7 +97,7 @@ class GpsTrackingService {
     // Filtro 2 — distância mínima entre vértices consecutivos
     if (vertices.isNotEmpty) {
       final distM = _haversineM(vertices.last, newPoint);
-      if (distM < kGpsMinSegmentM) {
+      if (distM < soloforteGnssMinWalkSegmentMeters) {
         return GpsTrackingResult(
           vertices: vertices,
           lastAccuracyM: accuracyM,
@@ -163,8 +158,12 @@ class GpsTrackingService {
 
   /// Classifica a qualidade do sinal GPS para exibição no overlay.
   GpsQuality classifyAccuracy(double accuracyM) {
-    if (accuracyM < 5.0) return GpsQuality.excellent;
-    if (accuracyM <= kGpsMaxAccuracyM) return GpsQuality.acceptable;
+    if (accuracyM < soloforteGnssWalkExcellentAccuracyMeters) {
+      return GpsQuality.excellent;
+    }
+    if (isGnssAccuracyAcceptableForGpsWalkVertex(accuracyM)) {
+      return GpsQuality.acceptable;
+    }
     return GpsQuality.poor;
   }
 
