@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/infra/preferences_service.dart';
+import 'package:soloforte_app/core/state/hidden_occurrences_state.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
+import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/ui/components/map/widgets/isolated_marker_layers.dart';
+import 'package:soloforte_app/ui/screens/map/layers/linked_consultant_field_layer.dart';
 
 void main() {
   testWidgets(
@@ -138,6 +141,71 @@ void main() {
       );
     },
   );
+
+  testWidgets('vínculo não recoloca o plantio que o pin próprio já colapsou', (
+    tester,
+  ) async {
+    final preferencesService = await _buildPreferencesService(
+      showMarkers: true,
+    );
+    final first = _plantio(
+      id: 'p1_cache_user',
+      createdAt: DateTime.utc(2026, 11, 2),
+      lat: -10.21,
+      lng: -48.31,
+    );
+    final second = _plantio(
+      id: 'p2_cache_user',
+      createdAt: DateTime.utc(2026, 11, 6),
+      lat: -10.28,
+      lng: -48.36,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        preferencesServiceProvider.overrideWithValue(preferencesService),
+        occurrencesListProvider.overrideWith((ref) async => [first, second]),
+        linkedConsultantMapClientsProvider.overrideWith(
+          (ref) async => [
+            _linkedClient([
+              _linkedPlantio('p1', DateTime.utc(2026, 11, 2), -10.21, -48.31),
+              _linkedPlantio('p2', DateTime.utc(2026, 11, 6), -10.28, -48.36),
+            ]),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: FlutterMap(
+            options: const MapOptions(
+              initialCenter: LatLng(-10.25, -48.32),
+              initialZoom: 14,
+            ),
+            children: [IsolatedOccurrenceMarkersLayer(onOccurrenceTap: (_) {})],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    List<String> keys() => tester
+        .widget<MarkerLayer>(find.byType(MarkerLayer))
+        .markers
+        .map((marker) => (marker.key! as ValueKey<String>).value)
+        .toList();
+
+    expect(keys(), ['occ_p2_cache_user']);
+
+    container.read(hiddenOccurrencesProvider.notifier).hide('p2');
+    await tester.pump();
+    expect(keys(), ['occ_p1_cache_user']);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+  });
 }
 
 Future<PreferencesService> _buildPreferencesService({
@@ -156,5 +224,77 @@ Occurrence _buildOccurrence() {
     long: -48.32,
     category: 'doenca',
     createdAt: DateTime.utc(2026, 7, 20),
+  );
+}
+
+Occurrence _plantio({
+  required String id,
+  required DateTime createdAt,
+  required double lat,
+  required double lng,
+}) {
+  return Occurrence(
+    id: id,
+    type: 'Média',
+    description: 'Plantio',
+    category: 'plantio',
+    status: 'confirmed',
+    createdAt: createdAt,
+    fieldId: 'talhao-3',
+    safra: '2026/2027',
+    lat: lat,
+    long: lng,
+    syncStatus: 'synced',
+  );
+}
+
+ProducerLinkedOccurrence _linkedPlantio(
+  String id,
+  DateTime createdAt,
+  double lat,
+  double lng,
+) {
+  return ProducerLinkedOccurrence(
+    id: id,
+    title: 'Plantio',
+    createdAt: createdAt,
+    latitude: lat,
+    longitude: lng,
+    category: 'plantio',
+    urgency: 'Média',
+    description: 'Plantio',
+    record: {
+      'id': id,
+      'category': 'plantio',
+      'field_id': 'talhao-3',
+      'safra': '2026/2027',
+      'status': 'confirmed',
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': createdAt.toIso8601String(),
+    },
+  );
+}
+
+ProducerLinkedClient _linkedClient(List<ProducerLinkedOccurrence> occurrences) {
+  return ProducerLinkedClient(
+    link: ProducerClientLink(
+      id: 'link-1',
+      consultorUserId: 'dono',
+      producerUserId: 'eu',
+      clientId: 'cliente-1',
+      status: 'active',
+      expiresAt: DateTime.utc(2030),
+      usedAt: DateTime.utc(2026),
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    ),
+    name: 'Cliente',
+    phone: null,
+    email: null,
+    city: null,
+    state: null,
+    farms: const [],
+    reports: const [],
+    occurrences: occurrences,
   );
 }
