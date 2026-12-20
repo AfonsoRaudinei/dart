@@ -46,6 +46,7 @@ import 'occurrence_ordem_aplicacao_controllers.dart';
 import 'occurrence_audio_field.dart';
 import 'occurrence_photo_gallery.dart';
 import 'occurrence_plantio_summary_card.dart';
+import 'occurrence_category_icon.dart';
 
 part 'occurrence_creation_sheet_category_picker.dart';
 part 'occurrence_creation_sheet_models.dart';

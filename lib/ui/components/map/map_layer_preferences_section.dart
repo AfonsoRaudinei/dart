@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/map_pin_appearance.dart';
 import '../../../core/services/local_geotiff_service.dart';
 import '../../../core/state/map_long_press_hand_enabled.dart';
+import '../../../core/state/map_pin_icon_style.dart';
 import '../../../core/state/map_state.dart';
+import '../../../modules/consultoria/occurrences/domain/occurrence.dart';
+import '../../../modules/consultoria/occurrences/presentation/widgets/occurrence_category_icon.dart';
 
 /// Ajustes de mapa que se fazem uma vez. A ficha do mapa não mostra mais isto.
 class MapLayerPreferencesSection extends ConsumerWidget {
@@ -37,6 +41,7 @@ class MapLayerPreferencesSection extends ConsumerWidget {
             ref.read(showMarkersProvider.notifier).setEnabled(enabled);
           },
         ),
+        const _PinIconStylePicker(),
         SwitchListTile(
           key: const Key('map_settings_show_marketing_cases'),
           title: const Text('Cases de sucesso'),
@@ -140,6 +145,120 @@ class MapLayerPreferencesSection extends ConsumerWidget {
           onTap: () => showMapRasterConfigDialog(context, ref, raster),
         ),
       ],
+    );
+  }
+}
+
+/// Três estilos lado a lado, cada um com a prévia dos próprios pinos.
+class _PinIconStylePicker extends ConsumerWidget {
+  const _PinIconStylePicker();
+
+  static const _preview = [
+    OccurrenceCategory.doenca,
+    OccurrenceCategory.insetos,
+    OccurrenceCategory.agua,
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(mapPinIconStylePreferenceProvider);
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Ícones dos pinos', style: theme.textTheme.bodyLarge),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final style in MapPinIconStyle.values)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Semantics(
+                      button: true,
+                      selected: style == selected,
+                      child: InkWell(
+                        key: Key('map_settings_pin_style_${style.name}'),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          ref
+                              .read(mapPinIconStylePreferenceProvider.notifier)
+                              .select(style);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: style == selected
+                                  ? theme.colorScheme.primary
+                                  : theme.dividerColor,
+                              width: style == selected ? 2 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              MapPinAppearance(
+                                style: style,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    for (final category in _preview)
+                                      _PreviewDot(category: category),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                style.label,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: style == selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewDot extends StatelessWidget {
+  const _PreviewDot({required this.category});
+
+  final OccurrenceCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: category.markerColor,
+        shape: BoxShape.circle,
+      ),
+      child: OccurrenceCategoryIcon(
+        category: category.name,
+        size: 13,
+        color: Colors.white,
+      ),
     );
   }
 }

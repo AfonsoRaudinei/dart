@@ -114,10 +114,12 @@ class _CategoryTile extends StatelessWidget {
                             ]
                           : v.cardShadows,
                     ),
-                    child: Icon(
-                      category.icon,
-                      size: 25,
-                      color: isSelected ? Colors.white : color,
+                    child: Center(
+                      child: OccurrenceCategoryIcon(
+                        category: category.value,
+                        size: 25,
+                        color: isSelected ? Colors.white : color,
+                      ),
                     ),
                   ),
                 ),

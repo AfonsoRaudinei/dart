@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:soloforte_app/core/widgets/map/floating_map_pin.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:flutter_map/flutter_map.dart';
 import '../../../core/domain/publicacao.dart';
@@ -18,8 +19,12 @@ class PublicPublicationPins {
       return Marker(
         key: ValueKey('pub_${pub.id}'),
         point: pub.location,
-        width: 60,
-        height: 60,
+        width: _PublicationPin.size,
+        height: FloatingMapPin.heightFor(_PublicationPin.size),
+        alignment: FloatingMapPin.alignmentFor(
+          FloatingMapPin.heightFor(_PublicationPin.size),
+        ),
+        rotate: true,
         child: TweenAnimationBuilder<double>(
           duration: const Duration(milliseconds: 400),
           tween: Tween(begin: 0.0, end: 1.0),
@@ -32,7 +37,11 @@ class PublicPublicationPins {
           },
           child: GestureDetector(
             onTap: () => onTap(pub),
-            child: _PublicationPin(publication: pub),
+            child: FloatingMapPin(
+              bodyHeight: _PublicationPin.size,
+              seed: pub.location,
+              child: _PublicationPin(publication: pub),
+            ),
           ),
         ),
       );
@@ -46,29 +55,17 @@ class _PublicationPin extends StatelessWidget {
 
   const _PublicationPin({required this.publication});
 
+  static const double size = 50;
+
   @override
   Widget build(BuildContext context) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Shadow
-        Positioned(
-          bottom: 0,
-          left: 10,
-          right: 10,
-          child: Container(
-            height: 8,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-          ),
-        ),
-
         // Pin principal
         Container(
-          width: 50,
-          height: 50,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
@@ -128,11 +125,7 @@ class _PublicationPin extends StatelessWidget {
   Widget _buildPlaceholder(BuildContext context) {
     return Container(
       color: context.premiumSurface,
-      child: Icon(
-        Icons.image,
-        color: context.premiumTextSecondary,
-        size: 24,
-      ),
+      child: Icon(Icons.image, color: context.premiumTextSecondary, size: 24),
     );
   }
 

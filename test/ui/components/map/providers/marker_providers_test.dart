@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:soloforte_app/core/widgets/map/floating_map_pin.dart';
 import 'package:soloforte_app/ui/components/map/providers/marker_providers.dart';
 import 'package:soloforte_app/ui/components/map/occurrence_pins.dart';
 import 'package:soloforte_app/core/domain/publicacao.dart';
@@ -206,7 +206,11 @@ void main() {
       expect(markers, hasLength(1));
       expect(markers.first.point.latitude, equals(-23.5505));
       expect(markers.first.point.longitude, equals(-46.6333));
-      expect(markers.first.alignment, equals(Alignment.center));
+      // A sombra do pino fica sobre a coordenada; o pino flutua acima.
+      expect(
+        markers.first.alignment,
+        equals(FloatingMapPin.alignmentFor(markers.first.height)),
+      );
     });
 
     test('deve criar marker com latitude e longitude explicitas', () async {
