@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soloforte_app/core/infra/preferences_service.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/core/state/hidden_occurrence_categories_state.dart';
 import 'package:soloforte_app/core/widgets/map/floating_map_pin.dart';
 import 'package:soloforte_app/ui/components/map/providers/marker_providers.dart';
 import 'package:soloforte_app/ui/components/map/occurrence_pins.dart';
@@ -364,6 +368,56 @@ void main() {
       expect(markers, hasLength(1));
       expect(markers.single.key.toString(), contains('occ_stable-1'));
     });
+
+    test(
+      'oculta pino só quando todas as categorias ativas estão ocultas',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        LocalSessionIdentity.resetForTesting();
+        addTearDown(LocalSessionIdentity.resetForTesting);
+        LocalSessionIdentity.remember('user-a');
+        final prefs = PreferencesService(await SharedPreferences.getInstance());
+        final now = DateTime.now();
+        final container = ProviderContainer(
+          overrides: [
+            preferencesServiceProvider.overrideWithValue(prefs),
+            occurrencesListProvider.overrideWith(
+              (ref) async => [
+                Occurrence(
+                  id: 'so-doenca',
+                  type: 'Alta',
+                  description: 'Só doença',
+                  lat: -10.25,
+                  long: -48.32,
+                  category: 'doenca',
+                  createdAt: now,
+                ),
+                Occurrence(
+                  id: 'doenca-insetos',
+                  type: 'Alta',
+                  description: 'Duas categorias',
+                  lat: -10.26,
+                  long: -48.33,
+                  category: 'doenca',
+                  categoriasJson: '["doenca","insetos"]',
+                  createdAt: now,
+                ),
+              ],
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(occurrencesListProvider.future);
+        container
+            .read(hiddenOccurrenceCategoriesProvider.notifier)
+            .hide('doenca');
+
+        final markers = container.read(occurrenceMarkersProvider((occ) {}));
+        expect(markers, hasLength(1));
+        expect(markers.single.key.toString(), contains('occ_doenca-insetos'));
+      },
+    );
   });
 
   group('Isolamento de Rebuilds', () {
