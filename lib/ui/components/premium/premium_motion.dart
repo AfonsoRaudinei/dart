@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 /// Movimento sutil e consistente (150–250 ms). Tudo aqui respeita a opção de
 /// acessibilidade "reduzir movimento" (`MediaQuery.disableAnimations`).
 const Duration kPremiumPressDuration = Duration(milliseconds: 120);
+const Duration kPremiumEntranceDuration = Duration(milliseconds: 250);
 const Duration kPremiumCountDuration = Duration(milliseconds: 450);
 
 /// Cartão que "afunda" levemente ao toque (escala 0.97), como no iOS.
@@ -65,6 +66,34 @@ class AnimatedCount extends StatelessWidget {
       duration: kPremiumCountDuration,
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => Text('${v.round()}', style: style),
+    );
+  }
+}
+
+/// Entrada suave (fade + leve subida), em cascata conforme [index].
+class PremiumEntrance extends StatelessWidget {
+  final int index;
+  final Widget child;
+
+  const PremiumEntrance({super.key, this.index = 0, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final delayMs = index * 45;
+    final totalMs = kPremiumEntranceDuration.inMilliseconds + delayMs;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: totalMs),
+      curve: Interval(delayMs / totalMs, 1, curve: Curves.easeOutCubic),
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 14 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: child,
     );
   }
 }

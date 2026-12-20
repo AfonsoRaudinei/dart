@@ -231,7 +231,7 @@ void main() {
     await _pumpActionFrame(tester);
 
     expect(find.text('Talhão 3'), findsOneWidget);
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await _pumpActionFrame(tester);
 
     final saved = occurrenceRepository.get('occ-field')!;
@@ -1300,6 +1300,19 @@ class FakeOccurrenceRepository extends OccurrenceRepository {
     return _store.values
         .where((occurrence) => occurrence.syncStatus != 'deleted')
         .toList();
+  }
+
+  @override
+  Future<List<Occurrence>> getOccurrencesByGroupId(String groupId) async {
+    final normalized = groupId.trim();
+    return _store.values.where((occurrence) {
+      if (occurrence.syncStatus == 'deleted' ||
+          occurrence.syncStatus == 'deleted_local') {
+        return false;
+      }
+      return occurrence.id == normalized ||
+          resolveOccurrenceGroupId(occurrence) == normalized;
+    }).toList();
   }
 
   @override

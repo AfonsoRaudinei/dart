@@ -188,6 +188,17 @@ class SoloForteSheetVisuals {
           ),
         ];
 
+  /// Sombra do CTA na própria cor: destaca a ação principal.
+  List<BoxShadow> get ctaShadows => isDark
+      ? const []
+      : [
+          BoxShadow(
+            color: ctaBackground.withValues(alpha: 0.28),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ];
+
   /// Fundo do sheet em degradê leve: menos "folha branca", mais suave p/ a vista.
   Gradient? get sheetGradient => isDark
       ? null

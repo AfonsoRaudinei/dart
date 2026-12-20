@@ -267,11 +267,10 @@ class _AvaliacaoCardState extends State<AvaliacaoCard> {
                       onDelete: () => _deleteParametro(parametro.id),
                     ),
                   ),
-                  OutlinedButton.icon(
+                  OutlinedButton(
                     onPressed: _addParametro,
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('Adicionar Parâmetro'),
                     style: novoCaseGhostOutlinedButtonStyle(context),
+                    child: const Text('Adicionar Parâmetro'),
                   ),
                   if (avaliacao.parametros.isNotEmpty) ...[
                     const SizedBox(height: 12),

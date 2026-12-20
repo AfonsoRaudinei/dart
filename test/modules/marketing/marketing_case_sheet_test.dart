@@ -135,7 +135,7 @@ void main() {
     });
 
     testWidgets(
-      'Antes/Depois: data, local próprio e + Nova avaliação para o publicador',
+      'Antes/Depois: data, local próprio e Nova avaliação para o publicador',
       (tester) async {
         final lookup = _FakeMarketingLookup();
         final caso = _antesDepoisCase(
@@ -167,11 +167,11 @@ void main() {
         expect(find.text('15/07/2026'), findsOneWidget);
         expect(find.text('Ponto desta comparação'), findsOneWidget);
         await tester.scrollUntilVisible(
-          find.text('+ Nova avaliação'),
+          find.text('Nova avaliação'),
           240,
           scrollable: scrollable,
         );
-        await tester.tap(find.text('+ Nova avaliação'));
+        await tester.tap(find.text('Nova avaliação'));
         await tester.pumpAndSettle();
 
         expect(find.byType(MarketingCaseSheet), findsNothing);

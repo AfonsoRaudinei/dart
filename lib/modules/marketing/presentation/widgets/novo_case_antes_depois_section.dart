@@ -9,6 +9,7 @@ import '../../domain/entities/avaliacao_item.dart';
 import '../../domain/marketing_pin_foto.dart';
 import '../models/novo_case_comparacao.dart';
 import '../../domain/entities/parametro_comparativo.dart';
+import 'comparacao_acoes.dart';
 import 'comparativo_chart.dart';
 import 'conclusao_bloco_widget.dart';
 import 'foto_picker_widget.dart';
@@ -110,22 +111,20 @@ class NovoCaseAntesDepoisSection extends StatelessWidget {
             ),
           );
         }),
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed: onAddComparacao,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar comparação'),
           style: novoCaseGhostOutlinedButtonStyle(context),
+          child: const Text('Adicionar comparação'),
         ),
         const SizedBox(height: 10),
         if (!hasConclusao)
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: () {
               HapticFeedback.selectionClick();
               onAddConclusao();
             },
-            icon: const Icon(Icons.notes_rounded),
-            label: const Text('Adicionar Conclusão Técnica'),
             style: novoCaseGhostOutlinedButtonStyle(context),
+            child: const Text('Adicionar Conclusão Técnica'),
           )
         else
           ConclusaoBlocoWidget(
@@ -348,7 +347,6 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
   @override
   Widget build(BuildContext context) {
     final comparacao = widget.comparacao;
-    final v = SoloForteSheetVisuals.of(context);
     final localRegistrado =
         comparacao.latitude != null && comparacao.longitude != null;
     return Column(
@@ -411,36 +409,15 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           ),
         ],
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _addFoto,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar foto'),
-          style: novoCaseGhostOutlinedButtonStyle(context),
+        NovaFotoBotao(onTap: _addFoto),
+        const SizedBox(height: 16),
+        LocalizacaoAtualBotao(
+          buscando: _capturandoLocal,
+          registrada: localRegistrado,
+          erro: _erroLocal,
+          onTap: _usarLocalizacaoAtual,
         ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _capturandoLocal ? null : _usarLocalizacaoAtual,
-          icon: const Icon(Icons.my_location_outlined),
-          label: Text(
-            _capturandoLocal ? 'Buscando posição...' : 'Usar localização atual',
-          ),
-          style: novoCaseGhostOutlinedButtonStyle(context),
-        ),
-        if (localRegistrado) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Localização registrada.',
-            style: TextStyle(fontSize: 12, color: v.subtitleColor),
-          ),
-        ],
-        if (_erroLocal != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            _erroLocal!,
-            style: TextStyle(fontSize: 12, color: v.subtitleColor),
-          ),
-        ],
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         ...widget.parametros.map(
           (parametro) => ParametroCard(
             key: ValueKey('${comparacao.id}-${parametro.id}'),
@@ -455,12 +432,7 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
             ),
           ),
         ),
-        OutlinedButton.icon(
-          onPressed: widget.onAddParametroForBloco,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar Parâmetro'),
-          style: novoCaseGhostOutlinedButtonStyle(context),
-        ),
+        NovoParametroBotao(onTap: widget.onAddParametroForBloco),
         const SizedBox(height: 12),
         ComparativoChart(
           parametros: widget.parametros,

@@ -284,6 +284,13 @@ void main() {
       builder: (_, __) => const SizedBox(key: Key('stub-feedback')),
     );
 
+    final reportsRoute = GoRoute(
+      path: AppRoutes.reports,
+      builder: (_, state) => SizedBox(
+        key: Key('stub-reports-${state.uri.queryParameters['clienteId']}'),
+      ),
+    );
+
     final router = GoRouter(
       initialLocation: initialLocation,
       routes: [
@@ -296,6 +303,7 @@ void main() {
             routes: [
               painelRoute,
               mapRoute,
+              reportsRoute,
               if (withFeedbackStub) feedbackRoute,
             ],
           )
@@ -356,7 +364,10 @@ void main() {
 
     expect(find.textContaining('Escolha o cliente'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('O Resumo da lavoura ainda está em desenvolvimento.'), findsNothing);
+    expect(
+      find.text('O Resumo da lavoura ainda está em desenvolvimento.'),
+      findsNothing,
+    );
   });
 
   testWidgets('Enviar uma ideia navega para /feedback', (tester) async {
@@ -428,6 +439,29 @@ void main() {
 
     expect(find.textContaining('Escolha o cliente'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('O Resumo da lavoura ainda está em desenvolvimento.'), findsNothing);
+    expect(
+      find.text('O Resumo da lavoura ainda está em desenvolvimento.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('voltar do atalho de relatórios retorna ao resumo do cliente', (
+    tester,
+  ) async {
+    await pumpPainel(
+      tester,
+      initialLocation: '${AppRoutes.painel}?cliente=c1',
+      snapshotFor: anaListSnapshot,
+      withSmartButton: true,
+    );
+
+    await tester.tap(find.text('Ver relatórios deste cliente'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('stub-reports-c1')), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Ver relatórios deste cliente'), findsOneWidget);
+    expect(find.byKey(const Key('stub-map')), findsNothing);
   });
 }

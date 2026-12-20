@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_button.dart';
 import 'package:soloforte_app/core/ui/sheets/widgets/sheet_action_group.dart';
 import 'dart:async';
 
@@ -193,12 +194,6 @@ class MarketingCaseSheet extends ConsumerWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: hintColor,
-                        ),
-                        const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             marketingCase.localizacaoTexto,
@@ -213,12 +208,6 @@ class MarketingCaseSheet extends ConsumerWidget {
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 14,
-                            color: hintColor,
-                          ),
-                          const SizedBox(width: 4),
                           Text(
                             _formatDatePtBr(marketingCase.dataCase!),
                             style: Theme.of(
@@ -323,28 +312,20 @@ class MarketingCaseSheet extends ConsumerWidget {
                           ))
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: SheetActionGroup(
-                            color: v.cardBackground,
-                            radius: v.cardRadius,
-                            children: [
-                              SheetActionRow(
-                                icon: Icons.add_circle_outline,
-                                label: '+ Nova avaliação',
-                                onTap: () {
-                                  final navigator = Navigator.of(context);
-                                  final host = navigator.context;
-                                  navigator.pop();
-                                  Future.microtask(() async {
-                                    if (!host.mounted) return;
-                                    await ref
-                                        .read(
-                                          marketingCaseReportsLookupProvider,
-                                        )
-                                        .showEditSheet(host, marketingCase.id);
-                                  });
-                                },
-                              ),
-                            ],
+                          child: SheetActionButton(
+                            label: 'Nova avaliação',
+                            role: SheetActionRole.secondary,
+                            onPressed: () {
+                              final navigator = Navigator.of(context);
+                              final host = navigator.context;
+                              navigator.pop();
+                              Future.microtask(() async {
+                                if (!host.mounted) return;
+                                await ref
+                                    .read(marketingCaseReportsLookupProvider)
+                                    .showEditSheet(host, marketingCase.id);
+                              });
+                            },
                           ),
                         ),
                       if (_temConclusaoTecnica) ...[
@@ -507,7 +488,6 @@ class MarketingCaseSheet extends ConsumerWidget {
             ? v.subtitleColor
             : item.color.withValues(alpha: 0.85);
         final valueColor = isIos ? v.iconStroke : item.color;
-        final iconColor = isIos ? v.iconStroke : item.color;
 
         return Expanded(
           child: Container(
@@ -521,8 +501,6 @@ class MarketingCaseSheet extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(item.icon, color: iconColor, size: 20),
-                const SizedBox(height: 8),
                 Text(
                   item.label,
                   style: TextStyle(
