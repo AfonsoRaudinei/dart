@@ -1,4 +1,8 @@
-enum PermissionType { camera, photoLibrary, locationWhenInUse, locationAlways }
+/// Permissões tratadas via [permission_handler] (câmera e fotos).
+///
+/// **Localização:** não use este serviço — o app usa `LocationPermissionGate`
+/// + Geolocator (`LocationService`, check-in, mapa, GPS Walk).
+enum PermissionType { camera, photoLibrary }
 
 enum PermissionStatus {
   granted,
