@@ -32,6 +32,7 @@ Qualquer classe fora dela é violação de ADR-008 e bloqueia PR.
 | 8 | `ThemeNotifier` (StateNotifier) | `lib/modules/settings/presentation/providers/settings_providers.dart` | Idem |
 | 9 | `MarketingCasesNotifier` (StateNotifier) | `lib/modules/marketing/presentation/providers/marketing_providers.dart` | Módulo de baixa criticidade; migrar quando tocado |
 | 10 | `LocationStateNotifier` (StateNotifier) | `lib/modules/dashboard/providers/location_providers.dart` | Consumido pelo mapa (hot path); migrar com testes de regressão de GPS |
+| 11 | `VertexHandleDragPreview` (ChangeNotifier) | `lib/modules/drawing/presentation/widgets/vertex_handle_drag_preview.dart` | Estado efêmero de preview de arrasto, fora do grafo de estado Riverpod por design |
 
 ## Consequências
 
