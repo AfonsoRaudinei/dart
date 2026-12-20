@@ -35,7 +35,6 @@ lib/modules/consultoria/clients/presentation/widgets/talhao_sheet_widgets.dart 1
 lib/modules/consultoria/occurrences/presentation/occurrence_detail_report_actions.dart 4
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_audio_field.dart 7
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet.dart 1
-lib/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet_models.dart 8
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet_submit.dart 1
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet_ui_helpers.dart 2
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_date_field.dart 2
