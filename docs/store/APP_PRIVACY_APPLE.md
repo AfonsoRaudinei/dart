@@ -25,8 +25,12 @@ Todos: finalidade App Functionality, ligados à identidade, sem tracking.
 | Audio Data | Áudio de até 30 segundos na ocorrência |
 | Other User Content | Clientes, fazendas, talhões, visitas, ocorrências e relatórios |
 | Customer Support | Mensagens de feedback |
+| Product Interaction | Já declarado no manifesto e na ficha publicada da loja |
+| Purchase History | Compra de plano na App Store; a conta grava plano e vigência, sem número de cartão |
 
-Não marcar Product Interaction, Crash Data, Contacts, Health, Financial Info nem Advertising Data.
+A ficha pública da loja, conferida em 20/dez/2026, ainda não lista Audio Data, Customer Support nem Purchase History. A API oficial do App Store Connect não altera essa ficha: a marcação é em App Store Connect → App Privacy.
+
+Não marcar Crash Data, Contacts, Health, Financial Info nem Advertising Data.
 
 ---
 
