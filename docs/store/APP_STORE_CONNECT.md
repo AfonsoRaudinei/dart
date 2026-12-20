@@ -206,7 +206,7 @@ Sign-in required: **Yes**.
 
 Credenciais: `docs/store/CONTA_DEMO_REVIEW.md`. A conta `review@soloforte.app` precisa existir no Supabase de produção, com e-mail confirmado, um cliente, uma fazenda e um talhão, antes do Submit.
 
-Contact: `privacidade@soloforte.app`. O telefone é o do titular da conta Apple.
+Contact: `raudyneyb@icloud.com`. O telefone é o do titular da conta Apple.
 
 **Notes** (colar em inglês):
 
