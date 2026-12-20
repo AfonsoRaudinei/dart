@@ -304,7 +304,8 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
       if (!ligada) {
         setState(() {
           _capturandoLocal = false;
-          _erroLocal = 'Não achamos sua posição. Confira se o GPS está ligado.';
+          _erroLocal =
+              'GPS desligado. Ative a localização nas configurações e tente de novo.';
         });
         return;
       }
@@ -314,11 +315,19 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
         permissao = await LocationPermissionGate.request();
         if (!mounted) return;
       }
-      if (permissao == LocationPermission.denied ||
-          permissao == LocationPermission.deniedForever) {
+      if (permissao == LocationPermission.deniedForever) {
         setState(() {
           _capturandoLocal = false;
-          _erroLocal = 'Não achamos sua posição. Confira se o GPS está ligado.';
+          _erroLocal =
+              'Localização bloqueada. Abra Configurações e permita o SoloForte.';
+        });
+        return;
+      }
+      if (permissao == LocationPermission.denied) {
+        setState(() {
+          _capturandoLocal = false;
+          _erroLocal =
+              'Para marcar o ponto no mapa, permita a localização quando o app pedir.';
         });
         return;
       }
@@ -339,7 +348,8 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
       if (!mounted) return;
       setState(() {
         _capturandoLocal = false;
-        _erroLocal = 'Não achamos sua posição. Confira se o GPS está ligado.';
+        _erroLocal =
+            'Não achamos sua posição. Confira o GPS e tente de novo.';
       });
     }
   }
