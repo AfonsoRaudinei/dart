@@ -38,18 +38,11 @@ UserLocationFix? userLocationFixFromPosition(Position? position) {
   );
 }
 
-/// 🌍 SERVIÇO DE LOCALIZAÇÃO GPS - STREAM REAL
+/// Stream GNSS único do app — perfil e assinatura nativa conforme lifecycle e GPS Walk.
 ///
-/// Responsabilidades:
-/// - Criar stream do sistema via Geolocator.getPositionStream()
-/// - Configurar precisão e filtros
-/// - Gerenciar lifecycle do stream
-/// - Não conter lógica de UI
-///
-/// Performance:
-/// - distanceFilter: 5m (ideal para agro)
-/// - accuracy: bestForNavigation (GNSS multi-constelação via OS)
-/// - Stream único (singleton pattern)
+/// - Mapa / geofence: [soloforteGnssMapLocationSettings]
+/// - GPS Walk ativo e não pausado: [soloforteGnssWalkLocationSettings]
+/// - Background: assinatura nativa cancelada (sem fixes até retomar)
 class LocationService {
   static LocationService? _instance;
   static PositionStreamFactory _positionStreamFactory = (locationSettings) =>
@@ -57,8 +50,15 @@ class LocationService {
 
   StreamController<UserLocationFix>? _controller;
   StreamSubscription<Position>? _subscription;
+  LocationSettings? _activeNativeSettings;
 
-  // Singleton pattern para evitar múltiplos streams
+  bool _appInForeground = true;
+  bool _gpsWalkNavigationActive = false;
+  bool _gpsWalkPaused = false;
+
+  @visibleForTesting
+  static final List<LocationSettings> debugNativeSettingsOpened = [];
+
   factory LocationService() {
     _instance ??= LocationService._();
     return _instance!;
@@ -66,72 +66,118 @@ class LocationService {
 
   LocationService._();
 
-  /// Stream de localização GPS (reativo)
-  ///
-  /// Configuração otimizada para campo:
-  /// - Atualiza apenas quando movimento > 5m
-  /// - Precisão alta para desenho de talhão
-  /// - Não rebuilda se parado
+  bool get _hasStreamListeners => _controller?.hasListener ?? false;
+
   Stream<UserLocationFix> get locationStream {
-    // Criar stream apenas uma vez
     if (_controller == null || _controller!.isClosed) {
       _controller = StreamController<UserLocationFix>.broadcast(
-        onCancel: _onCancel,
+        onListen: () => unawaited(_syncNativeStream()),
+        onCancel: () => unawaited(_onBroadcastLastListenerCanceled()),
       );
-      _startListening();
     }
-
     return _controller!.stream;
   }
 
-  void _startListening() {
-    _subscription = _positionStreamFactory(soloforteGnssLocationSettings)
-        .listen(
-          (Position position) {
-            if (_controller != null && !_controller!.isClosed) {
-              _controller!.add(
-                UserLocationFix(
-                  position: LatLng(position.latitude, position.longitude),
-                  accuracyM: position.accuracy,
-                  headingDeg: position.heading >= 0 ? position.heading : null,
-                ),
-              );
-            }
-          },
-          onError: (error) {
-            // Emitir erro no stream (widget pode tratar)
-            if (_controller != null && !_controller!.isClosed) {
-              _controller!.addError(error);
-            }
-          },
-          cancelOnError: false, // Continuar ouvindo mesmo após erro
-        );
+  /// App em primeiro plano (`resumed`) vs background (`inactive`/`paused`/`hidden`).
+  void setAppLifecycleForeground(bool inForeground) {
+    if (_appInForeground == inForeground) return;
+    _appInForeground = inForeground;
+    unawaited(_syncNativeStream());
   }
 
-  void _onCancel() {
-    unawaited(_stopListening());
+  /// GPS Walk coletando vértices — ativa perfil de navegação no stream compartilhado.
+  void setGpsWalkNavigationActive(bool active) {
+    if (_gpsWalkNavigationActive == active) return;
+    _gpsWalkNavigationActive = active;
+    if (!active) {
+      _gpsWalkPaused = false;
+    }
+    unawaited(_syncNativeStream());
+  }
+
+  /// Pausa do GPS Walk — rebaixa para perfil de mapa (para updates nativos de nav).
+  void setGpsWalkPaused(bool paused) {
+    if (!_gpsWalkNavigationActive) return;
+    if (_gpsWalkPaused == paused) return;
+    _gpsWalkPaused = paused;
+    unawaited(_syncNativeStream());
+  }
+
+  LocationSettings _effectiveNativeSettings() {
+    if (_gpsWalkNavigationActive && !_gpsWalkPaused) {
+      return soloforteGnssWalkLocationSettings;
+    }
+    return soloforteGnssMapLocationSettings;
+  }
+
+  bool _shouldRunNativeStream() {
+    return _appInForeground && _hasStreamListeners;
+  }
+
+  Future<void> _syncNativeStream() async {
+    if (!_shouldRunNativeStream()) {
+      await _cancelNativeSubscriptionOnly();
+      return;
+    }
+
+    final desired = _effectiveNativeSettings();
+    if (_subscription != null && _activeNativeSettings == desired) {
+      return;
+    }
+
+    await _cancelNativeSubscriptionOnly();
+    _activeNativeSettings = desired;
+    debugNativeSettingsOpened.add(desired);
+
+    _subscription = _positionStreamFactory(desired).listen(
+      (Position position) {
+        final controller = _controller;
+        if (controller != null && !controller.isClosed) {
+          controller.add(
+            UserLocationFix(
+              position: LatLng(position.latitude, position.longitude),
+              accuracyM: position.accuracy,
+              headingDeg: position.heading >= 0 ? position.heading : null,
+            ),
+          );
+        }
+      },
+      onError: (Object error) {
+        final controller = _controller;
+        if (controller != null && !controller.isClosed) {
+          controller.addError(error);
+        }
+      },
+      cancelOnError: false,
+    );
+  }
+
+  Future<void> _cancelNativeSubscriptionOnly() async {
+    _activeNativeSettings = null;
+    final subscription = _subscription;
+    _subscription = null;
+    await subscription?.cancel();
+  }
+
+  Future<void> _onBroadcastLastListenerCanceled() async {
+    await _stopListening();
   }
 
   Future<void> _stopListening() async {
-    final subscription = _subscription;
-    _subscription = null;
+    await _cancelNativeSubscriptionOnly();
 
     final controller = _controller;
     _controller = null;
 
-    await subscription?.cancel();
     if (controller != null && !controller.isClosed) {
       await controller.close();
     }
   }
 
-  /// Verificar se GPS está disponível (permissões + service enabled)
   Future<bool> checkAvailability() async {
-    // 1. Verificar serviço
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) return false;
 
-    // 2. Verificar permissão
     LocationPermission permission = await Geolocator.checkPermission();
 
     if (permission == LocationPermission.denied) {
@@ -144,12 +190,10 @@ class LocationService {
     return true;
   }
 
-  /// Obter posição atual uma vez (sem stream)
-  /// Útil para centralizar mapa na primeira vez
   Future<UserLocationFix?> getCurrentPosition() async {
     return resolveCurrentOrLastKnown(
       readCurrent: () => Geolocator.getCurrentPosition(
-        locationSettings: soloforteGnssLocationSettings,
+        locationSettings: soloforteGnssPointReadLocationSettings,
       ),
       readLastKnown: Geolocator.getLastKnownPosition,
     );
@@ -163,6 +207,9 @@ class LocationService {
   bool get hasActiveNativeStream => _subscription != null;
 
   @visibleForTesting
+  LocationSettings? get debugActiveNativeSettings => _activeNativeSettings;
+
+  @visibleForTesting
   static void debugSetPositionStreamFactory(PositionStreamFactory factory) {
     _positionStreamFactory = factory;
   }
@@ -171,6 +218,7 @@ class LocationService {
   static void debugReset() {
     _positionStreamFactory = (locationSettings) =>
         Geolocator.getPositionStream(locationSettings: locationSettings);
+    debugNativeSettingsOpened.clear();
     _instance?.dispose();
     _instance = null;
   }
