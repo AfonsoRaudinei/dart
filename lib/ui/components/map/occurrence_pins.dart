@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/utils/map_logger.dart';
 import '../../../core/widgets/map/floating_map_pin.dart';
 import '../../../modules/consultoria/occurrences/domain/occurrence.dart';
+import '../../../modules/consultoria/occurrences/domain/occurrence_plantio_history.dart';
 import '../../../modules/consultoria/occurrences/presentation/widgets/occurrence_category_icon.dart';
 
 @immutable
@@ -96,10 +97,26 @@ class OccurrencePinGenerator {
     }
 
     return OccurrenceProjectionResult(
-      markers: List<OccurrenceMarkerData>.unmodifiable(projected),
+      markers: List<OccurrenceMarkerData>.unmodifiable(
+        _collapsePlantioMarkers(projected),
+      ),
       invalidCount: invalidCount,
       duplicateCount: duplicateCount,
     );
+  }
+
+  /// Um pin de Plantio por talhão e safra, no ponto do registro mais recente.
+  static List<OccurrenceMarkerData> _collapsePlantioMarkers(
+    List<OccurrenceMarkerData> markers,
+  ) {
+    final kept = collapsePlantioMapOccurrences([
+      for (final marker in markers) marker.occurrence,
+    ]);
+    final keptIds = {for (final occurrence in kept) occurrence.id};
+    return [
+      for (final marker in markers)
+        if (keptIds.contains(marker.id)) marker,
+    ];
   }
 
   static List<Marker> buildMarkers({
