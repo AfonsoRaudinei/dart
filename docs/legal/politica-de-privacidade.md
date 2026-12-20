@@ -2,7 +2,7 @@
 
 **Última atualização:** 20 de dezembro de 2026  
 **Controlador:** SoloForte  
-**Contato LGPD:** privacidade@soloforte.app  
+**Contato LGPD:** raudyneyb@icloud.com  
 **Página publicada:** `docs/legal/github-pages/index.html`
 
 ## 1. Dados que coletamos
@@ -50,7 +50,7 @@ Esta versão não consulta um serviço de previsão do tempo e não envia a loca
 
 ## 6. Seus direitos
 
-Você pode solicitar acesso, correção, portabilidade, exclusão e revogação de consentimento pelo e-mail **privacidade@soloforte.app**.
+Você pode solicitar acesso, correção, portabilidade, exclusão e revogação de consentimento pelo e-mail **raudyneyb@icloud.com**.
 
 Também é possível **excluir a conta** em Configurações → Excluir minha conta, ou pela página `docs/legal/github-pages/exclusao-de-conta.html`.
 
