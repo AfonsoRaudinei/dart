@@ -3,12 +3,14 @@ import '../../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../../core/design/sf_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/state/hidden_occurrence_categories_state.dart';
 import '../../../../core/state/hidden_occurrences_state.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/domain/publicacao.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
 import '../../../../modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
 import '../../../screens/map/layers/linked_consultant_field_layer.dart';
+import '../occurrence_category_map_filter.dart';
 import '../occurrence_pins.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -102,12 +104,18 @@ final publicationMarkersProvider = Provider<List<Marker>>((ref) {
 final occurrenceMarkersProvider =
     Provider.family<List<Marker>, void Function(Occurrence)>((ref, onTap) {
       final hidden = ref.watch(hiddenOccurrencesProvider);
+      final hiddenCategories = ref.watch(hiddenOccurrenceCategoriesProvider);
       final occurrences = ref.watch(
         occurrencesListProvider.select((asyncOcc) {
           if (!asyncOcc.hasValue) return <Occurrence>[];
           return [
             for (final occurrence in asyncOcc.value!)
-              if (!hidden.contains(occurrenceSourceId(occurrence.id)))
+              if (!hidden.contains(occurrenceSourceId(occurrence.id)) &&
+                  !occurrencePinHiddenByCategories(
+                    category: occurrence.category,
+                    categoriasJson: occurrence.categoriasJson,
+                    hiddenCategories: hiddenCategories,
+                  ))
                 occurrence,
           ];
         }),
