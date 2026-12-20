@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
 
 /// Configuração GNSS do SoloForte — perfis por uso (mapa vs GPS Walk vs leitura pontual).
 /// Multi-constelação (GPS+GLONASS+BeiDou+Galileo) é delegada ao OS/chipset.
@@ -54,6 +55,12 @@ const double soloforteGnssMaxLiveMarkerAccuracyMeters = 25;
 bool isGnssAccuracyAcceptableForCheckIn(double? accuracyMeters) {
   if (accuracyMeters == null) return false;
   return accuracyMeters <= soloforteGnssMaxCheckInAccuracyMeters;
+}
+
+/// Pré-check do stream antes de abrir o sheet de check-in (mesma regra de precisão).
+bool isStreamFixAcceptableForCheckInPreview(UserLocationFix? fix) {
+  if (fix == null) return false;
+  return isGnssAccuracyAcceptableForCheckIn(fix.accuracyM);
 }
 
 /// Última posição do SO só vale para check-in se for recente e precisa.

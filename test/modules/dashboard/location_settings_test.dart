@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
+import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
 
 Position _samplePosition({
   DateTime? timestamp,
@@ -23,6 +25,28 @@ Position _samplePosition({
 }
 
 void main() {
+  group('isStreamFixAcceptableForCheckInPreview', () {
+    test('rejeita fix nulo', () {
+      expect(isStreamFixAcceptableForCheckInPreview(null), isFalse);
+    });
+
+    test('aceita fix com precisão dentro do limite', () {
+      const fix = UserLocationFix(
+        position: LatLng(-15, -48),
+        accuracyM: 12,
+      );
+      expect(isStreamFixAcceptableForCheckInPreview(fix), isTrue);
+    });
+
+    test('rejeita fix com precisão acima de 30m', () {
+      const fix = UserLocationFix(
+        position: LatLng(-15, -48),
+        accuracyM: 45,
+      );
+      expect(isStreamFixAcceptableForCheckInPreview(fix), isFalse);
+    });
+  });
+
   group('isGnssAccuracyAcceptableForCheckIn', () {
     test('retorna false quando precisão é null', () {
       expect(isGnssAccuracyAcceptableForCheckIn(null), isFalse);

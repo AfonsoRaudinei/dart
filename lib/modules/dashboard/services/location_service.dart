@@ -231,20 +231,26 @@ class LocationService {
     }
   }
 
-  Future<bool> checkAvailability() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return false;
-
+  /// Permissão de localização via Geolocator + [LocationPermissionGate] (sem checar GPS ligado).
+  Future<bool> ensureLocationPermission() async {
     LocationPermission permission = await Geolocator.checkPermission();
 
     if (permission == LocationPermission.denied) {
       permission = await LocationPermissionGate.request();
-      if (permission == LocationPermission.denied) return false;
     }
 
-    if (permission == LocationPermission.deniedForever) return false;
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      return false;
+    }
 
     return true;
+  }
+
+  Future<bool> checkAvailability() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return false;
+    return ensureLocationPermission();
   }
 
   static const Duration _pointReadTimeout = Duration(seconds: 10);
@@ -259,6 +265,23 @@ class LocationService {
       readLastKnown: Geolocator.getLastKnownPosition,
       timeout: _pointReadTimeout,
     );
+  }
+
+  /// Leitura pontual para vértice manual do GPS Walk (sem fallback de cache).
+  Future<UserLocationFix?> getCurrentPositionForGpsWalk() async {
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: soloforteGnssLocationSettingsWithTimeout(
+          _pointReadTimeout,
+        ),
+      ).timeout(_pointReadTimeout);
+      return userLocationFixFromPosition(
+        position,
+        trust: GnssFixTrustPolicy.gpsWalk,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Fix para check-in: preferência pelo GNSS ao vivo; cache só se recente e ≤30 m.
