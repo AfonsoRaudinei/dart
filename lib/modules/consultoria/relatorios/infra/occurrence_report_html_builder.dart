@@ -186,6 +186,16 @@ Future<String> buildOccurrenceReportHtml(
   );
 }
 
+Future<List<FieldSummary>> _plantioFields(WidgetRef ref) async {
+  final lookup = _tryReadContract(() => ref.read(iFieldLookupProvider));
+  if (lookup == null) return const [];
+  try {
+    return await lookup.listAll();
+  } catch (_) {
+    return const [];
+  }
+}
+
 Future<List<Occurrence>> _pinReportSequence(
   WidgetRef ref,
   Occurrence occurrence,
@@ -193,12 +203,21 @@ Future<List<Occurrence>> _pinReportSequence(
   final repo = _tryReadContract(() => ref.read(occurrenceRepositoryProvider));
   if (repo == null) return occurrencePinReportSequence([occurrence]);
   try {
-    final plantioKey = plantioHistoryKey(occurrence);
-    final fieldId = occurrence.fieldId?.trim() ?? '';
-    if (plantioKey != null && fieldId.isNotEmpty) {
-      final rows = await repo.getPlantioOccurrencesByFieldId(fieldId);
-      final history = plantioHistorySequence(rows, occurrence);
-      if (history.isNotEmpty) return history;
+    if (isPlantioOccurrence(occurrence)) {
+      final fields = await _plantioFields(ref);
+      final anchor = enrichPlantioFieldIds([occurrence], fields).single;
+      final plantioKey = plantioHistoryKey(anchor);
+      if (plantioKey != null) {
+        final clientId = anchor.clientId?.trim() ?? '';
+        final rows = clientId.isEmpty
+            ? await repo.getPlantioOccurrencesByFieldId(anchor.fieldId!)
+            : await repo.getOccurrencesByClientId(clientId);
+        final history = plantioHistorySequence(
+          enrichPlantioFieldIds(rows, fields),
+          anchor,
+        );
+        if (history.isNotEmpty) return history;
+      }
     }
     final rows = await repo.getOccurrencesByGroupId(
       resolveOccurrenceGroupId(occurrence),
