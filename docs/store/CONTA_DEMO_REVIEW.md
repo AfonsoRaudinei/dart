@@ -43,7 +43,7 @@ Fornecer estas credenciais nos campos "App Review Information" / "Instruções p
 ## Contato durante review
 
 ```
-privacidade@soloforte.app
+raudyneyb@icloud.com
 ```
 
 ---
