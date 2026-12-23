@@ -75,7 +75,6 @@ List<LatLng> polygonPointsFromDrawings(Iterable<DrawingFeature> features) {
 }
 
 /// GPS bloqueado ou serviço de localização desligado.
-@visibleForTesting
 bool locationBlocksGpsFix(LocationState state) {
   return state == LocationState.permissionDenied ||
       state == LocationState.serviceDisabled;
@@ -189,29 +188,6 @@ bool shouldReapplyOnFieldsChange({
   required bool nextSettled,
 }) {
   return previousLoading && nextSettled;
-}
-
-/// Listen de desenho ainda sem polígono, com fields vazios já assentados,
-/// encerra a espera **sem GPS**. Com fix disponível o apply segue em
-/// `waitingForData` até `getCurrentPosition()`. Listen seguinte com a mesma
-/// ausência não reabre apply.
-bool shouldAbortAfterEmptyDrawingListen({
-  required bool gpsLocationBlocked,
-  required bool nextHadPolygonPoints,
-  required bool fieldsSettledEmpty,
-  required InitialViewportState viewport,
-  required bool cameraStillAtDefault,
-  required bool explicitCameraIntent,
-  required bool restoredThisBoot,
-}) {
-  if (!gpsLocationBlocked) return false;
-  if (nextHadPolygonPoints) return false;
-  if (!fieldsSettledEmpty) return false;
-  if (!cameraStillAtDefault) return false;
-  if (explicitCameraIntent || restoredThisBoot) return false;
-  return viewport == InitialViewportState.waitingForData ||
-      viewport == InitialViewportState.waitingForMap ||
-      viewport == InitialViewportState.idle;
 }
 
 /// Movimento automático só vale no default de São Paulo.
