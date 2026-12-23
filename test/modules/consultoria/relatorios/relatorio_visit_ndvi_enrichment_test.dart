@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/infra/relatorio_visit_ndvi_enrichment.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/models/visit_session_snapshot.dart';
 
@@ -14,6 +15,7 @@ class _NeverCompletingLookup implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) {
     calls++;
     return Completer<NdviLatestSummary?>().future;
@@ -26,6 +28,7 @@ class _ThrowingLookup implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) {
     throw StateError('ndvi-fetch falhou');
   }
@@ -39,6 +42,7 @@ class _RecordingLookup implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     limits.add(onOrBefore);
     return null;

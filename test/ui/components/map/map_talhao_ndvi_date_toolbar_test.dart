@@ -14,6 +14,7 @@ import 'package:soloforte_app/core/contracts/i_ndvi_field_presenter_provider.dar
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/drawing/data/repositories/drawing_repository.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
@@ -51,6 +52,7 @@ class _Lookup implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     requested.add(imageDate);
     if (imageDate == null && latestMissing) return null;
