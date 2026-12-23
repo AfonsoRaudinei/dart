@@ -1,4 +1,5 @@
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/core/infra/preferences_service.dart';
 
 const Duration kNdviCacheTtl = Duration(hours: 24);
@@ -41,28 +42,70 @@ const _standardTierSuffix = '|standard_v2';
 const _refinedTierSuffix = '|refined_v2';
 const _legacyTierSuffixes = ['|standard', '|refined'];
 
+String _spectralIndexSuffix(NdviSpectralIndex index) {
+  if (index == NdviSpectralIndex.ndvi) return '';
+  return '|idx_${index.wire}';
+}
+
+const _spectralIndexSuffixes = ['|idx_ndre', '|idx_ndmi'];
+
+String _stripSpectralIndexSuffix(String fingerprint) {
+  for (final suffix in _spectralIndexSuffixes) {
+    if (fingerprint.endsWith(suffix)) {
+      return fingerprint.substring(0, fingerprint.length - suffix.length);
+    }
+  }
+  return fingerprint;
+}
+
 /// Tier no fingerprint invalida cache ao mudar entitlement Ouro ↔ padrão.
 /// [refined] nulo = plano ainda não resolvido: o fingerprint sai sem tier.
-String ndviOriginFingerprintWithTier(FieldSummary summary, bool? refined) {
+/// [spectralIndex] separa cache NDVI / NDRE / NDMI (ADR-042).
+String ndviOriginFingerprintWithTier(
+  FieldSummary summary,
+  bool? refined, {
+  NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+}) {
   final origin = ndviOriginFingerprint(summary);
-  if (refined == null) return origin;
-  return '$origin${refined ? _refinedTierSuffix : _standardTierSuffix}';
+  final withTier = refined == null
+      ? origin
+      : '$origin${refined ? _refinedTierSuffix : _standardTierSuffix}';
+  return '$withTier${_spectralIndexSuffix(spectralIndex)}';
+}
+
+NdviSpectralIndex _spectralIndexFromFingerprint(String fingerprint) {
+  for (final suffix in _spectralIndexSuffixes) {
+    if (fingerprint.endsWith(suffix)) {
+      return NdviSpectralIndex.fromWire(
+        suffix.replaceFirst('|idx_', ''),
+      );
+    }
+  }
+  return NdviSpectralIndex.ndvi;
 }
 
 ({String origin, String? tier}) _splitFingerprint(String fingerprint) {
+  final withoutIndex = _stripSpectralIndexSuffix(fingerprint);
   for (final suffix in const [
     _standardTierSuffix,
     _refinedTierSuffix,
     ..._legacyTierSuffixes,
   ]) {
-    if (fingerprint.endsWith(suffix)) {
+    if (withoutIndex.endsWith(suffix)) {
       return (
-        origin: fingerprint.substring(0, fingerprint.length - suffix.length),
+        origin: withoutIndex.substring(0, withoutIndex.length - suffix.length),
         tier: suffix,
       );
     }
   }
-  return (origin: fingerprint, tier: null);
+  return (origin: withoutIndex, tier: null);
+}
+
+String _spectralSuffixFromFingerprint(String fingerprint) {
+  for (final suffix in _spectralIndexSuffixes) {
+    if (fingerprint.endsWith(suffix)) return suffix;
+  }
+  return '';
 }
 
 NdviCacheStatus _resolveStatus({
@@ -75,9 +118,17 @@ NdviCacheStatus _resolveStatus({
   if (storedFingerprint == null || syncedAt == null) {
     return NdviCacheStatus.originChanged;
   }
+  if (_spectralSuffixFromFingerprint(storedFingerprint) !=
+      _spectralSuffixFromFingerprint(currentFingerprint)) {
+    return NdviCacheStatus.originChanged;
+  }
   final stored = _splitFingerprint(storedFingerprint);
   final current = _splitFingerprint(currentFingerprint);
   if (stored.origin != current.origin) return NdviCacheStatus.originChanged;
+  if (_spectralIndexFromFingerprint(storedFingerprint) !=
+      _spectralIndexFromFingerprint(currentFingerprint)) {
+    return NdviCacheStatus.originChanged;
+  }
   // Plano carregando ou offline não é troca de plano.
   if (stored.tier != null &&
       current.tier != null &&
