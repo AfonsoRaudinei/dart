@@ -88,6 +88,15 @@ void main() {
     expect(edgeFunction, contains('REFINED_SCENE_CLOUD_MAX = 30'));
   });
 
+  test('NDRE NDMI evalscripts e spectral_index no handler', () {
+    expect(edgeFunction, contains('const NDRE_EVALSCRIPT'));
+    expect(edgeFunction, contains('const NDMI_EVALSCRIPT'));
+    expect(edgeFunction, contains('parseSpectralIndex'));
+    expect(edgeFunction, contains('body.spectral_index'));
+    expect(edgeFunction, contains('(sample.B08 - sample.B05)'));
+    expect(edgeFunction, contains('(sample.B08 - sample.B11)'));
+  });
+
   test('validacao de entrada exige area_id e bbox ou geometry', () {
     expect(
       edgeFunction,

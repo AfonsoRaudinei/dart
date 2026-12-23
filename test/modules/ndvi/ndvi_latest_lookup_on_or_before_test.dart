@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 import 'package:soloforte_app/modules/ndvi/infra/ndvi_latest_lookup_adapter.dart';
@@ -29,7 +30,11 @@ class _Repository extends FakeNdviRepository {
   final List<String> ensured = [];
 
   @override
-  Future<NdviImage?> ensureImageForDate(String fieldId, String imageDate) async {
+  Future<NdviImage?> ensureImageForDate(
+    String fieldId,
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     ensured.add(imageDate);
     if (!downloadable.contains(imageDate)) throw StateError('sem rede');
     return _image(DateTime.parse(imageDate));
