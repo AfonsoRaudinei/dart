@@ -24,14 +24,14 @@ import 'map_talhao_toolbar_placement.dart';
 
 export 'map_talhao_toolbar_placement.dart';
 
-/// Geometria, Dados e, quando há id, NDVI + P&B + Status.
+/// Geometria, Dados e, quando há id, NDVI + Status.
 /// Teste não entra na contagem de Status.
 int talhaoSelectionToolbarChipCount({
   required bool showNdvi,
   bool includeStatus = true,
 }) {
   if (!showNdvi) return 2;
-  return includeStatus ? 5 : 4;
+  return includeStatus ? 4 : 3;
 }
 
 /// Talhão cujo painel de condição está aberto neste card. null = fechado.
@@ -39,7 +39,7 @@ final mapTalhaoStatusPanelFieldIdProvider = StateProvider<String?>(
   (ref) => null,
 );
 
-/// Largura de cada chip. 5×58 + 4 divisores = 294, dentro dos 300 úteis em 375.
+/// Largura de cada chip. 4×58 + 3 divisores = 235, dentro dos 300 úteis em 375.
 const _talhaoToolbarChipWidth = 58.0;
 
 /// Toolbar contextual (ícone + label curto) ancorada na feature selecionada
@@ -134,11 +134,15 @@ class _MapTalhaoSelectionToolbarState
     final showStatusPanel = showStatus && statusPanelFieldId == feature.id;
     final ndviOverlayHere =
         overlayFieldId != null && overlayFieldId == feature.id;
-    final monochrome = ref.watch(mapNdviMonochromeEnabledProvider);
-    final choiceImages = dateChoices.asData?.value ?? const <NdviImage>[];
-    final showDateRow =
+    final indexExpandedFieldId =
+        ref.watch(mapNdviToolbarExpandedFieldIdProvider);
+    final showIndexRow =
         !showStatusPanel &&
         ndviOverlayHere &&
+        indexExpandedFieldId == feature.id;
+    final choiceImages = dateChoices.asData?.value ?? const <NdviImage>[];
+    final showDateRow =
+        showIndexRow &&
         (dateChoices.isLoading ||
             dateChoices.hasError ||
             choiceImages.isNotEmpty);
@@ -152,6 +156,7 @@ class _MapTalhaoSelectionToolbarState
         dateError.dateKey == dateSelection.dateKey;
     final resolvedToolbarHeight =
         MapTalhaoSelectionToolbar.toolbarHeight +
+        (showIndexRow ? _mapNdviDateRowHeight : 0) +
         (showDateRow ? _mapNdviDateRowHeight : 0) +
         (showDateError ? _mapNdviDateErrorHeight : 0) +
         (showStatusPanel ? _mapNdviDateRowHeight : 0);
@@ -242,7 +247,7 @@ class _MapTalhaoSelectionToolbarState
                             key: const Key('map_talhao_toolbar_ndvi'),
                             icon: Icons.grass_rounded,
                             label: 'NDVI',
-                            active: ndviOverlayHere && !monochrome,
+                            active: ndviOverlayHere,
                             onTap: () {
                               HapticFeedback.lightImpact();
                               // Com o Status aberto, o toque traz as datas de
@@ -253,23 +258,6 @@ class _MapTalhaoSelectionToolbarState
                                         .toggleNdviMap;
                               _closeTalhaoStatusPanel(ref);
                               action(
-                                ref,
-                                feature,
-                                onCollapseWhileEditing:
-                                    widget.onCollapseDrawSheet,
-                              );
-                            },
-                          ),
-                          _divider,
-                          _ToolbarChip(
-                            key: const Key('map_talhao_toolbar_bw'),
-                            icon: Icons.filter_b_and_w_outlined,
-                            label: 'P&B',
-                            active: ndviOverlayHere && monochrome,
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              _closeTalhaoStatusPanel(ref);
-                              DrawingCompactSelectionActions.showMonochromeMap(
                                 ref,
                                 feature,
                                 onCollapseWhileEditing:
@@ -305,6 +293,8 @@ class _MapTalhaoSelectionToolbarState
                       ],
                     ),
                   ),
+                  if (showIndexRow)
+                    _MapSpectralIndexRow(barWidth: toolbarWidth),
                   if (showDateRow)
                     _MapNdviDateBar(
                       fieldId: feature.id,
@@ -458,6 +448,109 @@ class _ToolbarChip extends StatelessWidget {
 }
 
 const _mapNdviDateRowHeight = 48.0;
+
+class _MapSpectralIndexRow extends StatelessWidget {
+  const _MapSpectralIndexRow({required this.barWidth});
+
+  final double barWidth;
+
+  static const _indices = <({String key, String label, bool enabled})>[
+    (key: 'ndvi', label: 'NDVI', enabled: true),
+    (key: 'ndre', label: 'NDRE', enabled: false),
+    (key: 'ndmi', label: 'NDMI', enabled: false),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: barWidth,
+      height: _mapNdviDateRowHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(
+          children: [
+            for (final index in _indices) ...[
+              Expanded(
+                child: _SpectralIndexPill(
+                  key: Key('map_talhao_ndvi_index_${index.key}'),
+                  label: index.label,
+                  selected: index.enabled,
+                  enabled: index.enabled,
+                ),
+              ),
+              if (index != _indices.last) const SizedBox(width: 4),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpectralIndexPill extends StatelessWidget {
+  const _SpectralIndexPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.enabled,
+  });
+
+  final String label;
+  final bool selected;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = selected ? const Color(0xFF1D1D1F) : const Color(0xFFE8E8ED);
+    final onFill = selected ? const Color(0xFFFFFFFF) : const Color(0xFF1D1D1F);
+    final content = Container(
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: selected ? const Color(0xFF1D1D1F) : const Color(0x00000000),
+          width: selected ? 2 : 0,
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            color: onFill,
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+
+    Widget pill;
+    if (enabled) {
+      pill = Material(
+        color: fill,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => HapticFeedback.lightImpact(),
+          child: content,
+        ),
+      );
+    } else {
+      pill = Material(
+        color: fill,
+        borderRadius: BorderRadius.circular(12),
+        child: content,
+      );
+    }
+    if (!enabled) {
+      return Opacity(opacity: 0.4, child: pill);
+    }
+    return pill;
+  }
+}
 
 class _TalhaoCondicaoPanel extends StatelessWidget {
   const _TalhaoCondicaoPanel({
