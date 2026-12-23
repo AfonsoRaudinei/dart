@@ -17,14 +17,14 @@
 | Arquitetura | Map-First + Clean Architecture + Bounded Contexts |
 | Estado | Riverpod `@riverpod` / `AsyncNotifier` (ADR-008) |
 | Navegação | `context.go()` / `context.push()` — **nunca** `pop()` |
-| Persistência | SQLite offline-first — schema **v64** (`database_helper.dart`) |
+| Persistência | SQLite offline-first — schema **v65** (`database_helper.dart`) |
 | Mapa | `flutter_map` — nunca `google_maps_flutter` |
 | CI gate | `./tool/arch_check.sh` → Exit 0 |
 | Coverage mínimo CI | 36.46% |
 
 **Bounded contexts ativos:** `core` · `ui` · `map` · `drawing` · `agenda` · `agenda_ai` · `operacao` · `consultoria` · `visitas` · `settings` · `auth` · `planos` · `produtor` · `carteira` · `ndvi` · `marketing` · `feedback` · `dashboard` · `public` · `estoque`
 
-O schema vigente é o `version:` de `lib/core/database/database_helper.dart` (hoje **64**). v60 confirmação do manejo (ADR-068), v61 identidade do vínculo (ADR-071), v62 plantio do produtor (ADR-074), v63 origem do cadastro compartilhado entre consultores (ADR-079), v64 `group_id` em ocorrências (histórico no mesmo pin). Ao subir `version:`, atualizar esta tabela, `.cursorrules`, `.cursor/rules/soloforte-engineer.mdc`, o revisor e `.cursor/skills/soloforte-task/SKILL.md` no mesmo PR.
+O schema vigente é o `version:` de `lib/core/database/database_helper.dart` (hoje **65**). v60 confirmação do manejo (ADR-068), v61 identidade do vínculo (ADR-071), v62 plantio do produtor (ADR-074), v63 origem do cadastro compartilhado entre consultores (ADR-079), v64 `group_id` em ocorrências (histórico no mesmo pin), v65 `spectral_index` em `ndvi_cache` (ADR-082). Ao subir `version:`, atualizar esta tabela, `.cursorrules`, `.cursor/rules/soloforte-engineer.mdc`, o revisor e `.cursor/skills/soloforte-task/SKILL.md` no mesmo PR.
 
 -----
 
@@ -320,7 +320,7 @@ lib/
 
 -----
 
-## ADRs ATIVOS (008–081)
+## ADRs ATIVOS (008–082)
 
 | ADR | Decisão |
 |---|---|
@@ -388,6 +388,7 @@ lib/
 | 077 | Painel lê os talhões desenhados e liga a ocorrência pelo pino só em memória (sem schema) |
 | 079 | Cadastro compartilhado vira cadastro do consultor que recebe (SQLite v63) |
 | 081 | Avaliação: fotos sem limite por comparação (`fotos_extras` em `avaliacoes_json`) |
+| 082 | NDVI: `spectral_index` em `ndvi_cache` (SQLite v65); downgrade v65→v64 mantém só NDVI |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 
