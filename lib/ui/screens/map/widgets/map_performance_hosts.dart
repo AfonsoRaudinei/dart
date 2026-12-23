@@ -19,6 +19,7 @@ import '../../../../modules/produtor/data/producer_property_repository.dart';
 import '../../../../modules/visitas/presentation/controllers/geofence_controller.dart';
 import '../../../components/map/map_bottom_sheet.dart';
 import '../../../components/map/map_sheet_state.dart';
+import '../controllers/map_viewport_controller.dart';
 import '../providers/map_ready_state_provider.dart';
 import '../providers/map_session_camera_provider.dart';
 import '../providers/occurrence_form_guard_provider.dart';
@@ -51,13 +52,11 @@ class MapInitialViewportListener extends ConsumerWidget {
     ref.watch(viewportStateProvider);
 
     ref.listen(mapFieldsProvider, (prev, next) {
-      if (_shouldSkipViewportReapply(ref)) return;
-      final vp = ref.read(viewportStateProvider);
-      if (vp != InitialViewportState.applied &&
-          vp != InitialViewportState.aborted &&
-          ref.read(mapReadyStateProvider)) {
-        applyInitialViewport();
-      }
+      _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
+    });
+
+    ref.listen(drawingFeaturesProvider, (prev, next) {
+      _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
     });
 
     ref.listen(locationStateProvider, (prev, next) {
@@ -96,6 +95,33 @@ bool _shouldSkipViewportReapply(WidgetRef ref) {
         .read(mapSessionCameraBootStateProvider)
         .restoredThisBoot,
   );
+}
+
+bool _cameraStillAtPrivateMapDefault(WidgetRef ref) {
+  final snapshot = ref.read(mapCameraSnapshotProvider);
+  if (snapshot == null) return true;
+  return isDefaultPrivateMapCamera(snapshot.center, snapshot.zoom);
+}
+
+/// Fields/desenhos tardios reavaliam o viewport. Aborto no default de
+/// São Paulo não ignora esses dados; pan, intent e restore de sessão sim.
+void _reapplyInitialViewportIfNeeded(
+  WidgetRef ref,
+  VoidCallback applyInitialViewport,
+) {
+  if (_shouldSkipViewportReapply(ref)) return;
+  if (!shouldReapplyInitialViewport(
+    viewport: ref.read(viewportStateProvider),
+    mapReady: ref.read(mapReadyStateProvider),
+    cameraStillAtDefault: _cameraStillAtPrivateMapDefault(ref),
+    explicitCameraIntent: ref.read(explicitMapCameraIntentProvider).armed,
+    restoredThisBoot: ref
+        .read(mapSessionCameraBootStateProvider)
+        .restoredThisBoot,
+  )) {
+    return;
+  }
+  applyInitialViewport();
 }
 
 /// Overlays GPS walk / tracking isolados do canvas principal.
