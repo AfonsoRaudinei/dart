@@ -160,8 +160,8 @@ void main() {
   });
 
   group('talhaoSelectionToolbarChipCount', () {
-    test('5 chips com NDVI e 2 sem', () {
-      expect(talhaoSelectionToolbarChipCount(showNdvi: true), 5);
+    test('4 chips com NDVI e 2 sem', () {
+      expect(talhaoSelectionToolbarChipCount(showNdvi: true), 4);
       expect(talhaoSelectionToolbarChipCount(showNdvi: false), 2);
     });
   });
@@ -471,9 +471,9 @@ void main() {
   });
 
   group('estimateMapTalhaoToolbarWidth', () {
-    test('retorna largura para 5 chips quando feature tem id', () {
+    test('retorna largura para 4 chips quando feature tem id', () {
       final feature = _squareFeature();
-      expect(estimateMapTalhaoToolbarWidth(feature), 294.0);
+      expect(estimateMapTalhaoToolbarWidth(feature), 235.0);
     });
 
     test('retorna largura para 2 chips quando feature tem id vazio', () {
@@ -482,64 +482,44 @@ void main() {
     });
   });
 
-  group('DrawingCompactSelectionActions P&B e NDVI', () {
-    testWidgets(
-      'showMonochromeMap alterna modo P&B e showNdviMap desativa P&B',
-      (tester) async {
-        final feature = _squareFeature();
-        late WidgetRef capturedRef;
+  group('DrawingCompactSelectionActions NDVI', () {
+    testWidgets('showNdviMap expande subfileira e hideNdviMap limpa', (
+      tester,
+    ) async {
+      final feature = _squareFeature();
+      late WidgetRef capturedRef;
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              drawingVisibleFieldResolverProvider.overrideWithValue(
-                const _PassthroughVisibleFieldResolver(),
-              ),
-              ndviFieldCacheRetargetProvider.overrideWithValue(
-                const _NoOpNdviCacheRetarget(),
-              ),
-            ],
-            child: Consumer(
-              builder: (context, ref, _) {
-                capturedRef = ref;
-                return const SizedBox.shrink();
-              },
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            drawingVisibleFieldResolverProvider.overrideWithValue(
+              const _PassthroughVisibleFieldResolver(),
             ),
+            ndviFieldCacheRetargetProvider.overrideWithValue(
+              const _NoOpNdviCacheRetarget(),
+            ),
+          ],
+          child: Consumer(
+            builder: (context, ref, _) {
+              capturedRef = ref;
+              return const SizedBox.shrink();
+            },
           ),
-        );
+        ),
+      );
 
-        expect(capturedRef.read(mapNdviOverlayFieldIdProvider), isNull);
-        expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isFalse);
+      expect(capturedRef.read(mapNdviOverlayFieldIdProvider), isNull);
+      expect(capturedRef.read(mapNdviToolbarExpandedFieldIdProvider), isNull);
 
-        await DrawingCompactSelectionActions.showMonochromeMap(
-          capturedRef,
-          feature,
-        );
-        await tester.pump();
-        expect(capturedRef.read(mapNdviOverlayFieldIdProvider), 'f1');
-        expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isTrue);
+      await DrawingCompactSelectionActions.showNdviMap(capturedRef, feature);
+      await tester.pump();
+      expect(capturedRef.read(mapNdviOverlayFieldIdProvider), 'f1');
+      expect(capturedRef.read(mapNdviToolbarExpandedFieldIdProvider), 'f1');
 
-        await DrawingCompactSelectionActions.showMonochromeMap(
-          capturedRef,
-          feature,
-        );
-        await tester.pump();
-        expect(capturedRef.read(mapNdviOverlayFieldIdProvider), 'f1');
-        expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isFalse);
-
-        await DrawingCompactSelectionActions.showMonochromeMap(
-          capturedRef,
-          feature,
-        );
-        await tester.pump();
-        expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isTrue);
-
-        await DrawingCompactSelectionActions.showNdviMap(capturedRef, feature);
-        await tester.pump();
-        expect(capturedRef.read(mapNdviOverlayFieldIdProvider), 'f1');
-        expect(capturedRef.read(mapNdviMonochromeEnabledProvider), isFalse);
-      },
-    );
+      DrawingCompactSelectionActions.hideNdviMap(capturedRef);
+      expect(capturedRef.read(mapNdviOverlayFieldIdProvider), isNull);
+      expect(capturedRef.read(mapNdviToolbarExpandedFieldIdProvider), isNull);
+    });
   });
 
   group('painel Status', () {
@@ -739,7 +719,6 @@ void main() {
         'edit_geometry',
         'edit_metadata',
         'ndvi',
-        'bw',
         'status',
       ])
         if (isActive(tester, chip)) chip,
@@ -782,10 +761,6 @@ void main() {
         writer: _Writer(),
       );
 
-      await tapChip(tester, 'bw');
-      expect(activeChips(tester), ['bw']);
-
-      // Do P&B, o NDVI volta para o colorido; só o próximo toque desliga.
       await tapChip(tester, 'ndvi');
       expect(activeChips(tester), ['ndvi']);
       await tapChip(tester, 'ndvi');
@@ -800,6 +775,29 @@ void main() {
           'outro';
       await tester.pump();
       expect(activeChips(tester), isEmpty);
+    });
+
+    testWidgets('subfileira NDRE e NDMI desabilitados sem efeito ao toque', (
+      tester,
+    ) async {
+      await pumpToolbar(
+        tester,
+        feature: _squareFeature(),
+        writer: _Writer(),
+      );
+
+      await tapChip(tester, 'ndvi');
+      expect(find.byKey(const Key('map_talhao_ndvi_index_ndvi')), findsOneWidget);
+      expect(find.byKey(const Key('map_talhao_ndvi_index_ndre')), findsOneWidget);
+      expect(find.byKey(const Key('map_talhao_ndvi_index_ndmi')), findsOneWidget);
+      expect(find.byKey(const Key('map_talhao_toolbar_bw')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('map_talhao_ndvi_index_ndre')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('map_talhao_ndvi_index_ndmi')));
+      await tester.pump();
+
+      expect(activeChips(tester), ['ndvi']);
     });
 
     testWidgets('talhão sem id não mostra Status', (tester) async {

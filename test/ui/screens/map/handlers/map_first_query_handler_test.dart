@@ -328,11 +328,8 @@ void main() {
     expect(host.ref.read(mapNdviOverlayFieldIdProvider), isNull);
   });
 
-  testWidgets('ndvi=1 reseta mapNdviMonochromeEnabledProvider para false', (
-    tester,
-  ) async {
+  testWidgets('ndvi=1 define overlay no talhão do drawingId', (tester) async {
     final host = await pumpHandlerHost(tester);
-    host.ref.read(mapNdviMonochromeEnabledProvider.notifier).state = true;
 
     handle(
       ref: host.ref,
@@ -345,6 +342,5 @@ void main() {
     await tester.pump();
 
     expect(host.ref.read(mapNdviOverlayFieldIdProvider), 'd1');
-    expect(host.ref.read(mapNdviMonochromeEnabledProvider), isFalse);
   });
 }
