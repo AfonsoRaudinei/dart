@@ -23,12 +23,12 @@ class DrawingCompactSelectionActions {
             .resolveVisibleFieldId(feature.id) ??
         feature.id;
     ref.read(mapNdviOverlayFieldIdProvider.notifier).state = visible;
-    ref.read(mapNdviMonochromeEnabledProvider.notifier).state = false;
+    ref.read(mapNdviToolbarExpandedFieldIdProvider.notifier).state = visible;
     ref.invalidate(mapNdviOverlaySummaryProvider);
     onCollapseWhileEditing?.call();
   }
 
-  /// Mesmo botão liga e desliga. Em P&B, volta para o NDVI colorido.
+  /// Mesmo botão liga e desliga o overlay NDVI no mapa.
   static Future<void> toggleNdviMap(
     WidgetRef ref,
     DrawingFeature feature, {
@@ -40,8 +40,7 @@ class DrawingCompactSelectionActions {
             .read(drawingVisibleFieldResolverProvider)
             .resolveVisibleFieldId(feature.id) ??
         feature.id;
-    if (ref.read(mapNdviOverlayFieldIdProvider) == visible &&
-        !ref.read(mapNdviMonochromeEnabledProvider)) {
+    if (ref.read(mapNdviOverlayFieldIdProvider) == visible) {
       hideNdviMap(ref);
       return;
     }
@@ -54,27 +53,7 @@ class DrawingCompactSelectionActions {
 
   static void hideNdviMap(WidgetRef ref) {
     ref.read(mapNdviOverlayFieldIdProvider.notifier).state = null;
-    ref.read(mapNdviMonochromeEnabledProvider.notifier).state = false;
-  }
-
-  static Future<void> showMonochromeMap(
-    WidgetRef ref,
-    DrawingFeature feature, {
-    VoidCallback? onCollapseWhileEditing,
-  }) async {
-    if (feature.id.isEmpty) return;
-    final visible =
-        await ref
-            .read(drawingVisibleFieldResolverProvider)
-            .resolveVisibleFieldId(feature.id) ??
-        feature.id;
-    final currentField = ref.read(mapNdviOverlayFieldIdProvider);
-    final currentMono = ref.read(mapNdviMonochromeEnabledProvider);
-    final nextMono = !(currentField == visible && currentMono);
-    ref.read(mapNdviOverlayFieldIdProvider.notifier).state = visible;
-    ref.read(mapNdviMonochromeEnabledProvider.notifier).state = nextMono;
-    ref.invalidate(mapNdviOverlaySummaryProvider);
-    onCollapseWhileEditing?.call();
+    ref.read(mapNdviToolbarExpandedFieldIdProvider.notifier).state = null;
   }
 
   static void editGeometry(DrawingController controller) {
