@@ -5,6 +5,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/core/state/map_ui_providers.dart';
 import 'package:soloforte_app/modules/consultoria/clients/domain/agronomic_models.dart';
 import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/field_providers.dart';
+import 'package:soloforte_app/modules/dashboard/domain/location_state.dart';
+import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
 import 'package:soloforte_app/ui/components/map/widgets/producer_map_context_card.dart';
 import 'package:soloforte_app/ui/screens/map/controllers/map_viewport_controller.dart';
@@ -282,6 +284,168 @@ void main() {
       shouldCommitGpsMove(
         viewport: InitialViewportState.aborted,
         explicitCameraIntent: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('GPS bloqueado ou serviço desligado impede o fix', () {
+    expect(locationBlocksGpsFix(LocationState.permissionDenied), isTrue);
+    expect(locationBlocksGpsFix(LocationState.serviceDisabled), isTrue);
+    expect(locationBlocksGpsFix(LocationState.available), isFalse);
+    expect(locationBlocksGpsFix(LocationState.checking), isFalse);
+  });
+
+  test('consultor sem GPS e fields ainda loading espera', () {
+    expect(
+      resolveDeniedGpsCamera(
+        hasFarmPoints: false,
+        fieldsLoading: true,
+        hasDrawingPoints: false,
+        drawingsSettled: false,
+      ),
+      DeniedGpsCameraChoice.wait,
+    );
+  });
+
+  test('fields com polígono enquadram a fazenda sem GPS', () {
+    expect(
+      resolveDeniedGpsCamera(
+        hasFarmPoints: true,
+        fieldsLoading: false,
+        hasDrawingPoints: false,
+        drawingsSettled: false,
+      ),
+      DeniedGpsCameraChoice.farm,
+    );
+  });
+
+  test('fields vazios com desenho usam os pontos do desenho', () {
+    expect(
+      resolveDeniedGpsCamera(
+        hasFarmPoints: false,
+        fieldsLoading: false,
+        hasDrawingPoints: true,
+        drawingsSettled: true,
+      ),
+      DeniedGpsCameraChoice.drawings,
+    );
+  });
+
+  test('sem ponto e desenhos ainda não assentados espera', () {
+    expect(
+      resolveDeniedGpsCamera(
+        hasFarmPoints: false,
+        fieldsLoading: false,
+        hasDrawingPoints: false,
+        drawingsSettled: false,
+      ),
+      DeniedGpsCameraChoice.wait,
+    );
+  });
+
+  test('fields e desenhos assentados vazios abortam', () {
+    expect(
+      resolveDeniedGpsCamera(
+        hasFarmPoints: false,
+        fieldsLoading: false,
+        hasDrawingPoints: false,
+        drawingsSettled: true,
+      ),
+      DeniedGpsCameraChoice.abort,
+    );
+  });
+
+  test('desenho ativo vira pontos da câmera', () {
+    final now = DateTime(2026);
+    final feature = DrawingFeature(
+      id: 'desenho-to',
+      geometry: DrawingPolygon(
+        coordinates: [
+          [
+            [-48.88, -10.17],
+            [-48.87, -10.17],
+            [-48.87, -10.18],
+            [-48.88, -10.17],
+          ],
+        ],
+      ),
+      properties: DrawingProperties(
+        nome: 'Talhão TO',
+        tipo: DrawingType.talhao,
+        origem: DrawingOrigin.desenho_manual,
+        status: DrawingStatus.rascunho,
+        autorId: 'consultor-1',
+        autorTipo: AuthorType.consultor,
+        areaHa: 10,
+        versao: 1,
+        ativo: true,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final points = polygonPointsFromDrawings([feature]);
+    expect(points, isNotEmpty);
+    expect(points.first, const LatLng(-10.17, -48.88));
+  });
+
+  test(
+    'listener recupera aborto no default quando fields ou desenhos chegam',
+    () {
+      expect(
+        shouldReapplyInitialViewport(
+          viewport: InitialViewportState.aborted,
+          mapReady: true,
+          cameraStillAtDefault: true,
+          explicitCameraIntent: false,
+          restoredThisBoot: false,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldRecoverAbortedInitialViewport(
+          viewport: InitialViewportState.aborted,
+          cameraStillAtDefault: true,
+          explicitCameraIntent: false,
+          restoredThisBoot: false,
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test('listener não reaplica aborto se o usuário já moveu o mapa', () {
+    expect(
+      shouldReapplyInitialViewport(
+        viewport: InitialViewportState.aborted,
+        mapReady: true,
+        cameraStillAtDefault: false,
+        explicitCameraIntent: false,
+        restoredThisBoot: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('listener não reaplica aborto com intent explícito ou restore', () {
+    expect(
+      shouldReapplyInitialViewport(
+        viewport: InitialViewportState.aborted,
+        mapReady: true,
+        cameraStillAtDefault: true,
+        explicitCameraIntent: true,
+        restoredThisBoot: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldReapplyInitialViewport(
+        viewport: InitialViewportState.aborted,
+        mapReady: true,
+        cameraStillAtDefault: true,
+        explicitCameraIntent: false,
+        restoredThisBoot: true,
       ),
       isFalse,
     );
