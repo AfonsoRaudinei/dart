@@ -15,6 +15,7 @@ import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget_provide
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/core/domain/talhao_condicao.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/drawing/data/repositories/drawing_repository.dart';
@@ -78,6 +79,7 @@ class _NdviLookup implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async => null;
 }
 
@@ -777,27 +779,34 @@ void main() {
       expect(activeChips(tester), isEmpty);
     });
 
-    testWidgets('subfileira NDRE e NDMI desabilitados sem efeito ao toque', (
+    testWidgets('subfileira NDRE e NDMI trocam índice espectral', (
       tester,
     ) async {
-      await pumpToolbar(
+      final pumped = await pumpToolbar(
         tester,
         feature: _squareFeature(),
         writer: _Writer(),
       );
 
       await tapChip(tester, 'ndvi');
-      expect(find.byKey(const Key('map_talhao_ndvi_index_ndvi')), findsOneWidget);
-      expect(find.byKey(const Key('map_talhao_ndvi_index_ndre')), findsOneWidget);
-      expect(find.byKey(const Key('map_talhao_ndvi_index_ndmi')), findsOneWidget);
-      expect(find.byKey(const Key('map_talhao_toolbar_bw')), findsNothing);
+      expect(
+        pumped.container.read(mapNdviSpectralIndexProvider),
+        NdviSpectralIndex.ndvi,
+      );
 
       await tester.tap(find.byKey(const Key('map_talhao_ndvi_index_ndre')));
       await tester.pump();
+      expect(
+        pumped.container.read(mapNdviSpectralIndexProvider),
+        NdviSpectralIndex.ndre,
+      );
+
       await tester.tap(find.byKey(const Key('map_talhao_ndvi_index_ndmi')));
       await tester.pump();
-
-      expect(activeChips(tester), ['ndvi']);
+      expect(
+        pumped.container.read(mapNdviSpectralIndexProvider),
+        NdviSpectralIndex.ndmi,
+      );
     });
 
     testWidgets('talhão sem id não mostra Status', (tester) async {

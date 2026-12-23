@@ -7,6 +7,7 @@ import 'package:soloforte_app/core/contracts/i_ndvi_field_cache_retarget_provide
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 
 void main() {
@@ -153,6 +154,26 @@ void main() {
     expect(container.read(mapNdviSelectedDateProvider), isNull);
     expect(container.read(mapNdviRetainedSummaryProvider), isNull);
   });
+
+  test('troca de índice espectral pede lookup com NDRE', () async {
+    final lookup = _RecordingLookup();
+    final container = _container(lookup);
+    addTearDown(container.dispose);
+    final keep = container.listen(mapNdviOverlaySummaryProvider, (_, __) {});
+    addTearDown(keep.close);
+
+    container.read(mapNdviOverlayFieldIdProvider.notifier).state = 'f1';
+    await container.read(mapNdviOverlaySummaryProvider.future);
+    expect(lookup.requestedSpectralIndices, [NdviSpectralIndex.ndvi]);
+
+    container.read(mapNdviSpectralIndexProvider.notifier).state =
+        NdviSpectralIndex.ndre;
+    await container.read(mapNdviOverlaySummaryProvider.future);
+    expect(lookup.requestedSpectralIndices, [
+      NdviSpectralIndex.ndvi,
+      NdviSpectralIndex.ndre,
+    ]);
+  });
 }
 
 ProviderContainer _container(_RecordingLookup lookup) {
@@ -204,6 +225,7 @@ class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
 class _RecordingLookup implements INdviLatestLookup {
   final List<String?> requestedDates = [];
   final List<String> requestedFieldIds = [];
+  final List<NdviSpectralIndex> requestedSpectralIndices = [];
   String? failKey;
   String? alternateDateKey;
 
@@ -212,9 +234,11 @@ class _RecordingLookup implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     requestedFieldIds.add(fieldId);
     requestedDates.add(imageDate);
+    requestedSpectralIndices.add(spectralIndex);
     if (imageDate != null && imageDate == failKey) {
       throw StateError('ndvi-offline');
     }

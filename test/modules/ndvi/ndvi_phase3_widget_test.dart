@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/consultoria/clients/domain/agronomic_models.dart';
 import 'package:soloforte_app/modules/consultoria/fields/data/repositories/field_repository.dart';
 import 'package:soloforte_app/modules/consultoria/fields/infra/field_lookup_geofence_adapter.dart';
@@ -68,8 +69,9 @@ class _RecordingRepository implements INdviRepository {
   @override
   Future<NdviImage?> ensureImageForDate(
     String fieldId,
-    String imageDate,
-  ) async {
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     lastEnsureDate = imageDate;
     return images.firstWhere(
       (image) =>
@@ -82,10 +84,17 @@ class _RecordingRepository implements INdviRepository {
   }
 
   @override
-  Future<List<NdviImage>> getByFieldId(String fieldId) async => images;
+  Future<List<NdviImage>> getByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async =>
+      images;
 
   @override
-  Future<NdviImage?> getLatestByFieldId(String fieldId) async =>
+  Future<NdviImage?> getLatestByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async =>
       images.isEmpty ? null : images.first;
 
   @override
@@ -300,6 +309,7 @@ class _RecordingRemote implements NdviRemoteDatasource {
     String? geometry,
     String? date,
     String source = 'auto',
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     called = true;
     return NdviRemoteFetchResult(

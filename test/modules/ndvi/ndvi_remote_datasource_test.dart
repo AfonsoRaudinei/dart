@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/ndvi/data/datasources/ndvi_remote_datasource.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -140,6 +141,25 @@ void main() {
     expect(model.ndviMin, 0.12);
     expect(model.ndviMax, 0.88);
     expect(model.ndviMean, 0.55);
+  });
+
+  test('fetchNdvi envia spectral_index no body', () async {
+    Map<String, dynamic>? captured;
+    final local = NdviRemoteDatasource(
+      SupabaseClient('https://example.supabase.co', 'anon-key'),
+      invoke: (body) async {
+        captured = body;
+        throw const FunctionException(status: 404, details: {});
+      },
+    );
+
+    await local.fetchNdvi(
+      fieldId: 'talhao-01',
+      bbox: const [-48.4, -10.4, -48.2, -10.2],
+      spectralIndex: NdviSpectralIndex.ndre,
+    );
+
+    expect(captured?['spectral_index'], 'ndre');
   });
 
   test('FunctionException 404 vira motivo sem lançar', () async {

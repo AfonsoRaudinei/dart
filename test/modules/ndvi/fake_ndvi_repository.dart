@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/ndvi/data/repositories/i_ndvi_repository.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
@@ -6,15 +7,21 @@ class FakeNdviRepository implements INdviRepository {
   final Map<String, List<NdviImage>> _storage = {};
 
   @override
-  Future<List<NdviImage>> getByFieldId(String fieldId) async {
+  Future<List<NdviImage>> getByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     final list = _storage[fieldId] ?? [];
     list.sort((a, b) => b.imageDate.compareTo(a.imageDate));
     return list;
   }
 
   @override
-  Future<NdviImage?> getLatestByFieldId(String fieldId) async {
-    final list = await getByFieldId(fieldId);
+  Future<NdviImage?> getLatestByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    final list = await getByFieldId(fieldId, spectralIndex: spectralIndex);
     return list.isNotEmpty ? list.first : null;
   }
 
@@ -42,7 +49,11 @@ class FakeNdviRepository implements INdviRepository {
   }
 
   @override
-  Future<NdviImage?> ensureImageForDate(String fieldId, String imageDate) async {
+  Future<NdviImage?> ensureImageForDate(
+    String fieldId,
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     final list = _storage[fieldId] ?? [];
     for (final image in list) {
       if (ndviImageDateKey(image.imageDate) == imageDate &&

@@ -9,6 +9,7 @@ import 'package:soloforte_app/core/contracts/i_ndvi_field_refresh_provider.dart'
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/ndvi/data/repositories/i_ndvi_repository.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
@@ -75,6 +76,7 @@ class _CountingLookup implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     calls++;
     return NdviLatestSummary(
@@ -128,17 +130,25 @@ class _CountingRepository implements INdviRepository {
   @override
   Future<NdviImage?> ensureImageForDate(
     String fieldId,
-    String imageDate,
-  ) async {
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     ensured.add(imageDate);
     return _image(fieldId, DateTime.parse(imageDate));
   }
 
   @override
-  Future<List<NdviImage>> getByFieldId(String fieldId) async => const [];
+  Future<List<NdviImage>> getByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async =>
+      const [];
 
   @override
-  Future<NdviImage?> getLatestByFieldId(String fieldId) async {
+  Future<NdviImage?> getLatestByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     latestCalls++;
     return _image(fieldId, DateTime(2026, 10, 28));
   }

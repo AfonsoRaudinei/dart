@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,7 @@ class _Remote implements NdviRemoteDatasource {
     String? geometry,
     String? date,
     String source = 'auto',
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     calls++;
     await gate?.future;
