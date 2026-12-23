@@ -33,7 +33,7 @@ Operação do aplicativo de consultoria agrícola em campo, incluindo uso offlin
 Podemos utilizar:
 
 - **Supabase** (autenticação, banco e arquivos da conta, inclusive fotos e áudio).
-- **Provedores de mapa** (OpenStreetMap, ArcGIS, OpenTopoMap, MapTiler e, na camada de satélite atualizado, INPE) — requisições de tiles, com o identificador técnico do app, sem o cadastro agrícola.
+- **Provedores de mapa** (OpenStreetMap, Carto como mapa base quando a chave MapTiler não está no build, MapTiler em produção, ArcGIS quando a camada usa esse provedor e, na camada de satélite atualizado, INPE) — requisições de tiles, com o identificador técnico do app, sem o cadastro agrícola.
 - **Sentinel Hub, Copernicus Data Space e Planet** — quando você abre o NDVI de um talhão, o servidor do SoloForte pede a imagem daquela área. Esses provedores recebem a geometria do talhão, sem o cadastro de clientes.
 - **Apple e Google** — distribuição do aplicativo e cobrança da compra dentro do app. A loja processa o pagamento. O SoloForte recebe a confirmação da compra para liberar o plano na conta.
 
@@ -50,7 +50,7 @@ Esta versão não consulta um serviço de previsão do tempo e não envia a loca
 
 ## 6. Seus direitos
 
-Você pode solicitar acesso, correção, portabilidade, exclusão e revogação de consentimento pelo e-mail **raudyneyb@icloud.com**.
+Você pode solicitar acesso, correção, portabilidade, exclusão e revogação de consentimento pelo e-mail **raudyneyb@icloud.com**. Buscamos responder em até **15 dias úteis**.
 
 Também é possível **excluir a conta** em Configurações → Excluir minha conta, ou pela página `docs/legal/github-pages/exclusao-de-conta.html`.
 
