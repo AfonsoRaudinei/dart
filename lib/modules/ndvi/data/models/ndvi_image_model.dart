@@ -1,3 +1,4 @@
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 
@@ -15,6 +16,7 @@ class NdviImageModel {
   final int syncStatus;
   final double? cloudCoverage;
   final String? sentinelDegradedReason;
+  final NdviSpectralIndex spectralIndex;
 
   const NdviImageModel({
     required this.id,
@@ -30,6 +32,7 @@ class NdviImageModel {
     this.localPath,
     this.cloudCoverage,
     this.sentinelDegradedReason,
+    this.spectralIndex = NdviSpectralIndex.ndvi,
   });
 
   factory NdviImageModel.fromMap(Map<String, dynamic> map) {
@@ -49,6 +52,9 @@ class NdviImageModel {
       syncStatus: map['sync_status'] as int? ?? 0,
       cloudCoverage: (map['cloud_coverage'] as num?)?.toDouble(),
       sentinelDegradedReason: map['sentinel_degraded_reason'] as String?,
+      spectralIndex: NdviSpectralIndex.fromWire(
+        map['spectral_index'] as String?,
+      ),
     );
   }
 
@@ -68,6 +74,7 @@ class NdviImageModel {
       if (cloudCoverage != null) 'cloud_coverage': cloudCoverage,
       if (sentinelDegradedReason != null)
         'sentinel_degraded_reason': sentinelDegradedReason,
+      'spectral_index': spectralIndex.wire,
     };
   }
 
@@ -76,6 +83,7 @@ class NdviImageModel {
       id: id,
       fieldId: fieldId,
       imageDate: ndviParseCivilImageDate(imageDate),
+      spectralIndex: spectralIndex,
       ndviMin: ndviMin,
       ndviMax: ndviMax,
       ndviMean: ndviMean,
@@ -104,6 +112,7 @@ class NdviImageModel {
       syncStatus: entity.syncStatus,
       cloudCoverage: entity.cloudCoverage,
       sentinelDegradedReason: entity.sentinelDegradedReason,
+      spectralIndex: entity.spectralIndex,
     );
   }
 }

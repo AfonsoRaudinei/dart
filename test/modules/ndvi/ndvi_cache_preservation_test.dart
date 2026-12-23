@@ -19,14 +19,23 @@ class _Local implements NdviLocalDatasource {
   void seed(NdviImageModel model) => rows[model.imageDate] = model;
 
   @override
-  Future<List<NdviImageModel>> getAll(String fieldId) async =>
-      rows.values.toList()..sort((a, b) => b.imageDate.compareTo(a.imageDate));
+  Future<List<NdviImageModel>> getAll(
+    String fieldId, {
+    NdviSpectralIndex? spectralIndex,
+  }) async =>
+      rows.values
+          .where(
+            (m) => spectralIndex == null || m.spectralIndex == spectralIndex,
+          )
+          .toList()
+        ..sort((a, b) => b.imageDate.compareTo(a.imageDate));
 
   @override
   Future<NdviImageModel?> getByFieldIdAndDate(
     String fieldId,
-    String imageDate,
-  ) async => rows[imageDate];
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async => rows[imageDate];
 
   @override
   Future<void> save(NdviImage image) async =>
@@ -35,6 +44,20 @@ class _Local implements NdviLocalDatasource {
   @override
   Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
     rows.clear();
+    for (final image in images) {
+      await save(image);
+    }
+  }
+
+  @override
+  Future<void> replaceSpectralIndexRows(
+    String fieldId,
+    NdviSpectralIndex spectralIndex,
+    List<NdviImage> images,
+  ) async {
+    rows.removeWhere(
+      (_, m) => m.fieldId == fieldId && m.spectralIndex == spectralIndex,
+    );
     for (final image in images) {
       await save(image);
     }
@@ -150,7 +173,7 @@ void main() {
       'F1',
       ndviOriginFingerprintWithTier(_field, tier ?? false),
     );
-    policy.syncedAt['F1'] = DateTime.now().subtract(age);
+    policy.syncedAt['F1|ndvi'] = DateTime.now().subtract(age);
   }
 
   const expired = Duration(hours: 25);
@@ -325,7 +348,7 @@ void main() {
         image: _scene('2026-12-15', path: '/tmp/c.png'),
       );
       await repo.getByFieldId('F1');
-      expect(policy.fingerprints['F1'], endsWith('|refined_v2'));
+      expect(policy.fingerprints['F1|ndvi'], endsWith('|refined_v2'));
     });
 
     test('upgrade real para Ouro troca as imagens', () async {

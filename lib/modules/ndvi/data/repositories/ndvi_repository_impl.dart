@@ -11,7 +11,7 @@ import 'dart:io';
 import 'package:soloforte_app/modules/ndvi/data/processing/ndvi_colormap_stats_processor.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
-import 'package:soloforte_app/modules/ndvi/domain/ndvi_spectral_storage.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_cache_row.dart';
 
 class NdviRepositoryImpl implements INdviRepository {
   final NdviLocalDatasource _local;
@@ -121,7 +121,7 @@ class NdviRepositoryImpl implements INdviRepository {
   ) {
     images = [
       for (final image in images)
-        if (ndviImageMatchesSpectralIndex(image.id, spectralIndex)) image,
+        if (image.spectralIndex == spectralIndex) image,
     ];
     int rank(NdviImage image) {
       if (ndviImageHasRenderableData(image) &&
@@ -154,7 +154,7 @@ class NdviRepositoryImpl implements INdviRepository {
         ? _fingerprint(summary, spectralIndex)
         : '';
 
-    final cached = await _readCache(fieldId);
+    final cached = await _readCache(fieldId, spectralIndex);
     final status = cached.isEmpty
         ? NdviCacheStatus.originChanged
         : await _cachePolicy.check(fieldId, fingerprint);
@@ -177,11 +177,7 @@ class NdviRepositoryImpl implements INdviRepository {
     // Com a mesma geometria, a imagem salva segue válida sem rede.
     final canServeCached =
         status != NdviCacheStatus.originChanged &&
-        cached.any(
-          (model) =>
-              ndviModelHasRenderableData(model) &&
-              ndviImageMatchesSpectralIndex(model.id, spectralIndex),
-        );
+        cached.any(ndviModelHasRenderableData);
     Future<List<NdviImage>> cachedIndex() => _enrichAllStats(
       _normalizeIndex(
         cached.map((model) => model.toEntity()).toList(),
@@ -240,8 +236,14 @@ class NdviRepositoryImpl implements INdviRepository {
   }
 
   /// Versões antigas gravavam falha passageira; essas linhas são ignoradas.
-  Future<List<NdviImageModel>> _readCache(String fieldId) async => [
-    for (final model in await _local.getAll(fieldId))
+  Future<List<NdviImageModel>> _readCache(
+    String fieldId,
+    NdviSpectralIndex spectralIndex,
+  ) async => [
+    for (final model in await _local.getAll(
+      fieldId,
+      spectralIndex: spectralIndex,
+    ))
       if (normalizeNdviSource(model.source) != 'unavailable' ||
           ndviIsDefinitiveFailure(model.sentinelDegradedReason))
         model,
@@ -252,45 +254,18 @@ class NdviRepositoryImpl implements INdviRepository {
     FieldSummary? summary, {
     NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
-    final stored = await _readCache(fieldId);
-    final forIndex = [
-      for (final model in stored)
-        if (ndviImageMatchesSpectralIndex(model.id, spectralIndex))
-          model.toEntity(),
-    ];
+    final stored = await _readCache(fieldId, spectralIndex);
     return _enrichAllStats(
       await _replacePlanetPreview(
         fieldId,
         summary,
-        _normalizeIndex(forIndex, spectralIndex),
+        _normalizeIndex(
+          stored.map((model) => model.toEntity()).toList(),
+          spectralIndex,
+        ),
         spectralIndex: spectralIndex,
       ),
     );
-  }
-
-  Future<NdviImageModel?> _cachedModelForDate(
-    String fieldId,
-    String imageDate,
-    NdviSpectralIndex spectralIndex,
-  ) async {
-    final dateKey = ndviImageDateKey(
-      ndviParseCivilImageDate(
-        imageDate.length >= 10 ? imageDate.substring(0, 10) : imageDate,
-      ),
-    );
-    final expectedId = ndviImageStorageId(fieldId, dateKey, spectralIndex);
-    for (final model in await _local.getAll(fieldId)) {
-      if (ndviImageDateKey(ndviParseCivilImageDate(model.imageDate)) !=
-          dateKey) {
-        continue;
-      }
-      if (model.id != expectedId &&
-          !ndviImageMatchesSpectralIndex(model.id, spectralIndex)) {
-        continue;
-      }
-      return model;
-    }
-    return null;
   }
 
   @override
@@ -299,7 +274,11 @@ class NdviRepositoryImpl implements INdviRepository {
     String imageDate, {
     NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
-    final cached = await _cachedModelForDate(fieldId, imageDate, spectralIndex);
+    final cached = await _local.getByFieldIdAndDate(
+      fieldId,
+      imageDate,
+      spectralIndex: spectralIndex,
+    );
     if (cached != null &&
         ndviModelHasRenderableData(cached) &&
         ndviIsColormapSource(cached.source)) {
@@ -442,6 +421,7 @@ class NdviRepositoryImpl implements INdviRepository {
       id: image.id,
       fieldId: image.fieldId,
       imageDate: image.imageDate,
+      spectralIndex: image.spectralIndex,
       ndviMin: stats.ndviMin,
       ndviMax: stats.ndviMax,
       ndviMean: stats.ndviMean,
@@ -528,7 +508,10 @@ class NdviRepositoryImpl implements INdviRepository {
         ),
     };
     if (keepHistory) {
-      final previous = await _local.getAll(fieldId);
+      final previous = await _local.getAll(
+        fieldId,
+        spectralIndex: spectralIndex,
+      );
       for (final item in _normalizeIndex(
         previous.map((model) => model.toEntity()).toList(),
         spectralIndex,
@@ -555,10 +538,11 @@ class NdviRepositoryImpl implements INdviRepository {
     );
     await _cachePolicy.markSynced(fieldId, _fingerprint(summary, spectralIndex));
     _onStaleChanged?.call(fieldId, false);
+    final allForField = await _local.getAll(fieldId);
     await _remote.prunePngsForField(
       fieldId,
       keepPaths: {
-        for (final item in byDay.values)
+        for (final item in allForField)
           if (item.localPath?.isNotEmpty ?? false) item.localPath!,
       },
     );
@@ -570,13 +554,7 @@ class NdviRepositoryImpl implements INdviRepository {
     List<NdviImage> indexRows,
     NdviSpectralIndex spectralIndex,
   ) async {
-    final previous = await _local.getAll(fieldId);
-    final others = [
-      for (final model in previous)
-        if (!ndviImageMatchesSpectralIndex(model.id, spectralIndex))
-          model.toEntity(),
-    ];
-    await _local.replaceAll(fieldId, [...others, ...indexRows]);
+    await _local.replaceSpectralIndexRows(fieldId, spectralIndex, indexRows);
   }
 
   NdviImage _unavailableImage({
@@ -586,10 +564,12 @@ class NdviRepositoryImpl implements INdviRepository {
     NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) {
     final key = dateKey ?? ndviImageDateKey(DateTime.now());
+    final rowDateKey = key.length >= 10 ? key.substring(0, 10) : key;
     return NdviImage(
-      id: ndviImageStorageId(fieldId, key, spectralIndex),
+      id: ndviCacheRowId(fieldId, rowDateKey, spectralIndex),
       fieldId: fieldId,
       imageDate: ndviParseCivilImageDate(key),
+      spectralIndex: spectralIndex,
       ndviMin: 0,
       ndviMax: 0,
       ndviMean: 0,
@@ -607,9 +587,10 @@ class NdviRepositoryImpl implements INdviRepository {
     NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) {
     return NdviImage(
-      id: ndviImageStorageId(fieldId, imageDate, spectralIndex),
+      id: ndviCacheRowId(fieldId, imageDate, spectralIndex),
       fieldId: fieldId,
       imageDate: ndviParseCivilImageDate(imageDate),
+      spectralIndex: spectralIndex,
       ndviMin: 0,
       ndviMax: 0,
       ndviMean: 0,

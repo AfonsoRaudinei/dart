@@ -151,18 +151,22 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
 
   final PreferencesService _prefs;
 
-  String _fingerprintKey(String fieldId) => 'ndvi_fp_$fieldId';
-  String _syncedAtKey(String fieldId) => 'ndvi_sync_$fieldId';
+  String _fingerprintKey(String fieldId, NdviSpectralIndex index) =>
+      'ndvi_fp_${fieldId}_${index.wire}';
+
+  String _syncedAtKey(String fieldId, NdviSpectralIndex index) =>
+      'ndvi_sync_${fieldId}_${index.wire}';
 
   @override
   Future<NdviCacheStatus> check(
     String fieldId,
     String originFingerprint,
   ) async {
+    final index = _spectralIndexFromFingerprint(originFingerprint);
     return _resolveStatus(
-      storedFingerprint: _prefs.getString(_fingerprintKey(fieldId)),
+      storedFingerprint: _prefs.getString(_fingerprintKey(fieldId, index)),
       syncedAt: DateTime.tryParse(
-        _prefs.getString(_syncedAtKey(fieldId)) ?? '',
+        _prefs.getString(_syncedAtKey(fieldId, index)) ?? '',
       ),
       currentFingerprint: originFingerprint,
       now: DateTime.now(),
@@ -172,21 +176,24 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
 
   @override
   Future<void> markSynced(String fieldId, String originFingerprint) async {
-    final key = _fingerprintKey(fieldId);
+    final index = _spectralIndexFromFingerprint(originFingerprint);
+    final key = _fingerprintKey(fieldId, index);
     await _prefs.setString(
       key,
       _fingerprintToStore(_prefs.getString(key), originFingerprint),
     );
     await _prefs.setString(
-      _syncedAtKey(fieldId),
+      _syncedAtKey(fieldId, index),
       DateTime.now().toIso8601String(),
     );
   }
 
   @override
   Future<void> clear(String fieldId) async {
-    await _prefs.remove(_fingerprintKey(fieldId));
-    await _prefs.remove(_syncedAtKey(fieldId));
+    for (final index in NdviSpectralIndex.values) {
+      await _prefs.remove(_fingerprintKey(fieldId, index));
+      await _prefs.remove(_syncedAtKey(fieldId, index));
+    }
   }
 
   @override
@@ -196,16 +203,17 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
         fromFieldId == toFieldId) {
       return;
     }
-    final destFp = _prefs.getString(_fingerprintKey(toFieldId));
-    final destSync = _prefs.getString(_syncedAtKey(toFieldId));
-    if (destFp == null || destSync == null) {
-      final srcFp = _prefs.getString(_fingerprintKey(fromFieldId));
-      final srcSync = _prefs.getString(_syncedAtKey(fromFieldId));
+    for (final index in NdviSpectralIndex.values) {
+      final destFp = _prefs.getString(_fingerprintKey(toFieldId, index));
+      final destSync = _prefs.getString(_syncedAtKey(toFieldId, index));
+      if (destFp != null && destSync != null) continue;
+      final srcFp = _prefs.getString(_fingerprintKey(fromFieldId, index));
+      final srcSync = _prefs.getString(_syncedAtKey(fromFieldId, index));
       if (srcFp != null) {
-        await _prefs.setString(_fingerprintKey(toFieldId), srcFp);
+        await _prefs.setString(_fingerprintKey(toFieldId, index), srcFp);
       }
       if (srcSync != null) {
-        await _prefs.setString(_syncedAtKey(toFieldId), srcSync);
+        await _prefs.setString(_syncedAtKey(toFieldId, index), srcSync);
       }
     }
     await clear(fromFieldId);
@@ -219,14 +227,18 @@ class InMemoryNdviCachePolicy implements NdviCachePolicy {
   Duration ttl = kNdviCacheTtl;
   DateTime Function() clock = DateTime.now;
 
+  String _memKey(String fieldId, String originFingerprint) =>
+      '$fieldId|${_spectralIndexFromFingerprint(originFingerprint).wire}';
+
   @override
   Future<NdviCacheStatus> check(
     String fieldId,
     String originFingerprint,
   ) async {
+    final key = _memKey(fieldId, originFingerprint);
     return _resolveStatus(
-      storedFingerprint: fingerprints[fieldId],
-      syncedAt: syncedAt[fieldId],
+      storedFingerprint: fingerprints[key],
+      syncedAt: syncedAt[key],
       currentFingerprint: originFingerprint,
       now: clock(),
       ttl: ttl,
@@ -235,17 +247,21 @@ class InMemoryNdviCachePolicy implements NdviCachePolicy {
 
   @override
   Future<void> markSynced(String fieldId, String originFingerprint) async {
-    fingerprints[fieldId] = _fingerprintToStore(
-      fingerprints[fieldId],
+    final key = _memKey(fieldId, originFingerprint);
+    fingerprints[key] = _fingerprintToStore(
+      fingerprints[key],
       originFingerprint,
     );
-    syncedAt[fieldId] = clock();
+    syncedAt[key] = clock();
   }
 
   @override
   Future<void> clear(String fieldId) async {
-    fingerprints.remove(fieldId);
-    syncedAt.remove(fieldId);
+  for (final index in NdviSpectralIndex.values) {
+      final suffix = '$fieldId|${index.wire}';
+      fingerprints.remove(suffix);
+      syncedAt.remove(suffix);
+    }
   }
 
   @override
@@ -255,12 +271,15 @@ class InMemoryNdviCachePolicy implements NdviCachePolicy {
         fromFieldId == toFieldId) {
       return;
     }
-    if (!fingerprints.containsKey(toFieldId) &&
-        fingerprints.containsKey(fromFieldId)) {
-      fingerprints[toFieldId] = fingerprints[fromFieldId]!;
-    }
-    if (!syncedAt.containsKey(toFieldId) && syncedAt.containsKey(fromFieldId)) {
-      syncedAt[toFieldId] = syncedAt[fromFieldId]!;
+    for (final index in NdviSpectralIndex.values) {
+      final from = '$fromFieldId|${index.wire}';
+      final to = '$toFieldId|${index.wire}';
+      if (!fingerprints.containsKey(to) && fingerprints.containsKey(from)) {
+        fingerprints[to] = fingerprints[from]!;
+      }
+      if (!syncedAt.containsKey(to) && syncedAt.containsKey(from)) {
+        syncedAt[to] = syncedAt[from]!;
+      }
     }
     await clear(fromFieldId);
   }

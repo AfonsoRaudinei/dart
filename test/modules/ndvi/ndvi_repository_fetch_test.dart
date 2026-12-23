@@ -17,26 +17,55 @@ class FakeLocalDataSource implements NdviLocalDatasource {
     }
   }
 
+  @override
+  Future<void> replaceSpectralIndexRows(
+    String fieldId,
+    NdviSpectralIndex spectralIndex,
+    List<NdviImage> images,
+  ) async {
+    nextList = const [];
+    _saved.removeWhere(
+      (_, m) => m.fieldId == fieldId && m.spectralIndex == spectralIndex,
+    );
+    for (final image in images) {
+      await save(image);
+    }
+  }
+
   NdviImageModel? lastSaved;
   NdviImageModel? nextReturn;
   List<NdviImageModel> nextList = const [];
   final Map<String, NdviImageModel> _saved = {};
 
   @override
-  Future<NdviImageModel?> getLatest(String fieldId) async => nextReturn;
+  Future<NdviImageModel?> getLatest(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async =>
+      nextReturn;
 
   @override
   Future<NdviImageModel?> getByFieldIdAndDate(
     String fieldId,
-    String imageDate,
-  ) async {
-    return _saved['$fieldId|$imageDate'];
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    return _saved['$fieldId|$imageDate|${spectralIndex.wire}'];
   }
 
   @override
-  Future<List<NdviImageModel>> getAll(String fieldId) async {
+  Future<List<NdviImageModel>> getAll(
+    String fieldId, {
+    NdviSpectralIndex? spectralIndex,
+  }) async {
     if (nextList.isNotEmpty) return nextList;
-    return _saved.values.where((m) => m.fieldId == fieldId).toList()
+    return _saved.values
+        .where(
+          (m) =>
+              m.fieldId == fieldId &&
+              (spectralIndex == null || m.spectralIndex == spectralIndex),
+        )
+        .toList()
       ..sort((a, b) => b.imageDate.compareTo(a.imageDate));
   }
 
@@ -44,12 +73,14 @@ class FakeLocalDataSource implements NdviLocalDatasource {
   Future<void> save(NdviImage image) async {
     final model = NdviImageModel.fromEntity(image);
     lastSaved = model;
-    _saved['${model.fieldId}|${model.imageDate}'] = model;
+    _saved['${model.fieldId}|${model.imageDate}|${model.spectralIndex.wire}'] =
+        model;
   }
 
   void seed(NdviImageModel model) {
     lastSaved = model;
-    _saved['${model.fieldId}|${model.imageDate}'] = model;
+    _saved['${model.fieldId}|${model.imageDate}|${model.spectralIndex.wire}'] =
+        model;
   }
 
   @override
