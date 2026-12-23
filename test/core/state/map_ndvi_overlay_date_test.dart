@@ -104,7 +104,7 @@ void main() {
 
   test('retarget alinha expansion da toolbar ao id visível', () async {
     final lookup = _RecordingLookup();
-  final retargetResolver = _RetargetingVisibleFieldResolver(
+    final retargetResolver = _RetargetingVisibleFieldResolver(
       fromFieldId: 'raw-1',
       toFieldId: 'visible-1',
     );
