@@ -52,36 +52,55 @@ class MapInitialViewportListener extends ConsumerWidget {
     ref.watch(viewportStateProvider);
 
     ref.listen(mapFieldsProvider, (prev, next) {
+      final previousLoading = prev == null || prev.isLoading;
+      if (!shouldReapplyOnFieldsChange(
+        previousLoading: previousLoading,
+        nextSettled: !next.isLoading,
+      )) {
+        return;
+      }
       _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
     });
 
     ref.listen(drawingFeaturesProvider, (prev, next) {
-      _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
+      final previousHadPolygonPoints = polygonPointsFromDrawings(
+        prev ?? const <DrawingFeature>[],
+      ).isNotEmpty;
+      final nextHadPolygonPoints = polygonPointsFromDrawings(next).isNotEmpty;
+      if (shouldReapplyOnDrawingFeaturesChange(
+        previousHadPolygonPoints: previousHadPolygonPoints,
+        nextHadPolygonPoints: nextHadPolygonPoints,
+      )) {
+        _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
+        return;
+      }
+      final fields = ref.read(mapFieldsProvider);
+      if (shouldAbortAfterEmptyDrawingListen(
+        nextHadPolygonPoints: nextHadPolygonPoints,
+        fieldsSettledEmpty:
+            !fields.isLoading &&
+            polygonPointsFromFields(fields.valueOrNull).isEmpty,
+        viewport: ref.read(viewportStateProvider),
+        cameraStillAtDefault: _cameraStillAtPrivateMapDefault(ref),
+        explicitCameraIntent: ref.read(explicitMapCameraIntentProvider).armed,
+        restoredThisBoot: ref
+            .read(mapSessionCameraBootStateProvider)
+            .restoredThisBoot,
+      )) {
+        ref.read(viewportStateProvider.notifier).state =
+            InitialViewportState.aborted;
+      }
     });
 
     ref.listen(locationStateProvider, (prev, next) {
-      if (_shouldSkipViewportReapply(ref)) return;
-      final vp = ref.read(viewportStateProvider);
-      if (vp != InitialViewportState.applied &&
-          vp != InitialViewportState.aborted &&
-          ref.read(mapReadyStateProvider)) {
-        applyInitialViewport();
-      }
+      _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
     });
 
     ref.listen(producerPropertyDashboardProvider, (prev, next) {
       final prevLoading = prev == null || prev.isLoading;
       final nowData = next.hasValue && !next.isLoading;
       if (!prevLoading || !nowData) return;
-      if (_shouldSkipViewportReapply(ref)) return;
-      final vp = ref.read(viewportStateProvider);
-      if (vp == InitialViewportState.applied ||
-          vp == InitialViewportState.aborted) {
-        return;
-      }
-      if (ref.read(mapReadyStateProvider)) {
-        applyInitialViewport();
-      }
+      _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
     });
 
     return const SizedBox.shrink();
