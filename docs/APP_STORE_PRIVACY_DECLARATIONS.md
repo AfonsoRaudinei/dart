@@ -30,7 +30,7 @@ Finalidade principal para todos: App Functionality.
 Incluir nas respostas do App Store Connect e na politica de privacidade:
 
 - Supabase: autenticacao, banco remoto, storage, edge functions e sincronizacao.
-- Provedores de mapa/tiles: OpenStreetMap, ArcGIS, OpenTopoMap, MapTiler e INPE na camada de satelite atualizado.
+- Provedores de mapa/tiles: OpenStreetMap, Carto (fallback sem MAPTILER_API_KEY), MapTiler, ArcGIS quando usado e INPE na camada de satelite atualizado.
 - Sentinel Hub, Copernicus Data Space e Planet: imagem NDVI da geometria do talhao.
 - Apple e Google: distribuicao do app e cobranca da compra dentro do aplicativo. O SoloForte nao recebe numero de cartao.
 - Apple/iOS: notificacoes, camera, fotos, localizacao e compartilhamento nativo.
@@ -43,6 +43,7 @@ Permissoes mantidas:
 
 - `NSLocationWhenInUseUsageDescription`
 - `NSCameraUsageDescription`
+- `NSMicrophoneUsageDescription`
 - `NSPhotoLibraryUsageDescription`
 - `NSPhotoLibraryAddUsageDescription`
 

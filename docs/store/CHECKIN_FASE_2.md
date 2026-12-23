@@ -14,9 +14,9 @@ Repositório publicado: [SoloForte-Política-de-Privacidade](https://github.com/
 
 | Página | URL | Verificação (8 nov 2026) |
 |---|---|---|
-| Política de Privacidade | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/` | HTTP 200; iOS e Android; câmera, microfone, áudio (até 30 s), telefone e localização; exclusão em **Configurações → Excluir minha conta**; contato `raudyneyb@icloud.com` |
+| Política de Privacidade | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/` | HTTP 200; iOS e Android; câmera, microfone, áudio (até 30 s), telefone e localização; exclusão em **Configurações → Excluir minha conta**; contato `privacidade@soloforte.app` |
 | Pedido de exclusão | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/exclusao-de-conta.html` | HTTP 200 (antes 404); atende link web da Play |
-| Suporte | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html` | HTTP 200 (antes 404); Support URL HTTPS da Apple (`raudyneyb@icloud.com`) |
+| Suporte | `https://afonsoraudinei.github.io/SoloForte-Pol-tica-de-Privacidade/suporte.html` | HTTP 200 (antes 404); Support URL HTTPS da Apple (`suporte@soloforte.com`) |
 
 Fonte no app (referência, já na `main`): `docs/legal/github-pages/` e `docs/legal/github-pages/PUBLICAR.md`.
 
@@ -63,3 +63,15 @@ Com a Fase 2 fechada, as fichas podem colar:
 - Binário release (permissões, privacy manifest, AAB/IPA assinados) — Fase 1.
 - Preenchimento e envio no App Store Connect e Play Console — Fases 3 e 4.
 - Screenshots, ícone 512, feature graphic 1024×500, upload IPA/AAB.
+
+---
+
+## 6. Republicação das páginas (20/dez/2026 — após PR #911)
+
+HTML atualizado no repositório do app (`docs/legal/github-pages/`): compra na loja, contato `raudyneyb@icloud.com`, NDVI e clima digitado.
+
+| Item | Estado |
+|---|---|
+| Publicar `docs/legal/github-pages/` no repo [SoloForte-Política-de-Privacidade](https://github.com/AfonsoRaudinei/SoloForte-Pol-tica-de-Privacidade) | **Pendente** (merge no `dart` ≠ página no ar) |
+| Conferir HTTP 200 das três URLs com texto de 20/dez/2026 e `raudyneyb@icloud.com` | **Pendente** até a publicação acima |
+| Marcar App Privacy (Audio Data, Customer Support, Purchase History) no Connect | **Pendente** (só na interface Apple) |
