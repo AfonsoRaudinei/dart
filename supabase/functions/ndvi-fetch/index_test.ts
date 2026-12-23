@@ -36,7 +36,13 @@ type Scene = {
 };
 type ProcessCall = { date: string; stats: boolean; cloudMax: number };
 /** SCL 4 é vegetação; sem informar, o pixel é limpo. */
-type Pixel = { B04: number; B08: number; SCL?: number };
+type Pixel = {
+  B04: number;
+  B08: number;
+  B05?: number;
+  B11?: number;
+  SCL?: number;
+};
 
 const sky = {
   scenes: [] as Scene[],
@@ -392,7 +398,34 @@ Deno.test("spectral_index roteia NDRE e NDMI evalscripts", async () => {
   });
   assertEquals(status, 200);
   assert(body.image_base64);
+  assertEquals(body.spectral_index, "ndre");
   assertEquals(sky.calls.length >= 1, true);
+});
+
+const moistureClear: Pixel = {
+  B04: 0.1,
+  B05: 0.2,
+  B08: 0.5,
+  B11: 0.3,
+  SCL: 4,
+};
+
+Deno.test("nuvem NDRE e NDMI: pixel encoberto fica transparente na imagem", async () => {
+  for (const spectral_index of ["ndre", "ndmi"] as const) {
+    for (const scl of [3, 8, 9, 10]) {
+      reset([{ date: "2026-12-16", cloud: 60 }]);
+      sky.pixels = [
+        moistureClear,
+        moistureClear,
+        moistureClear,
+        { B04: 0.5, B05: 0.5, B08: 0.5, B11: 0.5, SCL: scl },
+      ];
+      const { body } = await call({ spectral_index });
+      assertEquals(body.spectral_index, spectral_index);
+      assertEquals(opaquePixels(body.image_base64), 3, `${spectral_index} SCL ${scl}`);
+      assertEquals(body.cloud_coverage, 25, `${spectral_index} SCL ${scl}`);
+    }
+  }
 });
 
 Deno.test("handler expõe NDRE_EVALSCRIPT e NDMI_EVALSCRIPT", () => {
