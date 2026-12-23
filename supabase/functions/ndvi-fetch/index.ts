@@ -233,6 +233,104 @@ function evaluatePixel(sample) {
 }
 `;
 
+/** Rampas iguais ao NDVI; índice (B08−B05)/(B08+B05). Sem refined Ouro. */
+const NDRE_EVALSCRIPT = `
+//VERSION=3
+function setup() {
+  return { input: ["B04", "B05", "B08", "B11", "dataMask"], output: { bands: 4 } };
+}
+function evaluatePixel(sample) {
+  if (sample.dataMask === 0) return [0, 0, 0, 0];
+  let idx = (sample.B08 - sample.B05) / (sample.B08 + sample.B05);
+  if (sample.B08 + sample.B05 === 0) return [0.2, 0.2, 0.2, sample.dataMask];
+  if (idx < 0)   return [0.5, 0.0, 0.0, sample.dataMask];
+  if (idx < 0.2) return [1.0, 0.3, 0.0, sample.dataMask];
+  if (idx < 0.4) return [1.0, 0.8, 0.0, sample.dataMask];
+  if (idx < 0.6) return [0.6, 0.9, 0.2, sample.dataMask];
+  return [0.1, 0.6, 0.1, sample.dataMask];
+}
+`;
+
+/** Rampas iguais ao NDVI; índice (B08−B11)/(B08+B11). Sem refined Ouro. */
+const NDMI_EVALSCRIPT = `
+//VERSION=3
+function setup() {
+  return { input: ["B04", "B05", "B08", "B11", "dataMask"], output: { bands: 4 } };
+}
+function evaluatePixel(sample) {
+  if (sample.dataMask === 0) return [0, 0, 0, 0];
+  let idx = (sample.B08 - sample.B11) / (sample.B08 + sample.B11);
+  if (sample.B08 + sample.B11 === 0) return [0.2, 0.2, 0.2, sample.dataMask];
+  if (idx < 0)   return [0.5, 0.0, 0.0, sample.dataMask];
+  if (idx < 0.2) return [1.0, 0.3, 0.0, sample.dataMask];
+  if (idx < 0.4) return [1.0, 0.8, 0.0, sample.dataMask];
+  if (idx < 0.6) return [0.6, 0.9, 0.2, sample.dataMask];
+  return [0.1, 0.6, 0.1, sample.dataMask];
+}
+`;
+
+const NDRE_STATS_SAMPLE_EVALSCRIPT = `
+//VERSION=3
+function setup() {
+  return {
+    input: ["B04", "B05", "B08", "B11", "SCL", "dataMask"],
+    output: { bands: 1, sampleType: "UINT8" },
+  };
+}
+${IS_CLOUD_SCRIPT}
+function evaluatePixel(sample) {
+  if (sample.dataMask === 0) return [${SAMPLE_NO_DATA}];
+  if (isCloud(sample)) return [${SAMPLE_CLOUD}];
+  const denom = sample.B08 + sample.B05;
+  if (denom === 0) return [${SAMPLE_NO_DATA}];
+  let ndvi = (sample.B08 - sample.B05) / denom;
+  ndvi = Math.max(-0.2, Math.min(1, ndvi));
+  return [Math.round(((ndvi + 0.2) / 1.2) * ${SAMPLE_NDVI_MAX})];
+}
+`;
+
+const NDMI_STATS_SAMPLE_EVALSCRIPT = `
+//VERSION=3
+function setup() {
+  return {
+    input: ["B04", "B05", "B08", "B11", "SCL", "dataMask"],
+    output: { bands: 1, sampleType: "UINT8" },
+  };
+}
+${IS_CLOUD_SCRIPT}
+function evaluatePixel(sample) {
+  if (sample.dataMask === 0) return [${SAMPLE_NO_DATA}];
+  if (isCloud(sample)) return [${SAMPLE_CLOUD}];
+  const denom = sample.B08 + sample.B11;
+  if (denom === 0) return [${SAMPLE_NO_DATA}];
+  let ndvi = (sample.B08 - sample.B11) / denom;
+  ndvi = Math.max(-0.2, Math.min(1, ndvi));
+  return [Math.round(((ndvi + 0.2) / 1.2) * ${SAMPLE_NDVI_MAX})];
+}
+`;
+
+type SpectralIndex = "ndvi" | "ndre" | "ndmi";
+
+function parseSpectralIndex(raw: unknown): SpectralIndex {
+  if (raw === "ndre" || raw === "ndmi") return raw;
+  return "ndvi";
+}
+
+function evalscriptForSpectralIndex(
+  spectralIndex: SpectralIndex,
+  refined: boolean,
+): string {
+  if (spectralIndex === "ndre") return NDRE_EVALSCRIPT;
+  if (spectralIndex === "ndmi") return NDMI_EVALSCRIPT;
+  return refined ? NDVI_REFINED_EVALSCRIPT : NDVI_EVALSCRIPT;
+}
+
+function statsEvalscriptForSpectralIndex(spectralIndex: SpectralIndex): string {
+  if (spectralIndex === "ndre") return NDRE_STATS_SAMPLE_EVALSCRIPT;
+  if (spectralIndex === "ndmi") return NDMI_STATS_SAMPLE_EVALSCRIPT;
+  return NDVI_STATS_SAMPLE_EVALSCRIPT;
+}
+
 const COMMERCIAL_API_BASE = "https://services.sentinel-hub.com/api/v1";
 const CDSE_API_BASE = "https://sh.dataspace.copernicus.eu/api/v1";
 
@@ -456,7 +554,8 @@ async function fetchSentinelNdviStats(
   token: string,
   date: string,
   geometry?: GeoJsonGeometry,
-  cloudCoverageMax = 80
+  cloudCoverageMax = 80,
+  statsEvalscript: string = NDVI_STATS_SAMPLE_EVALSCRIPT,
 ): Promise<FieldSample | null> {
   const bounds = sentinelProcessBounds(bbox, geometry);
   const size = outputSizeForBbox(bbox, 48);
@@ -487,7 +586,7 @@ async function fetchSentinelNdviStats(
         },
       ],
     },
-    evalscript: NDVI_STATS_SAMPLE_EVALSCRIPT,
+    evalscript: statsEvalscript,
   };
 
   const res = await fetch(`${apiBase}/process`, {
@@ -827,6 +926,7 @@ async function trySentinelBackends(
   requestedDate: string | undefined,
   defaultDate: string,
   isOuro: boolean,
+  spectralIndex: SpectralIndex,
 ): Promise<SentinelFetchAttempt> {
   let lastReason: string | null = backends.length === 0
     ? "sentinel_credentials_missing"
@@ -883,9 +983,10 @@ async function trySentinelBackends(
     let processFailed = false;
 
     for (const tryDate of datesToTry) {
-      const refined = isOuro &&
+      const refined = spectralIndex === "ndvi" && isOuro &&
         catalog.cloudByDate[tryDate] <= REFINED_SCENE_CLOUD_MAX;
-      const evalscript = refined ? NDVI_REFINED_EVALSCRIPT : NDVI_EVALSCRIPT;
+      const evalscript = evalscriptForSpectralIndex(spectralIndex, refined);
+      const statsEvalscript = statsEvalscriptForSpectralIndex(spectralIndex);
       let processGeometry: GeoJsonGeometry | undefined = geometry;
       let result = await fetchSentinelImage(
         backend.apiBase,
@@ -930,6 +1031,7 @@ async function trySentinelBackends(
         tryDate,
         processGeometry,
         CATALOG_CLOUD_MAX,
+        statsEvalscript,
       );
       if (sample && sample.cloudPercent > FIELD_CLOUD_MAX) {
         blankDates.add(tryDate);
@@ -1008,6 +1110,7 @@ serve(async (req) => {
         : null;
     const requestedDate = body.date as string | undefined;
     const source = (body.source as string | undefined) ?? "auto";
+    const spectralIndex = parseSpectralIndex(body.spectral_index);
 
     if (!areaId || !bbox || bbox.length !== 4) {
       return new Response(
@@ -1078,6 +1181,7 @@ serve(async (req) => {
         requestedDate,
         finalDate,
         await userHasActiveOuroPlan(supabaseAdmin, user.id),
+        spectralIndex,
       );
       requestedDateUnavailable = attempt.requestedDateNotAvailable ?? false;
       availableDates = attempt.availableDates;
@@ -1095,7 +1199,10 @@ serve(async (req) => {
     }
 
     // ── 6. Fallback: Planet (preview RGB — nao e NDVI) ─────────────────────
-    if (!imageBase64 && (source === "planet" || source === "auto") && planetApiKey) {
+    if (
+      !imageBase64 && spectralIndex === "ndvi" &&
+      (source === "planet" || source === "auto") && planetApiKey
+    ) {
       usedSource = "planet_preview";
       if (!sentinelDegradedReason && sentinelBackends.length === 0) {
         sentinelDegradedReason = "sentinel_credentials_missing";
