@@ -13,6 +13,7 @@ import 'package:soloforte_app/core/contracts/i_ndvi_latest_lookup_provider.dart'
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_visit_session_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_providers.dart';
 
 void main() {
@@ -71,6 +72,7 @@ class _FakeNdvi implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     return null;
   }
