@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../contracts/i_drawing_visible_field_resolver_provider.dart';
+import '../contracts/ndvi_spectral_index.dart';
 import '../contracts/i_ndvi_field_cache_retarget_provider.dart';
 import '../contracts/i_ndvi_latest_lookup_provider.dart';
 import '../contracts/ndvi_latest_summary.dart';
@@ -10,6 +11,11 @@ import '../utils/ndvi_civil_date.dart';
 
 /// Talhão cujo raster NDVI deve cobrir o polígono no mapa. Sessão apenas.
 final mapNdviOverlayFieldIdProvider = StateProvider<String?>((ref) => null);
+
+/// Índice espectral ativo no overlay do mapa (NDVI, NDRE, NDMI).
+final mapNdviSpectralIndexProvider = StateProvider<NdviSpectralIndex>(
+  (ref) => NdviSpectralIndex.ndvi,
+);
 
 /// Talhão cuja subfileira de índice espectral (NDVI|NDRE|NDMI) está aberta.
 final mapNdviToolbarExpandedFieldIdProvider = StateProvider<String?>(
@@ -115,6 +121,7 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
 ) async {
   final rawFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
   final selection = ref.watch(mapNdviSelectedDateProvider);
+  final spectralIndex = ref.watch(mapNdviSpectralIndexProvider);
   final lookup = ref.watch(ndviLatestLookupProvider);
   final resolver = ref.watch(drawingVisibleFieldResolverProvider);
 
@@ -142,7 +149,11 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
       : null;
 
   try {
-    final summary = await lookup.getLatest(fieldId, imageDate: dateKey);
+    final summary = await lookup.getLatest(
+      fieldId,
+      imageDate: dateKey,
+      spectralIndex: spectralIndex,
+    );
     if (!_mapNdviRequestStillCurrent(ref, fieldId, dateKey)) {
       return summary;
     }
