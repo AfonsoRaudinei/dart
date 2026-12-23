@@ -102,6 +102,39 @@ void main() {
     );
   });
 
+  test('retarget alinha expansion da toolbar ao id visível', () async {
+    final lookup = _RecordingLookup();
+  final retargetResolver = _RetargetingVisibleFieldResolver(
+      fromFieldId: 'raw-1',
+      toFieldId: 'visible-1',
+    );
+    final container = ProviderContainer(
+      overrides: [
+        ndviLatestLookupProvider.overrideWithValue(lookup),
+        drawingVisibleFieldResolverProvider.overrideWithValue(
+          retargetResolver,
+        ),
+        ndviFieldCacheRetargetProvider.overrideWithValue(
+          const _NoOpNdviCacheRetarget(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final keep = container.listen(mapNdviOverlaySummaryProvider, (_, __) {});
+    addTearDown(keep.close);
+
+    container.read(mapNdviOverlayFieldIdProvider.notifier).state = 'raw-1';
+    container
+        .read(mapNdviToolbarExpandedFieldIdProvider.notifier)
+        .state = 'raw-1';
+    await container.read(mapNdviOverlaySummaryProvider.future);
+
+    expect(retargetResolver.resolveCalls, contains('visible-1'));
+    expect(lookup.requestedFieldIds, contains('visible-1'));
+    expect(container.read(mapNdviOverlayFieldIdProvider), 'visible-1');
+    expect(container.read(mapNdviToolbarExpandedFieldIdProvider), 'visible-1');
+  });
+
   test('trocar o talhão do overlay descarta a data escolhida', () async {
     final lookup = _RecordingLookup();
     final container = _container(lookup);
@@ -143,6 +176,24 @@ class _PassthroughVisibleFieldResolver implements IDrawingVisibleFieldResolver {
   Future<String?> resolveVisibleFieldId(String fieldId) async => fieldId;
 }
 
+class _RetargetingVisibleFieldResolver implements IDrawingVisibleFieldResolver {
+  _RetargetingVisibleFieldResolver({
+    required this.fromFieldId,
+    required this.toFieldId,
+  });
+
+  final String fromFieldId;
+  final String toFieldId;
+  final List<String> resolveCalls = [];
+
+  @override
+  Future<String?> resolveVisibleFieldId(String fieldId) async {
+    resolveCalls.add(fieldId);
+    if (fieldId == fromFieldId) return toFieldId;
+    return fieldId;
+  }
+}
+
 class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
   const _NoOpNdviCacheRetarget();
 
@@ -152,6 +203,7 @@ class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
 
 class _RecordingLookup implements INdviLatestLookup {
   final List<String?> requestedDates = [];
+  final List<String> requestedFieldIds = [];
   String? failKey;
   String? alternateDateKey;
 
@@ -161,6 +213,7 @@ class _RecordingLookup implements INdviLatestLookup {
     String? imageDate,
     DateTime? onOrBefore,
   }) async {
+    requestedFieldIds.add(fieldId);
     requestedDates.add(imageDate);
     if (imageDate != null && imageDate == failKey) {
       throw StateError('ndvi-offline');
