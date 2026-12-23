@@ -76,6 +76,9 @@ class MapInitialViewportListener extends ConsumerWidget {
       }
       final fields = ref.read(mapFieldsProvider);
       if (shouldAbortAfterEmptyDrawingListen(
+        gpsLocationBlocked: locationBlocksGpsFix(
+          ref.read(locationStateProvider),
+        ),
         nextHadPolygonPoints: nextHadPolygonPoints,
         fieldsSettledEmpty:
             !fields.isLoading &&
