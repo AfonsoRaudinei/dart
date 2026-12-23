@@ -228,6 +228,20 @@ void main() {
 
 class _InMemoryLocal implements NdviLocalDatasource {
   @override
+  Future<void> replaceSpectralIndexRows(
+    String fieldId,
+    NdviSpectralIndex spectralIndex,
+    List<NdviImage> images,
+  ) async {
+    _saved.removeWhere(
+      (_, m) => m.fieldId == fieldId && m.spectralIndex == spectralIndex,
+    );
+    for (final image in images) {
+      await save(image);
+    }
+  }
+
+  @override
   Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
     await deleteAll(fieldId);
     for (final image in images) {
@@ -243,29 +257,43 @@ class _InMemoryLocal implements NdviLocalDatasource {
   }
 
   @override
-  Future<List<NdviImageModel>> getAll(String fieldId) async {
-    return _saved.values.where((m) => m.fieldId == fieldId).toList()
+  Future<List<NdviImageModel>> getAll(
+    String fieldId, {
+    NdviSpectralIndex? spectralIndex,
+  }) async {
+    return _saved.values
+        .where(
+          (m) =>
+              m.fieldId == fieldId &&
+              (spectralIndex == null || m.spectralIndex == spectralIndex),
+        )
+        .toList()
       ..sort((a, b) => b.imageDate.compareTo(a.imageDate));
   }
 
   @override
   Future<NdviImageModel?> getByFieldIdAndDate(
     String fieldId,
-    String imageDate,
-  ) async {
-    return _saved['$fieldId|$imageDate'];
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    return _saved['$fieldId|$imageDate|${spectralIndex.wire}'];
   }
 
   @override
-  Future<NdviImageModel?> getLatest(String fieldId) async {
-    final all = await getAll(fieldId);
+  Future<NdviImageModel?> getLatest(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    final all = await getAll(fieldId, spectralIndex: spectralIndex);
     return all.isEmpty ? null : all.first;
   }
 
   @override
   Future<void> save(NdviImage image) async {
     final model = NdviImageModel.fromEntity(image);
-    _saved['${model.fieldId}|${model.imageDate}'] = model;
+    _saved['${model.fieldId}|${model.imageDate}|${model.spectralIndex.wire}'] =
+        model;
   }
 
   @override
@@ -293,8 +321,10 @@ class _InMemoryLocal implements NdviLocalDatasource {
         syncStatus: model.syncStatus,
         cloudCoverage: model.cloudCoverage,
         sentinelDegradedReason: model.sentinelDegradedReason,
+        spectralIndex: model.spectralIndex,
       );
-      _saved['$toFieldId|${model.imageDate}'] = retargeted;
+      _saved['$toFieldId|${model.imageDate}|${model.spectralIndex.wire}'] =
+          retargeted;
     }
   }
 }

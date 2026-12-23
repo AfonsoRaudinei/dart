@@ -56,8 +56,8 @@ void main() {
     final base = ndviOriginFingerprint(summary);
     for (final (legacy, refined) in [('|standard', false), ('|refined', true)]) {
       final policy = InMemoryNdviCachePolicy()
-        ..fingerprints['F1'] = '$base$legacy'
-        ..syncedAt['F1'] = DateTime.now();
+        ..fingerprints['F1|ndvi'] = '$base$legacy'
+        ..syncedAt['F1|ndvi'] = DateTime.now();
 
       final current = ndviOriginFingerprintWithTier(summary, refined);
       expect(await policy.check('F1', current), NdviCacheStatus.tierChanged);
