@@ -23,7 +23,6 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rawFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
-    final monochrome = ref.watch(mapNdviMonochromeEnabledProvider);
     final summary = ref.watch(mapNdviOverlaySummaryProvider).asData?.value;
     if (rawFieldId == null || !mapNdviSummaryCoversField(summary)) {
       return const SizedBox.shrink();
@@ -36,8 +35,7 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
 
     final controller = ref.watch(drawingControllerProvider);
     final rings = ndviOverlayRingsForField(controller.features, fieldId);
-    final hasProcessedGreenMask = monochrome && _hasExistingGreenMask(summary!);
-    final image = ndviOverlayImageProvider(summary!, monochrome: monochrome);
+    final image = ndviOverlayImageProvider(summary!);
     if (rings.isEmpty || image == null) {
       return const SizedBox.shrink();
     }
@@ -45,15 +43,7 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
     return _ClippedFieldNdviOverlay(
       imageProvider: image,
       rings: rings,
-      applyMonochromeFilter: monochrome && !hasProcessedGreenMask,
     );
-  }
-
-  bool _hasExistingGreenMask(NdviLatestSummary summary) {
-    final maskPath = summary.greenMaskLocalPath;
-    return maskPath != null &&
-        maskPath.isNotEmpty &&
-        File(maskPath).existsSync();
   }
 }
 
@@ -64,8 +54,7 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rawFieldId = ref.watch(mapNdviOverlayFieldIdProvider);
-    final monochrome = ref.watch(mapNdviMonochromeEnabledProvider);
-    if (rawFieldId == null || monochrome) {
+    if (rawFieldId == null) {
       return const SizedBox.shrink();
     }
 
@@ -81,7 +70,7 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
 
     final controller = ref.watch(drawingControllerProvider);
     final rings = ndviOverlayRingsForField(controller.features, fieldId);
-    final image = ndviOverlayImageProvider(summary!, monochrome: false);
+    final image = ndviOverlayImageProvider(summary!);
     if (rings.isEmpty || image == null) {
       return const SizedBox.shrink();
     }
@@ -149,17 +138,7 @@ List<LatLng> _ndviOverlayRing(List<List<double>> ring) {
   ];
 }
 
-ImageProvider<Object>? ndviOverlayImageProvider(
-  NdviLatestSummary summary, {
-  required bool monochrome,
-}) {
-  if (monochrome) {
-    final maskPath = summary.greenMaskLocalPath;
-    if (maskPath != null && maskPath.isNotEmpty) {
-      final maskFile = File(maskPath);
-      if (maskFile.existsSync()) return FileImage(maskFile);
-    }
-  }
+ImageProvider<Object>? ndviOverlayImageProvider(NdviLatestSummary summary) {
   final path = summary.localPath;
   if (path != null && path.isNotEmpty) {
     final file = File(path);
@@ -186,35 +165,10 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
   const _ClippedFieldNdviOverlay({
     required this.imageProvider,
     required this.rings,
-    this.applyMonochromeFilter = false,
   });
 
   final ImageProvider<Object> imageProvider;
   final List<List<LatLng>> rings;
-  final bool applyMonochromeFilter;
-
-  static const ColorFilter _monochromeColorFilter = ColorFilter.matrix(<double>[
-    0.299,
-    0.587,
-    0.114,
-    0,
-    0,
-    0.299,
-    0.587,
-    0.114,
-    0,
-    0,
-    0.299,
-    0.587,
-    0.114,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -229,17 +183,11 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
     final imageWidth = imageRect.width;
     final imageHeight = imageRect.height;
 
-    Widget imageWidget = Image(
+    final imageWidget = Image(
       image: imageProvider,
       fit: BoxFit.fill,
       gaplessPlayback: true,
     );
-    if (applyMonochromeFilter) {
-      imageWidget = ColorFiltered(
-        colorFilter: _monochromeColorFilter,
-        child: imageWidget,
-      );
-    }
 
     // Mesmo espaço dos polígonos: offsets não rotacionados + MobileLayerTransformer.
     // Sem o transformer a imagem fica na tela enquanto o mapa gira.
