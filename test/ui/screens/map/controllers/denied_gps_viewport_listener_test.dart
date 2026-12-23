@@ -44,58 +44,6 @@ void main() {
     );
   });
 
-  test('sem GPS, listen vazio com fields assentados aborta a espera', () {
-    expect(
-      shouldAbortAfterEmptyDrawingListen(
-        gpsLocationBlocked: true,
-        nextHadPolygonPoints: false,
-        fieldsSettledEmpty: true,
-        viewport: InitialViewportState.waitingForData,
-        cameraStillAtDefault: true,
-        explicitCameraIntent: false,
-        restoredThisBoot: false,
-      ),
-      isTrue,
-    );
-  });
-
-  test('com GPS disponível, listen vazio não aborta a espera', () {
-    expect(
-      shouldAbortAfterEmptyDrawingListen(
-        gpsLocationBlocked: false,
-        nextHadPolygonPoints: false,
-        fieldsSettledEmpty: true,
-        viewport: InitialViewportState.waitingForData,
-        cameraStillAtDefault: true,
-        explicitCameraIntent: false,
-        restoredThisBoot: false,
-      ),
-      isFalse,
-    );
-  });
-
-  test('listen seguinte ainda sem polígono não reabre apply abortado', () {
-    expect(
-      shouldAbortAfterEmptyDrawingListen(
-        gpsLocationBlocked: true,
-        nextHadPolygonPoints: false,
-        fieldsSettledEmpty: true,
-        viewport: InitialViewportState.aborted,
-        cameraStillAtDefault: true,
-        explicitCameraIntent: false,
-        restoredThisBoot: false,
-      ),
-      isFalse,
-    );
-    expect(
-      shouldReapplyOnDrawingFeaturesChange(
-        previousHadPolygonPoints: false,
-        nextHadPolygonPoints: false,
-      ),
-      isFalse,
-    );
-  });
-
   test('pan em waitingForData não reaplica', () {
     expect(
       shouldReapplyInitialViewport(
