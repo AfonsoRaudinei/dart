@@ -25,7 +25,7 @@ class DatabaseHelper {
 
     final db = await openDatabase(
       path,
-      version: 64,
+      version: 65,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onDowngrade: onDatabaseDowngrade,
@@ -66,6 +66,14 @@ class DatabaseHelper {
     int oldVersion,
     int newVersion,
   ) async {
+    if (oldVersion == 65 && newVersion == 64) {
+      await DatabaseMigrations.migrateDownFromV65(db);
+      AppLogger.warning(
+        'Database downgrade v65 → v64: ndvi_cache sem NDRE/NDMI',
+        tag: 'DB',
+      );
+      return;
+    }
     AppLogger.error(
       'Database downgrade bloqueado: schema local v$oldVersion é mais novo que o app v$newVersion. Arquivo preservado.',
       tag: 'DB',
@@ -276,6 +284,9 @@ class DatabaseHelper {
           break;
         case 64:
           await DatabaseMigrations.migrateToV64(db);
+          break;
+        case 65:
+          await DatabaseMigrations.migrateToV65(db);
           break;
       }
     }
