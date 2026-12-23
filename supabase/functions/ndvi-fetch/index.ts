@@ -170,7 +170,20 @@ type FieldSample = {
   cloudPercent: number;
 };
 
-function fieldSampleFromPixels(data: Uint8Array): FieldSample | null {
+function decodeStatSample(
+  encoded: number,
+  spectralIndex: SpectralIndex,
+): number {
+  if (spectralIndex === "ndmi") {
+    return (encoded / SAMPLE_NDVI_MAX) * 2 - 1;
+  }
+  return (encoded / SAMPLE_NDVI_MAX) * 1.2 - 0.2;
+}
+
+function fieldSampleFromPixels(
+  data: Uint8Array,
+  spectralIndex: SpectralIndex = "ndvi",
+): FieldSample | null {
   const values: number[] = [];
   let cloudy = 0;
   for (let i = 0; i < data.length; i += 4) {
@@ -180,7 +193,7 @@ function fieldSampleFromPixels(data: Uint8Array): FieldSample | null {
       cloudy++;
       continue;
     }
-    values.push((encoded / SAMPLE_NDVI_MAX) * 1.2 - 0.2);
+    values.push(decodeStatSample(encoded, spectralIndex));
   }
   const total = values.length + cloudy;
   if (total === 0) return null;
@@ -237,10 +250,12 @@ function evaluatePixel(sample) {
 const NDRE_EVALSCRIPT = `
 //VERSION=3
 function setup() {
-  return { input: ["B04", "B05", "B08", "B11", "dataMask"], output: { bands: 4 } };
+  return { input: ["B04", "B05", "B08", "B11", "SCL", "dataMask"], output: { bands: 4 } };
 }
+${IS_CLOUD_SCRIPT}
 function evaluatePixel(sample) {
   if (sample.dataMask === 0) return [0, 0, 0, 0];
+  if (isCloud(sample)) return [0, 0, 0, 0];
   let idx = (sample.B08 - sample.B05) / (sample.B08 + sample.B05);
   if (sample.B08 + sample.B05 === 0) return [0.2, 0.2, 0.2, sample.dataMask];
   if (idx < 0)   return [0.5, 0.0, 0.0, sample.dataMask];
@@ -255,10 +270,12 @@ function evaluatePixel(sample) {
 const NDMI_EVALSCRIPT = `
 //VERSION=3
 function setup() {
-  return { input: ["B04", "B05", "B08", "B11", "dataMask"], output: { bands: 4 } };
+  return { input: ["B04", "B05", "B08", "B11", "SCL", "dataMask"], output: { bands: 4 } };
 }
+${IS_CLOUD_SCRIPT}
 function evaluatePixel(sample) {
   if (sample.dataMask === 0) return [0, 0, 0, 0];
+  if (isCloud(sample)) return [0, 0, 0, 0];
   let idx = (sample.B08 - sample.B11) / (sample.B08 + sample.B11);
   if (sample.B08 + sample.B11 === 0) return [0.2, 0.2, 0.2, sample.dataMask];
   if (idx < 0)   return [0.5, 0.0, 0.0, sample.dataMask];
@@ -303,9 +320,9 @@ function evaluatePixel(sample) {
   if (isCloud(sample)) return [${SAMPLE_CLOUD}];
   const denom = sample.B08 + sample.B11;
   if (denom === 0) return [${SAMPLE_NO_DATA}];
-  let ndvi = (sample.B08 - sample.B11) / denom;
-  ndvi = Math.max(-0.2, Math.min(1, ndvi));
-  return [Math.round(((ndvi + 0.2) / 1.2) * ${SAMPLE_NDVI_MAX})];
+  let idx = (sample.B08 - sample.B11) / denom;
+  idx = Math.max(-1, Math.min(1, idx));
+  return [Math.round(((idx + 1) / 2) * ${SAMPLE_NDVI_MAX})];
 }
 `;
 
@@ -556,6 +573,7 @@ async function fetchSentinelNdviStats(
   geometry?: GeoJsonGeometry,
   cloudCoverageMax = 80,
   statsEvalscript: string = NDVI_STATS_SAMPLE_EVALSCRIPT,
+  spectralIndex: SpectralIndex = "ndvi",
 ): Promise<FieldSample | null> {
   const bounds = sentinelProcessBounds(bbox, geometry);
   const size = outputSizeForBbox(bbox, 48);
@@ -605,7 +623,7 @@ async function fetchSentinelNdviStats(
 
   try {
     const bytes = new Uint8Array(await res.arrayBuffer());
-    return fieldSampleFromPixels(await decodePng(bytes));
+    return fieldSampleFromPixels(await decodePng(bytes), spectralIndex);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Sentinel Hub stats PNG parse error:", message);
@@ -1032,6 +1050,7 @@ async function trySentinelBackends(
         processGeometry,
         CATALOG_CLOUD_MAX,
         statsEvalscript,
+        spectralIndex,
       );
       if (sample && sample.cloudPercent > FIELD_CLOUD_MAX) {
         blankDates.add(tryDate);
@@ -1266,6 +1285,7 @@ serve(async (req) => {
       area_id: areaId,
       date: finalDate,
       source: usedSource,
+      spectral_index: spectralIndex,
       is_ndvi: usedSource === "sentinel" || usedSource === "sentinel_refined",
       image_base64: imageBase64,
       available_dates: availableDates,

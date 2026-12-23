@@ -93,8 +93,25 @@ void main() {
     expect(edgeFunction, contains('const NDMI_EVALSCRIPT'));
     expect(edgeFunction, contains('parseSpectralIndex'));
     expect(edgeFunction, contains('body.spectral_index'));
+    expect(edgeFunction, contains('spectral_index: spectralIndex'));
     expect(edgeFunction, contains('(sample.B08 - sample.B05)'));
     expect(edgeFunction, contains('(sample.B08 - sample.B11)'));
+    expect(
+      edgeFunction,
+      contains('if (isCloud(sample)) return [0, 0, 0, 0];'),
+    );
+    final ndreBlock = edgeFunction.substring(
+      edgeFunction.indexOf('const NDRE_EVALSCRIPT'),
+      edgeFunction.indexOf('const NDMI_EVALSCRIPT'),
+    );
+    final ndmiBlock = edgeFunction.substring(
+      edgeFunction.indexOf('const NDMI_EVALSCRIPT'),
+      edgeFunction.indexOf('function evalscriptForSpectralIndex'),
+    );
+    expect(ndreBlock, contains('"SCL"'));
+    expect(ndmiBlock, contains('"SCL"'));
+    expect(ndreBlock, contains('if (isCloud(sample))'));
+    expect(ndmiBlock, contains('if (isCloud(sample))'));
   });
 
   test('validacao de entrada exige area_id e bbox ou geometry', () {
