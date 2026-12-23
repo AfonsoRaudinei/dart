@@ -4,7 +4,7 @@ Respostas para colar no App Store Connect. Fonte oficial consultada em 8 de nove
 
 O binário iOS é `com.soloforte.soloforteApp`, só iPhone (`TARGETED_DEVICE_FAMILY = 1`). A ficha tem de ser desse bundle. `com.soloforte.app` é o ID do Android.
 
-Versão no `pubspec.yaml` da `main`: **1.41.0 (404)**. Na loja, a versão pública é **1.40.0** (build **383**). Em 20/dez/2026 a versão **1.41.0** foi rejeitada pelo desenvolvedor (estava aprovada no build **387**), o build **402** foi selecionado e a versão voltou para **WAITING_FOR_REVIEW**. O IPA **404** está arquivado e ainda não foi enviado ao App Store Connect. Liberação continua manual. Não liberar até a Apple aprovar de novo.
+Versão no `pubspec.yaml` da `main`: **1.41.0 (405)**. Na loja, a versão pública é **1.40.0** (build **383**). Em 20/dez/2026 a versão **1.41.0** foi rejeitada pelo desenvolvedor (estava aprovada no build **387**), o build **402** foi selecionado e a versão voltou para **WAITING_FOR_REVIEW**. O IPA **405** está arquivado e ainda não foi enviado ao App Store Connect. Liberação continua manual. Não liberar até a Apple aprovar de novo.
 
 As URLs abaixo só valem depois de publicar `docs/legal/github-pages/` (ver `PUBLICAR.md`).
 
