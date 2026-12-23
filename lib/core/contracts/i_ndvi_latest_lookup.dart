@@ -1,4 +1,5 @@
 import 'ndvi_latest_summary.dart';
+import 'ndvi_spectral_index.dart';
 
 /// Lookup neutro da imagem NDVI por talhão. ADR-045.
 ///
@@ -12,5 +13,6 @@ abstract interface class INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   });
 }

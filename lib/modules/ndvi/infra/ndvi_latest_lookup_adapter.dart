@@ -5,6 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
 import '../../../core/contracts/i_ndvi_latest_lookup.dart';
+import '../../../core/contracts/ndvi_spectral_index.dart';
 import '../../../core/contracts/ndvi_latest_summary.dart';
 import '../data/processing/ndvi_green_mask_processor.dart';
 import '../data/repositories/i_ndvi_repository.dart';
@@ -22,14 +23,26 @@ class NdviLatestLookupAdapter implements INdviLatestLookup {
     String fieldId, {
     String? imageDate,
     DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     final NdviImage? image;
     if (imageDate != null && imageDate.isNotEmpty) {
-      image = await _repository.ensureImageForDate(fieldId, imageDate);
+      image = await _repository.ensureImageForDate(
+        fieldId,
+        imageDate,
+        spectralIndex: spectralIndex,
+      );
     } else if (onOrBefore != null) {
-      image = await _newestOnOrBefore(fieldId, onOrBefore);
+      image = await _newestOnOrBefore(
+        fieldId,
+        onOrBefore,
+        spectralIndex: spectralIndex,
+      );
     } else {
-      image = await _repository.getLatestByFieldId(fieldId);
+      image = await _repository.getLatestByFieldId(
+        fieldId,
+        spectralIndex: spectralIndex,
+      );
     }
     if (image == null || !ndviImageHasRenderableData(image)) return null;
 
@@ -61,10 +74,17 @@ class NdviLatestLookupAdapter implements INdviLatestLookup {
   /// Quantas datas sem PNG são baixadas antes de aceitar uma cena mais antiga.
   static const int _maxDownloads = 3;
 
-  Future<NdviImage?> _newestOnOrBefore(String fieldId, DateTime limit) async {
+  Future<NdviImage?> _newestOnOrBefore(
+    String fieldId,
+    DateTime limit, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     final limitKey = ndviImageDateKey(limit.toLocal());
     final candidates = [
-      for (final image in await _repository.getByFieldId(fieldId))
+      for (final image in await _repository.getByFieldId(
+        fieldId,
+        spectralIndex: spectralIndex,
+      ))
         if (ndviImageDateKey(image.imageDate).compareTo(limitKey) <= 0 &&
             ndviIsColormapSource(image.source))
           image,
@@ -82,6 +102,7 @@ class NdviLatestLookupAdapter implements INdviLatestLookup {
         final ensured = await _repository.ensureImageForDate(
           fieldId,
           ndviImageDateKey(image.imageDate),
+          spectralIndex: spectralIndex,
         );
         if (ensured != null &&
             ndviImageHasRenderableData(ensured) &&
