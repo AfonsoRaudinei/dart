@@ -44,9 +44,10 @@ void main() {
     );
   });
 
-  test('listen vazio com fields assentados aborta a espera', () {
+  test('sem GPS, listen vazio com fields assentados aborta a espera', () {
     expect(
       shouldAbortAfterEmptyDrawingListen(
+        gpsLocationBlocked: true,
         nextHadPolygonPoints: false,
         fieldsSettledEmpty: true,
         viewport: InitialViewportState.waitingForData,
@@ -58,9 +59,25 @@ void main() {
     );
   });
 
+  test('com GPS disponível, listen vazio não aborta a espera', () {
+    expect(
+      shouldAbortAfterEmptyDrawingListen(
+        gpsLocationBlocked: false,
+        nextHadPolygonPoints: false,
+        fieldsSettledEmpty: true,
+        viewport: InitialViewportState.waitingForData,
+        cameraStillAtDefault: true,
+        explicitCameraIntent: false,
+        restoredThisBoot: false,
+      ),
+      isFalse,
+    );
+  });
+
   test('listen seguinte ainda sem polígono não reabre apply abortado', () {
     expect(
       shouldAbortAfterEmptyDrawingListen(
+        gpsLocationBlocked: true,
         nextHadPolygonPoints: false,
         fieldsSettledEmpty: true,
         viewport: InitialViewportState.aborted,
