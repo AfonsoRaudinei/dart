@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/database/database_schema_downgrade_exception.dart';
+import 'package:soloforte_app/core/database/database_schema_utils.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -73,49 +74,95 @@ void main() {
     }
   }
 
-  test(
-    'downgrade 65 → 64 lança DatabaseSchemaDowngradeException e preserva o arquivo',
-    () async {
-      await writeMarkerDatabase(version: 65);
+  test('downgrade 65 → 64 migra ndvi_cache (ADR-082)', () async {
+    final path = await solofortePath();
+    final seeded = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 65,
+        onCreate: (db, _) async {
+          await db.execute(
+            'CREATE TABLE downgrade_marker ('
+            'id INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+          );
+          await db.insert('downgrade_marker', {'id': 1, 'value': 'keep-me'});
+          await db.execute('''
+            CREATE TABLE ndvi_cache (
+              id TEXT PRIMARY KEY,
+              user_id TEXT NOT NULL DEFAULT 'u1',
+              field_id TEXT NOT NULL,
+              image_date TEXT NOT NULL,
+              spectral_index TEXT NOT NULL DEFAULT 'ndvi',
+              ndvi_min REAL NOT NULL DEFAULT 0,
+              ndvi_max REAL NOT NULL DEFAULT 0,
+                ndvi_mean REAL NOT NULL DEFAULT 0,
+                image_url TEXT,
+                local_path TEXT,
+                source TEXT NOT NULL,
+                fetched_at TEXT NOT NULL,
+                sync_status INTEGER NOT NULL DEFAULT 0,
+                cloud_coverage REAL,
+                sentinel_degraded_reason TEXT,
+                UNIQUE(user_id, field_id, image_date, spectral_index)
+            )
+          ''');
+          await db.insert('ndvi_cache', {
+            'id': 'f1_2026-01-01',
+            'user_id': 'u1',
+            'field_id': 'f1',
+            'image_date': '2026-01-01',
+            'spectral_index': 'ndvi',
+            'source': 'sentinel',
+            'fetched_at': '2026-01-01',
+            'sync_status': 0,
+          });
+          await db.insert('ndvi_cache', {
+            'id': 'f1_2026-01-01_ndre',
+            'user_id': 'u1',
+            'field_id': 'f1',
+            'image_date': '2026-01-01',
+            'spectral_index': 'ndre',
+            'source': 'sentinel',
+            'fetched_at': '2026-01-01',
+            'sync_status': 0,
+          });
+        },
+      ),
+    );
+    await seeded.close();
 
-      await expectLater(
-        DatabaseHelper.instance.database,
-        throwsA(
-          isA<DatabaseSchemaDowngradeException>()
-              .having((e) => e.oldVersion, 'oldVersion', 65)
-              .having((e) => e.newVersion, 'newVersion', 64),
+    final db = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 64,
+        onDowngrade: DatabaseHelper.onDatabaseDowngrade,
+      ),
+    );
+    addTearDown(db.close);
+
+    expect(await db.getVersion(), 64);
+    expect(
+      await DatabaseSchemaUtils.columnExists(db, 'ndvi_cache', 'spectral_index'),
+      isFalse,
+    );
+    expect((await db.query('ndvi_cache')).length, 1);
+    expect(await readMarker(), 'keep-me');
+  });
+
+  test('downgrade 64 → 63 ainda lança exceção', () async {
+    await writeMarkerDatabase(version: 64);
+    final path = await solofortePath();
+    await expectLater(
+      databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 63,
+          onDowngrade: DatabaseHelper.onDatabaseDowngrade,
         ),
-      );
-
-      expect(await File(await solofortePath()).exists(), isTrue);
-      expect(await readMarker(), 'keep-me');
-    },
-  );
-
-  test(
-    'mesmo callback de produção recusa downgrade e mantém a linha marcadora',
-    () async {
-      await writeMarkerDatabase(version: 65);
-      final path = await solofortePath();
-
-      await expectLater(
-        databaseFactory.openDatabase(
-          path,
-          options: OpenDatabaseOptions(
-            version: 64,
-            onDowngrade: DatabaseHelper.onDatabaseDowngrade,
-          ),
-        ),
-        throwsA(
-          isA<DatabaseSchemaDowngradeException>()
-              .having((e) => e.oldVersion, 'oldVersion', 65)
-              .having((e) => e.newVersion, 'newVersion', 64),
-        ),
-      );
-
-      expect(await readMarker(), 'keep-me');
-    },
-  );
+      ),
+      throwsA(isA<DatabaseSchemaDowngradeException>()),
+    );
+  });
 
   test('onCreate de banco novo v64 não dispara onDowngrade', () async {
     final path = join(tempDir.path, 'fresh_v64.db');
@@ -167,11 +214,9 @@ void main() {
     expect(rows.single['value'], 'keep-me');
   });
 
-  test('DatabaseHelper onCreate v64 abre sem lançar downgrade', () async {
-    // Último teste do arquivo: o singleton não tem reset; um open
-    // bem-sucedido cacheia a conexão para o resto do isolate.
+  test('DatabaseHelper onCreate v65 abre sem lançar downgrade', () async {
     final db = await DatabaseHelper.instance.database;
-    expect(await db.getVersion(), 64);
+    expect(await db.getVersion(), 65);
 
     final tables = await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='clients'",
