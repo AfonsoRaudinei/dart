@@ -11,9 +11,10 @@ import '../utils/ndvi_civil_date.dart';
 /// Talhão cujo raster NDVI deve cobrir o polígono no mapa. Sessão apenas.
 final mapNdviOverlayFieldIdProvider = StateProvider<String?>((ref) => null);
 
-/// Quando true, o overlay do talhão no mapa exibe o modo Preto e Branco
-/// (Máscara verde binária ou filtro monocromático de alto contraste).
-final mapNdviMonochromeEnabledProvider = StateProvider<bool>((ref) => false);
+/// Talhão cuja subfileira de índice espectral (NDVI|NDRE|NDMI) está aberta.
+final mapNdviToolbarExpandedFieldIdProvider = StateProvider<String?>(
+  (ref) => null,
+);
 
 /// Data NDVI pedida no mapa para um talhão. Sessão, sem autoDispose.
 /// Vale só enquanto [fieldId] for o talhão do overlay; null = última imagem.
