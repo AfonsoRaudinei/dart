@@ -48,6 +48,7 @@ final ndviRepositoryProvider = Provider<INdviRepository>((ref) {
     fieldLookup,
     cachePolicy: cachePolicy,
     isRefinedEnabled: () => entitlement.isNdviRefinedEnabled,
+    spectralIndex: () => ref.read(mapNdviSpectralIndexProvider),
     onStaleChanged: (fieldId, stale) {
       if (staleFields.state.contains(fieldId) == stale) return;
       staleFields.state = stale
@@ -59,12 +60,16 @@ final ndviRepositoryProvider = Provider<INdviRepository>((ref) {
 
 final ndviImagesProvider = FutureProvider.family
     .autoDispose<List<NdviImage>, String>(
-      (ref, fieldId) => ref.watch(ndviRepositoryProvider).getByFieldId(fieldId),
+      (ref, fieldId) => ref.watch(ndviRepositoryProvider).getByFieldId(
+        fieldId,
+        spectralIndex: ref.watch(mapNdviSpectralIndexProvider),
+      ),
     );
 
 /// Datas do talhão com overlay NDVI no mapa. Sem overlay, não consulta o repositório.
 final mapNdviDateChoicesProvider = Provider<AsyncValue<List<NdviImage>>>((ref) {
   final fieldId = ref.watch(mapNdviOverlayFieldIdProvider);
+  ref.watch(mapNdviSpectralIndexProvider);
   if (fieldId == null || fieldId.isEmpty) {
     return const AsyncData(<NdviImage>[]);
   }
@@ -74,7 +79,10 @@ final mapNdviDateChoicesProvider = Provider<AsyncValue<List<NdviImage>>>((ref) {
 final ndviLatestProvider = FutureProvider.family
     .autoDispose<NdviImage?, String>(
       (ref, fieldId) =>
-          ref.watch(ndviRepositoryProvider).getLatestByFieldId(fieldId),
+          ref.watch(ndviRepositoryProvider).getLatestByFieldId(
+            fieldId,
+            spectralIndex: ref.watch(mapNdviSpectralIndexProvider),
+          ),
     );
 
 /// Busca lazy da imagem da data selecionada quando só existe stub no cache.
@@ -93,7 +101,11 @@ final ndviEnsureCurrentDateProvider = FutureProvider.family
       final dateKey = ndviImageDateKey(current.imageDate);
       final ensured = await ref
           .read(ndviRepositoryProvider)
-          .ensureImageForDate(fieldId, dateKey);
+          .ensureImageForDate(
+            fieldId,
+            dateKey,
+            spectralIndex: ref.read(mapNdviSpectralIndexProvider),
+          );
       // Só recarrega o índice se o cache mudou nesta data. Falha passageira não
       // é gravada: recarregar aqui pediria a mesma data sem parar.
       if (ensured != null &&

@@ -5,9 +5,11 @@ import 'package:soloforte_app/core/utils/app_logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/ndvi/data/models/ndvi_image_model.dart';
 import 'package:soloforte_app/modules/ndvi/data/processing/ndvi_colormap_stats_processor.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_spectral_storage.dart';
 
 /// Resultado bruto da Edge Function `ndvi-fetch`.
 class NdviRemoteFetchResult {
@@ -42,8 +44,13 @@ class NdviRemoteDatasource {
     String? geometry,
     String? date,
     String source = 'auto',
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
-    final body = <String, dynamic>{'area_id': fieldId, 'source': source};
+    final body = <String, dynamic>{
+      'area_id': fieldId,
+      'source': source,
+      'spectral_index': spectralIndex.wire,
+    };
     if (bbox != null) body['bbox'] = bbox;
     final geometryJson = _decodeGeometry(geometry);
     if (geometryJson != null) body['geometry'] = geometryJson;
@@ -92,7 +99,11 @@ class NdviRemoteDatasource {
             ?.map((value) => value.toString())
             .toList() ??
         const <String>[];
-    final image = await modelFromFunctionData(data: data, fieldId: fieldId);
+    final image = await modelFromFunctionData(
+      data: data,
+      fieldId: fieldId,
+      spectralIndex: spectralIndex,
+    );
 
     return NdviRemoteFetchResult(
       image: image,
@@ -120,13 +131,16 @@ class NdviRemoteDatasource {
   Future<NdviImageModel> modelFromFunctionData({
     required Map<String, dynamic> data,
     required String fieldId,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     final imageDate = ndviNormalizeImageDateStorage(
       data['date'] as String? ?? data['image_date'] as String? ?? '',
     );
     final rawSource = data['source'] as String? ?? 'auto';
     final source = normalizeNdviSource(rawSource);
-    final id = data['id'] as String? ?? '${fieldId}_$imageDate';
+    final dateKey = ndviImageDateKey(ndviParseCivilImageDate(imageDate));
+    final id = data['id'] as String? ??
+        ndviImageStorageId(fieldId, dateKey, spectralIndex);
     final imageBase64 = data['image_base64'] as String?;
     final localPath = imageBase64 == null || imageBase64.isEmpty
         ? null

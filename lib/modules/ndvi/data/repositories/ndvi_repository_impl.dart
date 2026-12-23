@@ -1,4 +1,5 @@
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 import 'package:soloforte_app/modules/ndvi/data/datasources/ndvi_local_datasource.dart';
 import 'package:soloforte_app/modules/ndvi/data/datasources/ndvi_remote_datasource.dart';
@@ -10,6 +11,7 @@ import 'dart:io';
 import 'package:soloforte_app/modules/ndvi/data/processing/ndvi_colormap_stats_processor.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_spectral_storage.dart';
 
 class NdviRepositoryImpl implements INdviRepository {
   final NdviLocalDatasource _local;
@@ -17,6 +19,7 @@ class NdviRepositoryImpl implements INdviRepository {
   final IFieldLookup _fieldLookup;
   final NdviCachePolicy _cachePolicy;
   final bool? Function() _isRefinedEnabled;
+  final NdviSpectralIndex Function() _spectralIndex;
   final void Function(String fieldId, bool stale)? _onStaleChanged;
 
   /// Evita repetir `source: sentinel` para o mesmo Preview RGB nesta sessão.
@@ -31,21 +34,33 @@ class NdviRepositoryImpl implements INdviRepository {
     this._fieldLookup, {
     NdviCachePolicy? cachePolicy,
     bool? Function()? isRefinedEnabled,
+    NdviSpectralIndex Function()? spectralIndex,
     void Function(String fieldId, bool stale)? onStaleChanged,
   }) : _cachePolicy = cachePolicy ?? _NoOpNdviCachePolicy(),
        _isRefinedEnabled = isRefinedEnabled ?? (() => false),
+       _spectralIndex = spectralIndex ?? (() => NdviSpectralIndex.ndvi),
        _onStaleChanged = onStaleChanged;
 
-  String _fingerprint(FieldSummary summary) =>
-      ndviOriginFingerprintWithTier(summary, _isRefinedEnabled());
+  String _fingerprint(
+    FieldSummary summary,
+    NdviSpectralIndex spectralIndex,
+  ) =>
+      ndviOriginFingerprintWithTier(
+        summary,
+        spectralIndex == NdviSpectralIndex.ndvi ? _isRefinedEnabled() : false,
+        spectralIndex: spectralIndex,
+      );
 
   /// Quantas das datas mais novas sem PNG o "último" tenta materializar antes
   /// de aceitar uma cena mais antiga.
   static const int _kLatestLazyAttempts = 3;
 
   @override
-  Future<NdviImage?> getLatestByFieldId(String fieldId) async {
-    final images = await getByFieldId(fieldId);
+  Future<NdviImage?> getLatestByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    final images = await getByFieldId(fieldId, spectralIndex: spectralIndex);
     if (images.isEmpty) return null;
 
     // `images` vem da mais nova para a mais antiga. Data nova sem PNG (stub)
@@ -64,6 +79,7 @@ class NdviRepositoryImpl implements INdviRepository {
         ensured = await ensureImageForDate(
           fieldId,
           ndviImageDateKey(image.imageDate),
+          spectralIndex: spectralIndex,
         );
       } catch (e) {
         // Sem rede/5xx: segue para a cena antiga com PNG (fallback offline).
@@ -87,13 +103,26 @@ class NdviRepositoryImpl implements INdviRepository {
   }
 
   @override
-  Future<List<NdviImage>> getByFieldId(String fieldId) async {
-    return _normalizeIndex(await _loadIndex(fieldId));
+  Future<List<NdviImage>> getByFieldId(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    return _normalizeIndex(
+      await _loadIndex(fieldId, spectralIndex: spectralIndex),
+      spectralIndex,
+    );
   }
 
   /// Uma entrada por dia civil (linhas legadas em ISO duplicavam o dia) e
   /// ordem pela data, não pela string gravada.
-  List<NdviImage> _normalizeIndex(List<NdviImage> images) {
+  List<NdviImage> _normalizeIndex(
+    List<NdviImage> images,
+    NdviSpectralIndex spectralIndex,
+  ) {
+    images = [
+      for (final image in images)
+        if (ndviImageMatchesSpectralIndex(image.id, spectralIndex)) image,
+    ];
     int rank(NdviImage image) {
       if (ndviImageHasRenderableData(image) &&
           ndviIsColormapSource(image.source)) {
@@ -116,9 +145,14 @@ class NdviRepositoryImpl implements INdviRepository {
       ..sort((a, b) => b.imageDate.compareTo(a.imageDate));
   }
 
-  Future<List<NdviImage>> _loadIndex(String fieldId) async {
+  Future<List<NdviImage>> _loadIndex(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     final summary = await _fieldLookup.findById(fieldId);
-    final fingerprint = summary != null ? _fingerprint(summary) : '';
+    final fingerprint = summary != null
+        ? _fingerprint(summary, spectralIndex)
+        : '';
 
     final cached = await _readCache(fieldId);
     final status = cached.isEmpty
@@ -129,7 +163,7 @@ class NdviRepositoryImpl implements INdviRepository {
         'NDVI cache hit fieldId=$fieldId count=${cached.length}',
         tag: 'NDVI.Repository',
       );
-      return _readStoredIndex(fieldId, summary);
+      return _readStoredIndex(fieldId, summary, spectralIndex: spectralIndex);
     }
 
     if (summary == null || (summary.bbox == null && summary.geometry == null)) {
@@ -143,9 +177,17 @@ class NdviRepositoryImpl implements INdviRepository {
     // Com a mesma geometria, a imagem salva segue válida sem rede.
     final canServeCached =
         status != NdviCacheStatus.originChanged &&
-        cached.any(ndviModelHasRenderableData);
-    Future<List<NdviImage>> cachedIndex() =>
-        _enrichAllStats(cached.map((model) => model.toEntity()).toList());
+        cached.any(
+          (model) =>
+              ndviModelHasRenderableData(model) &&
+              ndviImageMatchesSpectralIndex(model.id, spectralIndex),
+        );
+    Future<List<NdviImage>> cachedIndex() => _enrichAllStats(
+      _normalizeIndex(
+        cached.map((model) => model.toEntity()).toList(),
+        spectralIndex,
+      ),
+    );
 
     final ({bool updated, String? reason}) outcome;
     try {
@@ -153,6 +195,7 @@ class NdviRepositoryImpl implements INdviRepository {
         fieldId,
         summary,
         keepHistory: status == NdviCacheStatus.expired,
+        spectralIndex: spectralIndex,
       );
     } catch (error) {
       if (!canServeCached) rethrow;
@@ -165,7 +208,9 @@ class NdviRepositoryImpl implements INdviRepository {
       return cachedIndex();
     }
 
-    if (outcome.updated) return _readStoredIndex(fieldId, summary);
+    if (outcome.updated) {
+      return _readStoredIndex(fieldId, summary, spectralIndex: spectralIndex);
+    }
 
     final reason = outcome.reason;
     final definitive = ndviIsDefinitiveFailure(reason);
@@ -178,12 +223,17 @@ class NdviRepositoryImpl implements INdviRepository {
     }
 
     if (reason == null) return const [];
-    final failure = _unavailableImage(
+      final failure = _unavailableImage(
       fieldId: fieldId,
       degradedReason: reason,
+      spectralIndex: spectralIndex,
     );
     if (definitive) {
-      await _local.replaceAll(fieldId, [failure]);
+      await _replaceIndexRows(
+        fieldId,
+        _normalizeIndex([failure], spectralIndex),
+        spectralIndex,
+      );
       await _cachePolicy.markSynced(fieldId, fingerprint);
     }
     return [failure];
@@ -199,24 +249,57 @@ class NdviRepositoryImpl implements INdviRepository {
 
   Future<List<NdviImage>> _readStoredIndex(
     String fieldId,
-    FieldSummary? summary,
-  ) async {
+    FieldSummary? summary, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     final stored = await _readCache(fieldId);
+    final forIndex = [
+      for (final model in stored)
+        if (ndviImageMatchesSpectralIndex(model.id, spectralIndex))
+          model.toEntity(),
+    ];
     return _enrichAllStats(
       await _replacePlanetPreview(
         fieldId,
         summary,
-        stored.map((model) => model.toEntity()).toList(),
+        _normalizeIndex(forIndex, spectralIndex),
+        spectralIndex: spectralIndex,
       ),
     );
+  }
+
+  Future<NdviImageModel?> _cachedModelForDate(
+    String fieldId,
+    String imageDate,
+    NdviSpectralIndex spectralIndex,
+  ) async {
+    final dateKey = ndviImageDateKey(
+      ndviParseCivilImageDate(
+        imageDate.length >= 10 ? imageDate.substring(0, 10) : imageDate,
+      ),
+    );
+    final expectedId = ndviImageStorageId(fieldId, dateKey, spectralIndex);
+    for (final model in await _local.getAll(fieldId)) {
+      if (ndviImageDateKey(ndviParseCivilImageDate(model.imageDate)) !=
+          dateKey) {
+        continue;
+      }
+      if (model.id != expectedId &&
+          !ndviImageMatchesSpectralIndex(model.id, spectralIndex)) {
+        continue;
+      }
+      return model;
+    }
+    return null;
   }
 
   @override
   Future<NdviImage?> ensureImageForDate(
     String fieldId,
-    String imageDate,
-  ) async {
-    final cached = await _local.getByFieldIdAndDate(fieldId, imageDate);
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    final cached = await _cachedModelForDate(fieldId, imageDate, spectralIndex);
     if (cached != null &&
         ndviModelHasRenderableData(cached) &&
         ndviIsColormapSource(cached.source)) {
@@ -237,12 +320,13 @@ class NdviRepositoryImpl implements INdviRepository {
         fieldId: fieldId,
         summary: summary,
         dateKey: imageDate,
+        spectralIndex: spectralIndex,
       );
       return replacement ?? cached.toEntity();
     }
 
     AppLogger.debug(
-      'NDVI lazy fetch fieldId=$fieldId date=$imageDate',
+      'NDVI lazy fetch fieldId=$fieldId date=$imageDate index=${spectralIndex.wire}',
       tag: 'NDVI.Repository',
     );
 
@@ -251,6 +335,7 @@ class NdviRepositoryImpl implements INdviRepository {
       bbox: summary.bbox,
       geometry: summary.geometry,
       date: imageDate,
+      spectralIndex: spectralIndex,
     );
     if (result?.image == null) {
       final reason = result?.degradedReason?.trim();
@@ -259,6 +344,7 @@ class NdviRepositoryImpl implements INdviRepository {
         fieldId: fieldId,
         degradedReason: reason,
         dateKey: imageDate,
+        spectralIndex: spectralIndex,
       );
       // Falha passageira não é gravada: a próxima tentativa volta à rede.
       if (ndviIsDefinitiveFailure(reason)) await _local.save(failure);
@@ -275,8 +361,10 @@ class NdviRepositoryImpl implements INdviRepository {
   Future<List<NdviImage>> _replacePlanetPreview(
     String fieldId,
     FieldSummary? summary,
-    List<NdviImage> images,
-  ) async {
+    List<NdviImage> images, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    if (spectralIndex != NdviSpectralIndex.ndvi) return images;
     if (images.isEmpty ||
         summary == null ||
         (summary.bbox == null && summary.geometry == null)) {
@@ -295,6 +383,7 @@ class NdviRepositoryImpl implements INdviRepository {
       fieldId: fieldId,
       summary: summary,
       dateKey: dateKey,
+      spectralIndex: spectralIndex,
     );
     if (image == null) return images;
 
@@ -311,8 +400,9 @@ class NdviRepositoryImpl implements INdviRepository {
     required String fieldId,
     required FieldSummary summary,
     required String dateKey,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
-    final attemptKey = '$fieldId|$dateKey';
+    final attemptKey = '$fieldId|$dateKey|${spectralIndex.wire}';
     if (_sentinelRetried.contains(attemptKey)) return null;
     _sentinelRetried.add(attemptKey);
 
@@ -323,6 +413,7 @@ class NdviRepositoryImpl implements INdviRepository {
         geometry: summary.geometry,
         date: dateKey,
         source: 'sentinel',
+        spectralIndex: spectralIndex,
       );
       final image = result?.image?.toEntity();
       if (image == null) return null;
@@ -387,12 +478,14 @@ class NdviRepositoryImpl implements INdviRepository {
     String fieldId,
     FieldSummary summary, {
     required bool keepHistory,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) {
-    final key = '$fieldId|${_fingerprint(summary)}';
+    final key = '$fieldId|${_fingerprint(summary, spectralIndex)}';
     return _inFlight[key] ??= _fetchAndReplaceIndex(
       fieldId,
       summary,
       keepHistory: keepHistory,
+      spectralIndex: spectralIndex,
     ).whenComplete(() {
       // Corpo em bloco: devolver o future removido faria ele esperar por si.
       _inFlight.remove(key);
@@ -403,6 +496,7 @@ class NdviRepositoryImpl implements INdviRepository {
     String fieldId,
     FieldSummary summary, {
     required bool keepHistory,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     AppLogger.debug(
       'NDVI refresh index fieldId=$fieldId',
@@ -413,6 +507,7 @@ class NdviRepositoryImpl implements INdviRepository {
       fieldId: fieldId,
       bbox: summary.bbox,
       geometry: summary.geometry,
+      spectralIndex: spectralIndex,
     );
     final image = result?.image?.toEntity();
     if (result == null || image == null) {
@@ -429,12 +524,14 @@ class NdviRepositoryImpl implements INdviRepository {
           fieldId: fieldId,
           imageDate: date,
           source: image.source,
+          spectralIndex: spectralIndex,
         ),
     };
     if (keepHistory) {
       final previous = await _local.getAll(fieldId);
       for (final item in _normalizeIndex(
         previous.map((model) => model.toEntity()).toList(),
+        spectralIndex,
       )) {
         if (!ndviImageHasRenderableData(item) || ndviImageIsBlank(item)) {
           continue;
@@ -451,8 +548,12 @@ class NdviRepositoryImpl implements INdviRepository {
         !ndviIsColormapSource(image.source);
     if (!savedIsBetter) byDay[imageKey] = image;
 
-    await _local.replaceAll(fieldId, byDay.values.toList());
-    await _cachePolicy.markSynced(fieldId, _fingerprint(summary));
+    await _replaceIndexRows(
+      fieldId,
+      byDay.values.toList(),
+      spectralIndex,
+    );
+    await _cachePolicy.markSynced(fieldId, _fingerprint(summary, spectralIndex));
     _onStaleChanged?.call(fieldId, false);
     await _remote.prunePngsForField(
       fieldId,
@@ -464,14 +565,29 @@ class NdviRepositoryImpl implements INdviRepository {
     return (updated: true, reason: null);
   }
 
+  Future<void> _replaceIndexRows(
+    String fieldId,
+    List<NdviImage> indexRows,
+    NdviSpectralIndex spectralIndex,
+  ) async {
+    final previous = await _local.getAll(fieldId);
+    final others = [
+      for (final model in previous)
+        if (!ndviImageMatchesSpectralIndex(model.id, spectralIndex))
+          model.toEntity(),
+    ];
+    await _local.replaceAll(fieldId, [...others, ...indexRows]);
+  }
+
   NdviImage _unavailableImage({
     required String fieldId,
     required String degradedReason,
     String? dateKey,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) {
     final key = dateKey ?? ndviImageDateKey(DateTime.now());
     return NdviImage(
-      id: '${fieldId}_$key',
+      id: ndviImageStorageId(fieldId, key, spectralIndex),
       fieldId: fieldId,
       imageDate: ndviParseCivilImageDate(key),
       ndviMin: 0,
@@ -488,9 +604,10 @@ class NdviRepositoryImpl implements INdviRepository {
     required String fieldId,
     required String imageDate,
     required String source,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) {
     return NdviImage(
-      id: '${fieldId}_$imageDate',
+      id: ndviImageStorageId(fieldId, imageDate, spectralIndex),
       fieldId: fieldId,
       imageDate: ndviParseCivilImageDate(imageDate),
       ndviMin: 0,
@@ -527,7 +644,12 @@ class NdviRepositoryImpl implements INdviRepository {
     }
 
     try {
-      final outcome = await _refreshIndex(fieldId, summary, keepHistory: false);
+      final outcome = await _refreshIndex(
+        fieldId,
+        summary,
+        keepHistory: false,
+        spectralIndex: _spectralIndex(),
+      );
       if (!outcome.updated) _onStaleChanged?.call(fieldId, true);
     } catch (error) {
       AppLogger.warning(
