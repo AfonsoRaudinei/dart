@@ -72,26 +72,6 @@ class MapInitialViewportListener extends ConsumerWidget {
         nextHadPolygonPoints: nextHadPolygonPoints,
       )) {
         _reapplyInitialViewportIfNeeded(ref, applyInitialViewport);
-        return;
-      }
-      final fields = ref.read(mapFieldsProvider);
-      if (shouldAbortAfterEmptyDrawingListen(
-        gpsLocationBlocked: locationBlocksGpsFix(
-          ref.read(locationStateProvider),
-        ),
-        nextHadPolygonPoints: nextHadPolygonPoints,
-        fieldsSettledEmpty:
-            !fields.isLoading &&
-            polygonPointsFromFields(fields.valueOrNull).isEmpty,
-        viewport: ref.read(viewportStateProvider),
-        cameraStillAtDefault: _cameraStillAtPrivateMapDefault(ref),
-        explicitCameraIntent: ref.read(explicitMapCameraIntentProvider).armed,
-        restoredThisBoot: ref
-            .read(mapSessionCameraBootStateProvider)
-            .restoredThisBoot,
-      )) {
-        ref.read(viewportStateProvider.notifier).state =
-            InitialViewportState.aborted;
       }
     });
 
