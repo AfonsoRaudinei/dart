@@ -38,11 +38,14 @@ class MapFirstQueryHandler {
     final ferramentasCompleto =
         uri.queryParameters['ferramentas'] == 'completo';
     final showNdvi = uri.queryParameters['ndvi'] == '1';
-    ref
-        .read(mapNdviOverlayFieldIdProvider.notifier)
-        .state = showNdvi && drawingId != null && drawingId.isNotEmpty
+    final ndviOverlayFieldId = showNdvi &&
+            drawingId != null &&
+            drawingId.isNotEmpty
         ? _ndviOverlayId(modo, drawingId)
         : null;
+    ref.read(mapNdviOverlayFieldIdProvider.notifier).state = ndviOverlayFieldId;
+    ref.read(mapNdviToolbarExpandedFieldIdProvider.notifier).state =
+        ndviOverlayFieldId;
 
     if ((modo == 'desenho' || modo == 'editar' || modo == 'uniao') &&
         clienteId != null) {
