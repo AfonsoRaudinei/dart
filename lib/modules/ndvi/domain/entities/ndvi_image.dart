@@ -1,6 +1,9 @@
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
+
 class NdviImage {
   final String id;
   final String fieldId;       // era areaId — renomeado
+  final NdviSpectralIndex spectralIndex;
   final DateTime imageDate;   // era date — renomeado
   final double ndviMin;       // novo
   final double ndviMax;       // novo
@@ -23,6 +26,7 @@ class NdviImage {
     required this.source,
     required this.fetchedAt,
     required this.syncStatus,
+    this.spectralIndex = NdviSpectralIndex.ndvi,
     this.imageUrl,
     this.localPath,
     this.cloudCoverage,

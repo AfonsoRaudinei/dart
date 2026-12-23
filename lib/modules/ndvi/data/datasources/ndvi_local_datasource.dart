@@ -1,9 +1,11 @@
 import 'package:sqflite/sqflite.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/core/database/database_helper.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/modules/ndvi/data/datasources/ndvi_image_path_resolver.dart';
 import 'package:soloforte_app/modules/ndvi/data/models/ndvi_image_model.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 
 class NdviLocalDatasource {
   static const _table = 'ndvi_cache';
@@ -12,7 +14,6 @@ class NdviLocalDatasource {
 
   String get _userId => LocalSessionIdentity.resolveUserId();
 
-  /// Linha do cache com o caminho da imagem valendo neste momento.
   Future<NdviImageModel> _fromRow(Map<String, Object?> row) async {
     final stored = row['local_path'] as String?;
     if (stored == null || stored.isEmpty) return NdviImageModel.fromMap(row);
@@ -22,15 +23,18 @@ class NdviLocalDatasource {
     });
   }
 
-  Future<NdviImageModel?> getLatest(String fieldId) async {
+  Future<NdviImageModel?> getLatest(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     final userId = _userId;
     if (userId.isEmpty) return null;
 
     final db = await _db;
     final rows = await db.query(
       _table,
-      where: 'field_id = ? AND user_id = ?',
-      whereArgs: [fieldId, userId],
+      where: 'field_id = ? AND user_id = ? AND spectral_index = ?',
+      whereArgs: [fieldId, userId, spectralIndex.wire],
       orderBy: 'image_date DESC',
       limit: 1,
     );
@@ -40,8 +44,9 @@ class NdviLocalDatasource {
 
   Future<NdviImageModel?> getByFieldIdAndDate(
     String fieldId,
-    String imageDate,
-  ) async {
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
     final userId = _userId;
     if (userId.isEmpty) return null;
 
@@ -52,9 +57,9 @@ class NdviLocalDatasource {
     final rows = await db.query(
       _table,
       where:
-          'field_id = ? AND user_id = ? AND '
+          'field_id = ? AND user_id = ? AND spectral_index = ? AND '
           '(image_date = ? OR image_date LIKE ?)',
-      whereArgs: [fieldId, userId, dateKey, '$dateKey%'],
+      whereArgs: [fieldId, userId, spectralIndex.wire, dateKey, '$dateKey%'],
     );
     if (rows.isEmpty) return null;
 
@@ -62,7 +67,8 @@ class NdviLocalDatasource {
     NdviImageModel? bestLegacy;
     for (final row in rows) {
       final model = await _fromRow(row);
-      if (model.imageDate == dateKey) {
+      final civilKey = ndviImageDateKey(ndviParseCivilImageDate(model.imageDate));
+      if (civilKey == dateKey) {
         exact ??= model;
         if (model.source != 'unavailable' &&
             ((model.localPath?.isNotEmpty ?? false) ||
@@ -80,17 +86,27 @@ class NdviLocalDatasource {
     return exact ?? bestLegacy ?? await _fromRow(rows.first);
   }
 
-  Future<List<NdviImageModel>> getAll(String fieldId) async {
+  Future<List<NdviImageModel>> getAll(
+    String fieldId, {
+    NdviSpectralIndex? spectralIndex,
+  }) async {
     final userId = _userId;
     if (userId.isEmpty) return const [];
 
     final db = await _db;
-    final rows = await db.query(
-      _table,
-      where: 'field_id = ? AND user_id = ?',
-      whereArgs: [fieldId, userId],
-      orderBy: 'image_date DESC',
-    );
+    final rows = spectralIndex == null
+        ? await db.query(
+            _table,
+            where: 'field_id = ? AND user_id = ?',
+            whereArgs: [fieldId, userId],
+            orderBy: 'image_date DESC',
+          )
+        : await db.query(
+            _table,
+            where: 'field_id = ? AND user_id = ? AND spectral_index = ?',
+            whereArgs: [fieldId, userId, spectralIndex.wire],
+            orderBy: 'image_date DESC',
+          );
     return [for (final row in rows) await _fromRow(row)];
   }
 
@@ -108,7 +124,31 @@ class NdviLocalDatasource {
     );
   }
 
-  /// Troca o índice do talhão de uma vez. Se algo falhar, o anterior fica.
+  Future<void> replaceSpectralIndexRows(
+    String fieldId,
+    NdviSpectralIndex spectralIndex,
+    List<NdviImage> images,
+  ) async {
+    final userId = _userId;
+    if (userId.isEmpty) return;
+
+    final db = await _db;
+    await db.transaction((txn) async {
+      await txn.delete(
+        _table,
+        where: 'field_id = ? AND user_id = ? AND spectral_index = ?',
+        whereArgs: [fieldId, userId, spectralIndex.wire],
+      );
+      for (final image in images) {
+        await txn.insert(
+          _table,
+          NdviImageModel.fromEntity(image).toMap()..['user_id'] = userId,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
   Future<void> replaceAll(String fieldId, List<NdviImage> images) async {
     final userId = _userId;
     if (userId.isEmpty) return;
@@ -151,11 +191,16 @@ class NdviLocalDatasource {
       final dateKey = imageDate.length >= 10
           ? imageDate.substring(0, 10)
           : imageDate;
+      final spectralWire =
+          row['spectral_index'] as String? ?? NdviSpectralIndex.ndvi.wire;
+      final spectralIndex = NdviSpectralIndex.fromWire(spectralWire);
       final destExists = await db.query(
         _table,
         columns: ['id'],
-        where: 'field_id = ? AND user_id = ? AND substr(image_date, 1, 10) = ?',
-        whereArgs: [toFieldId, userId, dateKey],
+        where:
+            'field_id = ? AND user_id = ? AND substr(image_date, 1, 10) = ? '
+            'AND spectral_index = ?',
+        whereArgs: [toFieldId, userId, dateKey, spectralWire],
         limit: 1,
       );
       batch.delete(
@@ -165,9 +210,14 @@ class NdviLocalDatasource {
       );
       if (destExists.isNotEmpty) continue;
 
+      final newId = row['id'] as String? ?? '';
+      final rewrittenId = newId.replaceFirst(fromFieldId, toFieldId);
+
       final map = Map<String, Object?>.from(row)
         ..['field_id'] = toFieldId
-        ..['id'] = '${toFieldId}_$dateKey';
+        ..['id'] = rewrittenId.isEmpty
+            ? '${toFieldId}_$dateKey${spectralIndex == NdviSpectralIndex.ndvi ? '' : '_${spectralIndex.wire}'}'
+            : rewrittenId;
       batch.insert(
         _table,
         map,

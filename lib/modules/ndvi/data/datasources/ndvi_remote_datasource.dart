@@ -9,7 +9,7 @@ import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/ndvi/data/models/ndvi_image_model.dart';
 import 'package:soloforte_app/modules/ndvi/data/processing/ndvi_colormap_stats_processor.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
-import 'package:soloforte_app/modules/ndvi/domain/ndvi_spectral_storage.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_cache_row.dart';
 
 /// Resultado bruto da Edge Function `ndvi-fetch`.
 class NdviRemoteFetchResult {
@@ -140,7 +140,7 @@ class NdviRemoteDatasource {
     final source = normalizeNdviSource(rawSource);
     final dateKey = ndviImageDateKey(ndviParseCivilImageDate(imageDate));
     final id = data['id'] as String? ??
-        ndviImageStorageId(fieldId, dateKey, spectralIndex);
+        ndviCacheRowId(fieldId, dateKey, spectralIndex);
     final imageBase64 = data['image_base64'] as String?;
     final localPath = imageBase64 == null || imageBase64.isEmpty
         ? null
@@ -187,6 +187,7 @@ class NdviRemoteDatasource {
       cloudCoverage: cloudCoverage,
       sentinelDegradedReason:
           degraded == null || degraded.isEmpty ? null : degraded,
+      spectralIndex: spectralIndex,
     );
   }
 }

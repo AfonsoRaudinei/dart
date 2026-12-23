@@ -22,30 +22,67 @@ class FakeLocalDataSource implements NdviLocalDatasource {
   List<NdviImageModel> seeded = const [];
 
   @override
-  Future<NdviImageModel?> getLatest(String fieldId) async {
-    final all = await getAll(fieldId);
+  Future<NdviImageModel?> getLatest(
+    String fieldId, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    final all = await getAll(fieldId, spectralIndex: spectralIndex);
     return all.isEmpty ? null : all.first;
   }
 
   @override
   Future<NdviImageModel?> getByFieldIdAndDate(
     String fieldId,
-    String imageDate,
-  ) async {
-    return _saved['$fieldId|$imageDate'];
+    String imageDate, {
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    return _saved['$fieldId|$imageDate|${spectralIndex.wire}'];
   }
 
   @override
-  Future<List<NdviImageModel>> getAll(String fieldId) async {
-    if (seeded.isNotEmpty) return seeded;
-    return _saved.values.where((model) => model.fieldId == fieldId).toList()
+  Future<List<NdviImageModel>> getAll(
+    String fieldId, {
+    NdviSpectralIndex? spectralIndex,
+  }) async {
+    if (seeded.isNotEmpty) {
+      return seeded
+          .where(
+            (m) =>
+                m.fieldId == fieldId &&
+                (spectralIndex == null || m.spectralIndex == spectralIndex),
+          )
+          .toList();
+    }
+    return _saved.values
+        .where(
+          (model) =>
+              model.fieldId == fieldId &&
+              (spectralIndex == null || model.spectralIndex == spectralIndex),
+        )
+        .toList()
       ..sort((a, b) => b.imageDate.compareTo(a.imageDate));
+  }
+
+  @override
+  Future<void> replaceSpectralIndexRows(
+    String fieldId,
+    NdviSpectralIndex spectralIndex,
+    List<NdviImage> images,
+  ) async {
+    seeded = const [];
+    _saved.removeWhere(
+      (_, m) => m.fieldId == fieldId && m.spectralIndex == spectralIndex,
+    );
+    for (final image in images) {
+      await save(image);
+    }
   }
 
   @override
   Future<void> save(NdviImage image) async {
     final model = NdviImageModel.fromEntity(image);
-    _saved['${model.fieldId}|${model.imageDate}'] = model;
+    _saved['${model.fieldId}|${model.imageDate}|${model.spectralIndex.wire}'] =
+        model;
   }
 
   @override
@@ -156,8 +193,8 @@ void main() {
   });
 
   test('cache TTL expirado dispara novo fetch remoto', () async {
-    cachePolicy.markSynced('F1', ndviOriginFingerprint(_summary));
-    cachePolicy.syncedAt['F1'] = DateTime(2026, 1, 1);
+    await cachePolicy.markSynced('F1', ndviOriginFingerprintWithTier(_summary, false));
+    cachePolicy.syncedAt['F1|ndvi'] = DateTime(2026, 1, 1);
     cachePolicy.clock = () => DateTime(2026, 1, 3);
 
     local.seeded = const [
@@ -235,7 +272,10 @@ void main() {
   });
 
   test('mudança de geometry invalida cache e refaz fetch', () async {
-    cachePolicy.markSynced('F1', ndviOriginFingerprint(_summary));
+    await cachePolicy.markSynced(
+      'F1',
+      ndviOriginFingerprintWithTier(_summary, false),
+    );
     local.seeded = const [
       NdviImageModel(
         id: 'OLD',
