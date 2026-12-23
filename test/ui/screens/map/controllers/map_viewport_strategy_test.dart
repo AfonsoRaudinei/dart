@@ -450,4 +450,34 @@ void main() {
       isFalse,
     );
   });
+
+  test('pan em waitingForData não reaplica o viewport', () {
+    expect(
+      shouldReapplyInitialViewport(
+        viewport: InitialViewportState.waitingForData,
+        mapReady: true,
+        cameraStillAtDefault: false,
+        explicitCameraIntent: false,
+        restoredThisBoot: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('notify de desenho vazio não reaplica', () {
+    expect(
+      shouldReapplyOnDrawingFeaturesChange(
+        previousHadPolygonPoints: false,
+        nextHadPolygonPoints: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldReapplyOnDrawingFeaturesChange(
+        previousHadPolygonPoints: false,
+        nextHadPolygonPoints: true,
+      ),
+      isTrue,
+    );
+  });
 }
