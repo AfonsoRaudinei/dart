@@ -164,6 +164,7 @@ void main() {
     required DrawingController controller,
     required MapController mapController,
     INdviLatestLookup? lookup,
+    IDrawingVisibleFieldResolver? visibleFieldResolver,
   }) async {
     late ProviderContainer container;
     await tester.pumpWidget(
@@ -174,7 +175,7 @@ void main() {
           ndviLatestLookupProvider.overrideWithValue(lookup ?? _Lookup()),
           ndviFieldPresenterProvider.overrideWithValue(presenter),
           drawingVisibleFieldResolverProvider.overrideWithValue(
-            const _PassthroughVisibleFieldResolver(),
+            visibleFieldResolver ?? const _PassthroughVisibleFieldResolver(),
           ),
           ndviFieldCacheRetargetProvider.overrideWithValue(
             const _NoOpNdviCacheRetarget(),
@@ -564,6 +565,49 @@ void main() {
       expect(container.read(mapNdviOverlayFieldIdProvider), isNull);
     });
   });
+
+  testWidgets(
+    'retarget com id stale mostra subfileira e datas após ndvi=1 na query',
+    (tester) async {
+      const staleId = 'stale-f1';
+      const visibleId = 'f1';
+      final feature = _feature();
+      final controller = DrawingController(repository: _DrawingRepo([feature]));
+      addTearDown(controller.dispose);
+      controller.selectFeature(feature);
+      final mapController = MapController();
+      addTearDown(mapController.dispose);
+
+      final container = await pumpToolbar(
+        tester,
+        dates: images,
+        presenter: _Presenter(null),
+        controller: controller,
+        mapController: mapController,
+        visibleFieldResolver: const _StaleToVisibleFieldResolver(
+          fromFieldId: staleId,
+          toFieldId: visibleId,
+        ),
+      );
+
+      container.read(mapNdviOverlayFieldIdProvider.notifier).state = staleId;
+      container
+          .read(mapNdviToolbarExpandedFieldIdProvider.notifier)
+          .state = staleId;
+      await tester.pump();
+      await tester.pump();
+      await container.read(mapNdviOverlaySummaryProvider.future);
+      await tester.pump();
+
+      expect(container.read(mapNdviOverlayFieldIdProvider), visibleId);
+      expect(container.read(mapNdviToolbarExpandedFieldIdProvider), visibleId);
+      expect(
+        find.byKey(const Key('map_talhao_ndvi_index_ndvi')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('map_talhao_ndvi_date_more')), findsOneWidget);
+    },
+  );
 }
 
 class _PassthroughVisibleFieldResolver implements IDrawingVisibleFieldResolver {
@@ -578,4 +622,20 @@ class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
 
   @override
   Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}
+}
+
+class _StaleToVisibleFieldResolver implements IDrawingVisibleFieldResolver {
+  const _StaleToVisibleFieldResolver({
+    required this.fromFieldId,
+    required this.toFieldId,
+  });
+
+  final String fromFieldId;
+  final String toFieldId;
+
+  @override
+  Future<String?> resolveVisibleFieldId(String fieldId) async {
+    if (fieldId == fromFieldId) return toFieldId;
+    return fieldId;
+  }
 }
