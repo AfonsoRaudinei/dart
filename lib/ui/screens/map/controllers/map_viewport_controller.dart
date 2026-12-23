@@ -23,6 +23,7 @@ import '../../../../modules/dashboard/domain/location_state.dart';
 import '../../../../modules/dashboard/providers/location_providers.dart';
 import '../../../../modules/dashboard/services/location_service.dart';
 import '../../../../modules/drawing/domain/models/drawing_models.dart';
+import '../../../../modules/drawing/presentation/providers/drawing_provider.dart';
 
 /// Produtor com papel conhecido encaixa nos talhões. Sem usuário, o mapa
 /// segue o GPS — e, se o fix não chega, as coordenadas já salvas da fazenda.
@@ -53,7 +54,55 @@ List<LatLng> polygonPointsFromFields(List<Talhao>? fields) {
   return points;
 }
 
+/// Polígonos e multipolígonos ativos já em memória — o que o mapa desenha.
+@visibleForTesting
+List<LatLng> polygonPointsFromDrawings(Iterable<DrawingFeature> features) {
+  final points = <LatLng>[];
+  for (final feature in features) {
+    if (!feature.properties.ativo) continue;
+    final geometry = feature.geometry;
+    if (geometry is DrawingPolygon) {
+      for (final ring in geometry.coordinates) {
+        points.addAll(ring.map((point) => LatLng(point[1], point[0])));
+      }
+    } else if (geometry is DrawingMultiPolygon) {
+      for (final polygon in geometry.coordinates) {
+        for (final ring in polygon) {
+          points.addAll(ring.map((point) => LatLng(point[1], point[0])));
+        }
+      }
+    }
+  }
+  return points;
+}
+
+/// GPS bloqueado ou serviço de localização desligado.
+@visibleForTesting
+bool locationBlocksGpsFix(LocationState state) {
+  return state == LocationState.permissionDenied ||
+      state == LocationState.serviceDisabled;
+}
+
 enum OfflineCameraChoice { storedFarm, gps, wait }
+
+enum DeniedGpsCameraChoice { farm, drawings, wait, abort }
+
+/// Sem GPS: fazenda primeiro; se os fields ainda carregam, espera.
+/// Fields vazios usam os desenhos. Só aborta quando fields e desenhos
+/// já assentaram e não há ponto algum.
+@visibleForTesting
+DeniedGpsCameraChoice resolveDeniedGpsCamera({
+  required bool hasFarmPoints,
+  required bool fieldsLoading,
+  required bool hasDrawingPoints,
+  required bool drawingsSettled,
+}) {
+  if (hasFarmPoints) return DeniedGpsCameraChoice.farm;
+  if (fieldsLoading) return DeniedGpsCameraChoice.wait;
+  if (hasDrawingPoints) return DeniedGpsCameraChoice.drawings;
+  if (!drawingsSettled) return DeniedGpsCameraChoice.wait;
+  return DeniedGpsCameraChoice.abort;
+}
 
 /// Produtor abre na fazenda salva. Sem fix GNSS, a fazenda do produtor
 /// ainda é a coordenada — o GPS só entra quando não há polígono local.
@@ -87,6 +136,43 @@ bool shouldCommitGpsMove({
   if (explicitCameraIntent) return false;
   return viewport != InitialViewportState.applied &&
       viewport != InitialViewportState.aborted;
+}
+
+/// Aborto cedo demais no default de São Paulo ainda pode enquadrar a fazenda
+/// quando fields/desenhos chegam. Pan, intent e restore de sessão ganham.
+@visibleForTesting
+bool shouldRecoverAbortedInitialViewport({
+  required InitialViewportState viewport,
+  required bool cameraStillAtDefault,
+  required bool explicitCameraIntent,
+  required bool restoredThisBoot,
+}) {
+  if (viewport != InitialViewportState.aborted) return false;
+  if (explicitCameraIntent || restoredThisBoot) return false;
+  return cameraStillAtDefault;
+}
+
+/// Listener reaplica viewport enquanto não applied; aborted só recupera
+/// se a câmera continua no default e ninguém mexeu no mapa.
+bool shouldReapplyInitialViewport({
+  required InitialViewportState viewport,
+  required bool mapReady,
+  required bool cameraStillAtDefault,
+  required bool explicitCameraIntent,
+  required bool restoredThisBoot,
+}) {
+  if (!mapReady) return false;
+  if (explicitCameraIntent || restoredThisBoot) return false;
+  if (viewport == InitialViewportState.applied) return false;
+  if (viewport == InitialViewportState.aborted) {
+    return shouldRecoverAbortedInitialViewport(
+      viewport: viewport,
+      cameraStillAtDefault: cameraStillAtDefault,
+      explicitCameraIntent: explicitCameraIntent,
+      restoredThisBoot: restoredThisBoot,
+    );
+  }
+  return true;
 }
 
 /// Alinha filtros do mapa com a fazenda do produtor (mesma regra do context card).
@@ -145,9 +231,20 @@ class MapViewportController {
     if (ref.read(explicitMapCameraIntentProvider).armed) return;
 
     final vp = ref.read(viewportStateProvider);
-    if (vp == InitialViewportState.applied ||
-        vp == InitialViewportState.aborted) {
+    if (vp == InitialViewportState.applied) {
       return;
+    }
+    if (vp == InitialViewportState.aborted) {
+      if (!shouldRecoverAbortedInitialViewport(
+        viewport: vp,
+        cameraStillAtDefault: _cameraStillAtPrivateMapDefault(mapController),
+        explicitCameraIntent: false,
+        restoredThisBoot: false,
+      )) {
+        return;
+      }
+      ref.read(viewportStateProvider.notifier).state =
+          InitialViewportState.waitingForData;
     }
 
     if (!isMapReady) {
@@ -208,7 +305,8 @@ class MapViewportController {
     }
 
     AsyncValue<List<Talhao>> fieldsState;
-    if (isProducer) {
+    final gpsBlocked = locationBlocksGpsFix(ref.read(locationStateProvider));
+    if (isProducer || gpsBlocked) {
       try {
         final fields = await ref.read(mapFieldsProvider.future);
         if (!isMounted) return;
@@ -235,6 +333,18 @@ class MapViewportController {
       }
       if (ref.read(explicitMapCameraIntentProvider).armed) return;
     }
+
+    if (locationBlocksGpsFix(ref.read(locationStateProvider))) {
+      await _applyDeniedGpsViewport(
+        ref: ref,
+        mapController: mapController,
+        isMounted: isMounted,
+        farmPoints: farmPoints,
+        fieldsLoading: fieldsState.isLoading,
+      );
+      return;
+    }
+
     final choice = resolveOfflineCamera(
       isProducer: isProducer,
       hasStoredFarmPoints: farmPoints.isNotEmpty,
@@ -288,6 +398,101 @@ class MapViewportController {
     }
   }
 
+  static bool _cameraStillAtPrivateMapDefault(MapController mapController) {
+    try {
+      final camera = mapController.camera;
+      return isDefaultPrivateMapCamera(camera.center, camera.zoom);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _viewportApplyStillAllowed({
+    required WidgetRef ref,
+    required bool isMounted,
+  }) {
+    if (!isMounted) return false;
+    if (ref.read(explicitMapCameraIntentProvider).armed) return false;
+    final vp = ref.read(viewportStateProvider);
+    return vp != InitialViewportState.applied &&
+        vp != InitialViewportState.aborted;
+  }
+
+  /// Sem GPS: espera fields, enquadra fazenda ou desenhos, aborta só no vazio.
+  static Future<void> _applyDeniedGpsViewport({
+    required WidgetRef ref,
+    required MapController mapController,
+    required bool isMounted,
+    required List<LatLng> farmPoints,
+    required bool fieldsLoading,
+  }) async {
+    if (!_viewportApplyStillAllowed(ref: ref, isMounted: isMounted)) return;
+
+    var drawingPoints = const <LatLng>[];
+    var drawingsSettled = false;
+    if (farmPoints.isEmpty && !fieldsLoading) {
+      drawingPoints = polygonPointsFromDrawings(
+        ref.read(drawingControllerProvider).features,
+      );
+      if (drawingPoints.isEmpty) {
+        try {
+          await ref.read(drawingControllerProvider).loadFeatures();
+          drawingsSettled = true;
+        } catch (_) {
+          drawingsSettled = false;
+        }
+        if (!_viewportApplyStillAllowed(ref: ref, isMounted: isMounted)) {
+          return;
+        }
+        drawingPoints = polygonPointsFromDrawings(
+          ref.read(drawingControllerProvider).features,
+        );
+      } else {
+        drawingsSettled = true;
+      }
+    }
+
+    final choice = resolveDeniedGpsCamera(
+      hasFarmPoints: farmPoints.isNotEmpty,
+      fieldsLoading: fieldsLoading,
+      hasDrawingPoints: drawingPoints.isNotEmpty,
+      drawingsSettled: drawingsSettled,
+    );
+
+    if (choice == DeniedGpsCameraChoice.farm) {
+      if (_fitFarmPoints(
+        ref: ref,
+        mapController: mapController,
+        isMounted: isMounted,
+        points: farmPoints,
+      )) {
+        return;
+      }
+    }
+
+    if (choice == DeniedGpsCameraChoice.drawings) {
+      if (_fitFarmPoints(
+        ref: ref,
+        mapController: mapController,
+        isMounted: isMounted,
+        points: drawingPoints,
+      )) {
+        return;
+      }
+    }
+
+    if (choice == DeniedGpsCameraChoice.wait ||
+        choice == DeniedGpsCameraChoice.farm ||
+        choice == DeniedGpsCameraChoice.drawings) {
+      ref.read(viewportStateProvider.notifier).state =
+          InitialViewportState.waitingForData;
+      return;
+    }
+
+    ref.read(viewportStateProvider.notifier).state =
+        InitialViewportState.aborted;
+  }
+
   static bool _fitFarmPoints({
     required WidgetRef ref,
     required MapController mapController,
@@ -325,18 +530,14 @@ class MapViewportController {
       return;
     }
 
-    if (locationState == LocationState.permissionDenied ||
-        locationState == LocationState.serviceDisabled) {
-      if (_fitFarmPoints(
+    if (locationBlocksGpsFix(locationState)) {
+      await _applyDeniedGpsViewport(
         ref: ref,
         mapController: mapController,
         isMounted: isMounted,
-        points: farmPoints,
-      )) {
-        return;
-      }
-      ref.read(viewportStateProvider.notifier).state =
-          InitialViewportState.aborted;
+        farmPoints: farmPoints,
+        fieldsLoading: fieldsLoading,
+      );
       return;
     }
 
