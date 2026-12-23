@@ -20,6 +20,7 @@ import '../../../modules/drawing/presentation/drawing_compact_selection_actions.
 import '../../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../screens/map/handlers/visit_check_in_talhoes.dart';
 import 'map_sheet_state.dart';
+import 'map_talhao_spectral_index_row.dart';
 import 'map_talhao_toolbar_placement.dart';
 
 export 'map_talhao_toolbar_placement.dart';
@@ -156,7 +157,7 @@ class _MapTalhaoSelectionToolbarState
         dateError.dateKey == dateSelection.dateKey;
     final resolvedToolbarHeight =
         MapTalhaoSelectionToolbar.toolbarHeight +
-        (showIndexRow ? _mapNdviDateRowHeight : 0) +
+        (showIndexRow ? mapTalhaoSpectralIndexRowHeight : 0) +
         (showDateRow ? _mapNdviDateRowHeight : 0) +
         (showDateError ? _mapNdviDateErrorHeight : 0) +
         (showStatusPanel ? _mapNdviDateRowHeight : 0);
@@ -294,7 +295,7 @@ class _MapTalhaoSelectionToolbarState
                     ),
                   ),
                   if (showIndexRow)
-                    _MapSpectralIndexRow(barWidth: toolbarWidth),
+                    MapTalhaoSpectralIndexRow(barWidth: toolbarWidth),
                   if (showDateRow)
                     _MapNdviDateBar(
                       fieldId: feature.id,
@@ -448,109 +449,6 @@ class _ToolbarChip extends StatelessWidget {
 }
 
 const _mapNdviDateRowHeight = 48.0;
-
-class _MapSpectralIndexRow extends StatelessWidget {
-  const _MapSpectralIndexRow({required this.barWidth});
-
-  final double barWidth;
-
-  static const _indices = <({String key, String label, bool enabled})>[
-    (key: 'ndvi', label: 'NDVI', enabled: true),
-    (key: 'ndre', label: 'NDRE', enabled: false),
-    (key: 'ndmi', label: 'NDMI', enabled: false),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: barWidth,
-      height: _mapNdviDateRowHeight,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        child: Row(
-          children: [
-            for (final index in _indices) ...[
-              Expanded(
-                child: _SpectralIndexPill(
-                  key: Key('map_talhao_ndvi_index_${index.key}'),
-                  label: index.label,
-                  selected: index.enabled,
-                  enabled: index.enabled,
-                ),
-              ),
-              if (index != _indices.last) const SizedBox(width: 4),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SpectralIndexPill extends StatelessWidget {
-  const _SpectralIndexPill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.enabled,
-  });
-
-  final String label;
-  final bool selected;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = selected ? const Color(0xFF1D1D1F) : const Color(0xFFE8E8ED);
-    final onFill = selected ? const Color(0xFFFFFFFF) : const Color(0xFF1D1D1F);
-    final content = Container(
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? const Color(0xFF1D1D1F) : const Color(0x00000000),
-          width: selected ? 2 : 0,
-        ),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          maxLines: 1,
-          style: TextStyle(
-            color: onFill,
-            fontWeight: FontWeight.w600,
-            fontSize: 12,
-          ),
-        ),
-      ),
-    );
-
-    Widget pill;
-    if (enabled) {
-      pill = Material(
-        color: fill,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => HapticFeedback.lightImpact(),
-          child: content,
-        ),
-      );
-    } else {
-      pill = Material(
-        color: fill,
-        borderRadius: BorderRadius.circular(12),
-        child: content,
-      );
-    }
-    if (!enabled) {
-      return Opacity(opacity: 0.4, child: pill);
-    }
-    return pill;
-  }
-}
 
 class _TalhaoCondicaoPanel extends StatelessWidget {
   const _TalhaoCondicaoPanel({
