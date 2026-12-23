@@ -44,7 +44,6 @@ List<LatLng> producerCameraPoints({
 }
 
 /// Pontos do polígono já persistido em `fields.bordadura_geo`.
-@visibleForTesting
 List<LatLng> polygonPointsFromFields(List<Talhao>? fields) {
   if (fields == null) return const [];
   final points = <LatLng>[];
@@ -55,7 +54,6 @@ List<LatLng> polygonPointsFromFields(List<Talhao>? fields) {
 }
 
 /// Polígonos e multipolígonos ativos já em memória — o que o mapa desenha.
-@visibleForTesting
 List<LatLng> polygonPointsFromDrawings(Iterable<DrawingFeature> features) {
   final points = <LatLng>[];
   for (final feature in features) {
@@ -154,6 +152,7 @@ bool shouldRecoverAbortedInitialViewport({
 
 /// Listener reaplica viewport enquanto não applied; aborted só recupera
 /// se a câmera continua no default e ninguém mexeu no mapa.
+/// Pan em waitingForData também impede o reapply.
 bool shouldReapplyInitialViewport({
   required InitialViewportState viewport,
   required bool mapReady,
@@ -163,6 +162,7 @@ bool shouldReapplyInitialViewport({
 }) {
   if (!mapReady) return false;
   if (explicitCameraIntent || restoredThisBoot) return false;
+  if (!cameraStillAtDefault) return false;
   if (viewport == InitialViewportState.applied) return false;
   if (viewport == InitialViewportState.aborted) {
     return shouldRecoverAbortedInitialViewport(
@@ -173,6 +173,50 @@ bool shouldReapplyInitialViewport({
     );
   }
   return true;
+}
+
+/// Notify de desenho só reaplica quando o polígono aparece.
+bool shouldReapplyOnDrawingFeaturesChange({
+  required bool previousHadPolygonPoints,
+  required bool nextHadPolygonPoints,
+}) {
+  return !previousHadPolygonPoints && nextHadPolygonPoints;
+}
+
+/// Fields só reaplicam na transição de loading para dado assentado.
+bool shouldReapplyOnFieldsChange({
+  required bool previousLoading,
+  required bool nextSettled,
+}) {
+  return previousLoading && nextSettled;
+}
+
+/// Listen de desenho ainda sem polígono, com fields vazios já assentados,
+/// encerra a espera. Listen seguinte com a mesma ausência não reabre apply.
+bool shouldAbortAfterEmptyDrawingListen({
+  required bool nextHadPolygonPoints,
+  required bool fieldsSettledEmpty,
+  required InitialViewportState viewport,
+  required bool cameraStillAtDefault,
+  required bool explicitCameraIntent,
+  required bool restoredThisBoot,
+}) {
+  if (nextHadPolygonPoints) return false;
+  if (!fieldsSettledEmpty) return false;
+  if (!cameraStillAtDefault) return false;
+  if (explicitCameraIntent || restoredThisBoot) return false;
+  return viewport == InitialViewportState.waitingForData ||
+      viewport == InitialViewportState.waitingForMap ||
+      viewport == InitialViewportState.idle;
+}
+
+/// Movimento automático só vale no default de São Paulo.
+bool shouldCommitAutomaticCameraMove({
+  required bool cameraStillAtDefault,
+  required bool explicitCameraIntent,
+}) {
+  if (explicitCameraIntent) return false;
+  return cameraStillAtDefault;
 }
 
 /// Alinha filtros do mapa com a fazenda do produtor (mesma regra do context card).
@@ -202,6 +246,28 @@ void syncProducerMapFarmSelection(
 class MapViewportController {
   MapViewportController._();
 
+  static bool _applyInFlight = false;
+  static bool _deniedGpsEmptyDrawingsObserved = false;
+
+  /// Um voo de apply por vez. O segundo pedido sai sem efeito.
+  @visibleForTesting
+  static bool beginInitialViewportApply() {
+    if (_applyInFlight) return false;
+    _applyInFlight = true;
+    return true;
+  }
+
+  @visibleForTesting
+  static void endInitialViewportApply() {
+    _applyInFlight = false;
+  }
+
+  @visibleForTesting
+  static void resetInitialViewportApplyGate() {
+    _applyInFlight = false;
+    _deniedGpsEmptyDrawingsObserved = false;
+  }
+
   /// Aplica o viewport inicial do mapa.
   ///
   /// Estratégia A (produtor): encaixa câmera nos bounds dos talhões.
@@ -211,6 +277,27 @@ class MapViewportController {
   /// Requer [isMapReady] e [isMounted] como guards de ciclo de vida,
   /// pois o método é assíncrono e pode executar após dispose.
   static Future<void> apply({
+    required WidgetRef ref,
+    required MapController mapController,
+    required bool isMapReady,
+    required bool isMounted,
+  }) async {
+    if (!isMounted) return;
+    if (!beginInitialViewportApply()) return;
+
+    try {
+      await _applyBody(
+        ref: ref,
+        mapController: mapController,
+        isMapReady: isMapReady,
+        isMounted: isMounted,
+      );
+    } finally {
+      endInitialViewportApply();
+    }
+  }
+
+  static Future<void> _applyBody({
     required WidgetRef ref,
     required MapController mapController,
     required bool isMapReady,
@@ -231,6 +318,9 @@ class MapViewportController {
     if (ref.read(explicitMapCameraIntentProvider).armed) return;
 
     final vp = ref.read(viewportStateProvider);
+    if (vp == InitialViewportState.idle) {
+      _deniedGpsEmptyDrawingsObserved = false;
+    }
     if (vp == InitialViewportState.applied) {
       return;
     }
@@ -250,6 +340,14 @@ class MapViewportController {
     if (!isMapReady) {
       ref.read(viewportStateProvider.notifier).state =
           InitialViewportState.waitingForMap;
+      return;
+    }
+
+    if (_yieldIfUserMovedCamera(
+      ref: ref,
+      mapController: mapController,
+      isMounted: isMounted,
+    )) {
       return;
     }
 
@@ -294,6 +392,13 @@ class MapViewportController {
               vpFocus == InitialViewportState.aborted) {
             return;
           }
+          if (_yieldIfUserMovedCamera(
+            ref: ref,
+            mapController: mapController,
+            isMounted: isMounted,
+          )) {
+            return;
+          }
           if (focusPoints.isNotEmpty &&
               fitVisitFocusPointsOnMap(mapController, focusPoints)) {
             ref.read(viewportStateProvider.notifier).state =
@@ -318,6 +423,14 @@ class MapViewportController {
       fieldsState = ref.read(mapFieldsProvider);
     }
 
+    if (_yieldIfUserMovedCamera(
+      ref: ref,
+      mapController: mapController,
+      isMounted: isMounted,
+    )) {
+      return;
+    }
+
     var farmPoints = polygonPointsFromFields(fieldsState.valueOrNull);
     if (farmPoints.isEmpty && !fieldsState.isLoading) {
       farmPoints = await _linkedConsultantCameraPoints(
@@ -332,6 +445,13 @@ class MapViewportController {
         return;
       }
       if (ref.read(explicitMapCameraIntentProvider).armed) return;
+      if (_yieldIfUserMovedCamera(
+        ref: ref,
+        mapController: mapController,
+        isMounted: isMounted,
+      )) {
+        return;
+      }
     }
 
     if (locationBlocksGpsFix(ref.read(locationStateProvider))) {
@@ -418,6 +538,25 @@ class MapViewportController {
         vp != InitialViewportState.aborted;
   }
 
+  /// Pan do usuário encerra o viewport automático sem puxar a câmera de volta.
+  static bool _yieldIfUserMovedCamera({
+    required WidgetRef ref,
+    required MapController mapController,
+    required bool isMounted,
+  }) {
+    if (!isMounted) return true;
+    if (shouldCommitAutomaticCameraMove(
+      cameraStillAtDefault: _cameraStillAtPrivateMapDefault(mapController),
+      explicitCameraIntent: ref.read(explicitMapCameraIntentProvider).armed,
+    )) {
+      return false;
+    }
+    if (ref.read(explicitMapCameraIntentProvider).armed) return true;
+    ref.read(viewportStateProvider.notifier).state =
+        InitialViewportState.applied;
+    return true;
+  }
+
   /// Sem GPS: espera fields, enquadra fazenda ou desenhos, aborta só no vazio.
   static Future<void> _applyDeniedGpsViewport({
     required WidgetRef ref,
@@ -427,6 +566,13 @@ class MapViewportController {
     required bool fieldsLoading,
   }) async {
     if (!_viewportApplyStillAllowed(ref: ref, isMounted: isMounted)) return;
+    if (_yieldIfUserMovedCamera(
+      ref: ref,
+      mapController: mapController,
+      isMounted: isMounted,
+    )) {
+      return;
+    }
 
     var drawingPoints = const <LatLng>[];
     var drawingsSettled = false;
@@ -434,21 +580,13 @@ class MapViewportController {
       drawingPoints = polygonPointsFromDrawings(
         ref.read(drawingControllerProvider).features,
       );
-      if (drawingPoints.isEmpty) {
-        try {
-          await ref.read(drawingControllerProvider).loadFeatures();
-          drawingsSettled = true;
-        } catch (_) {
-          drawingsSettled = false;
-        }
-        if (!_viewportApplyStillAllowed(ref: ref, isMounted: isMounted)) {
-          return;
-        }
-        drawingPoints = polygonPointsFromDrawings(
-          ref.read(drawingControllerProvider).features,
-        );
-      } else {
+      if (drawingPoints.isNotEmpty) {
         drawingsSettled = true;
+      } else if (_deniedGpsEmptyDrawingsObserved) {
+        drawingsSettled = true;
+      } else {
+        _deniedGpsEmptyDrawingsObserved = true;
+        drawingsSettled = false;
       }
     }
 
@@ -500,6 +638,13 @@ class MapViewportController {
     required List<LatLng> points,
   }) {
     if (!isMounted || points.isEmpty) return false;
+    if (_yieldIfUserMovedCamera(
+      ref: ref,
+      mapController: mapController,
+      isMounted: isMounted,
+    )) {
+      return true;
+    }
     try {
       mapController.fitCamera(
         CameraFit.bounds(
@@ -554,6 +699,13 @@ class MapViewportController {
         explicitCameraIntent: ref.read(explicitMapCameraIntentProvider).armed,
       );
       if (!stillAllowed) return;
+      if (_yieldIfUserMovedCamera(
+        ref: ref,
+        mapController: mapController,
+        isMounted: isMounted,
+      )) {
+        return;
+      }
 
       if (position != null) {
         mapController.move(position.position, 16.0);
