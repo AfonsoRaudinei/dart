@@ -60,9 +60,14 @@ final mapNdviSelectedDateProvider =
 
 /// Último raster que cobriu o polígono, para manter a imagem se a data nova falhar.
 class MapNdviRetainedSummary {
-  const MapNdviRetainedSummary({required this.fieldId, required this.summary});
+  const MapNdviRetainedSummary({
+    required this.fieldId,
+    required this.spectralIndex,
+    required this.summary,
+  });
 
   final String fieldId;
+  final NdviSpectralIndex spectralIndex;
   final NdviLatestSummary summary;
 }
 
@@ -70,6 +75,7 @@ class MapNdviRetainedSummaryNotifier extends Notifier<MapNdviRetainedSummary?> {
   @override
   MapNdviRetainedSummary? build() {
     ref.watch(mapNdviOverlayFieldIdProvider);
+    ref.watch(mapNdviSpectralIndexProvider);
     return null;
   }
 
@@ -154,8 +160,8 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
       imageDate: dateKey,
       spectralIndex: spectralIndex,
     );
-    if (!_mapNdviRequestStillCurrent(ref, fieldId, dateKey)) {
-      return summary;
+    if (!_mapNdviRequestStillCurrent(ref, fieldId, dateKey, spectralIndex)) {
+      return _overlaySummaryIfSuperseded(ref, fieldId);
     }
     final covers = mapNdviSummaryCoversField(summary);
     if (covers && summary != null) {
@@ -167,7 +173,13 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
       }
       ref
           .read(mapNdviRetainedSummaryProvider.notifier)
-          .keep(MapNdviRetainedSummary(fieldId: fieldId, summary: summary));
+          .keep(
+            MapNdviRetainedSummary(
+              fieldId: fieldId,
+              spectralIndex: spectralIndex,
+              summary: summary,
+            ),
+          );
       ref.read(mapNdviOverlayDateErrorProvider.notifier).report(null);
       return summary;
     }
@@ -176,16 +188,22 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
       final retained = ref.read(mapNdviRetainedSummaryProvider);
       final error = MapNdviDateError(fieldId: fieldId, dateKey: dateKey);
       ref.read(mapNdviOverlayDateErrorProvider.notifier).report(error);
-      if (retained != null && retained.fieldId == fieldId) {
+      if (retained != null &&
+          retained.fieldId == fieldId &&
+          retained.spectralIndex == spectralIndex) {
         return retained.summary;
       }
     }
     return summary;
   } catch (_) {
-    if (!_mapNdviRequestStillCurrent(ref, fieldId, dateKey)) return null;
+    if (!_mapNdviRequestStillCurrent(ref, fieldId, dateKey, spectralIndex)) {
+      return _overlaySummaryIfSuperseded(ref, fieldId);
+    }
     if (dateKey != null) {
       final retained = ref.read(mapNdviRetainedSummaryProvider);
-      if (retained != null && retained.fieldId == fieldId) {
+      if (retained != null &&
+          retained.fieldId == fieldId &&
+          retained.spectralIndex == spectralIndex) {
         ref
             .read(mapNdviOverlayDateErrorProvider.notifier)
             .report(MapNdviDateError(fieldId: fieldId, dateKey: dateKey));
@@ -196,10 +214,28 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
   }
 });
 
-bool _mapNdviRequestStillCurrent(Ref ref, String fieldId, String? dateKey) {
+/// Requisição obsoleta: não aplica raster/stats do índice antigo; mantém o atual.
+NdviLatestSummary? _overlaySummaryIfSuperseded(Ref ref, String fieldId) {
+  final retained = ref.read(mapNdviRetainedSummaryProvider);
+  final currentIndex = ref.read(mapNdviSpectralIndexProvider);
+  if (retained != null &&
+      retained.fieldId == fieldId &&
+      retained.spectralIndex == currentIndex) {
+    return retained.summary;
+  }
+  return null;
+}
+
+bool _mapNdviRequestStillCurrent(
+  Ref ref,
+  String fieldId,
+  String? dateKey,
+  NdviSpectralIndex spectralIndex,
+) {
   final overlayId = ref.read(mapNdviOverlayFieldIdProvider);
   if (overlayId == null || overlayId.isEmpty) return false;
   if (overlayId != fieldId) return false;
+  if (ref.read(mapNdviSpectralIndexProvider) != spectralIndex) return false;
   final selection = ref.read(mapNdviSelectedDateProvider);
   final currentKey = selection != null && selection.fieldId == fieldId
       ? selection.dateKey

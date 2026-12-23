@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/contracts/i_drawing_visible_field_resolver.dart';
@@ -174,9 +176,37 @@ void main() {
       NdviSpectralIndex.ndre,
     ]);
   });
+
+  test('resposta atrasada de índice antigo não prevalece', () async {
+    final lookup = _RaceLookup();
+    final container = _container(lookup);
+    addTearDown(container.dispose);
+    final keep = container.listen(mapNdviOverlaySummaryProvider, (_, __) {});
+    addTearDown(keep.close);
+
+    container.read(mapNdviOverlayFieldIdProvider.notifier).state = 'f1';
+    container.read(mapNdviSpectralIndexProvider.notifier).state =
+        NdviSpectralIndex.ndvi;
+    final blockedNdvi = container.read(mapNdviOverlaySummaryProvider.future);
+
+    container.read(mapNdviSpectralIndexProvider.notifier).state =
+        NdviSpectralIndex.ndre;
+    final ndreSummary =
+        await container.read(mapNdviOverlaySummaryProvider.future);
+    expect(ndreSummary?.sourceLabel, 'Sentinel NDRE');
+
+    lookup.releaseBlockedNdvi?.complete();
+    final staleNdvi = await blockedNdvi;
+    expect(staleNdvi?.sourceLabel, isNot('Sentinel NDVI'));
+
+    expect(
+      container.read(mapNdviOverlaySummaryProvider).valueOrNull?.sourceLabel,
+      'Sentinel NDRE',
+    );
+  });
 }
 
-ProviderContainer _container(_RecordingLookup lookup) {
+ProviderContainer _container(INdviLatestLookup lookup) {
   return ProviderContainer(
     overrides: [
       ndviLatestLookupProvider.overrideWithValue(lookup),
@@ -220,6 +250,37 @@ class _NoOpNdviCacheRetarget implements INdviFieldCacheRetarget {
 
   @override
   Future<void> retargetFieldCache(String fromFieldId, String toFieldId) async {}
+}
+
+class _RaceLookup implements INdviLatestLookup {
+  Completer<void>? releaseBlockedNdvi;
+  var _blockedNdviOnce = false;
+
+  @override
+  Future<NdviLatestSummary?> getLatest(
+    String fieldId, {
+    String? imageDate,
+    DateTime? onOrBefore,
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
+  }) async {
+    if (spectralIndex == NdviSpectralIndex.ndvi && !_blockedNdviOnce) {
+      _blockedNdviOnce = true;
+      releaseBlockedNdvi = Completer<void>();
+      await releaseBlockedNdvi!.future;
+    }
+    return NdviLatestSummary(
+      imageDate: DateTime.parse(imageDate ?? '2026-10-28'),
+      ndviMean: spectralIndex == NdviSpectralIndex.ndre ? 0.7 : 0.5,
+      ndviMin: 0.1,
+      ndviMax: 0.9,
+      sourceLabel: spectralIndex == NdviSpectralIndex.ndre
+          ? 'Sentinel NDRE'
+          : 'Sentinel NDVI',
+      source: 'sentinel',
+      isColormap: true,
+      imageUrl: 'https://example.com/${spectralIndex.wire}.png',
+    );
+  }
 }
 
 class _RecordingLookup implements INdviLatestLookup {
