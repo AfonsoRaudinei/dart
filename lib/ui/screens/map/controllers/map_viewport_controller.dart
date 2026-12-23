@@ -192,8 +192,11 @@ bool shouldReapplyOnFieldsChange({
 }
 
 /// Listen de desenho ainda sem polígono, com fields vazios já assentados,
-/// encerra a espera. Listen seguinte com a mesma ausência não reabre apply.
+/// encerra a espera **sem GPS**. Com fix disponível o apply segue em
+/// `waitingForData` até `getCurrentPosition()`. Listen seguinte com a mesma
+/// ausência não reabre apply.
 bool shouldAbortAfterEmptyDrawingListen({
+  required bool gpsLocationBlocked,
   required bool nextHadPolygonPoints,
   required bool fieldsSettledEmpty,
   required InitialViewportState viewport,
@@ -201,6 +204,7 @@ bool shouldAbortAfterEmptyDrawingListen({
   required bool explicitCameraIntent,
   required bool restoredThisBoot,
 }) {
+  if (!gpsLocationBlocked) return false;
   if (nextHadPolygonPoints) return false;
   if (!fieldsSettledEmpty) return false;
   if (!cameraStillAtDefault) return false;
