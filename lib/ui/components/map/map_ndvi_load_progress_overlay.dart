@@ -120,8 +120,8 @@ class MapNdviLoadProgressOverlay extends ConsumerWidget {
                       ref.read(mapNdviOverlayFieldIdProvider.notifier).state =
                           null;
                       ref
-                          .read(mapNdviMonochromeEnabledProvider.notifier)
-                          .state = false;
+                          .read(mapNdviToolbarExpandedFieldIdProvider.notifier)
+                          .state = null;
                     },
                     icon: Icon(
                       Icons.close_rounded,
