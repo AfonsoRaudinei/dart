@@ -314,6 +314,7 @@ void main() {
     await tester.pump();
 
     expect(host.ref.read(mapNdviOverlayFieldIdProvider), 'd1');
+    expect(host.ref.read(mapNdviToolbarExpandedFieldIdProvider), 'd1');
     expect(host.focuses.single.drawingId, 'd1');
 
     handle(
@@ -326,9 +327,12 @@ void main() {
     );
 
     expect(host.ref.read(mapNdviOverlayFieldIdProvider), isNull);
+    expect(host.ref.read(mapNdviToolbarExpandedFieldIdProvider), isNull);
   });
 
-  testWidgets('ndvi=1 define overlay no talhão do drawingId', (tester) async {
+  testWidgets('ndvi=1 expande subfileira NDVI no talhão do drawingId', (
+    tester,
+  ) async {
     final host = await pumpHandlerHost(tester);
 
     handle(
@@ -342,5 +346,6 @@ void main() {
     await tester.pump();
 
     expect(host.ref.read(mapNdviOverlayFieldIdProvider), 'd1');
+    expect(host.ref.read(mapNdviToolbarExpandedFieldIdProvider), 'd1');
   });
 }
