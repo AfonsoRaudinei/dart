@@ -126,6 +126,10 @@ final mapNdviOverlaySummaryProvider = FutureProvider<NdviLatestSummary?>((
     await ref
         .read(ndviFieldCacheRetargetProvider)
         .retargetFieldCache(rawFieldId, resolvedFieldId);
+    if (ref.read(mapNdviToolbarExpandedFieldIdProvider) == rawFieldId) {
+      ref.read(mapNdviToolbarExpandedFieldIdProvider.notifier).state =
+          resolvedFieldId;
+    }
     if (ref.read(mapNdviOverlayFieldIdProvider) == rawFieldId) {
       ref.read(mapNdviOverlayFieldIdProvider.notifier).state = resolvedFieldId;
     }
