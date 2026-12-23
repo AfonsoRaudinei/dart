@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/consultoria/clients/domain/agronomic_models.dart';
 import 'package:soloforte_app/modules/consultoria/fields/data/repositories/field_repository.dart';
 import 'package:soloforte_app/modules/consultoria/fields/infra/field_lookup_geofence_adapter.dart';
@@ -85,6 +86,7 @@ class FakeRemoteDataSource implements NdviRemoteDatasource {
     String? geometry,
     String? date,
     String source = 'auto',
+    NdviSpectralIndex spectralIndex = NdviSpectralIndex.ndvi,
   }) async {
     called = true;
     lastBbox = bbox;
