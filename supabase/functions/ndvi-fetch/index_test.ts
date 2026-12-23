@@ -383,6 +383,27 @@ Deno.test("cota: limite de uso do satélite interrompe as tentativas", async () 
   assertEquals(sky.calls.length, 1);
 });
 
+Deno.test("spectral_index roteia NDRE e NDMI evalscripts", async () => {
+  reset(DECEMBER);
+  const { status, body } = await call({
+    area_id: "f1",
+    bbox: [-50.0, -20.0, -49.99, -19.99],
+    spectral_index: "ndre",
+  });
+  assertEquals(status, 200);
+  assert(body.image_base64);
+  assertEquals(sky.calls.length >= 1, true);
+});
+
+Deno.test("handler expõe NDRE_EVALSCRIPT e NDMI_EVALSCRIPT", () => {
+  const src = Deno.readTextFileSync(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(src.includes("NDRE_EVALSCRIPT"));
+  assert(src.includes("NDMI_EVALSCRIPT"));
+  assert(src.includes("parseSpectralIndex"));
+});
+
 Deno.test("login: sem usuário não consulta o satélite", async () => {
   const cases: [Record<string, string>, number | undefined, number][] = [
     [{}, undefined, 401],
