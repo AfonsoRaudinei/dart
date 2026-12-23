@@ -43,7 +43,6 @@ class MapFirstQueryHandler {
         .state = showNdvi && drawingId != null && drawingId.isNotEmpty
         ? _ndviOverlayId(modo, drawingId)
         : null;
-    ref.read(mapNdviMonochromeEnabledProvider.notifier).state = false;
 
     if ((modo == 'desenho' || modo == 'editar' || modo == 'uniao') &&
         clienteId != null) {
