@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
+import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_spectral_colormap.dart';
 
-/// Faixa compacta das cinco classes de NDVI, ao lado do raster.
-///
-/// Recolhida mostra só as cinco cores. Um toque ou um arrasto horizontal
-/// curto abre ou esconde os rótulos, de cima para baixo, com o nome e a faixa
-/// de NDVI de cada [NdviColorClass].
-class MapNdviColorLegend extends StatefulWidget {
+/// Faixa compacta das cinco classes do índice espectral ativo, ao lado do raster.
+class MapNdviColorLegend extends ConsumerStatefulWidget {
   const MapNdviColorLegend({
     super.key,
     this.labelsToTheRight = true,
     this.refined = false,
+    this.spectralIndex,
   });
 
   /// Texto à direita dos blocos. No mapa isso é a legenda à esquerda do raster.
   final bool labelsToTheRight;
 
-  /// Imagem do plano Ouro: a faixa 0,2 a 0,4 tem outra cor.
+  /// Imagem do plano Ouro (só NDVI): a faixa 0,2 a 0,4 tem outra cor.
   final bool refined;
+
+  /// Quando null, lê [mapNdviSpectralIndexProvider].
+  final NdviSpectralIndex? spectralIndex;
 
   static const double swatchWidth = 16;
   static const double blockHeight = 20;
@@ -27,10 +31,10 @@ class MapNdviColorLegend extends StatefulWidget {
   static const double stripHeight = blockHeight * 5 + verticalPadding * 2;
 
   @override
-  State<MapNdviColorLegend> createState() => _MapNdviColorLegendState();
+  ConsumerState<MapNdviColorLegend> createState() => _MapNdviColorLegendState();
 }
 
-class _MapNdviColorLegendState extends State<MapNdviColorLegend> {
+class _MapNdviColorLegendState extends ConsumerState<MapNdviColorLegend> {
   static const double _dragThreshold = 8;
 
   bool _open = false;
@@ -41,9 +45,18 @@ class _MapNdviColorLegendState extends State<MapNdviColorLegend> {
 
   @override
   Widget build(BuildContext context) {
-    final swatches = _NdviLegendSwatches(refined: widget.refined);
+    final NdviSpectralIndex index =
+        widget.spectralIndex ?? ref.watch(mapNdviSpectralIndexProvider);
+    final refined = widget.refined && index == NdviSpectralIndex.ndvi;
+    final classes = ndviSpectralColormapClasses(index, refined: refined);
+
+    final swatches = _NdviLegendSwatches(classes: classes, refined: refined);
     final labels = _open
-        ? _NdviLegendLabels(againstSwatchesOnTheRight: !widget.labelsToTheRight)
+        ? _NdviLegendLabels(
+            classes: classes,
+            refined: refined,
+            againstSwatchesOnTheRight: !widget.labelsToTheRight,
+          )
         : null;
     return GestureDetector(
       key: const Key('map_ndvi_legend'),
@@ -87,17 +100,33 @@ class _MapNdviColorLegendState extends State<MapNdviColorLegend> {
                 ],
               ),
               if (_open)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(6, 4, 6, 2),
-                  child: Text(
-                    kNdviCloudLegendLabel,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: Color(0xFF55555A),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w500,
-                      height: 1,
-                    ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ndviSpectralDimensionLabel(index),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Color(0xFF1D1D1F),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        kNdviCloudLegendLabel,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Color(0xFF55555A),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w500,
+                          height: 1,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -109,8 +138,12 @@ class _MapNdviColorLegendState extends State<MapNdviColorLegend> {
 }
 
 class _NdviLegendSwatches extends StatelessWidget {
-  const _NdviLegendSwatches({required this.refined});
+  const _NdviLegendSwatches({
+    required this.classes,
+    required this.refined,
+  });
 
+  final List<NdviSpectralColorClass> classes;
   final bool refined;
 
   @override
@@ -118,10 +151,10 @@ class _NdviLegendSwatches extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final item in NdviColorClass.values)
+        for (final item in classes)
           _NdviLegendSwatch(
-            key: Key('map_ndvi_legend_swatch_${item.name}'),
-            color: Color(item.argb(refined: refined)),
+            key: Key('map_ndvi_legend_swatch_${item.key}'),
+            color: Color(item.colorArgb(refined: refined)),
           ),
       ],
     );
@@ -202,9 +235,14 @@ class _NdviLeafPainter extends CustomPainter {
 }
 
 class _NdviLegendLabels extends StatelessWidget {
-  const _NdviLegendLabels({required this.againstSwatchesOnTheRight});
+  const _NdviLegendLabels({
+    required this.classes,
+    required this.refined,
+    required this.againstSwatchesOnTheRight,
+  });
 
-  /// Texto à esquerda dos blocos encosta neles pela direita.
+  final List<NdviSpectralColorClass> classes;
+  final bool refined;
   final bool againstSwatchesOnTheRight;
 
   @override
@@ -220,7 +258,7 @@ class _NdviLegendLabels extends StatelessWidget {
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start,
         children: [
-          for (final item in NdviColorClass.values)
+          for (final item in classes)
             _NdviLegendLabel(item, align: align),
         ],
       ),
@@ -228,11 +266,10 @@ class _NdviLegendLabels extends StatelessWidget {
   }
 }
 
-/// Texto escuro: amarelo e verde-claro não se leem sobre o fundo branco.
 class _NdviLegendLabel extends StatelessWidget {
   const _NdviLegendLabel(this.item, {required this.align});
 
-  final NdviColorClass item;
+  final NdviSpectralColorClass item;
   final Alignment align;
 
   @override
