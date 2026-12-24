@@ -108,6 +108,46 @@ void main() {
     expect(selector.hintText, 'Buscar cliente');
   });
 
+  testWidgets('fazenda inexistente não preenche cliente nem plantio', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserRoleProvider.overrideWithValue(UserRole.consultor),
+          clientLookupProvider.overrideWithValue(FakeClientLookup()),
+          activeVisitContextLookupProvider.overrideWithValue(
+            _EmptyVisitLookup(),
+          ),
+          iFarmLookupProvider.overrideWithValue(_FarmLookup()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: OccurrenceCreationSheet(
+              latitude: -10.12345,
+              longitude: -48.54321,
+              talhaoPrefill: const OccurrenceTalhaoPrefill(
+                fieldId: 'field-1',
+                talhaoNome: 'Talhão Norte',
+                clientId: '',
+                fazendaId: 'farm-missing',
+                cultivar: 'Olimpo RR',
+              ),
+              onConfirm: (_) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final selector = tester.widget<OccurrenceClientSelector>(
+      find.byType(OccurrenceClientSelector),
+    );
+    expect(selector.selectedClient, isNull);
+    expect(find.text('Olimpo RR'), findsNothing);
+  });
+
   testWidgets('pré-seleciona cliente e exibe ponto definido no mapa', (
     tester,
   ) async {
