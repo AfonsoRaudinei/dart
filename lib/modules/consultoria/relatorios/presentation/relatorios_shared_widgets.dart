@@ -224,9 +224,7 @@ class _RelatoriosSegmentBar extends StatelessWidget {
             : EdgeInsets.zero,
         decoration: BoxDecoration(
           color: isSelected
-              ? (context.isPremiumDark
-                  ? const Color(0xFF3A3A3C)
-                  : Colors.white)
+              ? (context.isPremiumDark ? const Color(0xFF3A3A3C) : Colors.white)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           boxShadow: isSelected
@@ -617,6 +615,180 @@ class _InsetGroupHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opção de um filtro em menu ([_RelatoriosFilterPill]).
+class _RelatoriosFilterOption<T> {
+  final T value;
+  final String label;
+
+  const _RelatoriosFilterOption(this.value, this.label);
+}
+
+/// Linha única de filtros (iOS premium): pílulas que abrem um menu em sheet,
+/// no lugar de fileiras de chips que ocupavam a tela. Rola na horizontal se
+/// faltar largura; "Limpar" aparece só quando há filtro ativo.
+class _RelatoriosFilterBar extends StatelessWidget {
+  final List<Widget> pills;
+  final VoidCallback? onClear;
+
+  const _RelatoriosFilterBar({required this.pills, this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final pill in pills) ...[pill, const SizedBox(width: 8)],
+          if (onClear != null)
+            TextButton(
+              key: const Key('relatorios_filter_clear'),
+              onPressed: onClear,
+              style: TextButton.styleFrom(
+                foregroundColor: context.themeAccent,
+                minimumSize: const Size(44, 34),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Limpar',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pílula de filtro: mostra o título (ex.: "Status") e, com filtro ativo, o
+/// valor escolhido em destaque. Toque abre lista com marca de seleção.
+class _RelatoriosFilterPill<T> extends StatelessWidget {
+  final String title;
+  final List<_RelatoriosFilterOption<T>> options;
+  final T value;
+  final T defaultValue;
+  final ValueChanged<T> onChanged;
+
+  const _RelatoriosFilterPill({
+    super.key,
+    required this.title,
+    required this.options,
+    required this.value,
+    required this.defaultValue,
+    required this.onChanged,
+  });
+
+  Future<void> _open(BuildContext context) async {
+    final v = SoloForteSheetVisuals.of(context);
+    final picked = await showSoloForteSheet<T>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          // Respiro extra embaixo: o FAB global não pode cobrir a última opção.
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, kFabSafeArea),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: v.titleColor,
+                  fontSize: v.titleFontSize,
+                  fontWeight: v.titleWeight,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < options.length; i++) ...[
+                if (i > 0)
+                  Divider(height: 1, thickness: 0.5, color: v.dividerColor),
+                InkWell(
+                  key: Key('relatorios_filter_option_$i'),
+                  onTap: () => Navigator.of(sheetContext).pop(options[i].value),
+                  child: SizedBox(
+                    height: 52,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            options[i].label,
+                            style: TextStyle(
+                              // Seleção só em texto: cor de destaque + peso.
+                              color: options[i].value == value
+                                  ? v.accent
+                                  : v.titleColor,
+                              fontSize: 16,
+                              fontWeight: options[i].value == value
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && picked != value) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = value != defaultValue;
+    final accent = context.themeAccent;
+    final label = active
+        ? options.firstWhere((o) => o.value == value).label
+        : title;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _open(context),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        height: 34,
+        padding: const EdgeInsets.only(left: 14, right: 8),
+        decoration: BoxDecoration(
+          color: active
+              ? accent.withValues(alpha: 0.10)
+              : context.premiumSurface,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(
+            color: active
+                ? accent.withValues(alpha: 0.45)
+                : context.premiumHairline,
+            width: 0.6,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: active ? accent : context.premiumTextPrimary,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              // icone-acao: indica que a pílula abre o menu do filtro
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: active ? accent : context.premiumTextSecondary,
+            ),
+          ],
+        ),
       ),
     );
   }

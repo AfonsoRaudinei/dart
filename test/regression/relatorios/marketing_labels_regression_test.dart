@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// BUG-007 — Relatórios → Marketing: labels Gerado/Gerados não devem voltar
-/// no badge de status nem no chip de filtro de cases publicados.
+/// no badge de status nem no filtro de status de cases publicados.
 void main() {
   group('BUG-007 marketing_labels_regression', () {
-    test('status publicado e chip de filtro usam Publicado/Publicados (não Gerado/Gerados)', () {
+    test('status publicado e filtro de status usam Publicado/Publicados (não Gerado/Gerados)', () {
       final source = File(
         'lib/modules/consultoria/relatorios/presentation/relatorios_marketing_reports.dart',
       ).readAsStringSync();
@@ -15,15 +15,16 @@ void main() {
       expect(source.contains("return 'Rascunho';"), isTrue);
       expect(
         RegExp(
-          r"_statusChip\(\s*context,\s*'Publicados',\s*"
-          r"_MarketingCaseStatusFilter\.published,",
+          r"_RelatoriosFilterOption\(\s*_MarketingCaseStatusFilter\.published,"
+          r"\s*'Publicados',",
         ).hasMatch(source),
         isTrue,
       );
       expect(
-        source.contains(
-          "_statusChip(context, 'Gerados', _MarketingCaseStatusFilter.published)",
-        ),
+        RegExp(
+          r"_RelatoriosFilterOption\(\s*_MarketingCaseStatusFilter\.published,"
+          r"\s*'Gerados',",
+        ).hasMatch(source),
         isFalse,
       );
       expect(source.contains("return 'Gerado'"), isFalse);
