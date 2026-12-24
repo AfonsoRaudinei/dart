@@ -6,18 +6,22 @@ import 'relatorio_html_renderer.dart';
 abstract final class OcorrenciaHtmlBarras {
   static const _niveis = ['Nenhum', 'Baixa', 'Média', 'Alta'];
 
-  /// Urgência por classe (`baixa`, `media`, `alta`): 1, 2 ou 3 segmentos.
+  /// Urgência por classe (`baixa`, `media`, `alta`): trilho com gradiente
+  /// verde → âmbar → vermelho, preenchido até 33%, 66% ou 100%.
   /// Com [raw], classe desconhecida/vazia não gera barra.
   static String urgencia(String urgenciaClass, {bool raw = false}) {
     if (raw && !const {'alta', 'media', 'baixa'}.contains(urgenciaClass)) {
       return '';
     }
-    final (filled, cor) = switch (urgenciaClass) {
-      'alta' => (3, 'vermelho'),
-      'media' => (2, 'laranja'),
-      _ => (1, 'verde'),
+    final (pct, rotulo) = switch (urgenciaClass) {
+      'alta' => (100, 'Nível de urgência alta'),
+      'media' => (66, 'Nível de urgência média'),
+      _ => (33, 'Nível de urgência baixa'),
     };
-    return RelatorioHtmlRenderer.nivelBar(filled: filled, total: 3, cor: cor);
+    return '<span class="sf-urg" role="img" aria-label="$rotulo">'
+        '<span class="sf-urg-fill" style="width:$pct%"></span>'
+        '<span class="sf-urg-dot" style="left:$pct%"></span>'
+        '</span>';
   }
 
   /// Valor de uma métrica: escala 0–3 vira barra + rótulo; o resto, texto.
