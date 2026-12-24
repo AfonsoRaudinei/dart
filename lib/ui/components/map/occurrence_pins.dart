@@ -20,6 +20,8 @@ class OccurrenceMarkerData {
     required this.urgency,
     required this.status,
     this.pinLegend,
+    this.groupCount = 1,
+    this.groupCategories = const [],
   });
 
   final String id;
@@ -31,6 +33,15 @@ class OccurrenceMarkerData {
 
   /// Legenda no mapa (ex.: nome do produtor em área visitada).
   final String? pinLegend;
+
+  /// Registros vivos neste pin (ocorrência inicial + continuações).
+  final int groupCount;
+
+  /// Categorias distintas do pin, da mais antiga à mais recente.
+  /// Vazia quando o pin tem um registro só.
+  final List<String> groupCategories;
+
+  bool get isCombined => groupCategories.length > 1;
 }
 
 class OccurrenceProjectionResult {
@@ -98,7 +109,7 @@ class OccurrencePinGenerator {
 
     return OccurrenceProjectionResult(
       markers: List<OccurrenceMarkerData>.unmodifiable(
-        _collapsePlantioMarkers(projected),
+        _collapseGroupMarkers(_collapsePlantioMarkers(projected)),
       ),
       invalidCount: invalidCount,
       duplicateCount: duplicateCount,
@@ -117,6 +128,56 @@ class OccurrencePinGenerator {
       for (final marker in markers)
         if (keptIds.contains(marker.id)) marker,
     ];
+  }
+
+  /// Um pin por grupo (ocorrência inicial + continuações), no registro mais
+  /// recente. Antes cada continuação empilhava outro pin no mesmo ponto e o
+  /// mais antigo ficava por cima.
+  static List<OccurrenceMarkerData> _collapseGroupMarkers(
+    List<OccurrenceMarkerData> markers,
+  ) {
+    final byGroup = <String, List<OccurrenceMarkerData>>{};
+    for (final marker in markers) {
+      final key = resolveOccurrenceGroupId(marker.occurrence);
+      byGroup.putIfAbsent(key, () => []).add(marker);
+    }
+    final result = <OccurrenceMarkerData>[];
+    for (final marker in markers) {
+      final key = resolveOccurrenceGroupId(marker.occurrence);
+      final group = byGroup[key]!;
+      if (group.length == 1) {
+        result.add(marker);
+        continue;
+      }
+      final latest = group.reduce(
+        (a, b) =>
+            b.occurrence.createdAt.isAfter(a.occurrence.createdAt) ? b : a,
+      );
+      if (!identical(latest, marker)) continue;
+      final chronological = [...group]
+        ..sort(
+          (a, b) => a.occurrence.createdAt.compareTo(b.occurrence.createdAt),
+        );
+      final categories = <String>[];
+      for (final item in chronological) {
+        final name = OccurrenceCategory.fromString(item.category).name;
+        if (!categories.contains(name)) categories.add(name);
+      }
+      result.add(
+        OccurrenceMarkerData(
+          id: latest.id,
+          occurrence: latest.occurrence,
+          position: latest.position,
+          category: latest.category,
+          urgency: latest.urgency,
+          status: latest.status,
+          pinLegend: latest.pinLegend,
+          groupCount: group.length,
+          groupCategories: categories,
+        ),
+      );
+    }
+    return result;
   }
 
   static List<Marker> buildMarkers({
@@ -222,6 +283,10 @@ class OccurrenceMapPin extends StatelessWidget {
 
   final OccurrenceMarkerData data;
 
+  static List<double> _sliceStops(int n) => [
+    for (var i = 0; i < n; i++) ...[i / n, (i + 1) / n],
+  ];
+
   static Color _colorForCategory(String? category) {
     return OccurrenceCategory.fromString(category).markerColor;
   }
@@ -240,6 +305,13 @@ class OccurrenceMapPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final categoryColor = _colorForCategory(data.category);
+    // Pin combinado: gradiente com as cores das categorias do grupo.
+    final comboColors = data.isCombined
+        ? [
+            for (final name in data.groupCategories.reversed.take(3))
+              OccurrenceCategory.fromString(name).markerColor,
+          ]
+        : const <Color>[];
     final urgencyColor = _colorForUrgency(data.urgency);
     final isDraft = data.status == 'draft';
     final pendingLink = data.occurrence.pendingClientLink;
@@ -257,7 +329,23 @@ class OccurrenceMapPin extends StatelessWidget {
             width: OccurrencePinGenerator.pinSize,
             height: OccurrencePinGenerator.pinSize,
             decoration: BoxDecoration(
-              color: categoryColor.withValues(alpha: opacity),
+              color: comboColors.isEmpty
+                  ? categoryColor.withValues(alpha: opacity)
+                  : null,
+              gradient: comboColors.isEmpty
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      // Fatias de cor com borda dura, uma por categoria.
+                      stops: _sliceStops(comboColors.length),
+                      colors: [
+                        for (final c in comboColors) ...[
+                          c.withValues(alpha: opacity),
+                          c.withValues(alpha: opacity),
+                        ],
+                      ],
+                    ),
               shape: BoxShape.circle,
               border: Border.all(
                 color: Colors.white.withValues(alpha: opacity),
@@ -284,6 +372,31 @@ class OccurrenceMapPin extends StatelessWidget {
               ),
             ),
           ),
+          if (data.groupCount > 1)
+            Positioned(
+              bottom: -3,
+              right: -3,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 15),
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1C1C1E),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.white, width: 1.2),
+                ),
+                child: Text(
+                  '${data.groupCount}',
+                  textAlign: TextAlign.center,
+                  textScaler: TextScaler.noScaling,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ),
           if (pendingLink)
             Positioned(
               bottom: -2,
