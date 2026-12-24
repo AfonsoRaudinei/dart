@@ -330,13 +330,14 @@ abstract class RelatorioHtmlRenderer {
   }
 
   static const soloForteLogoAsset = 'assets/images/soloforte_logo.png';
+  static const soloForteBadgeAsset = 'assets/images/soloforte_selo_cinza.png';
   static const soloForteQrAsset = 'assets/images/qr_soloforte_ios.png';
   static String get soloForteAppStoreUrl => ReportPhotoLinks.soloForteAppStoreUrl;
 
   /// Placeholders de marca SoloForte para todos os HTML de relatório.
   ///
-  /// A marca aparece uma única vez, no rodapé (logo + "SoloForte"), com o
-  /// link de texto "Baixe o SoloForte" à direita (leva à App Store).
+  /// A marca aparece uma única vez, no rodapé, à direita: o link de texto
+  /// "Baixe o SoloForte" seguido do selo do logo (leva à App Store).
   /// `report_header_signature` fica vazio: o timbre não repete a marca.
   /// O consultor aparece só no bloco de assinatura do template — por isso
   /// [consultantName] / [consultantRole] não entram no rodapé.
@@ -348,19 +349,13 @@ abstract class RelatorioHtmlRenderer {
     String? consultantName,
     String? consultantRole,
   }) async {
-    final logoSrc = await assetImageToBase64(soloForteLogoAsset);
+    final logoSrc = await assetImageToBase64(soloForteBadgeAsset);
 
     return {
       'report_header_signature': '',
       'report_footer_signature':
           '''
-<div class="sf-brand">
-  <img class="sf-brand-logo" src="$logoSrc" alt="" width="22" height="22" aria-hidden="true">
-  <div class="sf-brand-copy">
-    <strong>SoloForte</strong>
-  </div>
-</div>
-<a class="sf-footer-qr" href="$soloForteAppStoreUrl">Baixe o SoloForte</a>
+<a class="sf-footer-qr" href="$soloForteAppStoreUrl">Baixe o SoloForte<span class="sf-footer-badge"><img class="sf-brand-logo" src="$logoSrc" alt="" width="18" height="18" aria-hidden="true"></span></a>
 ''',
     };
   }

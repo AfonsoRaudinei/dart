@@ -54,6 +54,20 @@ void main() {
     );
   });
 
+  test('selo do logo no rodapé tem fundo azul e o rodapé alinha à direita', () {
+    expect(
+      RegExp(
+        r'\.sf-footer-badge\s*\{[^}]*background:\s*var\(--sf-band-blue\)',
+      ).hasMatch(css),
+      isTrue,
+    );
+    expect(
+      RegExp(r'\.sf-footer\s*\{[^}]*justify-content:\s*flex-end').hasMatch(css),
+      isTrue,
+    );
+    expect(css, isNot(contains('.sf-brand-copy')));
+  });
+
   test('o CSS não carrega tags de documento (fragmentos dependem disso)', () {
     expect(css, isNot(contains('<main')));
     expect(css, isNot(contains('<header')));

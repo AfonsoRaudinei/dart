@@ -25,7 +25,7 @@ void main() {
     expect(html, isNot(contains('fonts.googleapis.com')), reason: type);
   }
 
-  test('rodape de marca traz link de texto da App Store ao lado do logo', () async {
+  test('rodape de marca traz link de texto da App Store e selo do logo', () async {
     final branding = await RelatorioHtmlRenderer.brandingPlaceholders();
     final footer = branding['report_footer_signature']!;
 
@@ -34,11 +34,16 @@ void main() {
       contains('href="https://apps.apple.com/br/app/soloforte/id6759268985"'),
     );
     expect(footer, contains('class="sf-footer-qr"'));
-    expect(footer, contains('>Baixe o SoloForte</a>'));
-    // Sem QR Code: o link de texto é a única chamada de download.
-    expect(footer, isNot(contains('<img class="sf-footer-qr-img"')));
-    expect(footer, isNot(contains('QR Code')));
-    expect(RegExp('<strong>SoloForte</strong>').allMatches(footer).length, 1);
+    // Sem QR Code e sem marca repetida à esquerda: só o link com o selo.
+    expect(footer, isNot(contains('sf-footer-qr-img')));
+    expect(footer, isNot(contains('<strong>SoloForte</strong>')));
+    expect(footer, isNot(contains('class="sf-brand"')));
+    expect(
+      RegExp(
+        r'Baixe o SoloForte<span class="sf-footer-badge"><img class="sf-brand-logo" src="data:image/png;base64,',
+      ).hasMatch(footer),
+      isTrue,
+    );
   });
 
   test('renderers oficiais nao vazam placeholders handlebars', () async {
@@ -464,7 +469,7 @@ void main() {
       contains(RegExp(r'class="sf-brand-logo" src="data:image/png;base64,')),
       reason: reason,
     );
-    expect(footer, contains('<strong>SoloForte</strong>'), reason: reason);
+    expect(footer, contains('Baixe o SoloForte'), reason: reason);
     expect(footer, isNot(contains('Responsável')), reason: reason);
     expect(footer, isNot(contains('Agronomo Teste')), reason: reason);
     expect(html, isNot(contains('logo-img')), reason: reason);
