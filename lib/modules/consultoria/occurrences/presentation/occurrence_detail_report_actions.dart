@@ -191,6 +191,7 @@ _occurrenceExportContext(WidgetRef ref, Occurrence occurrence) async {
     lat: occurrence.lat,
     lng: occurrence.long,
     visitSessionId: occurrence.visitSessionId,
+    fieldId: occurrence.fieldId,
     farmLookup: _tryReadContract(() => ref.read(iFarmLookupProvider)),
     fieldLookup: _tryReadContract(() => ref.read(iFieldLookupProvider)),
     visitSessionLookup: _tryReadContract(
