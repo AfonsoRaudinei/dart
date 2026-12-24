@@ -26,7 +26,8 @@ class OccurrenceTalhaoPrefill {
   });
 }
 
-/// Só quando o desenho está ativo e tem cliente. Fazenda é opcional.
+/// Talhão ativo com cliente, ou com fazenda para o formulário achar o cliente.
+/// Sem os dois, null. Fazenda inexistente é conferida depois, no lookup.
 OccurrenceTalhaoPrefill? occurrenceTalhaoPrefillIfEligible({
   required bool ativo,
   required String fieldId,
@@ -41,12 +42,13 @@ OccurrenceTalhaoPrefill? occurrenceTalhaoPrefillIfEligible({
 }) {
   if (!ativo) return null;
   final client = clienteId?.trim() ?? '';
-  if (client.isEmpty) return null;
+  final farm = _blankToNull(fazendaId);
+  if (client.isEmpty && farm == null) return null;
   return OccurrenceTalhaoPrefill(
     fieldId: fieldId,
     talhaoNome: nome,
     clientId: client,
-    fazendaId: _blankToNull(fazendaId),
+    fazendaId: farm,
     cultura: _blankToNull(cultura),
     cultivar: _blankToNull(material),
     dataPlantio: _blankToNull(dataPlantio),
