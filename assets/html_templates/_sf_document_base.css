@@ -15,6 +15,8 @@
   --sf-band-h: 2px;
   /* Imagem (não cor): é usada em `background` com posição e tamanho. */
   --sf-band: linear-gradient(var(--sf-band-blue), var(--sf-band-blue));
+  /* Sombra leve logo abaixo do filete azul (faixa de 7px que some). */
+  --sf-band-shade: linear-gradient(rgba(20, 50, 80, 0.20), rgba(20, 50, 80, 0));
   --sf-grouped-bg: #F2F2F7;
   --sf-white: #FFFFFF;
 
@@ -76,6 +78,16 @@ body {
   margin-bottom: var(--sf-space-5);
   padding-bottom: calc(var(--sf-space-5) + var(--sf-band-h));
   background: var(--sf-band) left bottom / 100% var(--sf-band-h) no-repeat;
+}
+
+.sf-letterhead::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  top: 100%;
+  height: 7px;
+  background: var(--sf-band-shade);
+  pointer-events: none;
 }
 
 .sf-letterhead::before {
@@ -153,7 +165,9 @@ main > .sf-section {
 
 main > .sf-section + .sf-section {
   padding-top: calc(var(--sf-space-5) + var(--sf-band-h));
-  background: var(--sf-band) left top / 100% var(--sf-band-h) no-repeat;
+  background:
+    var(--sf-band) left top / 100% var(--sf-band-h) no-repeat,
+    var(--sf-band-shade) left var(--sf-band-h) / 100% 7px no-repeat;
 }
 
 .sf-section-title {
@@ -434,7 +448,7 @@ main > .sf-section + .sf-section {
   border-radius: 12px;
   background: var(--sf-grouped-bg);
   object-fit: contain;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.10), 0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
 .sf-figure figcaption {
@@ -720,7 +734,9 @@ body.sf-export-gallery-open { overflow: hidden; }
 .sf-signature {
   margin: 0 0 var(--sf-space-4);
   padding-top: calc(var(--sf-space-5) + var(--sf-band-h));
-  background: var(--sf-band) left top / 100% var(--sf-band-h) no-repeat;
+  background:
+    var(--sf-band) left top / 100% var(--sf-band-h) no-repeat,
+    var(--sf-band-shade) left var(--sf-band-h) / 100% 7px no-repeat;
   page-break-inside: avoid;
 }
 
@@ -1087,6 +1103,9 @@ body.sf-export-gallery-open { overflow: hidden; }
 /* ═══ Impressão ═══ */
 @media print {
   @page { size: A4; margin: 18mm 16mm; }
+
+  /* Papel: sem sombra sob os filetes. */
+  :root { --sf-band-shade: linear-gradient(transparent, transparent); }
 
   html, body {
     background: var(--sf-white);
