@@ -37,7 +37,7 @@ String withFabSafeAreaForInApp(String html) {
 body::after {
   content: "";
   display: block;
-  background: #4AA8E8;
+  background: linear-gradient(90deg, #4AA8E8 0%, #2C5564 100%);
   height: calc(${kFabSafeArea}px + 56px + env(safe-area-inset-bottom, 0px));
 }
 </style>

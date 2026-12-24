@@ -56,7 +56,13 @@ void main() {
 
   test('rodapé é uma faixa azul de borda a borda com texto branco', () {
     final footer = RegExp(r'\.sf-footer\s*\{[^}]*\}').firstMatch(css)!.group(0)!;
-    expect(footer, contains('background: var(--sf-band-blue)'));
+    expect(
+      footer,
+      contains(
+        'linear-gradient(90deg, var(--sf-band-blue) 0%, var(--sf-band-deep) 100%)',
+      ),
+    );
+    expect(css, contains('--sf-band-deep: #2C5564;'));
     expect(footer, contains('justify-content: flex-end'));
     // Anula o respiro lateral e o de baixo do documento (faixa sem bordas brancas).
     expect(footer, contains('calc(-1 * var(--sf-doc-pad-x))'));

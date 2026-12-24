@@ -40,7 +40,7 @@ void main() {
     expect(footer, isNot(contains('class="sf-brand"')));
     expect(
       RegExp(
-        r'Baixe o SoloForte<span class="sf-footer-badge"><img class="sf-brand-logo" src="data:image/png;base64,',
+        r'Baixe o SoloForte <span aria-hidden="true">→</span></span><span class="sf-footer-cta-sub">na App Store</span></span><span class="sf-footer-badge"><img class="sf-brand-logo" src="data:image/png;base64,',
       ).hasMatch(footer),
       isTrue,
     );

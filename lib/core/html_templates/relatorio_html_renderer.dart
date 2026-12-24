@@ -355,7 +355,7 @@ abstract class RelatorioHtmlRenderer {
       'report_header_signature': '',
       'report_footer_signature':
           '''
-<a class="sf-footer-qr" href="$soloForteAppStoreUrl">Baixe o SoloForte<span class="sf-footer-badge"><img class="sf-brand-logo" src="$logoSrc" alt="" height="24" aria-hidden="true"></span></a>
+<a class="sf-footer-qr" href="$soloForteAppStoreUrl"><span class="sf-footer-cta"><span>Baixe o SoloForte <span aria-hidden="true">→</span></span><span class="sf-footer-cta-sub">na App Store</span></span><span class="sf-footer-badge"><img class="sf-brand-logo" src="$logoSrc" alt="" height="24" aria-hidden="true"></span></a>
 ''',
     };
   }
