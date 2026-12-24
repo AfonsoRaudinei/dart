@@ -330,14 +330,14 @@ abstract class RelatorioHtmlRenderer {
   }
 
   static const soloForteLogoAsset = 'assets/images/soloforte_logo.png';
-  static const soloForteFooterLogoAsset = 'assets/images/soloforte_logo_solido.png';
+  static const soloForteFooterLogoAsset = 'assets/images/soloforte_logo_cinza.png';
   static const soloForteQrAsset = 'assets/images/qr_soloforte_ios.png';
   static String get soloForteAppStoreUrl => ReportPhotoLinks.soloForteAppStoreUrl;
 
   /// Placeholders de marca SoloForte para todos os HTML de relatório.
   ///
   /// A marca aparece uma única vez, no rodapé, à direita: o link de texto
-  /// "Baixe o SoloForte" seguido do logo azul petróleo, sem fundo (leva à App Store).
+  /// "Baixe o SoloForte" seguido do logo cinza, sobre o rodapé azul (leva à App Store).
   /// `report_header_signature` fica vazio: o timbre não repete a marca.
   /// O consultor aparece só no bloco de assinatura do template — por isso
   /// [consultantName] / [consultantRole] não entram no rodapé.

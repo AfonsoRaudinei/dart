@@ -54,13 +54,15 @@ void main() {
     );
   });
 
-  test('logo do rodapé é sólido, sem fundo, e o rodapé alinha à direita', () {
-    expect(
-      RegExp(r'\.sf-footer\s*\{[^}]*justify-content:\s*flex-end').hasMatch(css),
-      isTrue,
-    );
-    final badge = RegExp(r'\.sf-footer-badge\s*\{[^}]*\}').firstMatch(css)!;
-    expect(badge.group(0), isNot(contains('background')));
+  test('rodapé é uma faixa azul de borda a borda com texto branco', () {
+    final footer = RegExp(r'\.sf-footer\s*\{[^}]*\}').firstMatch(css)!.group(0)!;
+    expect(footer, contains('background: var(--sf-band-blue)'));
+    expect(footer, contains('justify-content: flex-end'));
+    // Anula o respiro lateral e o de baixo do documento (faixa sem bordas brancas).
+    expect(footer, contains('calc(-1 * var(--sf-doc-pad-x))'));
+    expect(footer, contains('calc(-1 * var(--sf-doc-pad-y))'));
+    final link = RegExp(r'\.sf-footer-qr\s*\{[^}]*\}').firstMatch(css)!.group(0)!;
+    expect(link, contains('color: #fff'));
     expect(css, isNot(contains('.sf-brand-copy')));
   });
 

@@ -53,14 +53,19 @@ body {
 .sf-doc {
   max-width: 820px;
   margin: 0 auto;
-  padding: var(--sf-space-5) 20px;
+  --sf-doc-pad-x: 20px;
+  --sf-doc-pad-y: var(--sf-space-5);
+  padding: var(--sf-doc-pad-y) var(--sf-doc-pad-x);
   background: var(--sf-white);
   counter-reset: sf-section;
   overflow-wrap: anywhere;
 }
 
 @media (min-width: 640px) {
-  .sf-doc { padding: var(--sf-space-6); }
+  .sf-doc {
+    --sf-doc-pad-x: var(--sf-space-6);
+    --sf-doc-pad-y: var(--sf-space-6);
+  }
 }
 
 /* ═══ Timbre ═══ */
@@ -989,9 +994,12 @@ body.sf-export-gallery-open { overflow: hidden; }
 
 /* ═══ Rodapé ═══ */
 .sf-footer {
-  margin-top: var(--sf-space-5);
-  padding-top: var(--sf-space-4);
-  border-top: 0.5px solid var(--sf-hairline);
+  /* Faixa azul de borda a borda: anula o respiro lateral e o de baixo do documento. */
+  margin: var(--sf-space-5) calc(-1 * var(--sf-doc-pad-x)) calc(-1 * var(--sf-doc-pad-y));
+  padding: var(--sf-space-4) var(--sf-doc-pad-x);
+  background: var(--sf-band-blue);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1008,7 +1016,7 @@ body.sf-export-gallery-open { overflow: hidden; }
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
-  color: var(--sf-samsung);
+  color: #fff;
   text-decoration: none;
   white-space: nowrap;
   break-inside: avoid;
