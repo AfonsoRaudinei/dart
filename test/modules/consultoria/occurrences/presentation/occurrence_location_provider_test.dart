@@ -45,6 +45,27 @@ void main() {
       expect(await fieldAt(null), isNull);
     },
   );
+
+  test('fazenda inexistente e talhão sem cliente não vincula o ponto', () async {
+    final container = ProviderContainer(
+      overrides: [
+        iFieldLookupProvider.overrideWithValue(_OrphanFarmFields()),
+        iFarmLookupProvider.overrideWithValue(_Farms()),
+      ],
+    );
+    addTearDown(container.dispose);
+    const query = (
+      fieldId: 'orfao',
+      fazendaId: 'farm-missing',
+      talhaoNome: 'Talhão órfão',
+      clientId: null,
+      lat: 0.5,
+      lng: 0.5,
+    );
+    container.listen(occurrenceLocationProvider(query), (_, _) {});
+    final label = await container.read(occurrenceLocationProvider(query).future);
+    expect(label, isNull);
+  });
 }
 
 FieldSummary _square(String id, String? clientId, double areaHa) =>
@@ -72,6 +93,28 @@ class _Fields implements IFieldLookup {
 
   @override
   Future<FieldSummary?> findById(String fieldId) async => null;
+}
+
+class _OrphanFarmFields implements IFieldLookup {
+  @override
+  Future<List<FieldSummary>> listAll() async => [
+    FieldSummary(
+      id: 'orfao',
+      name: 'Talhão órfão',
+      farmId: 'farm-missing',
+      clientId: null,
+      areaHa: 10,
+      geometry:
+          '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}',
+    ),
+  ];
+
+  @override
+  Future<List<FieldSummary>> listByFarmId(String farmId) async => const [];
+
+  @override
+  Future<FieldSummary?> findById(String fieldId) async =>
+      fieldId == 'orfao' ? (await listAll()).first : null;
 }
 
 class _Farms implements IFarmLookup {
