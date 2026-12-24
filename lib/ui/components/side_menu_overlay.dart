@@ -209,15 +209,15 @@ class SideMenuOverlay extends ConsumerWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.30),
-                    Colors.black.withValues(alpha: 0.62),
+                    Colors.black.withValues(alpha: 0.12),
+                    Colors.black.withValues(alpha: 0.38),
                   ],
                 ),
               ),
             ),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: _menuAccent(context).withValues(alpha: 0.18),
+                color: _menuAccent(context).withValues(alpha: 0.06),
               ),
             ),
             Padding(
