@@ -166,6 +166,8 @@ class DatabaseMigrations {
       DatabaseMigrationsV64.migrateToV64(db);
   static Future<void> migrateToV65(Database db) =>
       DatabaseMigrationsV65.migrateToV65(db);
+  static Future<void> dropNdviV64BackupIfCopied(Database db) =>
+      DatabaseMigrationsV65.dropLegacyBackupIfCopied(db);
   static Future<void> migrateDownFromV65(Database db) =>
       DatabaseMigrationsV65.migrateDownFromV65(db);
 }
