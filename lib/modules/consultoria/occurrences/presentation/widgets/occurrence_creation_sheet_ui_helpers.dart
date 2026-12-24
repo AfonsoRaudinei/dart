@@ -618,7 +618,7 @@ extension _OccurrenceCreationSheetFormSections
   /// já vinculado (ou o que contém o pin).
   OccurrenceLocationQuery get _locationQuery {
     final occurrence = widget.initialOccurrence;
-    final prefill = occurrence == null ? widget.talhaoPrefill : null;
+    final prefill = occurrence == null ? _usableTalhaoPrefill : null;
     return (
       fieldId: occurrence?.fieldId ?? prefill?.fieldId,
       fazendaId: prefill?.fazendaId,
