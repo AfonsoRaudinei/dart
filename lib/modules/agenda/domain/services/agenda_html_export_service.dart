@@ -120,8 +120,8 @@ class AgendaHtmlExportService {
   .ot{font-size:12px;color:var(--sf-text)!important;line-height:1.4;}
   .ftr{padding:16px 20px;margin-top:8px;background:#fff;border-top:1px solid var(--sep);display:flex;align-items:center;justify-content:flex-end;gap:16px;break-inside:avoid;page-break-inside:avoid;}
   .sf-footer-qr{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;font-size:13px;font-weight:600;line-height:1.2;color:var(--sf-samsung);text-decoration:none;white-space:nowrap;break-inside:avoid;page-break-inside:avoid;}
-  .sf-footer-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;background:#4AA8E8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-  .sf-brand-logo{display:block;width:18px;height:18px;object-fit:contain;}
+  .sf-footer-badge{display:inline-flex;align-items:center;}
+  .sf-brand-logo{display:block;height:24px;width:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 </style>
 </head>
 <body>
