@@ -8,12 +8,14 @@ class OccurrenceClientSelector extends StatelessWidget {
   final Future<List<ClientSummary>> clientsFuture;
   final ClientSummary? selectedClient;
   final ValueChanged<ClientSummary?> onChanged;
+  final String hintText;
 
   const OccurrenceClientSelector({
     super.key,
     required this.clientsFuture,
     required this.selectedClient,
     required this.onChanged,
+    this.hintText = 'Buscar cliente',
   });
 
   @override
@@ -37,6 +39,7 @@ class OccurrenceClientSelector extends StatelessWidget {
         return SheetClientSearchField(
           clients: snapshot.data ?? const <ClientSummary>[],
           selectedClientId: selectedClient?.id,
+          hintText: hintText,
           onChanged: onChanged,
         );
       },
