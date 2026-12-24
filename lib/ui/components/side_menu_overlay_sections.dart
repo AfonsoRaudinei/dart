@@ -18,12 +18,12 @@ class _SideMenuContent extends StatelessWidget {
           children: isConsultor
               ? const [
                   _MenuItem(
-                    icon: Icons.calendar_today_outlined,
+                    icon: Icons.calendar_month_outlined,
                     label: 'Agenda',
                     route: AppRoutes.agenda,
                   ),
                   _MenuItem(
-                    icon: Icons.spa_outlined,
+                    icon: Icons.eco_outlined,
                     label: 'Estádios',
                     subtitle: 'Fases da soja',
                     route: AppRoutes.estadios,
@@ -34,7 +34,7 @@ class _SideMenuContent extends StatelessWidget {
                     route: AppRoutes.clients,
                   ),
                   _MenuItem(
-                    icon: Icons.analytics_outlined,
+                    icon: Icons.insert_chart_outlined,
                     label: 'Relatórios',
                     route: AppRoutes.reports,
                   ),
@@ -49,13 +49,13 @@ class _SideMenuContent extends StatelessWidget {
                     route: AppRoutes.carteira,
                   ),
                   _MenuItem(
-                    icon: Icons.insights_outlined,
+                    icon: Icons.landscape_outlined,
                     label: 'Resumo da lavoura',
                     subtitle: 'Pragas, visitas e talhões',
                     route: AppRoutes.painel,
                   ),
                   _MenuItem(
-                    icon: Icons.settings_outlined,
+                    icon: Icons.tune_rounded,
                     label: 'Configurações',
                     route: AppRoutes.settings,
                     showDivider: false,
@@ -81,7 +81,7 @@ class _SideMenuContent extends StatelessWidget {
                     route: AppRoutes.estoque,
                   ),
                   _MenuItem(
-                    icon: Icons.analytics_outlined,
+                    icon: Icons.insert_chart_outlined,
                     label: 'Relatórios',
                     route: AppRoutes.reports,
                   ),
@@ -91,7 +91,7 @@ class _SideMenuContent extends StatelessWidget {
                     route: AppRoutes.feedback,
                   ),
                   _MenuItem(
-                    icon: Icons.settings_outlined,
+                    icon: Icons.tune_rounded,
                     label: 'Configurações',
                     route: AppRoutes.settings,
                     showDivider: false,
