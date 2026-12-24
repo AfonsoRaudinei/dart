@@ -147,6 +147,20 @@ void main() {
       ),
     ]);
 
+    test('fieldId gravado nomeia fazenda e talhão fora da geometria', () async {
+      final names = await resolveOccurrenceLocationNames(
+        clientId: null,
+        lat: 5,
+        lng: 5,
+        visitSessionId: null,
+        fieldId: 'field-2',
+        farmLookup: farms,
+        fieldLookup: fields,
+      );
+      expect(names.fazenda, 'Fazenda Norte');
+      expect(names.talhao, 'Talhão 7');
+    });
+
     test('resolve fazenda e talhão pela posição', () async {
       final names = await resolveOccurrenceLocationNames(
         clientId: 'cli-1',
