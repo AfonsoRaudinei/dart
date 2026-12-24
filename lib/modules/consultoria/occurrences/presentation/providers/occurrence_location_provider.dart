@@ -11,11 +11,15 @@ class OccurrenceLocationLabel {
   final String fieldId;
   final String? farmName;
   final String fieldName;
+  final String? farmId;
+  final String? clientId;
 
   const OccurrenceLocationLabel({
     required this.fieldId,
     required this.fieldName,
     this.farmName,
+    this.farmId,
+    this.clientId,
   });
 
   String get farmDisplay => _withPrefix('Fazenda', farmName ?? '');
@@ -76,6 +80,8 @@ final occurrenceLocationProvider = FutureProvider.autoDispose
           fieldId: resolvedId,
           fieldName: fieldName,
           farmName: _firstNonBlank(farm?.name, null),
+          farmId: farmId,
+          clientId: _firstNonBlank(field?.clientId, farm?.clientId),
         );
       } catch (error) {
         AppLogger.warning(
