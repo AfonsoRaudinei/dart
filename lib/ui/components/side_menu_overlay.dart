@@ -29,9 +29,6 @@ part 'side_menu_overlay_sections.dart';
 Color _menuAccent(BuildContext context) =>
     Theme.of(context).colorScheme.primary;
 
-Color _menuIconBg(BuildContext context) =>
-    _menuAccent(context).withValues(alpha: 0.08);
-
 Color _menuBorder(BuildContext context) {
   return Theme.of(context).brightness == Brightness.dark
       ? const Color(0xFF2C2C2E)
@@ -45,41 +42,30 @@ bool _menuIsDark(BuildContext context) =>
 /// espaço à direita para não passar por baixo do ícone.
 const double _kHeaderSyncButtonSize = 44;
 
-/// Sombra suave dos cartões do menu (iOS premium); sem sombra no escuro.
-List<BoxShadow> _menuCardShadows(BuildContext context) => _menuIsDark(context)
-    ? const []
-    : [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.05),
-          blurRadius: 2,
-          offset: const Offset(0, 1),
-        ),
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.07),
-          blurRadius: 14,
-          offset: const Offset(0, 6),
-        ),
-      ];
+/// Fundo do menu: cor chapada, sem degradê (visual minimalista).
+Color _menuBackground(BuildContext context) => _menuIsDark(context)
+    ? Theme.of(context).colorScheme.surface
+    : const Color(0xFFF7F7F8);
 
-/// Relevo discreto dos ícones (efeito 3D suave).
-List<BoxShadow> _menuIconShadows(BuildContext context) => _menuIsDark(context)
-    ? const []
-    : [
-        BoxShadow(
-          color: _menuAccent(context).withValues(alpha: 0.22),
-          blurRadius: 5,
-          offset: const Offset(0, 2),
-        ),
-      ];
+/// Ícone do menu: traço fino, sem tile colorido nem sombra, em tom neutro.
+Color _menuIconColor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62);
 
-/// Fundo do menu em degradê leve (menos "folha branca").
-Gradient? _menuGradient(BuildContext context) => _menuIsDark(context)
-    ? null
-    : const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFF8F9FB), Color(0xFFECEFF4)],
-      );
+class _MenuIcon extends StatelessWidget {
+  final IconData icon;
+  final Color? color;
+
+  const _MenuIcon(this.icon, {this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: Icon(icon, size: 22, color: color ?? _menuIconColor(context)),
+    );
+  }
+}
 
 class SideMenuOverlay extends ConsumerWidget {
   const SideMenuOverlay({super.key});
@@ -143,7 +129,7 @@ class SideMenuOverlay extends ConsumerWidget {
               ),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: _menuGradient(context),
+                  color: _menuBackground(context),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(22),
                     bottomLeft: Radius.circular(22),
@@ -452,8 +438,7 @@ class _MenuPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _menuBorder(context)),
-        boxShadow: _menuCardShadows(context),
+        border: Border.all(color: _menuBorder(context), width: 0.6),
       ),
       child: Column(children: children),
     );
@@ -486,18 +471,9 @@ class _MenuItem extends ConsumerWidget {
             height: 57,
             child: Row(
               children: [
-                const SizedBox(width: 12),
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: _menuIconBg(context),
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: _menuIconShadows(context),
-                  ),
-                  child: Icon(icon, color: _menuAccent(context), size: 18),
-                ),
-                const SizedBox(width: 11),
+                const SizedBox(width: 16),
+                _MenuIcon(icon),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -526,16 +502,11 @@ class _MenuItem extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  size: 20,
-                ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 16),
               ],
             ),
           ),
-          if (showDivider) const Divider(height: 1, thickness: 0.6, indent: 55),
+          if (showDivider) const Divider(height: 1, thickness: 0.5, indent: 54),
         ],
       ),
     );
@@ -667,18 +638,9 @@ class _AccountActionItem extends StatelessWidget {
             height: 57,
             child: Row(
               children: [
-                const SizedBox(width: 12),
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: effectiveIconColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, color: effectiveIconColor, size: 18),
-                ),
-                const SizedBox(width: 11),
+                const SizedBox(width: 16),
+                _MenuIcon(icon, color: iconColor),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -709,11 +671,11 @@ class _AccountActionItem extends StatelessWidget {
                 ),
                 if (trailingIcon != null)
                   Icon(trailingIcon, color: effectiveIconColor, size: 19),
-                const SizedBox(width: 10),
+                const SizedBox(width: 16),
               ],
             ),
           ),
-          if (showDivider) const Divider(height: 1, thickness: 0.6, indent: 55),
+          if (showDivider) const Divider(height: 1, thickness: 0.5, indent: 54),
         ],
       ),
     );
