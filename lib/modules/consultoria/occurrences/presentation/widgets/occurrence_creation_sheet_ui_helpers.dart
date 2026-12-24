@@ -623,7 +623,7 @@ extension _OccurrenceCreationSheetFormSections
       fieldId: occurrence?.fieldId ?? prefill?.fieldId,
       fazendaId: prefill?.fazendaId,
       talhaoNome: prefill?.talhaoNome,
-      clientId: _selectedClient?.id ?? occurrence?.clientId,
+      clientId: _clientIdForForm ?? occurrence?.clientId,
       lat: _pinLatitude,
       lng: _pinLongitude,
     );
