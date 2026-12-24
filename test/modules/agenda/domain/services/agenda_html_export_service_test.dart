@@ -59,7 +59,7 @@ void main() {
         footer,
         contains(RegExp(r'class="sf-brand-logo" src="data:image/png;base64,')),
       );
-      expect(footer, contains('<strong>SoloForte</strong>'));
+      expect(footer, contains('Baixe o SoloForte'));
       expect(footer, contains('sf-footer-qr'));
       expect(
         footer,

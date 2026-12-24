@@ -111,7 +111,7 @@ void main() {
       html.indexOf('<footer class="sf-footer">'),
       html.indexOf('</footer>'),
     );
-    expect(footer, contains('<strong>SoloForte</strong>'));
+    expect(footer, contains('Baixe o SoloForte'));
 
     final firstKind = RegExp(r'data-kind="([^"]+)"').firstMatch(html)!.group(1);
     expect(firstKind, 'ocorrencia');
