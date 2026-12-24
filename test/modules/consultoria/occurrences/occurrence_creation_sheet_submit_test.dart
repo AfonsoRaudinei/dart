@@ -6,6 +6,7 @@ import 'package:soloforte_app/core/contracts/i_active_visit_context_lookup_provi
 import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
 import 'package:soloforte_app/core/session/user_role.dart';
+import 'package:soloforte_app/modules/consultoria/occurrences/presentation/models/occurrence_talhao_prefill.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
 
@@ -60,6 +61,11 @@ Widget _buildSheet({
         body: OccurrenceCreationSheet(
           latitude: latitude,
           longitude: longitude,
+          talhaoPrefill: const OccurrenceTalhaoPrefill(
+            fieldId: 'field-1',
+            talhaoNome: 'Talhão 1',
+            clientId: 'client-1',
+          ),
           onConfirm: onConfirm,
         ),
       ),
@@ -91,6 +97,55 @@ void main() {
     expect(find.byKey(const Key('occurrence_submit_error_banner')), findsOneWidget);
     expect(
       find.textContaining('Ponto do mapa inválido'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('fora do talhão, salvar sem cliente não chama onConfirm', (
+    tester,
+  ) async {
+    var confirmCalls = 0;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserRoleProvider.overrideWithValue(UserRole.consultor),
+          clientLookupProvider.overrideWithValue(_FakeClientLookup()),
+          activeVisitContextLookupProvider.overrideWithValue(
+            _EmptyVisitLookup(),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: OccurrenceCreationSheet(
+              latitude: -10.12345,
+              longitude: -48.54321,
+              onConfirm: (_) async {
+                confirmCalls++;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      await _scrollToDescriptionField(tester),
+      'Lagarta detectada',
+    );
+    await tester.pump();
+    await tester.tap(await _scrollToSaveButton(tester));
+    await tester.pump();
+
+    expect(confirmCalls, 0);
+    await _scrollTo(
+      tester,
+      find.byKey(const Key('occurrence_submit_error_banner')),
+      step: const Offset(0, 150),
+    );
+    expect(
+      find.text('Escolha o cliente para o relatório sair com os dados.'),
       findsOneWidget,
     );
   });
