@@ -35,6 +35,37 @@ extension _OccurrenceCreationSheetPlantioContext
         ?.fieldId;
   }
 
+  /// Pino no talhão: o cliente do desenho ou da fazenda entra sozinho.
+  void _watchTalhaoClient() {
+    if (widget.initialOccurrence != null ||
+        widget.continuationOccurrenceId != null ||
+        _isAreaVisitada ||
+        _clientTouched ||
+        _selectedClient != null) {
+      return;
+    }
+    final clientId =
+        ref
+            .watch(occurrenceLocationProvider(_locationQuery))
+            .valueOrNull
+            ?.clientId
+            ?.trim() ??
+        '';
+    if (clientId.isEmpty || _talhaoClientId == clientId) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _clientTouched || _selectedClient != null) return;
+      final clients = await _clientsFuture;
+      if (!mounted || _clientTouched || _selectedClient != null) return;
+      final selected = await _clientSummaryFor(clients, clientId);
+      if (!mounted || _clientTouched || _selectedClient != null) return;
+      _notifyStateChanged(() {
+        _talhaoClientId = clientId;
+        if (selected != null) _selectedClient = selected;
+      });
+      _persistDraft();
+    });
+  }
+
   /// Chamado no build: resolve o contexto e guarda o card somente leitura.
   void _watchPlantioContext() {
     final fieldId = _plantioFieldId(watch: true);
