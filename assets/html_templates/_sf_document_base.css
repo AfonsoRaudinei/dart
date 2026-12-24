@@ -1015,24 +1015,17 @@ body.sf-export-gallery-open { overflow: hidden; }
   page-break-inside: avoid;
 }
 
-/* Selo do logo: o logo é cinza claro e precisa de fundo azul para ler. */
 .sf-footer-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--sf-band-blue);
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
 }
 
 .sf-brand-logo {
   display: block;
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
+  height: 24px;
+  width: auto;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 /* ═══ Impressão ═══ */
