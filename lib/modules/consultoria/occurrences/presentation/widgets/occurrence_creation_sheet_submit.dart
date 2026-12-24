@@ -103,6 +103,13 @@ extension _OccurrenceCreationSheetSubmit on _OccurrenceCreationSheetState {
       );
       return;
     }
+    final creating =
+        widget.initialOccurrence == null &&
+        widget.continuationOccurrenceId == null;
+    if (creating && !_isAreaVisitada && _clientIdForForm == null) {
+      _showSubmitError('Escolha o cliente para o relatório sair com os dados.');
+      return;
+    }
     if (_terminoAntesDoInicio(_dataPlantio, _dataFimPlantio)) {
       _showSubmitError('O término do plantio não pode ser antes do início.');
       return;
@@ -150,7 +157,7 @@ extension _OccurrenceCreationSheetSubmit on _OccurrenceCreationSheetState {
           longitude: _pinLongitude,
           clientId: _isAreaVisitada && widget.initialOccurrence == null
               ? null
-              : _selectedClient?.id,
+              : _clientIdForForm,
           photoPath: firstPhoto,
           category: category,
           cultivar: plantio.cultivar,
