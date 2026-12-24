@@ -76,11 +76,16 @@ final occurrenceLocationProvider = FutureProvider.autoDispose
         final farm = farmId == null
             ? null
             : await ref.read(iFarmLookupProvider).findById(farmId);
+        final fieldClient = field?.clientId?.trim() ?? '';
+        // Fazenda órfã e talhão sem cliente: o ponto não conta como vinculado.
+        if (farmId != null && farm == null && fieldClient.isEmpty) {
+          return null;
+        }
         return OccurrenceLocationLabel(
           fieldId: resolvedId,
           fieldName: fieldName,
           farmName: _firstNonBlank(farm?.name, null),
-          farmId: farmId,
+          farmId: farm == null ? null : farmId,
           clientId: _firstNonBlank(field?.clientId, farm?.clientId),
         );
       } catch (error) {
