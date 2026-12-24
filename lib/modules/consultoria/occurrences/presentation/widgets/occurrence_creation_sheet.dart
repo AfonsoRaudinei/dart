@@ -14,6 +14,7 @@ import 'package:soloforte_app/core/contracts/i_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_drawing_field_writer.dart';
 import 'package:soloforte_app/core/contracts/i_drawing_field_writer_provider.dart';
 import 'package:soloforte_app/core/contracts/i_client_lookup_provider.dart';
+import 'package:soloforte_app/core/contracts/i_farm_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/i_active_visit_context_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/i_producer_property_gateway_provider.dart';
 import 'package:soloforte_app/core/session/user_role.dart';
@@ -140,6 +141,12 @@ class _OccurrenceCreationSheetState
   final Map<String, String> _photoCaptions = {};
   late final Future<List<ClientSummary>> _clientsFuture;
   ClientSummary? _selectedClient;
+
+  /// Cliente do talhão/fazenda quando a lista ainda não trouxe o nome.
+  String? _talhaoClientId;
+
+  /// Toque manual no cliente: deixa de cair no id do talhão.
+  bool _clientTouched = false;
   String _urgency = 'Média';
   String? _selectedCategoryValue;
   final _descCtrl = TextEditingController();
@@ -360,6 +367,17 @@ class _OccurrenceCreationSheetState
   TextEditingController _notaCtrl(String catName) =>
       _notasCtrls.putIfAbsent(catName, () => TextEditingController());
 
+  /// Cliente escolhido, ou o do talhão enquanto ninguém mexeu na busca.
+  String? get _clientIdForForm {
+    final selected = _selectedClient?.id.trim() ?? '';
+    if (selected.isNotEmpty) return selected;
+    if (_clientTouched || widget.initialOccurrence != null) return null;
+    final talhao = _talhaoClientId?.trim() ?? '';
+    if (talhao.isNotEmpty) return talhao;
+    final prefill = widget.talhaoPrefill?.clientId.trim() ?? '';
+    return prefill.isEmpty ? null : prefill;
+  }
+
   bool get _isAreaVisitada =>
       _selectedCategoryValue == kOccurrenceAreaVisitadaCategory;
 
@@ -497,6 +515,7 @@ class _OccurrenceCreationSheetState
     final titleColor = v.onSheetPrimary;
     final muted = v.subtitleColor;
     _watchPlantioContext();
+    _watchTalhaoClient();
     return Material(
       color: sheetBg,
       child: Column(
@@ -529,8 +548,14 @@ class _OccurrenceCreationSheetState
                 OccurrenceClientSelector(
                   clientsFuture: _clientsFuture,
                   selectedClient: _selectedClient,
-                  onChanged: (value) =>
-                      _patchForm(() => _selectedClient = value),
+                  hintText: _isAreaVisitada
+                      ? 'Buscar cliente (opcional)'
+                      : 'Buscar cliente',
+                  onChanged: (value) => _patchForm(() {
+                    _clientTouched = true;
+                    _selectedClient = value;
+                    if (value == null) _talhaoClientId = null;
+                  }),
                 ),
                 if (_isAreaVisitada && _selectedClient == null) ...[
                   const SizedBox(height: 8),
