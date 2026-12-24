@@ -11,6 +11,7 @@ import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup_provider.dart';
 import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
+import 'package:soloforte_app/modules/consultoria/occurrences/presentation/models/occurrence_talhao_prefill.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
 
@@ -82,6 +83,13 @@ Future<void> _pumpNewPlantio(
             longitude: -48.38,
             initialCategoryValue: 'plantio',
             initialOccurrence: initialOccurrence,
+            talhaoPrefill: initialOccurrence == null
+                ? const OccurrenceTalhaoPrefill(
+                    fieldId: 'field-1',
+                    talhaoNome: 'Talhão 1',
+                    clientId: 'client-1',
+                  )
+                : null,
             onConfirm: onConfirm,
           ),
         ),
