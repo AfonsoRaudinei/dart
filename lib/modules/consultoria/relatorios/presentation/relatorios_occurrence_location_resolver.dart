@@ -14,19 +14,41 @@ class OccurrenceLocationNames {
   final String talhao;
 }
 
-/// Ocorrência não persiste farmId/fieldId: resolve pela posição dentro da
-/// geometria dos talhões do cliente e, na falta, pela sessão de visita.
+/// Nomeia fazenda e talhão. [fieldId] gravado vence; senão a posição nos
+/// talhões do cliente e, na falta, a sessão de visita.
 Future<OccurrenceLocationNames> resolveOccurrenceLocationNames({
   required String? clientId,
   required double? lat,
   required double? lng,
   required String? visitSessionId,
+  String? fieldId,
   IFarmLookup? farmLookup,
   IFieldLookup? fieldLookup,
   IVisitSessionLookup? visitSessionLookup,
 }) async {
   var fazenda = '';
   var talhao = '';
+
+  final persisted = fieldId?.trim() ?? '';
+  if (persisted.isNotEmpty && fieldLookup != null) {
+    try {
+      final field = await fieldLookup.findById(persisted);
+      if (field != null) {
+        talhao = field.name.trim();
+        final farmId = field.farmId.trim();
+        if (farmId.isNotEmpty && farmLookup != null) {
+          final farm = await farmLookup.findById(farmId);
+          fazenda = farm?.name.trim() ?? '';
+        }
+        if (talhao.isNotEmpty) {
+          return OccurrenceLocationNames(fazenda: fazenda, talhao: talhao);
+        }
+      }
+    } catch (_) {
+      fazenda = '';
+      talhao = '';
+    }
+  }
 
   final client = clientId?.trim() ?? '';
   if (client.isNotEmpty &&
