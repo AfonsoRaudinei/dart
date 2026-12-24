@@ -157,11 +157,46 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
   String _syncedAtKey(String fieldId, NdviSpectralIndex index) =>
       'ndvi_sync_${fieldId}_${index.wire}';
 
+  /// Chaves sem índice, gravadas antes da v65.
+  String _legacyFingerprintKey(String fieldId) => 'ndvi_fp_$fieldId';
+
+  String _legacySyncedAtKey(String fieldId) => 'ndvi_sync_$fieldId';
+
+  /// A chave antiga guardava só o último índice sincronizado; o sufixo do
+  /// fingerprint diz qual. O par vai para a chave desse índice, se ela estiver
+  /// vazia, e a antiga é removida para não voltar depois de uma invalidação.
+  Future<void> _adoptLegacyKeys(String fieldId) async {
+    final fingerprint = _prefs.getString(_legacyFingerprintKey(fieldId));
+    final syncedAt = _prefs.getString(_legacySyncedAtKey(fieldId));
+    if (fingerprint == null && syncedAt == null) return;
+
+    // Sem await entre as escritas: outra leitura não vê o par pela metade.
+    final writes = <Future<bool>>[];
+    if (fingerprint != null && syncedAt != null) {
+      final index = _spectralIndexFromFingerprint(fingerprint);
+      if (_prefs.getString(_fingerprintKey(fieldId, index)) == null) {
+        writes
+          ..add(
+            _prefs.setString(_fingerprintKey(fieldId, index), fingerprint),
+          )
+          ..add(_prefs.setString(_syncedAtKey(fieldId, index), syncedAt));
+      }
+    }
+    writes.addAll(_removeLegacyKeys(fieldId));
+    await Future.wait(writes);
+  }
+
+  List<Future<bool>> _removeLegacyKeys(String fieldId) => [
+    _prefs.remove(_legacyFingerprintKey(fieldId)),
+    _prefs.remove(_legacySyncedAtKey(fieldId)),
+  ];
+
   @override
   Future<NdviCacheStatus> check(
     String fieldId,
     String originFingerprint,
   ) async {
+    await _adoptLegacyKeys(fieldId);
     final index = _spectralIndexFromFingerprint(originFingerprint);
     return _resolveStatus(
       storedFingerprint: _prefs.getString(_fingerprintKey(fieldId, index)),
@@ -176,6 +211,7 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
 
   @override
   Future<void> markSynced(String fieldId, String originFingerprint) async {
+    await _adoptLegacyKeys(fieldId);
     final index = _spectralIndexFromFingerprint(originFingerprint);
     final key = _fingerprintKey(fieldId, index);
     await _prefs.setString(
@@ -190,6 +226,7 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
 
   @override
   Future<void> clear(String fieldId) async {
+    await Future.wait(_removeLegacyKeys(fieldId));
     for (final index in NdviSpectralIndex.values) {
       await _prefs.remove(_fingerprintKey(fieldId, index));
       await _prefs.remove(_syncedAtKey(fieldId, index));
@@ -203,6 +240,8 @@ class PreferencesNdviCachePolicy implements NdviCachePolicy {
         fromFieldId == toFieldId) {
       return;
     }
+    await _adoptLegacyKeys(fromFieldId);
+    await _adoptLegacyKeys(toFieldId);
     for (final index in NdviSpectralIndex.values) {
       final destFp = _prefs.getString(_fingerprintKey(toFieldId, index));
       final destSync = _prefs.getString(_syncedAtKey(toFieldId, index));
