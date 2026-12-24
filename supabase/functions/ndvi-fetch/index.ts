@@ -1266,6 +1266,7 @@ serve(async (req) => {
       area_id: areaId,
       date: finalDate,
       source: usedSource,
+      spectral_index: spectralIndex,
       is_ndvi: usedSource === "sentinel" || usedSource === "sentinel_refined",
       image_base64: imageBase64,
       available_dates: availableDates,

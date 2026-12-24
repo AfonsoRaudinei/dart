@@ -392,7 +392,21 @@ Deno.test("spectral_index roteia NDRE e NDMI evalscripts", async () => {
   });
   assertEquals(status, 200);
   assert(body.image_base64);
+  assertEquals(body.spectral_index, "ndre");
   assertEquals(sky.calls.length >= 1, true);
+});
+
+Deno.test("resposta 200 ecoa spectral_index pedido", async () => {
+  reset(DECEMBER);
+  for (const spectral_index of ["ndvi", "ndre", "ndmi"] as const) {
+    const { status, body } = await call({
+      area_id: "f1",
+      bbox: [-50.0, -20.0, -49.99, -19.99],
+      spectral_index,
+    });
+    assertEquals(status, 200);
+    assertEquals(body.spectral_index, spectral_index);
+  }
 });
 
 Deno.test("handler expõe NDRE_EVALSCRIPT e NDMI_EVALSCRIPT", () => {

@@ -93,6 +93,7 @@ void main() {
     expect(edgeFunction, contains('const NDMI_EVALSCRIPT'));
     expect(edgeFunction, contains('parseSpectralIndex'));
     expect(edgeFunction, contains('body.spectral_index'));
+    expect(edgeFunction, contains('spectral_index: spectralIndex'));
     expect(edgeFunction, contains('(sample.B08 - sample.B05)'));
     expect(edgeFunction, contains('(sample.B08 - sample.B11)'));
   });
