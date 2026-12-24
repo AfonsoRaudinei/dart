@@ -27,7 +27,8 @@ class OccurrenceTalhaoPrefill {
 }
 
 /// Talhão ativo com cliente, ou com fazenda para o formulário achar o cliente.
-/// Sem os dois, null. Fazenda inexistente é conferida depois, no lookup.
+/// Sem os dois, null. Fazenda inexistente é conferida no formulário: sem
+/// cliente no desenho, o prefill cai e o fluxo fica manual.
 OccurrenceTalhaoPrefill? occurrenceTalhaoPrefillIfEligible({
   required bool ativo,
   required String fieldId,
