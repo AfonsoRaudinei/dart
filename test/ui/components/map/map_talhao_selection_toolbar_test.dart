@@ -793,6 +793,11 @@ void main() {
         pumped.container.read(mapNdviSpectralIndexProvider),
         NdviSpectralIndex.ndvi,
       );
+      expect(find.text('NDVI mede vigor e verde da vegetação'), findsOneWidget);
+      expect(
+        find.byKey(const Key('map_talhao_ndvi_index_caption')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(const Key('map_talhao_ndvi_index_ndre')));
       await tester.pump();
@@ -800,12 +805,25 @@ void main() {
         pumped.container.read(mapNdviSpectralIndexProvider),
         NdviSpectralIndex.ndre,
       );
+      expect(
+        find.text('NDRE foca em clorofila e estresse precoce'),
+        findsOneWidget,
+      );
+      expect(find.text('NDVI mede vigor e verde da vegetação'), findsNothing);
 
       await tester.tap(find.byKey(const Key('map_talhao_ndvi_index_ndmi')));
       await tester.pump();
       expect(
         pumped.container.read(mapNdviSpectralIndexProvider),
         NdviSpectralIndex.ndmi,
+      );
+      expect(
+        find.text('NDMI avalia o conteúdo de água na copa'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('NDRE foca em clorofila e estresse precoce'),
+        findsNothing,
       );
     });
 
