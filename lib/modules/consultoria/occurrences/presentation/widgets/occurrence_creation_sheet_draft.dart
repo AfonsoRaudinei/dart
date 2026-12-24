@@ -82,8 +82,10 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
       _notaCtrl(entry.key).text = entry.value;
     }
 
-    if (draft.clientId != null) {
-      unawaited(_prefillClientFromDraft(draft.clientId!));
+    final draftClient = draft.clientId?.trim() ?? '';
+    if (draftClient.isNotEmpty) {
+      _draftClientId = draftClient;
+      unawaited(_prefillClientFromDraft(draftClient));
     }
   }
 
@@ -97,12 +99,12 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
   Future<void> _prefillClientFromDraft(String clientId) async {
     try {
       final clients = await _clientsFuture;
-      if (!mounted) return;
-      final selected = clients
-          .where((client) => client.id == clientId)
-          .firstOrNull;
+      if (!mounted || _clientTouched) return;
+      final selected = await _clientSummaryFor(clients, clientId);
+      if (!mounted || _clientTouched) return;
       if (selected != null) {
         _notifyStateChanged(() => _selectedClient = selected);
+        _persistDraft();
       }
     } catch (_) {
       // Cliente pode ter sido removido — rascunho segue sem pré-seleção.
@@ -114,7 +116,9 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
     if (widget.continuationOccurrenceId != null) return;
 
     final draft = OccurrenceFormDraft(
-      clientId: _selectedClient?.id,
+      clientId: widget.initialOccurrence != null
+          ? _selectedClient?.id
+          : _clientIdForForm,
       plantioAutofill: _plantioAutofill,
       cultivar: _cultivarCtrl.text,
       cultura: _culturaCtrl.text,
@@ -174,7 +178,7 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
     if (widget.continuationOccurrenceId != null) return;
     final draft = ref.read(occurrenceDraftProvider(_draftPinKey));
     final patch = applyTalhaoPrefill(
-      prefill: widget.talhaoPrefill,
+      prefill: _usableTalhaoPrefill,
       isEditing: false,
       currentCultivar: _cultivarCtrl.text,
       currentDataPlantio: _isoDate(_dataPlantio),
@@ -240,8 +244,9 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
 
   /// Cliente do desenho; se vazio, o da fazenda cadastrada. Fazenda ausente: null.
   Future<String?> _clientIdFromTalhaoPrefill() async {
-    final prefill = widget.talhaoPrefill;
+    final prefill = _usableTalhaoPrefill ?? widget.talhaoPrefill;
     if (prefill == null || widget.initialOccurrence != null) return null;
+    if (_farmPrefillAccepted == false) return null;
     final own = prefill.clientId.trim();
     if (own.isNotEmpty) return own;
     final farmId = prefill.fazendaId?.trim() ?? '';
@@ -253,6 +258,27 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Fazenda inexistente não conta como fazenda já criada.
+  Future<void> _confirmFarmOnlyPrefill() async {
+    final farmId = widget.talhaoPrefill?.fazendaId?.trim() ?? '';
+    var exists = false;
+    try {
+      exists =
+          farmId.isNotEmpty &&
+          await ref.read(iFarmLookupProvider).findById(farmId) != null;
+    } catch (_) {
+      exists = false;
+    }
+    if (!mounted) return;
+    if (!exists) {
+      _notifyStateChanged(() => _farmPrefillAccepted = false);
+      return;
+    }
+    _farmPrefillAccepted = true;
+    _applyTalhaoPrefillFields();
+    _notifyStateChanged(() {});
   }
 
   Future<ClientSummary?> _clientSummaryFor(
