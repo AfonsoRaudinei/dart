@@ -300,9 +300,41 @@ main > .sf-section + .sf-section {
 .sf-bar-amarelo  .sf-bar-seg.on { background: #F2C200; }
 .sf-bar-laranja  .sf-bar-seg.on { background: #F28C00; }
 .sf-bar-vermelho .sf-bar-seg.on { background: #D93025; }
-.sf-status .sf-bar { margin-left: 4px; }
-.sf-status-line > .sf-bar { margin-left: 10px; align-self: center; }
-.sf-row-value .sf-bar { margin-right: 8px; }
+/* Trilho de nivel: gradiente verde, ambar, vermelho e ponto na ponta. */
+.sf-urg {
+  --sf-urg-w: 84px;
+  position: relative;
+  display: inline-block;
+  width: var(--sf-urg-w);
+  height: 5px;
+  border-radius: 3px;
+  vertical-align: middle;
+  background: rgba(142, 142, 147, 0.28);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.sf-urg-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background-image: linear-gradient(90deg, #2E9E4F, #F2B600, #D93025);
+  background-size: var(--sf-urg-w) 100%;
+  background-repeat: no-repeat;
+}
+.sf-urg-dot {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0.8px rgba(0, 0, 0, 0.2);
+}
+.sf-urg-dot[style*="left:100%"] { margin-left: -9px; }
+.sf-status .sf-bar, .sf-status .sf-urg { margin-left: 4px; }
+.sf-status-line > .sf-bar, .sf-status-line > .sf-urg { margin-left: 10px; align-self: center; }
+.sf-row-value .sf-bar, .sf-row-value .sf-urg { margin-right: 8px; }
 
 /* Distribuição: barra proporcional ao percentual. */
 .sf-dist {

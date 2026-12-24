@@ -46,22 +46,21 @@ void main() {
       }),
     };
 
-    test('urgência alta ganha barra vermelha de 3 segmentos', () async {
-      final html = await OcorrenciaHtmlRenderer.renderDetalhe(dados('Alta'));
-      expect(html, contains('sf-bar sf-bar-vermelho'));
-      expect(html, isNot(contains(RegExp(r'\{\{[^}]+\}\}'))));
-    });
-
-    test('urgência baixa é verde e média é laranja', () async {
-      expect(
-        await OcorrenciaHtmlRenderer.renderDetalhe(dados('Baixa')),
-        contains('sf-bar sf-bar-verde'),
-      );
-      expect(
-        await OcorrenciaHtmlRenderer.renderDetalhe(dados('Média')),
-        contains('sf-bar sf-bar-laranja'),
-      );
-    });
+    test(
+      'urgência vira trilho com gradiente e preenchimento por nível',
+      () async {
+        for (final (nome, pct) in [
+          ('Alta', 100),
+          ('Média', 66),
+          ('Baixa', 33),
+        ]) {
+          final html = await OcorrenciaHtmlRenderer.renderDetalhe(dados(nome));
+          expect(html, contains('class="sf-urg"'));
+          expect(html, contains('sf-urg-fill" style="width:$pct%"'));
+          expect(html, isNot(contains(RegExp(r'\{\{[^}]+\}\}'))));
+        }
+      },
+    );
 
     test('métricas 0–3 viram barra amarela/vermelha com rótulo', () async {
       final html = await OcorrenciaHtmlRenderer.renderDetalhe(dados('Baixa'));

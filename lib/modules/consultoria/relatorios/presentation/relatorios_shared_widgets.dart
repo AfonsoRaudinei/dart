@@ -54,36 +54,88 @@ String? _occurrenceCardSubtitle(Occurrence occurrence, {String? clientName}) {
   return parts.join(' · ');
 }
 
-/// Barra de 3 segmentos da urgência: Baixa (verde) · Média (laranja) · Alta (vermelho).
+/// Trilho de urgência: gradiente verde → âmbar → vermelho, preenchido até o
+/// nível (Baixa 1/3 · Média 2/3 · Alta inteiro), com um ponto na ponta.
 class _UrgencyBar extends StatelessWidget {
   final String urgency;
 
   const _UrgencyBar({required this.urgency});
 
+  static const double _width = 72;
+  static const double _height = 4;
+  static const double _dot = 10;
+  static const _gradient = LinearGradient(
+    colors: [Color(0xFF2E9E4F), Color(0xFFF2B600), Color(0xFFD93025)],
+  );
+
   @override
   Widget build(BuildContext context) {
-    final (filled, color) = switch (urgency.toLowerCase()) {
-      'alta' => (3, const Color(0xFFD93025)),
-      'média' || 'media' => (2, const Color(0xFFF28C00)),
-      _ => (1, const Color(0xFF2E9E4F)),
+    final fraction = switch (urgency.toLowerCase()) {
+      'alta' => 1.0,
+      'média' || 'media' => 2 / 3,
+      _ => 1 / 3,
     };
-    return Row(
+    return SizedBox(
       key: const Key('relatorios_urgency_bar'),
-      children: [
-        for (var i = 0; i < 3; i++) ...[
-          Container(
-            width: 26,
-            height: 6,
-            decoration: BoxDecoration(
-              color: i < filled ? color : const Color(0xFFE5E5EA),
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-          if (i < 2) const SizedBox(width: 3),
-        ],
-      ],
+      width: _width,
+      height: _dot,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: fraction),
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, _) {
+          final edge = _width * value;
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.centerLeft,
+            children: [
+              // Trilho completo, em cinza neutro (não sugere urgência maior).
+              Container(
+                width: _width,
+                height: _height,
+                decoration: BoxDecoration(
+                  color: const Color(0x338E8E93),
+                  borderRadius: BorderRadius.circular(_height / 2),
+                ),
+              ),
+              // Parte preenchida: mesmo gradiente do trilho, recortado.
+              ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: value,
+                  child: _track(_width),
+                ),
+              ),
+              Positioned(
+                left: (edge - _dot / 2).clamp(0.0, _width - _dot),
+                child: Container(
+                  width: _dot,
+                  height: _dot,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0x33000000),
+                      width: 0.8,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
+
+  Widget _track(double width) => Container(
+    width: width,
+    height: _height,
+    decoration: BoxDecoration(
+      gradient: _gradient,
+      borderRadius: BorderRadius.circular(_height / 2),
+    ),
+  );
 }
 
 // ── Menu assíncrono ──────────────────────────────────────────────────────────
