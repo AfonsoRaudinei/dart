@@ -9,6 +9,11 @@
   --sf-text-secondary: #6E6E73;
   --sf-text-tertiary: #8E8E93;
   --sf-hairline: rgba(60, 60, 67, 0.18);
+  /* Divisórias: faixa só azul (fina no corpo, mais grossa no topo). */
+  --sf-band-blue: #4AA8E8;
+  --sf-band-h: 2px;
+  /* Imagem (não cor): é usada em `background` com posição e tamanho. */
+  --sf-band: linear-gradient(var(--sf-band-blue), var(--sf-band-blue));
   --sf-grouped-bg: #F2F2F7;
   --sf-white: #FFFFFF;
 
@@ -61,19 +66,19 @@ body {
 /* ═══ Timbre ═══ */
 .sf-letterhead {
   position: relative;
-  padding-top: var(--sf-space-4);
-  padding-bottom: var(--sf-space-5);
+  padding-top: var(--sf-space-5);
   margin-bottom: var(--sf-space-5);
-  border-bottom: 0.5px solid var(--sf-hairline);
+  padding-bottom: calc(var(--sf-space-5) + var(--sf-band-h));
+  background: var(--sf-band) left bottom / 100% var(--sf-band-h) no-repeat;
 }
 
 .sf-letterhead::before {
   content: '';
   position: absolute;
   top: 0; left: 0; right: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, var(--sf-samsung) 0%, var(--sf-navy) 100%);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sf-band-blue);
 }
 
 /* Marca SoloForte só no rodapé — o timbre não repete o logo. */
@@ -132,6 +137,17 @@ body {
 /* ═══ Seções ═══ */
 .sf-section {
   margin-bottom: var(--sf-space-6);
+}
+
+/* Divisória entre seções do corpo (só filhos diretos do corpo do documento; os capítulos
+   do relatório combinado têm separação própria). */
+main > .sf-section {
+  margin-bottom: var(--sf-space-5);
+}
+
+main > .sf-section + .sf-section {
+  padding-top: calc(var(--sf-space-5) + var(--sf-band-h));
+  background: var(--sf-band) left top / 100% var(--sf-band-h) no-repeat;
 }
 
 .sf-section-title {
@@ -664,13 +680,20 @@ body.sf-export-gallery-open { overflow: hidden; }
 
 /* ═══ Assinatura ═══ */
 .sf-signature {
-  margin: var(--sf-space-6) 0 var(--sf-space-4);
-  max-width: 320px;
+  margin: 0 0 var(--sf-space-4);
+  padding-top: calc(var(--sf-space-5) + var(--sf-band-h));
+  background: var(--sf-band) left top / 100% var(--sf-band-h) no-repeat;
   page-break-inside: avoid;
 }
 
+/* A divisória ocupa a largura toda; o bloco de texto segue estreito. */
+.sf-signature > * { max-width: 320px; }
+
 .sf-signature-line {
+  /* A divisória do bloco já faz o papel da linha; evita linha dupla. */
+  display: none;
   height: 0;
+  margin-top: var(--sf-space-4);
   margin-bottom: var(--sf-space-2);
   border-top: 0.5px solid var(--sf-text-tertiary);
 }
@@ -957,6 +980,13 @@ body.sf-export-gallery-open { overflow: hidden; }
   color: var(--sf-text-secondary);
 }
 
+/* Divisória entre a assinatura e a data de criação. */
+.sf-signature + .sf-created-at {
+  margin-top: var(--sf-space-4);
+  padding-top: calc(var(--sf-space-3) + var(--sf-band-h));
+  background: var(--sf-band) left top / 100% var(--sf-band-h) no-repeat;
+}
+
 /* ═══ Rodapé ═══ */
 .sf-footer {
   margin-top: var(--sf-space-5);
@@ -971,30 +1001,15 @@ body.sf-export-gallery-open { overflow: hidden; }
 }
 
 .sf-footer-qr {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
   flex-shrink: 0;
-  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--sf-samsung);
   text-decoration: none;
+  white-space: nowrap;
   break-inside: avoid;
   page-break-inside: avoid;
-}
-
-.sf-footer-qr-img {
-  display: block;
-  width: 96px;
-  height: 96px;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-.sf-footer-qr-caption {
-  font-size: 10px;
-  line-height: 1.2;
-  color: var(--sf-text-secondary);
-  text-align: center;
 }
 
 .sf-brand {
@@ -1035,7 +1050,11 @@ body.sf-export-gallery-open { overflow: hidden; }
 
   .sf-doc { max-width: none; padding: 0; overflow: visible; }
 
-  .sf-letterhead::before {
+  .sf-letterhead::before,
+  .sf-letterhead,
+  main > .sf-section + .sf-section,
+  .sf-signature,
+  .sf-signature + .sf-created-at {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

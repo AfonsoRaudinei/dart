@@ -336,7 +336,7 @@ abstract class RelatorioHtmlRenderer {
   /// Placeholders de marca SoloForte para todos os HTML de relatório.
   ///
   /// A marca aparece uma única vez, no rodapé (logo + "SoloForte"), com o
-  /// QR Code de download do app iOS à direita (link para a App Store).
+  /// link de texto "Baixe o SoloForte" à direita (leva à App Store).
   /// `report_header_signature` fica vazio: o timbre não repete a marca.
   /// O consultor aparece só no bloco de assinatura do template — por isso
   /// [consultantName] / [consultantRole] não entram no rodapé.
@@ -349,7 +349,6 @@ abstract class RelatorioHtmlRenderer {
     String? consultantRole,
   }) async {
     final logoSrc = await assetImageToBase64(soloForteLogoAsset);
-    final qrSrc = await assetImageToBase64(soloForteQrAsset);
 
     return {
       'report_header_signature': '',
@@ -361,10 +360,7 @@ abstract class RelatorioHtmlRenderer {
     <strong>SoloForte</strong>
   </div>
 </div>
-<a class="sf-footer-qr" href="$soloForteAppStoreUrl">
-  <img class="sf-footer-qr-img" src="$qrSrc" alt="QR Code para baixar o SoloForte" width="96" height="96">
-  <span class="sf-footer-qr-caption">Baixe o SoloForte</span>
-</a>
+<a class="sf-footer-qr" href="$soloForteAppStoreUrl">Baixe o SoloForte</a>
 ''',
     };
   }

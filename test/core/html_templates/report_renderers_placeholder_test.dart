@@ -25,7 +25,7 @@ void main() {
     expect(html, isNot(contains('fonts.googleapis.com')), reason: type);
   }
 
-  test('rodape de marca traz QR Code da App Store ao lado do logo', () async {
+  test('rodape de marca traz link de texto da App Store ao lado do logo', () async {
     final branding = await RelatorioHtmlRenderer.brandingPlaceholders();
     final footer = branding['report_footer_signature']!;
 
@@ -34,12 +34,10 @@ void main() {
       contains('href="https://apps.apple.com/br/app/soloforte/id6759268985"'),
     );
     expect(footer, contains('class="sf-footer-qr"'));
-    expect(
-      RegExp(
-        r'class="sf-footer-qr-img" src="data:image/png;base64,',
-      ).hasMatch(footer),
-      isTrue,
-    );
+    expect(footer, contains('>Baixe o SoloForte</a>'));
+    // Sem QR Code: o link de texto é a única chamada de download.
+    expect(footer, isNot(contains('<img class="sf-footer-qr-img"')));
+    expect(footer, isNot(contains('QR Code')));
     expect(RegExp('<strong>SoloForte</strong>').allMatches(footer).length, 1);
   });
 
