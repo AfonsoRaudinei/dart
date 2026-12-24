@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'dart:io';
 import '../utils/app_logger.dart';
 import 'database_migrations.dart';
+import 'database_migrations_v65.dart';
 import 'database_schema_downgrade_exception.dart';
 
 class DatabaseHelper {
@@ -30,6 +31,17 @@ class DatabaseHelper {
       onUpgrade: _onUpgrade,
       onDowngrade: onDatabaseDowngrade,
     );
+
+    // Sobra da v65 nos aparelhos já migrados; nunca pode impedir o boot.
+    try {
+      await DatabaseMigrations.dropNdviV64BackupIfCopied(db);
+    } catch (e) {
+      AppLogger.warning(
+        'Limpeza do backup NDVI v64 falhou',
+        tag: 'DB',
+        error: e,
+      );
+    }
 
     // 🎯 Validação de integridade pós-boot
     await _validateSchema(db);
@@ -352,6 +364,7 @@ class DatabaseHelper {
       'drawings',
       'client_culturas',
       'ndvi_cache',
+      DatabaseMigrationsV65.legacyBackup,
       'publicacoes_tecnicas',
       'relatorios',
       'relatorios_v2',
