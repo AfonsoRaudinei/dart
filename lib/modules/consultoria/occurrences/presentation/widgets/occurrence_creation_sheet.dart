@@ -147,6 +147,12 @@ class _OccurrenceCreationSheetState
 
   /// Toque manual no cliente: deixa de cair no id do talhão.
   bool _clientTouched = false;
+
+  /// Cliente do rascunho, até a lista trazer o nome. Vence o prefill.
+  String? _draftClientId;
+
+  /// Prefill só com fazenda: null = conferindo; false = fazenda ausente.
+  bool? _farmPrefillAccepted;
   String _urgency = 'Média';
   String? _selectedCategoryValue;
   final _descCtrl = TextEditingController();
@@ -170,6 +176,10 @@ class _OccurrenceCreationSheetState
     _hydrateInitialOccurrence();
     _applyInitialCategoryValue();
     _restoreDraftIfAny();
+    _farmPrefillAccepted = _needsFarmPrefillCheck ? null : true;
+    if (_needsFarmPrefillCheck) {
+      unawaited(_confirmFarmOnlyPrefill());
+    }
     _applyTalhaoPrefillFields();
     _cultivarCtrl.addListener(_persistDraft);
     _culturaCtrl.addListener(_persistDraft);
@@ -367,14 +377,31 @@ class _OccurrenceCreationSheetState
   TextEditingController _notaCtrl(String catName) =>
       _notasCtrls.putIfAbsent(catName, () => TextEditingController());
 
-  /// Cliente escolhido, ou o do talhão enquanto ninguém mexeu na busca.
+  /// Prefill sem cliente no desenho só vale depois que a fazenda existe.
+  bool get _needsFarmPrefillCheck {
+    if (widget.initialOccurrence != null) return false;
+    final prefill = widget.talhaoPrefill;
+    if (prefill == null) return false;
+    return prefill.clientId.trim().isEmpty &&
+        (prefill.fazendaId?.trim().isNotEmpty ?? false);
+  }
+
+  /// Prefill usável: rascunho/edição à parte; fazenda órfã não entra.
+  OccurrenceTalhaoPrefill? get _usableTalhaoPrefill {
+    if (_farmPrefillAccepted != true) return null;
+    return widget.talhaoPrefill;
+  }
+
+  /// Cliente escolhido, o do rascunho, ou o do talhão enquanto ninguém mexeu.
   String? get _clientIdForForm {
     final selected = _selectedClient?.id.trim() ?? '';
     if (selected.isNotEmpty) return selected;
     if (_clientTouched || widget.initialOccurrence != null) return null;
+    final draft = _draftClientId?.trim() ?? '';
+    if (draft.isNotEmpty) return draft;
     final talhao = _talhaoClientId?.trim() ?? '';
     if (talhao.isNotEmpty) return talhao;
-    final prefill = widget.talhaoPrefill?.clientId.trim() ?? '';
+    final prefill = _usableTalhaoPrefill?.clientId.trim() ?? '';
     return prefill.isEmpty ? null : prefill;
   }
 
@@ -554,7 +581,10 @@ class _OccurrenceCreationSheetState
                   onChanged: (value) => _patchForm(() {
                     _clientTouched = true;
                     _selectedClient = value;
-                    if (value == null) _talhaoClientId = null;
+                    if (value == null) {
+                      _talhaoClientId = null;
+                      _draftClientId = null;
+                    }
                   }),
                 ),
                 if (_isAreaVisitada && _selectedClient == null) ...[
