@@ -159,7 +159,11 @@ class NdviRemoteDatasource {
         ndviMin == 0 &&
         ndviMax == 0 &&
         ndviMean == 0) {
-      final stats = computeNdviStatsFromColormapPngFile(File(localPath));
+      final stats = computeSpectralStatsFromColormapPngFile(
+        File(localPath),
+        spectralIndex: spectralIndex,
+        refined: ndviIsRefinedSource(source),
+      );
       if (stats != null) {
         ndviMin = stats.ndviMin;
         ndviMax = stats.ndviMax;

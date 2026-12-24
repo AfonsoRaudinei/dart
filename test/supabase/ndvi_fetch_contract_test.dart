@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_spectral_colormap.dart';
 
 void main() {
   final edgeFunction = File(
@@ -25,12 +27,23 @@ void main() {
         start,
         edgeFunction.indexOf('`;', start),
       );
+      int evalRgbChannel(String raw) {
+        final expr = raw.trim();
+        final div = RegExp(r'^(\d+)\s*/\s*(\d+)$').firstMatch(expr);
+        if (div != null) {
+          return ((int.parse(div.group(1)!) / int.parse(div.group(2)!)) * 255)
+              .round();
+        }
+        return (double.parse(expr) * 255).round();
+      }
+
       final colors = RegExp(
-        r'return \[([\d.]+), ([\d.]+), ([\d.]+), sample\.dataMask\]',
+        r'return \[([^,]+), ([^,]+), ([^,]+), sample\.dataMask\]',
       ).allMatches(script).map((match) {
         final rgb = [
-          for (var i = 1; i <= 3; i++)
-            (double.parse(match.group(i)!) * 255).round(),
+          evalRgbChannel(match.group(1)!),
+          evalRgbChannel(match.group(2)!),
+          evalRgbChannel(match.group(3)!),
         ];
         return 0xFF000000 | rgb[0] << 16 | rgb[1] << 8 | rgb[2];
       }).toList();
@@ -48,6 +61,14 @@ void main() {
       paintedColors('NDVI_REFINED_EVALSCRIPT'),
       legendColors(refined: true),
     );
+
+    List<int> spectralLegendColors(NdviSpectralIndex index) => [
+      for (final item in ndviSpectralColormapClasses(index).reversed)
+        item.colorArgb(refined: false),
+    ];
+
+    expect(paintedColors('NDRE_EVALSCRIPT'), spectralLegendColors(NdviSpectralIndex.ndre));
+    expect(paintedColors('NDMI_EVALSCRIPT'), spectralLegendColors(NdviSpectralIndex.ndmi));
   });
 
   test('Planet fallback e marcado como preview RGB, nao NDVI', () {
@@ -91,6 +112,8 @@ void main() {
   test('NDRE NDMI evalscripts e spectral_index no handler', () {
     expect(edgeFunction, contains('const NDRE_EVALSCRIPT'));
     expect(edgeFunction, contains('const NDMI_EVALSCRIPT'));
+    expect(edgeFunction, contains('107 / 255, 56 / 255, 26 / 255'));
+    expect(edgeFunction, contains('ndre / 0.65'));
     expect(edgeFunction, contains('parseSpectralIndex'));
     expect(edgeFunction, contains('body.spectral_index'));
     expect(edgeFunction, contains('spectral_index: spectralIndex'));

@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'package:soloforte_app/modules/ndvi/domain/entities/ndvi_image.dart';
+import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
+import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
+import 'package:soloforte_app/modules/ndvi/domain/ndvi_spectral_colormap.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_providers.dart';
 import 'package:soloforte_app/modules/ndvi/presentation/providers/ndvi_date_nav_provider.dart';
@@ -710,23 +713,26 @@ class _ModeBadge extends StatelessWidget {
   }
 }
 
-class _NdviLegend extends StatelessWidget {
+class _NdviLegend extends ConsumerWidget {
   final NdviDisplayMode displayMode;
   final bool refined;
 
   const _NdviLegend({required this.displayMode, required this.refined});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(mapNdviSpectralIndexProvider);
+    final legendRefined = refined && index == NdviSpectralIndex.ndvi;
+    final classes = ndviSpectralColormapClasses(index, refined: legendRefined);
     final items = displayMode == NdviDisplayMode.greenMask
         ? const [
             _LegendItem(color: Colors.white, label: 'Vegetacao'),
             _LegendItem(color: Colors.black, label: 'Nao vegetacao'),
           ]
         : [
-            for (final item in NdviColorClass.values)
+            for (final item in classes)
               _LegendItem(
-                color: Color(item.argb(refined: refined)),
+                color: Color(item.colorArgb(refined: legendRefined)),
                 label: '${item.label} (${item.range})',
               ),
           ];

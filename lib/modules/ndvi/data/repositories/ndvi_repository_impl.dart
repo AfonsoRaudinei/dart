@@ -414,7 +414,11 @@ class NdviRepositoryImpl implements INdviRepository {
     }
     final path = image.localPath;
     if (path == null || path.isEmpty) return image;
-    final stats = computeNdviStatsFromColormapPngFile(File(path));
+    final stats = computeSpectralStatsFromColormapPngFile(
+      File(path),
+      spectralIndex: image.spectralIndex,
+      refined: ndviIsRefinedSource(image.source),
+    );
     if (stats == null) return image;
 
     final enriched = NdviImage(

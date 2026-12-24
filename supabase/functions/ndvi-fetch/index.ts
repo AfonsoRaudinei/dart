@@ -174,10 +174,10 @@ function decodeStatSample(
   encoded: number,
   spectralIndex: SpectralIndex,
 ): number {
-  if (spectralIndex === "ndmi") {
-    return (encoded / SAMPLE_NDVI_MAX) * 2 - 1;
-  }
-  return (encoded / SAMPLE_NDVI_MAX) * 1.2 - 0.2;
+  const t = encoded / SAMPLE_NDVI_MAX;
+  if (spectralIndex === "ndre") return t * 0.65;
+  if (spectralIndex === "ndmi") return t * 0.8 - 0.3;
+  return t * 1.2 - 0.2;
 }
 
 function fieldSampleFromPixels(
@@ -246,7 +246,10 @@ function evaluatePixel(sample) {
 }
 `;
 
-/** Rampas iguais ao NDVI; índice (B08−B05)/(B08+B05). Sem refined Ouro. */
+/**
+ * NDRE dossel fechado: vermelho→verde (ruim→bom). Limiares 0 / 0,2 / 0,4 / 0,6
+ * (faixa típica ~0,15–0,55; Barnes et al. 2000 — red edge / clorofila).
+ */
 const NDRE_EVALSCRIPT = `
 //VERSION=3
 function setup() {
@@ -266,7 +269,7 @@ function evaluatePixel(sample) {
 }
 `;
 
-/** Rampas iguais ao NDVI; índice (B08−B11)/(B08+B11). Sem refined Ouro. */
+/** NDMI (Gao 1996): marrom (seco) → azul-esverdeado (úmido). */
 const NDMI_EVALSCRIPT = `
 //VERSION=3
 function setup() {
@@ -278,11 +281,11 @@ function evaluatePixel(sample) {
   if (isCloud(sample)) return [0, 0, 0, 0];
   let idx = (sample.B08 - sample.B11) / (sample.B08 + sample.B11);
   if (sample.B08 + sample.B11 === 0) return [0.2, 0.2, 0.2, sample.dataMask];
-  if (idx < 0)   return [0.5, 0.0, 0.0, sample.dataMask];
-  if (idx < 0.2) return [1.0, 0.3, 0.0, sample.dataMask];
-  if (idx < 0.4) return [1.0, 0.8, 0.0, sample.dataMask];
-  if (idx < 0.6) return [0.6, 0.9, 0.2, sample.dataMask];
-  return [0.1, 0.6, 0.1, sample.dataMask];
+  if (idx < -0.15) return [107 / 255, 56 / 255, 26 / 255, sample.dataMask];
+  if (idx < 0)     return [148 / 255, 86 / 255, 36 / 255, sample.dataMask];
+  if (idx < 0.15)  return [199 / 255, 148 / 255, 72 / 255, sample.dataMask];
+  if (idx < 0.30)  return [115 / 255, 184 / 255, 154 / 255, sample.dataMask];
+  return [46 / 255, 133 / 255, 158 / 255, sample.dataMask];
 }
 `;
 
@@ -300,9 +303,9 @@ function evaluatePixel(sample) {
   if (isCloud(sample)) return [${SAMPLE_CLOUD}];
   const denom = sample.B08 + sample.B05;
   if (denom === 0) return [${SAMPLE_NO_DATA}];
-  let ndvi = (sample.B08 - sample.B05) / denom;
-  ndvi = Math.max(-0.2, Math.min(1, ndvi));
-  return [Math.round(((ndvi + 0.2) / 1.2) * ${SAMPLE_NDVI_MAX})];
+  let ndre = (sample.B08 - sample.B05) / denom;
+  ndre = Math.max(0, Math.min(0.65, ndre));
+  return [Math.round((ndre / 0.65) * ${SAMPLE_NDVI_MAX})];
 }
 `;
 
@@ -320,9 +323,9 @@ function evaluatePixel(sample) {
   if (isCloud(sample)) return [${SAMPLE_CLOUD}];
   const denom = sample.B08 + sample.B11;
   if (denom === 0) return [${SAMPLE_NO_DATA}];
-  let idx = (sample.B08 - sample.B11) / denom;
-  idx = Math.max(-1, Math.min(1, idx));
-  return [Math.round(((idx + 1) / 2) * ${SAMPLE_NDVI_MAX})];
+  let ndmi = (sample.B08 - sample.B11) / denom;
+  ndmi = Math.max(-0.3, Math.min(0.5, ndmi));
+  return [Math.round(((ndmi + 0.3) / 0.8) * ${SAMPLE_NDVI_MAX})];
 }
 `;
 
