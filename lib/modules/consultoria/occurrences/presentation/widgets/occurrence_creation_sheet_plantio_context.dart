@@ -26,7 +26,7 @@ extension _OccurrenceCreationSheetPlantioContext
   String? _plantioFieldId({required bool watch}) {
     final occurrence = widget.initialOccurrence;
     final own = occurrence == null
-        ? widget.talhaoPrefill?.fieldId
+        ? _usableTalhaoPrefill?.fieldId
         : occurrence.fieldId;
     if (own != null && own.trim().isNotEmpty) return own.trim();
     final location = occurrenceLocationProvider(_locationQuery);
@@ -41,7 +41,8 @@ extension _OccurrenceCreationSheetPlantioContext
         widget.continuationOccurrenceId != null ||
         _isAreaVisitada ||
         _clientTouched ||
-        _selectedClient != null) {
+        _selectedClient != null ||
+        (_draftClientId?.trim().isNotEmpty ?? false)) {
       return;
     }
     final clientId =
@@ -53,11 +54,26 @@ extension _OccurrenceCreationSheetPlantioContext
         '';
     if (clientId.isEmpty || _talhaoClientId == clientId) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || _clientTouched || _selectedClient != null) return;
+      if (!mounted ||
+          _clientTouched ||
+          _selectedClient != null ||
+          (_draftClientId?.trim().isNotEmpty ?? false)) {
+        return;
+      }
       final clients = await _clientsFuture;
-      if (!mounted || _clientTouched || _selectedClient != null) return;
+      if (!mounted ||
+          _clientTouched ||
+          _selectedClient != null ||
+          (_draftClientId?.trim().isNotEmpty ?? false)) {
+        return;
+      }
       final selected = await _clientSummaryFor(clients, clientId);
-      if (!mounted || _clientTouched || _selectedClient != null) return;
+      if (!mounted ||
+          _clientTouched ||
+          _selectedClient != null ||
+          (_draftClientId?.trim().isNotEmpty ?? false)) {
+        return;
+      }
       _notifyStateChanged(() {
         _talhaoClientId = clientId;
         if (selected != null) _selectedClient = selected;
