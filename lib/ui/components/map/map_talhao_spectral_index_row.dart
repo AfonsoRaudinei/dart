@@ -6,7 +6,19 @@ import '../../../core/contracts/ndvi_spectral_index.dart';
 import '../../../core/state/map_ndvi_overlay.dart';
 import '../../../modules/ndvi/presentation/providers/ndvi_providers.dart';
 
-const mapTalhaoSpectralIndexRowHeight = 48.0;
+const mapTalhaoSpectralIndexRowHeight = 76.0;
+
+/// Legenda curta do índice espectral selecionado na toolbar do talhão.
+String ndviSpectralIndexCaption(NdviSpectralIndex index) {
+  switch (index) {
+    case NdviSpectralIndex.ndvi:
+      return 'NDVI mede vigor e verde da vegetação';
+    case NdviSpectralIndex.ndre:
+      return 'NDRE foca em clorofila e estresse precoce';
+    case NdviSpectralIndex.ndmi:
+      return 'NDMI avalia o conteúdo de água na copa';
+  }
+}
 
 /// Subfileira NDVI | NDRE | NDMI da toolbar de talhão selecionado.
 class MapTalhaoSpectralIndexRow extends ConsumerWidget {
@@ -24,35 +36,59 @@ class MapTalhaoSpectralIndexRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(mapNdviSpectralIndexProvider);
     final fieldId = ref.watch(mapNdviOverlayFieldIdProvider);
+    final caption = ndviSpectralIndexCaption(selected);
 
     return SizedBox(
       width: barWidth,
       height: mapTalhaoSpectralIndexRowHeight,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+        child: Column(
           children: [
-            for (final item in _indices) ...[
-              Expanded(
-                child: _SpectralIndexPill(
-                  key: Key('map_talhao_ndvi_index_${item.index.wire}'),
-                  label: item.label,
-                  selected: selected == item.index,
-                  onTap: selected == item.index
-                      ? null
-                      : () {
-                          HapticFeedback.lightImpact();
-                          ref.read(mapNdviSpectralIndexProvider.notifier).state =
-                              item.index;
-                          ref.invalidate(mapNdviOverlaySummaryProvider);
-                          if (fieldId != null && fieldId.isNotEmpty) {
-                            ref.invalidate(ndviImagesProvider(fieldId));
-                          }
-                        },
-                ),
+            Expanded(
+              child: Row(
+                children: [
+                  for (final item in _indices) ...[
+                    Expanded(
+                      child: _SpectralIndexPill(
+                        key: Key('map_talhao_ndvi_index_${item.index.wire}'),
+                        label: item.label,
+                        caption: ndviSpectralIndexCaption(item.index),
+                        selected: selected == item.index,
+                        onTap: selected == item.index
+                            ? null
+                            : () {
+                                HapticFeedback.lightImpact();
+                                ref
+                                    .read(mapNdviSpectralIndexProvider.notifier)
+                                    .state = item
+                                    .index;
+                                ref.invalidate(mapNdviOverlaySummaryProvider);
+                                if (fieldId != null && fieldId.isNotEmpty) {
+                                  ref.invalidate(ndviImagesProvider(fieldId));
+                                }
+                              },
+                      ),
+                    ),
+                    if (item != _indices.last) const SizedBox(width: 4),
+                  ],
+                ],
               ),
-              if (item != _indices.last) const SizedBox(width: 4),
-            ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              caption,
+              key: const Key('map_talhao_ndvi_index_caption'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFF55555A),
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                height: 1.15,
+              ),
+            ),
           ],
         ),
       ),
@@ -64,11 +100,13 @@ class _SpectralIndexPill extends StatelessWidget {
   const _SpectralIndexPill({
     super.key,
     required this.label,
+    required this.caption,
     required this.selected,
     this.onTap,
   });
 
   final String label;
+  final String caption;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -100,13 +138,18 @@ class _SpectralIndexPill extends StatelessWidget {
       ),
     );
 
-    return Material(
-      color: fill,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: caption,
+      child: Material(
+        color: fill,
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: content,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: content,
+        ),
       ),
     );
   }
