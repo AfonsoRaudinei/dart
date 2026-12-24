@@ -238,14 +238,14 @@ void main() {
     expect(built.cultivar, 'Olimpo RR');
   });
 
-  test('sem cliente ou inativo o talhão não é elegível', () {
+  test('sem cliente e sem fazenda, ou inativo, o talhão não é elegível', () {
     expect(
       occurrenceTalhaoPrefillIfEligible(
         ativo: true,
         fieldId: 'field-1',
         nome: 'Talhão Norte',
         clienteId: '  ',
-        fazendaId: 'farm-1',
+        fazendaId: '  ',
       ),
       isNull,
     );
@@ -259,6 +259,22 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('talhão ativo com fazenda e sem cliente ainda vira prefill', () {
+    final built = occurrenceTalhaoPrefillIfEligible(
+      ativo: true,
+      fieldId: 'field-1',
+      nome: 'Talhão Norte',
+      clienteId: '  ',
+      fazendaId: 'farm-1',
+      material: 'Olimpo RR',
+    );
+
+    expect(built, isNotNull);
+    expect(built!.clientId, isEmpty);
+    expect(built.fazendaId, 'farm-1');
+    expect(built.cultivar, 'Olimpo RR');
   });
 
   test('talhão ativo com cliente e fazenda vira prefill', () {
