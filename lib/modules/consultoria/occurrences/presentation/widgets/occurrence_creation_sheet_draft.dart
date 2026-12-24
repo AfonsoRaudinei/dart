@@ -202,29 +202,22 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
       final clients = await _clientsFuture;
       if (!mounted || _selectedClient != null) return;
 
-      final patch = applyTalhaoPrefill(
-        prefill: widget.talhaoPrefill,
-        isEditing: widget.initialOccurrence != null,
-        currentCultivar: _cultivarCtrl.text,
-        currentDataPlantio: _isoDate(_dataPlantio),
-        currentDataEmergencia: _isoDate(_dataEmergencia),
-        currentCicloDias: _cicloDiasCtrl.text,
-        draftHasClient: false,
-      );
-      if (patch.applyClient) {
-        final selected = clients
-            .where((client) => client.id == widget.talhaoPrefill!.clientId)
-            .firstOrNull;
-        if (selected != null) {
-          _notifyStateChanged(() => _selectedClient = selected);
-          return;
-        }
+      final talhaoClientId = await _clientIdFromTalhaoPrefill();
+      if (!mounted || _selectedClient != null || _clientTouched) return;
+      if (talhaoClientId != null) {
+        final selected = await _clientSummaryFor(clients, talhaoClientId);
+        if (!mounted || _selectedClient != null || _clientTouched) return;
+        _notifyStateChanged(() {
+          _talhaoClientId = talhaoClientId;
+          if (selected != null) _selectedClient = selected;
+        });
+        return;
       }
 
       final activeContext = await ref
           .read(activeVisitContextLookupProvider)
           .getActiveContext();
-      if (!mounted || _selectedClient != null) return;
+      if (!mounted || _selectedClient != null || _clientTouched) return;
 
       if (activeContext != null) {
         final selected = clients
@@ -242,6 +235,36 @@ extension _OccurrenceCreationSheetDraft on _OccurrenceCreationSheetState {
       }
     } catch (_) {
       // Ocorrências continuam disponíveis fora de uma visita ativa.
+    }
+  }
+
+  /// Cliente do desenho; se vazio, o da fazenda cadastrada. Fazenda ausente: null.
+  Future<String?> _clientIdFromTalhaoPrefill() async {
+    final prefill = widget.talhaoPrefill;
+    if (prefill == null || widget.initialOccurrence != null) return null;
+    final own = prefill.clientId.trim();
+    if (own.isNotEmpty) return own;
+    final farmId = prefill.fazendaId?.trim() ?? '';
+    if (farmId.isEmpty) return null;
+    try {
+      final farm = await ref.read(iFarmLookupProvider).findById(farmId);
+      final client = farm?.clientId.trim() ?? '';
+      return client.isEmpty ? null : client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ClientSummary?> _clientSummaryFor(
+    List<ClientSummary> clients,
+    String clientId,
+  ) async {
+    final listed = clients.where((client) => client.id == clientId).firstOrNull;
+    if (listed != null) return listed;
+    try {
+      return await ref.read(clientLookupProvider).findById(clientId);
+    } catch (_) {
+      return null;
     }
   }
 }
