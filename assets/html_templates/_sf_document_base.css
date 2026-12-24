@@ -11,6 +11,7 @@
   --sf-hairline: rgba(60, 60, 67, 0.18);
   /* Divisórias: faixa só azul (fina no corpo, mais grossa no topo). */
   --sf-band-blue: #4AA8E8;
+  --sf-band-deep: #2C5564;
   --sf-band-h: 2px;
   /* Imagem (não cor): é usada em `background` com posição e tamanho. */
   --sf-band: linear-gradient(var(--sf-band-blue), var(--sf-band-blue));
@@ -997,7 +998,8 @@ body.sf-export-gallery-open { overflow: hidden; }
   /* Faixa azul de borda a borda: anula o respiro lateral e o de baixo do documento. */
   margin: var(--sf-space-5) calc(-1 * var(--sf-doc-pad-x)) calc(-1 * var(--sf-doc-pad-y));
   padding: var(--sf-space-4) var(--sf-doc-pad-x);
-  background: var(--sf-band-blue);
+  background: linear-gradient(90deg, var(--sf-band-blue) 0%, var(--sf-band-deep) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
   display: flex;
@@ -1011,7 +1013,6 @@ body.sf-export-gallery-open { overflow: hidden; }
 .sf-footer-qr {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 600;
@@ -1019,8 +1020,23 @@ body.sf-export-gallery-open { overflow: hidden; }
   color: #fff;
   text-decoration: none;
   white-space: nowrap;
+  gap: 10px;
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+.sf-footer-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.sf-footer-cta-sub {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .sf-footer-badge {
