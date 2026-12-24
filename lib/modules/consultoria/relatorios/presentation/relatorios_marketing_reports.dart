@@ -211,22 +211,68 @@ class _MarketingCasesReportsSectionState
               effectiveClientId: effectiveClientId,
               onSelected: widget.onProducerSelected,
             ),
-            if (visible.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                child: _MarketingCaseStatusFilterBar(
-                  selected: _statusFilter,
-                  onSelected: _selectStatusFilter,
-                ),
-              ),
+            if (visible.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                child: _MarketingCaseFilterBar(
-                  selected: _filter,
-                  onSelected: _selectFilter,
+                child: _RelatoriosFilterBar(
+                  onClear:
+                      _statusFilter == _MarketingCaseStatusFilter.all &&
+                          _filter == _MarketingCaseFilter.all
+                      ? null
+                      : () {
+                          _selectFilter(_MarketingCaseFilter.all);
+                          _selectStatusFilter(_MarketingCaseStatusFilter.all);
+                        },
+                  pills: [
+                    _RelatoriosFilterPill<_MarketingCaseStatusFilter>(
+                      key: const Key('relatorios_filter_status'),
+                      title: 'Status',
+                      value: _statusFilter,
+                      defaultValue: _MarketingCaseStatusFilter.all,
+                      onChanged: _selectStatusFilter,
+                      options: const [
+                        _RelatoriosFilterOption(
+                          _MarketingCaseStatusFilter.all,
+                          'Todos',
+                        ),
+                        _RelatoriosFilterOption(
+                          _MarketingCaseStatusFilter.published,
+                          'Publicados',
+                        ),
+                        _RelatoriosFilterOption(
+                          _MarketingCaseStatusFilter.draft,
+                          'Rascunhos',
+                        ),
+                      ],
+                    ),
+                    _RelatoriosFilterPill<_MarketingCaseFilter>(
+                      key: const Key('relatorios_filter_tipo'),
+                      title: 'Tipo',
+                      value: _filter,
+                      defaultValue: _MarketingCaseFilter.all,
+                      onChanged: _selectFilter,
+                      options: const [
+                        _RelatoriosFilterOption(
+                          _MarketingCaseFilter.all,
+                          'Todos',
+                        ),
+                        _RelatoriosFilterOption(
+                          _MarketingCaseFilter.resultado,
+                          'Resultado',
+                        ),
+                        _RelatoriosFilterOption(
+                          _MarketingCaseFilter.antesDepois,
+                          'Lado a lado',
+                        ),
+                        _RelatoriosFilterOption(
+                          _MarketingCaseFilter.avaliacao,
+                          'Avaliação',
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ],
             if (visible.isEmpty && allOccurrences.isEmpty)
               _PremiumEmptyState(
                 message: 'No mapa, toque longo no ponto para criar um case.',
@@ -349,177 +395,5 @@ Color _marketingStatusColor(BuildContext context, String statusValue) {
       return Colors.grey;
     default:
       return context.themeAccent;
-  }
-}
-
-class _MarketingCaseStatusFilterBar extends StatelessWidget {
-  final _MarketingCaseStatusFilter selected;
-  final ValueChanged<_MarketingCaseStatusFilter> onSelected;
-
-  const _MarketingCaseStatusFilterBar({
-    required this.selected,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        _statusChip(
-          context,
-          'Todos os status',
-          _MarketingCaseStatusFilter.all,
-          SFIcons.layers,
-        ),
-        _statusChip(
-          context,
-          'Publicados',
-          _MarketingCaseStatusFilter.published,
-          SFIcons.campaign,
-        ),
-        _statusChip(
-          context,
-          'Rascunhos',
-          _MarketingCaseStatusFilter.draft,
-          SFIcons.edit,
-        ),
-      ],
-    );
-  }
-
-  Widget _statusChip(
-    BuildContext context,
-    String label,
-    _MarketingCaseStatusFilter value,
-    IconData icon,
-  ) {
-    final isSelected = selected == value;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onSelected(value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          // Âmbar escuro: texto branco com contraste AA; fundo não-selecionado
-          // segue o tema (era branco fixo: texto sumia no tema escuro).
-          color: isSelected ? const Color(0xFFB45309) : context.premiumSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFFB45309)
-                : context.premiumHairline,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isSelected ? Colors.white : context.premiumTextSecondary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? Colors.white : context.premiumTextPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MarketingCaseFilterBar extends StatelessWidget {
-  final _MarketingCaseFilter selected;
-  final ValueChanged<_MarketingCaseFilter> onSelected;
-
-  const _MarketingCaseFilterBar({
-    required this.selected,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        _filterChip(
-          context,
-          'Todos os tipos',
-          _MarketingCaseFilter.all,
-          SFIcons.layers,
-        ),
-        _filterChip(
-          context,
-          'Resultado',
-          _MarketingCaseFilter.resultado,
-          SFIcons.trendingUp,
-        ),
-        _filterChip(
-          context,
-          'Lado a lado',
-          _MarketingCaseFilter.antesDepois,
-          SFIcons.compareArrows,
-        ),
-        _filterChip(
-          context,
-          'Avaliação',
-          _MarketingCaseFilter.avaliacao,
-          SFIcons.starOutline,
-        ),
-      ],
-    );
-  }
-
-  Widget _filterChip(
-    BuildContext context,
-    String label,
-    _MarketingCaseFilter value,
-    IconData icon,
-  ) {
-    final isSelected = selected == value;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onSelected(value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected ? context.themeAccent : context.premiumSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? context.themeAccent : context.premiumHairline,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isSelected ? Colors.white : context.premiumTextSecondary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? Colors.white : context.premiumTextPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

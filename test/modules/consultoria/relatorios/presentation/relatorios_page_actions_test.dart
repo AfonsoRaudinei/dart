@@ -496,15 +496,13 @@ void main() {
     expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
     expect(find.text('Produtor Antes Depois'), findsOneWidget);
 
-    await tester.tap(find.text('Resultado').first);
-    await tester.pumpAndSettle();
+    await _pickMarketingFilter(tester, 'relatorios_filter_tipo', 'Resultado');
 
     expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
     expect(find.text('Produtor Antes Depois'), findsNothing);
 
-    // Status e tipo têm chips distintos; este é o de tipo.
-    await tester.tap(find.text('Todos os tipos'));
-    await tester.pumpAndSettle();
+    // Status e tipo são filtros distintos; este é o de tipo.
+    await _pickMarketingFilter(tester, 'relatorios_filter_tipo', 'Todos');
 
     expect(find.text('Produtor Antes Depois'), findsOneWidget);
   });
@@ -1030,19 +1028,11 @@ void main() {
     expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
     expect(find.text('Somente rascunho'), findsOneWidget);
 
-    await tester.tap(find.text('Rascunhos'));
-    await tester.pumpAndSettle();
+    await _pickMarketingFilter(tester, 'relatorios_filter_status', 'Rascunhos');
     expect(find.text('Somente rascunho'), findsOneWidget);
     expect(find.text('Produtor Teste - Fazenda Marketing'), findsNothing);
 
-    final statusBar = find.ancestor(
-      of: find.text('Rascunhos'),
-      matching: find.byWidgetPredicate((widget) => widget is Wrap),
-    );
-    await tester.tap(
-      find.descendant(of: statusBar, matching: find.text('Publicados')),
-    );
-    await tester.pumpAndSettle();
+    await _pickMarketingFilter(tester, 'relatorios_filter_status', 'Publicados');
     expect(find.text('Produtor Teste - Fazenda Marketing'), findsOneWidget);
     expect(find.text('Somente rascunho'), findsNothing);
   });
@@ -1072,8 +1062,11 @@ void main() {
       );
 
       await _selectSegment(tester, 'Marketing');
-      await tester.tap(find.text('Rascunhos'));
-      await tester.pumpAndSettle();
+      await _pickMarketingFilter(
+        tester,
+        'relatorios_filter_status',
+        'Rascunhos',
+      );
       await _openReportCardByTitle(tester, 'Draft no limite');
       await _tapViewerToolbar(tester, 'Publicar');
       expect(find.text('Colocar no seu mapa?'), findsOneWidget);
@@ -1092,6 +1085,18 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+}
+
+/// Abre a pílula de filtro de Marketing e escolhe a opção pelo rótulo.
+Future<void> _pickMarketingFilter(
+  WidgetTester tester,
+  String pillKey,
+  String optionLabel,
+) async {
+  await tester.tap(find.byKey(Key(pillKey)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(optionLabel).last);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _selectSegment(
