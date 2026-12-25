@@ -49,4 +49,30 @@ void main() {
 
     expect(merged.bbox, consultoria.bbox);
   });
+
+  test('merge leva plantio, emergência e ciclo (ADR-084)', () {
+    final drawing = FieldSummary(
+      id: 'F1',
+      name: 'Drawing',
+      farmId: 'FAZ1',
+      dataEmergencia: DateTime(2026, 10, 12),
+    );
+    final consultoria = FieldSummary(
+      id: 'F1',
+      name: 'Cadastro',
+      farmId: 'FAZ1',
+      dataPlantio: DateTime(2026, 10, 1),
+      dataEmergencia: DateTime(2026, 10, 9),
+      cicloDias: 115,
+    );
+
+    final merged = mergeFieldSummariesForNdvi(
+      drawing: drawing,
+      consultoria: consultoria,
+    );
+
+    expect(merged.dataPlantio, DateTime(2026, 10, 1));
+    expect(merged.dataEmergencia, DateTime(2026, 10, 12));
+    expect(merged.cicloDias, 115);
+  });
 }
