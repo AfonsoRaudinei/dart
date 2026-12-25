@@ -118,12 +118,9 @@ class AgendaHtmlExportService {
   .otick{width:14px;height:14px;border-radius:50%;background:var(--sf-samsung)!important;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;}
   .otick svg{width:8px;height:8px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
   .ot{font-size:12px;color:var(--sf-text)!important;line-height:1.4;}
-  .ftr{padding:16px 20px;margin-top:8px;background:linear-gradient(90deg,#4AA8E8 0%,#2C5564 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);-webkit-print-color-adjust:exact;print-color-adjust:exact;display:flex;align-items:center;justify-content:flex-end;gap:16px;break-inside:avoid;page-break-inside:avoid;}
-  .sf-footer-qr{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;font-size:13px;font-weight:600;line-height:1.2;color:#fff!important;text-decoration:none;white-space:nowrap;break-inside:avoid;page-break-inside:avoid;}
-  .sf-footer-cta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
-  .sf-footer-cta-sub{font-size:10px;font-weight:400;letter-spacing:.02em;color:rgba(255,255,255,.78)!important;}
-  .sf-footer-badge{display:inline-flex;align-items:center;}
-  .sf-brand-logo{display:block;height:24px;width:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .ftr{margin-top:16px;display:flex;justify-content:center;break-inside:avoid;page-break-inside:avoid;}
+  .sf-footer-qr{display:block;width:100%;max-width:560px;text-decoration:none;break-inside:avoid;page-break-inside:avoid;}
+  .sf-footer-art{display:block;width:100%;height:auto;border-radius:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 </style>
 </head>
 <body>
