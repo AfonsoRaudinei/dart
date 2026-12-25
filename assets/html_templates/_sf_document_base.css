@@ -838,6 +838,15 @@ body.sf-export-gallery-open { overflow: hidden; }
   margin-top: 0;
 }
 
+/* Registros de um mesmo pin: cada um numera as próprias seções. */
+.sf-registro {
+  counter-reset: sf-section;
+}
+
+.sf-registro-status {
+  margin: calc(-1 * var(--sf-space-2)) 0 var(--sf-space-4);
+}
+
 /* ═══ Vitrine marketing (avulso e capítulos combinados) ═══ */
 .mk-figures {
   display: grid;

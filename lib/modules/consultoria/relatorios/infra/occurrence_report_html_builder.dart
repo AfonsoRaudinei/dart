@@ -19,6 +19,7 @@ import '../../occurrences/domain/occurrence_historico_talhao.dart';
 import '../../occurrences/domain/occurrence_soy_age.dart' as soy_age;
 import '../../occurrences/domain/occurrence_photo_paths.dart';
 import '../../occurrences/presentation/controllers/occurrence_controller.dart';
+import '../../occurrences/presentation/providers/occurrence_plantio_context_provider.dart';
 import '../../../../core/domain/soy_phenology.dart';
 import '../../relatorio_visita/data/image_storage_service.dart';
 import '../presentation/relatorios_occurrence_location_resolver.dart';
@@ -70,19 +71,7 @@ Future<String> _historicoTalhaoLinha(
     if (clientId.isEmpty) return '';
 
     final fieldLookup = _tryReadContract(() => ref.read(iFieldLookupProvider));
-    var fieldId = occurrence.fieldId?.trim() ?? '';
-    if (fieldId.isEmpty) {
-      fieldId =
-          (await resolveFieldIdForOccurrence(
-            clientId: occurrence.clientId,
-            lat: occurrence.lat,
-            lng: occurrence.long,
-            visitSessionId: occurrence.visitSessionId,
-            farmLookup: _tryReadContract(() => ref.read(iFarmLookupProvider)),
-            fieldLookup: fieldLookup,
-          ))?.trim() ??
-          '';
-    }
+    final fieldId = await _fieldIdFor(ref, occurrence);
     if (fieldId.isEmpty) return '';
 
     final repo = _tryReadContract(() => ref.read(occurrenceRepositoryProvider));
@@ -112,6 +101,67 @@ Future<FieldSummary?> _fieldForHistorico(
   }
 }
 
+/// Talhão salvo na ocorrência ou, sem ele, o talhão onde o pin caiu.
+Future<String> _fieldIdFor(WidgetRef ref, Occurrence occurrence) async {
+  final own = occurrence.fieldId?.trim() ?? '';
+  if (own.isNotEmpty) return own;
+  return (await resolveFieldIdForOccurrence(
+        clientId: occurrence.clientId,
+        lat: occurrence.lat,
+        lng: occurrence.long,
+        visitSessionId: occurrence.visitSessionId,
+        farmLookup: _tryReadContract(() => ref.read(iFarmLookupProvider)),
+        fieldLookup: _tryReadContract(() => ref.read(iFieldLookupProvider)),
+      ))?.trim() ??
+      '';
+}
+
+/// Plantio do talhão na safra do registro, com os dados do próprio registro
+/// por cima. É o mesmo que a edição mostra em "Dados do plantio" (ADR-059).
+Future<OccurrencePlantioContext?> _plantioDoRegistro(
+  WidgetRef ref,
+  Occurrence occurrence, {
+  String? fieldId,
+}) async {
+  if (isPlantioOccurrence(occurrence) ||
+      isAreaVisitadaCategory(occurrence.category)) {
+    return null;
+  }
+  try {
+    final id = (fieldId ?? await _fieldIdFor(ref, occurrence)).trim();
+    OccurrencePlantioContext? talhao;
+    if (id.isNotEmpty) {
+      final repo = _tryReadContract(
+        () => ref.read(occurrenceRepositoryProvider),
+      );
+      talhao = resolvePlantioContext(
+        fieldId: id,
+        plantioOccurrences: repo == null
+            ? const []
+            : await repo.getPlantioOccurrencesByFieldId(id),
+        talhao: await _talhaoSnapshot(id),
+        referenceDate: occurrence.createdAt,
+      );
+    }
+    final merged = mergeOccurrencePlantioContext(
+      occurrence,
+      talhao ?? OccurrencePlantioContext(fieldId: id),
+    );
+    return merged.isEmpty ? null : merged;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Falha ao ler o talhão não derruba o plantio das ocorrências de Plantio.
+Future<TalhaoPlantioSnapshot?> _talhaoSnapshot(String fieldId) async {
+  try {
+    return await loadTalhaoPlantioSnapshot(fieldId);
+  } catch (_) {
+    return null;
+  }
+}
+
 EstadioData? _findEstadio(String? code) {
   final value = code?.trim() ?? '';
   if (value.isEmpty) return null;
@@ -132,12 +182,12 @@ Future<List<Occurrence>> occurrenceReportSteps(
   return _stepsShownInReport(sequence);
 }
 
+DateTime _stepDate(Occurrence step) =>
+    isPlantioOccurrence(step) ? plantioReportStepDate(step) : step.createdAt;
+
 /// Título do registro no relatório: "Registro 2 · 25/12/2026".
 String occurrenceReportStepLabel(Occurrence step, int index) {
-  final stepDate = isPlantioOccurrence(step)
-      ? plantioReportStepDate(step)
-      : step.createdAt;
-  final when = RelatorioHtmlRenderer.formatDate(stepDate.toLocal());
+  final when = RelatorioHtmlRenderer.formatDate(_stepDate(step).toLocal());
   return when.isEmpty
       ? 'Registro ${index + 1}'
       : 'Registro ${index + 1} · $when';
@@ -165,10 +215,32 @@ Future<String> buildOccurrenceReportHtml(
   );
 
   if (sequence.isNotEmpty) {
+    final pinFieldId = await _pinFieldId(ref, sequence);
+    final sameSpot = _sameSpot(sequence);
+    final pinPlantio = await _plantioDoRegistro(ref, head, fieldId: pinFieldId);
     final steps = StringBuffer();
     for (var i = 0; i < sequence.length; i++) {
       final step = sequence[i];
-      final stepData = await _occurrenceReportData(ref, step);
+      final stepData = await _occurrenceReportData(
+        ref,
+        step,
+        plantio: await _plantioDoRegistro(ref, step, fieldId: pinFieldId),
+      );
+      stepData['registro_no_pin'] = true;
+      stepData['registro_titulo'] = RelatorioHtmlRenderer.escapeHtml(
+        occurrenceReportStepLabel(step, i),
+      );
+      // O que é do pin todo fica uma vez só, na ficha do topo.
+      if (sameSpot) {
+        stepData['lat'] = null;
+        stepData['long'] = null;
+      }
+      if (_sameText(stepData['cultivar'], pinPlantio?.cultivar)) {
+        stepData['cultivar'] = null;
+      }
+      if (_sameText(stepData['data_plantio'], pinPlantio?.dataPlantio)) {
+        stepData['data_plantio'] = null;
+      }
       final fragment = await OcorrenciaHtmlRenderer.renderDetalhe(
         stepData,
         reportBrandName: branding.brandName,
@@ -177,18 +249,22 @@ Future<String> buildOccurrenceReportHtml(
         consultantRole: branding.consultantRole,
         asFragment: true,
       );
-      final label = occurrenceReportStepLabel(step, i);
       steps
-        ..write('<section class="sf-section">')
-        ..write(
-          '<h2 class="sf-section-title"><span class="sf-section-num"></span>'
-          '${RelatorioHtmlRenderer.escapeHtml(label)}</h2>',
-        )
+        ..write('<article class="sf-chapter sf-registro">')
         ..write(fragment)
-        ..write('</section>');
+        ..write('</article>');
     }
-    final data = await _occurrenceReportData(ref, head);
+    final data = await _occurrenceReportData(ref, head, plantio: pinPlantio);
     data['sequencia_pin'] = steps.toString();
+    data['pin_ficha'] = _pinFichaHtml(pinPlantio, head, withLocation: sameSpot);
+    data['categoria_label'] = {
+      for (final step in sequence)
+        OccurrenceCategory.fromString(step.category).label,
+    }.join(' · ');
+    data['periodo_label'] = _periodoLabel(sequence);
+    // Urgência e data de criação são de cada registro, não do relatório.
+    data['type'] = '';
+    data['created_at'] = null;
     return OcorrenciaHtmlRenderer.renderDetalhe(
       data,
       reportBrandName: branding.brandName,
@@ -199,7 +275,11 @@ Future<String> buildOccurrenceReportHtml(
     );
   }
 
-  final data = await _occurrenceReportData(ref, occurrence);
+  final data = await _occurrenceReportData(
+    ref,
+    occurrence,
+    plantio: await _plantioDoRegistro(ref, occurrence),
+  );
   return OcorrenciaHtmlRenderer.renderDetalhe(
     data,
     reportBrandName: branding.brandName,
@@ -209,6 +289,95 @@ Future<String> buildOccurrenceReportHtml(
     asFragment: asFragment,
   );
 }
+
+/// Talhão do pin: o do registro mais novo que o tenha salvo.
+Future<String> _pinFieldId(WidgetRef ref, List<Occurrence> sequence) async {
+  for (final step in sequence.reversed) {
+    final id = step.fieldId?.trim() ?? '';
+    if (id.isNotEmpty) return id;
+  }
+  return _fieldIdFor(ref, sequence.last);
+}
+
+bool _sameSpot(List<Occurrence> sequence) {
+  final first = sequence.first;
+  final lat = first.lat;
+  final lng = first.long;
+  if (lat == null || lng == null) return false;
+  return sequence.every(
+    (o) =>
+        o.lat != null &&
+        o.long != null &&
+        (o.lat! - lat).abs() < 1e-6 &&
+        (o.long! - lng).abs() < 1e-6,
+  );
+}
+
+bool _blank(Object? value) => value is! String || value.trim().isEmpty;
+
+bool _sameText(Object? a, String? b) {
+  final left = a is String ? a.trim() : '';
+  return left.isNotEmpty && left == (b?.trim() ?? '');
+}
+
+/// "16/12/2026 a 25/12/2026"; um dia só quando todos são do mesmo dia.
+String _periodoLabel(List<Occurrence> sequence) {
+  final dates = sequence
+      .map((s) => RelatorioHtmlRenderer.formatDate(_stepDate(s).toLocal()))
+      .where((d) => d.isNotEmpty)
+      .toList();
+  if (dates.isEmpty) return '';
+  return dates.first == dates.last
+      ? dates.first
+      : '${dates.first} a ${dates.last}';
+}
+
+/// Dados que valem para todos os registros do pin, uma vez só.
+String _pinFichaHtml(
+  OccurrencePlantioContext? plantio,
+  Occurrence head, {
+  required bool withLocation,
+}) {
+  String? date(String? iso) {
+    final parsed = soy_age.parseOccurrenceIsoDate(iso);
+    return parsed == null ? null : RelatorioHtmlRenderer.formatDate(parsed);
+  }
+
+  final culturaSafra = plantio?.cultura == null
+      ? null
+      : [plantio!.cultura, plantio.safra].whereType<String>().join(' · ');
+  final plantioRows = <(String, String?)>[
+    (plantio?.safra == null ? 'Cultura' : 'Cultura · Safra', culturaSafra),
+    ('Cultivar', plantio?.cultivar),
+    ('Plantio', date(plantio?.dataPlantio)),
+    ('Emergência', date(plantio?.dataEmergencia)),
+    ('Ciclo', soy_age.occurrenceCicloLabel(plantio?.cicloDias)),
+  ].where((row) => row.$2?.trim().isNotEmpty == true).toList();
+
+  final rows = StringBuffer();
+  for (final (label, value) in plantioRows) {
+    rows.write(_fichaRow(label, RelatorioHtmlRenderer.escapeHtml(value)));
+  }
+  final lat = head.lat;
+  final lng = head.long;
+  if (withLocation && lat != null && lng != null) {
+    rows.write(
+      _fichaRow(
+        'Localização',
+        RelatorioHtmlRenderer.mapLocationAnchor(lat, lng),
+      ),
+    );
+  }
+  if (rows.isEmpty) return '';
+  final title = plantioRows.isEmpty ? 'Local' : 'Dados do plantio';
+  return '<section class="sf-section">'
+      '<h2 class="sf-section-title"><span class="sf-section-num"></span>'
+      '$title</h2><div class="sf-sheet">$rows</div></section>';
+}
+
+String _fichaRow(String label, String valueHtml) =>
+    '<div class="sf-row"><span class="sf-row-label">$label</span>'
+    '<span class="sf-row-value">$valueHtml</span></div>';
 
 Future<List<FieldSummary>> _plantioFields(WidgetRef ref) async {
   final lookup = _tryReadContract(() => ref.read(iFieldLookupProvider));
@@ -256,8 +425,9 @@ Future<List<Occurrence>> _pinReportSequence(
 
 Future<Map<String, dynamic>> _occurrenceReportData(
   WidgetRef ref,
-  Occurrence occurrence,
-) async {
+  Occurrence occurrence, {
+  OccurrencePlantioContext? plantio,
+}) async {
   // Ocorrência de outra conta: os arquivos podem ainda não estar aqui.
   if (occurrence.cachedByUserId != null) {
     await downloadPhotosOfOccurrence(occurrence);
@@ -297,9 +467,23 @@ Future<Map<String, dynamic>> _occurrenceReportData(
   data['fazenda_nome'] = location.fazenda;
   data['talhao_nome'] = location.talhao;
   data['historico_talhao_linha'] = await _historicoTalhaoLinha(ref, occurrence);
+  // Sem cultivar/plantio próprios, valem os do talhão (como na edição).
+  if (plantio != null) {
+    if (_blank(data['cultivar'])) data['cultivar'] = plantio.cultivar;
+    if (_blank(data['data_plantio'])) {
+      data['data_plantio'] = plantio.dataPlantio;
+    }
+  }
   final estadio = _findEstadio(occurrence.estadioFenologico);
+  // Idade da lavoura no dia do registro, não no dia em que o PDF é aberto.
   final estadioDisplay = soy_age.occurrenceEstadioDisplay(
-    occurrence,
+    plantio == null
+        ? occurrence
+        : occurrence.copyWith(
+            dataPlantio: plantio.dataPlantio,
+            dataEmergencia: plantio.dataEmergencia,
+          ),
+    today: occurrence.createdAt.toLocal(),
     estadioLabel: estadio?.name,
   );
   if (estadio != null) {

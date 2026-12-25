@@ -23,36 +23,41 @@ final occurrencePlantioOccurrencesProvider = FutureProvider.autoDispose
 
 /// Plantio gravado no talhão (`drawings`), do usuário atual.
 final occurrenceTalhaoPlantioSnapshotProvider = FutureProvider.autoDispose
-    .family<TalhaoPlantioSnapshot?, String>((ref, fieldId) async {
-      final userId = LocalSessionIdentity.resolveUserId();
-      if (userId.isEmpty || fieldId.trim().isEmpty) return null;
+    .family<TalhaoPlantioSnapshot?, String>(
+      (ref, fieldId) => loadTalhaoPlantioSnapshot(fieldId),
+    );
 
-      final db = await DatabaseHelper.instance.database;
-      final maps = await db.query(
-        'drawings',
-        columns: [
-          'cultura',
-          'material',
-          'safra',
-          'data_plantio',
-          'data_emergencia',
-          'ciclo_dias',
-        ],
-        where: 'user_id = ? AND id = ? AND deleted_at IS NULL AND ativo = 1',
-        whereArgs: [userId, fieldId.trim()],
-        limit: 1,
-      );
-      if (maps.isEmpty) return null;
-      final row = maps.first;
-      return TalhaoPlantioSnapshot(
-        cultura: _nonEmptyString(row['cultura']),
-        material: _nonEmptyString(row['material']),
-        safra: _nonEmptyString(row['safra']),
-        dataPlantio: _nonEmptyString(row['data_plantio']),
-        dataEmergencia: _nonEmptyString(row['data_emergencia']),
-        cicloDias: _cicloDias(row['ciclo_dias']),
-      );
-    });
+/// Lê o plantio gravado no talhão. Também usado fora de widgets (relatório).
+Future<TalhaoPlantioSnapshot?> loadTalhaoPlantioSnapshot(String fieldId) async {
+  final userId = LocalSessionIdentity.resolveUserId();
+  if (userId.isEmpty || fieldId.trim().isEmpty) return null;
+
+  final db = await DatabaseHelper.instance.database;
+  final maps = await db.query(
+    'drawings',
+    columns: [
+      'cultura',
+      'material',
+      'safra',
+      'data_plantio',
+      'data_emergencia',
+      'ciclo_dias',
+    ],
+    where: 'user_id = ? AND id = ? AND deleted_at IS NULL AND ativo = 1',
+    whereArgs: [userId, fieldId.trim()],
+    limit: 1,
+  );
+  if (maps.isEmpty) return null;
+  final row = maps.first;
+  return TalhaoPlantioSnapshot(
+    cultura: _nonEmptyString(row['cultura']),
+    material: _nonEmptyString(row['material']),
+    safra: _nonEmptyString(row['safra']),
+    dataPlantio: _nonEmptyString(row['data_plantio']),
+    dataEmergencia: _nonEmptyString(row['data_emergencia']),
+    cicloDias: _cicloDias(row['ciclo_dias']),
+  );
+}
 
 /// Plantio vigente do talhão na safra da ocorrência (ADR-059).
 /// Falha de leitura → null (o formulário volta ao bloco editável).

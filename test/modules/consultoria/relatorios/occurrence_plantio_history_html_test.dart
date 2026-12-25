@@ -110,7 +110,8 @@ void main() {
     await tester.tap(find.text('gerar'));
     await tester.pumpAndSettle();
 
-    expect(html, contains('Histórico'));
+    expect(html, contains('Registro 1 · 01/11/2026'));
+    expect('sf-chapter sf-registro'.allMatches(html), hasLength(2));
     expect(html, contains('01/11/2026'));
     expect(html, contains('04/11/2026'));
     expect(html, contains('query=-10.210000,-48.310000'));

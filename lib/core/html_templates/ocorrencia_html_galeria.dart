@@ -3,13 +3,15 @@ import 'relatorio_html_renderer.dart';
 /// Galeria por categoria do relatório de ocorrência.
 ///
 /// A capa ([heroPath]) já abre o registro fotográfico como Foto 1. Ela conta
-/// no total da categoria, mas não entra de novo na grade.
+/// no total da categoria, mas não entra de novo na grade. Com
+/// [categoryInLabel] falso o rótulo traz só a contagem ("4 fotos").
 abstract final class OcorrenciaHtmlGaleria {
   static Future<String> render(
     List<({String categoriaLabel, List<String> fotos})> grupos, {
     required int firstNumber,
     Map<String, String> captions = const {},
     String? heroPath,
+    bool categoryInLabel = true,
   }) async {
     final hero = heroPath?.trim() ?? '';
     var heroSkipped = false;
@@ -33,11 +35,11 @@ abstract final class OcorrenciaHtmlGaleria {
       if (imagens.isEmpty) continue;
 
       final countLabel = total == 1 ? '1 foto' : '$total fotos';
-      sb.write(
-        '<p class="sf-group-label">'
-        '${RelatorioHtmlRenderer.escapeHtml(grupo.categoriaLabel)} · '
-        '$countLabel</p>',
-      );
+      final label = categoryInLabel
+          ? '${RelatorioHtmlRenderer.escapeHtml(grupo.categoriaLabel)} · '
+                '$countLabel'
+          : countLabel;
+      sb.write('<p class="sf-group-label">$label</p>');
       sb.write('<div class="sf-figure-grid">');
       for (final image in imagens) {
         fotoIndex++;
