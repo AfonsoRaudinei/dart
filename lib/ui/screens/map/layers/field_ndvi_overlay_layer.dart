@@ -14,7 +14,8 @@ import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
 import 'package:soloforte_app/ui/screens/map/providers/visible_map_field_id_provider.dart';
 import 'package:soloforte_app/ui/components/map/map_ndvi_color_legend.dart';
 
-const double _kFieldNdviLegendGap = 8;
+/// Margem esquerda da faixa de cores, no canto inferior da viewport.
+const double kFieldNdviLegendLeftInset = 8;
 
 /// Raster NDVI do talhão aberto pela ficha, entre os tiles e o contorno.
 class FieldNdviOverlayLayer extends ConsumerWidget {
@@ -28,7 +29,9 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final fieldId = ref.watch(visibleMapFieldIdProvider(rawFieldId)).valueOrNull;
+    final fieldId = ref
+        .watch(visibleMapFieldIdProvider(rawFieldId))
+        .valueOrNull;
     if (fieldId == null || fieldId.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -40,14 +43,11 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    return _ClippedFieldNdviOverlay(
-      imageProvider: image,
-      rings: rings,
-    );
+    return _ClippedFieldNdviOverlay(imageProvider: image, rings: rings);
   }
 }
 
-/// Faixa de cores NDVI na viewport, acima dos rótulos do desenho.
+/// Faixa de cores NDVI fixa no canto inferior esquerdo da viewport.
 class FieldNdviColorLegendLayer extends ConsumerWidget {
   const FieldNdviColorLegendLayer({super.key});
 
@@ -63,7 +63,9 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final fieldId = ref.watch(visibleMapFieldIdProvider(rawFieldId)).valueOrNull;
+    final fieldId = ref
+        .watch(visibleMapFieldIdProvider(rawFieldId))
+        .valueOrNull;
     if (fieldId == null || fieldId.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -75,17 +77,9 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final camera = MapCamera.of(context);
-    final imageRect = fieldNdviRasterImageRect(camera, rings);
-    final placement = placeNdviColorLegend(
-      rotationRad: camera.rotationRad,
-      viewportWidth: camera.nonRotatedSize.x,
-      viewportHeight: camera.nonRotatedSize.y,
-      rotatedWidth: camera.size.x,
-      rotatedHeight: camera.size.y,
-      imageRect: imageRect,
-      legendHeight: MapNdviColorLegend.stripHeight,
-      gap: _kFieldNdviLegendGap,
+    final placement = pinNdviColorLegendToBottomLeft(
+      viewportWidth: MediaQuery.sizeOf(context).width,
+      safeBottom: MediaQuery.paddingOf(context).bottom,
       rightReserve: kMapActionColumnRightInset + kMapActionColumnButtonSize,
     );
 
@@ -94,12 +88,14 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
       fit: StackFit.expand,
       children: [
         Positioned(
-          top: placement.top,
           left: placement.left,
-          right: placement.right,
-          child: MapNdviColorLegend(
-            labelsToTheRight: placement.labelsToTheRight,
-            refined: ndviIsRefinedSource(summary.source),
+          bottom: placement.bottom,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: placement.maxWidth),
+            child: MapNdviColorLegend(
+              labelsToTheRight: placement.labelsToTheRight,
+              refined: ndviIsRefinedSource(summary.source),
+            ),
           ),
         ),
       ],
@@ -212,115 +208,41 @@ class _ClippedFieldNdviOverlay extends StatelessWidget {
   }
 }
 
-/// Onde a faixa de cores senta na viewport, já em coordenadas de tela.
+/// Canto inferior esquerdo da viewport. Independente do raster, do pan e da
+/// rotação. [kMapContextCardBottomInset] livra o botão de atribuição.
 @visibleForTesting
-class NdviLegendScreenPlacement {
-  const NdviLegendScreenPlacement({
+class NdviLegendCornerPlacement {
+  const NdviLegendCornerPlacement({
+    required this.left,
+    required this.bottom,
+    required this.maxWidth,
     required this.labelsToTheRight,
-    required this.top,
-    this.left,
-    this.right,
   });
 
-  /// Texto à direita dos blocos. Na tela, isso é a legenda à esquerda do raster.
+  final double left;
+  final double bottom;
+  final double maxWidth;
+
+  /// Texto à direita dos blocos, para a faixa de cores ficar na borda esquerda.
   final bool labelsToTheRight;
-  final double top;
-  final double? left;
-  final double? right;
 }
 
-/// Projeta um ponto do filho do [MobileLayerTransformer] para a viewport.
-///
-/// A caixa rotacionada (`rotatedWidth`/`rotatedHeight` = `camera.size`) é um
-/// [OverflowBox] centrado na viewport e gira no próprio centro, no mesmo
-/// sentido de [Transform.rotate] (horário, Y para baixo). Rotação 0 é
-/// identidade quando a caixa coincide com a viewport.
+/// Âncora fixa: esquerda [kFieldNdviLegendLeftInset], base safe-area +
+/// [kMapContextCardBottomInset]. A largura máxima deixa a coluna direita livre.
 @visibleForTesting
-Offset projectNdviLayerPoint({
-  required Offset layerPoint,
-  required double rotationRad,
+NdviLegendCornerPlacement pinNdviColorLegendToBottomLeft({
   required double viewportWidth,
-  required double viewportHeight,
-  required double rotatedWidth,
-  required double rotatedHeight,
-}) {
-  final origin = Offset(
-    (viewportWidth - rotatedWidth) / 2,
-    (viewportHeight - rotatedHeight) / 2,
-  );
-  final center = Offset(rotatedWidth / 2, rotatedHeight / 2);
-  final delta = layerPoint - center;
-  final cos = math.cos(rotationRad);
-  final sin = math.sin(rotationRad);
-  final rotated = Offset(
-    delta.dx * cos - delta.dy * sin,
-    delta.dx * sin + delta.dy * cos,
-  );
-  return origin + center + rotated;
-}
-
-/// Lado da AABB de tela com mais folga. Empate fica à esquerda, longe da
-/// coluna direita. A borda que encosta no raster fica a [gap] da AABB; o miolo
-/// cresce para fora. [top] centraliza e só é limitado na vertical.
-@visibleForTesting
-NdviLegendScreenPlacement placeNdviColorLegend({
-  required double rotationRad,
-  required double viewportWidth,
-  required double viewportHeight,
-  required double rotatedWidth,
-  required double rotatedHeight,
-  required Rect imageRect,
-  required double legendHeight,
-  double gap = 8,
+  required double safeBottom,
+  double left = kFieldNdviLegendLeftInset,
+  double bottomInset = kMapContextCardBottomInset,
   double rightReserve = 0,
 }) {
-  Offset project(Offset layerPoint) {
-    return projectNdviLayerPoint(
-      layerPoint: layerPoint,
-      rotationRad: rotationRad,
-      viewportWidth: viewportWidth,
-      viewportHeight: viewportHeight,
-      rotatedWidth: rotatedWidth,
-      rotatedHeight: rotatedHeight,
-    );
-  }
-
-  var minX = double.infinity;
-  var maxX = double.negativeInfinity;
-  var minY = double.infinity;
-  var maxY = double.negativeInfinity;
-  for (final corner in <Offset>[
-    imageRect.topLeft,
-    imageRect.topRight,
-    imageRect.bottomLeft,
-    imageRect.bottomRight,
-  ]) {
-    final screen = project(corner);
-    minX = math.min(minX, screen.dx);
-    maxX = math.max(maxX, screen.dx);
-    minY = math.min(minY, screen.dy);
-    maxY = math.max(maxY, screen.dy);
-  }
-
-  final spaceLeft = minX;
-  final spaceRight = viewportWidth - rightReserve - maxX;
-  final onScreenLeft = spaceLeft >= spaceRight;
-  final maxTop = math.max(0.0, viewportHeight - legendHeight);
-  final top = ((minY + maxY) / 2 - legendHeight / 2)
-      .clamp(0.0, maxTop)
-      .toDouble();
-
-  if (onScreenLeft) {
-    return NdviLegendScreenPlacement(
-      labelsToTheRight: true,
-      top: top,
-      right: viewportWidth - (minX - gap),
-    );
-  }
-  return NdviLegendScreenPlacement(
-    labelsToTheRight: false,
-    top: top,
-    left: maxX + gap,
+  final maxWidth = math.max(0.0, viewportWidth - left - rightReserve);
+  return NdviLegendCornerPlacement(
+    left: left,
+    bottom: safeBottom + bottomInset,
+    maxWidth: maxWidth,
+    labelsToTheRight: true,
   );
 }
 
