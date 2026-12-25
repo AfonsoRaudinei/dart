@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/ui/screens/map/layers/field_ndvi_overlay_layer.dart';
+import 'package:soloforte_app/ui/screens/map/providers/map_bottom_left_chrome_height_provider.dart';
 
 void main() {
   const viewportWidth = 400.0;
@@ -77,5 +80,50 @@ void main() {
     expect(placement.left, kFieldNdviLegendLeftInset);
     expect(placement.labelsToTheRight, isTrue);
     expect(placement.bottom, chromeHeight + kFieldNdviLegendChromeGap);
+  });
+
+  testWidgets('reporter republica a altura quando o chrome cresce', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final height = ValueNotifier<double>(48);
+    addTearDown(height.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomLeft,
+              child: MapBottomLeftChromeHeightReporter(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: height,
+                  builder: (context, value, _) {
+                    return SizedBox(width: 120, height: value);
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(container.read(mapBottomLeftChromeHeightProvider), 48);
+
+    height.value = 160;
+    await tester.pump();
+    await tester.pump();
+
+    expect(container.read(mapBottomLeftChromeHeightProvider), 160);
+    final placement = pinNdviColorLegendToBottomLeft(
+      viewportWidth: viewportWidth,
+      safeBottom: 0,
+      measuredChromeHeight: container.read(mapBottomLeftChromeHeightProvider),
+    );
+    expect(placement.bottom, 160 + kFieldNdviLegendChromeGap);
   });
 }
