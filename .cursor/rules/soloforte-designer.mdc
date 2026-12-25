@@ -23,7 +23,7 @@ alwaysApply: false
 - `--sf-gray: #F5F5F7`
 - `--sf-text: #1D1D1F`
 
-Header (modelo de 25/12/2026): faixa laranja em **imagem** no topo (`assets/images/relatorio_cabecalho_faixa.jpg`, `.sf-banner`, fora do `<header>`) + timbre branco abaixo: tipo do documento, filete laranja curto, título azul-marinho em serifa e linha de contexto azul-marinho. **Sem logo.** Degradê só vem da imagem — proibido degradê/brilho radial em CSS.
+Header (modelo de 25/12/2026): faixa laranja em **imagem** no topo, **de borda a borda** (sem branco em cima e dos lados; `assets/images/relatorio_cabecalho_faixa.jpg`, `.sf-banner`, fora do `<header>`) + timbre branco abaixo: tipo do documento, filete laranja curto, título azul-marinho em serifa e linha de contexto azul-marinho. **Sem logo.** Degradê só vem da imagem — proibido degradê/brilho radial em CSS.
 
 ## Header (timbre) — OBRIGATÓRIO
 
@@ -84,7 +84,7 @@ Regra dura — aplicar em HTML **e** Flutter (sheets, cards, pins):
 
 ## Rodapé
 
-- UM único bloco: a arte azul `assets/images/relatorio_rodape_marca.jpg` (logo SoloForte + "Baixe o SoloForte na App Store e Google Play"), centralizada, até 560px, dentro de `<a class="sf-footer-qr">` → https://apps.apple.com/br/app/soloforte/id6759268985. O texto da arte vai no `alt` da `<img class="sf-footer-art">`
+- UM único bloco: a arte azul `assets/images/relatorio_rodape_marca.jpg` (logo SoloForte + "Baixe o SoloForte na App Store e Google Play"), **de borda a borda** (sem branco embaixo e dos lados; no app a reserva do botão continua o azul da arte), dentro de `<a class="sf-footer-qr">` → https://apps.apple.com/br/app/soloforte/id6759268985. O texto da arte vai no `alt` da `<img class="sf-footer-art">`
 - No app (`HtmlReportViewer`), toque no QR abre a App Store via `url_launcher` (`LaunchMode.externalApplication`) — não WebView genérico
 - SEM nome/cargo do consultor, SEM tagline "Responsável: …"
 - SEM `footer-meta` (ID, Sync, Sessão, Status técnico, Gerado em)
