@@ -23,11 +23,12 @@ alwaysApply: false
 - `--sf-gray: #F5F5F7`
 - `--sf-text: #1D1D1F`
 
-Header: cabeçalho branco timbrado — filete de marca 2px (samsung→navy) no topo + tipo do documento + título + linha de contexto. **Sem logo.** Proibido header em bloco degradê com brilhos radiais.
+Header (modelo de 25/12/2026): faixa laranja em **imagem** no topo (`assets/images/relatorio_cabecalho_faixa.jpg`, `.sf-banner`, fora do `<header>`) + timbre branco abaixo: tipo do documento, filete laranja curto, título azul-marinho em serifa e linha de contexto azul-marinho. **Sem logo.** Degradê só vem da imagem — proibido degradê/brilho radial em CSS.
 
 ## Header (timbre) — OBRIGATÓRIO
 
 - **SEM** logo / nome "SoloForte" no timbre — a marca aparece uma única vez, no rodapé
+- Faixa laranja: `RelatorioHtmlRenderer.loadTemplate` põe `<div class="sf-banner"><img class="sf-banner-img" alt="">` logo antes de `<header class="sf-letterhead">` — uma por documento (capítulos do combinado não repetem). Cores: `--sf-brand-orange: #FD7300` (filete) e `--sf-brand-navy: #002F6C` (título e contexto)
 - Templates **não** usam `{{report_header_signature}}`; `brandingPlaceholders()` devolve esse valor vazio (inofensivo para quem ainda referencia)
 - Tipo do documento em texto secundário pequeno (não pill); título + linha de contexto (`Cliente · Fazenda · Talhão · data`)
 - Linha de status (`.sf-status-line`) só com o que **não** se repete na ficha (ocorrência: só `Urgência <nível>`, sem "Rascunho"/"Confirmada")
@@ -83,7 +84,7 @@ Regra dura — aplicar em HTML **e** Flutter (sheets, cards, pins):
 
 ## Rodapé
 
-- UM único bloco em duas colunas: **à esquerda** logo SoloForte (imagem) + "SoloForte"; **à direita** QR Code App Store (`<a class="sf-footer-qr">` → https://apps.apple.com/br/app/soloforte/id6759268985, legenda "Baixe o SoloForte")
+- UM único bloco: a arte azul `assets/images/relatorio_rodape_marca.jpg` (logo SoloForte + "Baixe o SoloForte na App Store e Google Play"), centralizada, até 560px, dentro de `<a class="sf-footer-qr">` → https://apps.apple.com/br/app/soloforte/id6759268985. O texto da arte vai no `alt` da `<img class="sf-footer-art">`
 - No app (`HtmlReportViewer`), toque no QR abre a App Store via `url_launcher` (`LaunchMode.externalApplication`) — não WebView genérico
 - SEM nome/cargo do consultor, SEM tagline "Responsável: …"
 - SEM `footer-meta` (ID, Sync, Sessão, Status técnico, Gerado em)
@@ -102,12 +103,12 @@ Regra dura — aplicar em HTML **e** Flutter (sheets, cards, pins):
 
 ## Checklist rápido (validar sempre)
 
-- [ ] Header branco timbrado **sem logo** (filete 2px + tipo + título + contexto, sem degradê/brilho radial)
+- [ ] Faixa laranja (imagem) antes do timbre; timbre **sem logo** (tipo + filete laranja + título azul-marinho + contexto), sem degradê/brilho radial em CSS
 - [ ] Nenhum status/urgência/plano/consultor repetido entre header, ficha, assinatura e rodapé
 - [ ] Fotos com `data-sf-photo="N"` sequencial; no app abrem no visualizador nativo
 - [ ] Base `_sf_document_base.css` via `{{sf_base_css}}`, sem Google Fonts
 - [ ] Zero ícones genéricos decorativos
 - [ ] Localização = inline resumido OU “Ver no mapa” (sem lat/long)
-- [ ] Rodapé = marca SoloForte à esquerda (logo + nome) + QR App Store à direita ("Baixe o SoloForte"); no app, toque no QR abre App Store; sem consultor, sem meta ID/Sync
+- [ ] Rodapé = arte azul com logo e "Baixe o SoloForte" (link App Store); no app, o toque abre a App Store; sem consultor, sem meta ID/Sync
 - [ ] Cores: samsung + petróleo
 - [ ] Export passa `sharePositionOrigin`
