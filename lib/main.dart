@@ -56,6 +56,7 @@ import 'core/contracts/i_drawing_visible_field_resolver_provider.dart';
 import 'core/contracts/i_ndvi_field_cache_retarget_provider.dart';
 import 'core/contracts/i_ndvi_field_refresh_provider.dart';
 import 'core/contracts/i_ndvi_latest_lookup_provider.dart';
+import 'core/contracts/i_ndvi_series_lookup_provider.dart';
 import 'core/contracts/i_ndvi_refined_entitlement_provider.dart';
 import 'core/contracts/i_drawing_sync_quota_provider.dart';
 import 'core/contracts/i_user_location_lookup_provider.dart';
@@ -95,6 +96,7 @@ import 'modules/dashboard/infra/location_lookup_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_cache_retarget_adapter.dart';
 import 'modules/ndvi/infra/ndvi_field_refresh_adapter.dart';
 import 'modules/ndvi/infra/ndvi_latest_lookup_adapter.dart';
+import 'modules/ndvi/infra/ndvi_series_lookup_adapter.dart';
 import 'modules/ndvi/presentation/providers/ndvi_providers.dart';
 import 'app/shared_visit_client_lookup.dart';
 import 'app/sync_registration.dart';
@@ -261,6 +263,12 @@ Future<void> main() async {
               ndviLatestLookupProvider.overrideWith((ref) {
                 return NdviLatestLookupAdapter(
                   ref.watch(ndviRepositoryProvider),
+                );
+              }),
+              // Série NDVI só do cache local (ADR-084).
+              ndviSeriesLookupProvider.overrideWith((ref) {
+                return NdviSeriesLookupAdapter(
+                  ref.watch(ndviLocalDatasourceProvider),
                 );
               }),
               opportunityLookupProvider.overrideWith((ref) {
