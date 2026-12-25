@@ -35,11 +35,21 @@
 
   <main>
 
+    <!-- {{#if registro_no_pin}} -->
+    <header class="sf-chapter-head">
+      <p class="sf-chapter-kicker">{{registro_titulo}}</p>
+      <h2 class="sf-chapter-title">{{categoria_label}}</h2>
+      <!-- {{#if type}} -->
+      <div class="sf-status-line sf-registro-status">
+        <span class="sf-status sf-pill sf-pill-{{urgencia_class}}"><span class="sf-dot {{urgencia_class}}"></span>{{urgencia_label}}</span>
+      </div>
+      <!-- {{/if}} -->
+    </header>
+    <!-- {{/if}} -->
+
     <!-- {{#if sequencia_pin}} -->
-    <section class="sf-section">
-      <h2 class="sf-section-title"><span class="sf-section-num"></span>Histórico</h2>
-      {{sequencia_pin}}
-    </section>
+    {{pin_ficha}}
+    {{sequencia_pin}}
     <!-- {{/if}} -->
 
     <!-- {{#if registro_unico}} -->
