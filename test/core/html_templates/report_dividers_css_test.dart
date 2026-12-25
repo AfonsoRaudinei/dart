@@ -9,7 +9,7 @@ void main() {
     'assets/html_templates/_sf_document_base.css',
   ).readAsStringSync();
 
-  test('divisórias são só azul, incluindo a faixa do topo', () {
+  test('divisórias são só azul', () {
     expect(css, contains('--sf-band-blue: #4AA8E8;'));
     // Precisa ser imagem: uma cor pintaria o fundo inteiro no `background`.
     expect(
@@ -19,21 +19,32 @@ void main() {
       ),
     );
     expect(css, isNot(contains('--sf-band-orange')));
-    expect(
-      RegExp(
-        r'\.sf-letterhead::before\s*\{[^}]*background:\s*var\(--sf-band-blue\)',
-      ).hasMatch(css),
-      isTrue,
-    );
   });
 
-  test('cabeçalho, seções, assinatura e data de criação têm divisória', () {
+  test('timbre: faixa laranja em imagem, filete laranja e título azul', () {
+    expect(css, contains('--sf-brand-orange: #FD7300;'));
+    expect(css, contains('--sf-brand-navy: #002F6C;'));
+    final banner = RegExp(
+      r'\.sf-banner-img\s*\{[^}]*\}',
+    ).firstMatch(css)!.group(0)!;
+    expect(banner, contains('width: 100%'));
     expect(
       RegExp(
-        r'\.sf-letterhead\s*\{[^}]*background:\s*var\(--sf-band\)',
+        r'\.sf-letterhead \.sf-title::before\s*\{[^}]*background:\s*var\(--sf-brand-orange\)',
       ).hasMatch(css),
       isTrue,
     );
+    expect(
+      RegExp(
+        r'\.sf-title\s*\{[^}]*color:\s*var\(--sf-brand-navy\)',
+      ).hasMatch(css),
+      isTrue,
+    );
+    // O degradê do timbre vem da imagem, nunca de CSS.
+    expect(css, isNot(contains('radial-gradient')));
+  });
+
+  test('seções, assinatura e data de criação têm divisória', () {
     expect(
       RegExp(
         r'main > \.sf-section \+ \.sf-section\s*\{[^}]*background:\s*var\(--sf-band\)',
@@ -54,21 +65,20 @@ void main() {
     );
   });
 
-  test('rodapé é uma faixa azul de borda a borda com texto branco', () {
-    final footer = RegExp(r'\.sf-footer\s*\{[^}]*\}').firstMatch(css)!.group(0)!;
-    expect(
-      footer,
-      contains(
-        'linear-gradient(90deg, var(--sf-band-blue) 0%, var(--sf-band-deep) 100%)',
-      ),
-    );
-    expect(css, contains('--sf-band-deep: #2C5564;'));
-    expect(footer, contains('justify-content: flex-end'));
-    // Anula o respiro lateral e o de baixo do documento (faixa sem bordas brancas).
-    expect(footer, contains('calc(-1 * var(--sf-doc-pad-x))'));
-    expect(footer, contains('calc(-1 * var(--sf-doc-pad-y))'));
-    final link = RegExp(r'\.sf-footer-qr\s*\{[^}]*\}').firstMatch(css)!.group(0)!;
-    expect(link, contains('color: #fff'));
+  test('rodapé é a arte azul centralizada, inteira na folha', () {
+    final footer = RegExp(
+      r'\.sf-footer\s*\{[^}]*\}',
+    ).firstMatch(css)!.group(0)!;
+    expect(footer, contains('justify-content: center'));
+    expect(footer, contains('break-inside: avoid'));
+    final link = RegExp(
+      r'\.sf-footer-qr\s*\{[^}]*\}',
+    ).firstMatch(css)!.group(0)!;
+    expect(link, contains('max-width: 560px'));
+    final art = RegExp(
+      r'\.sf-footer-art\s*\{[^}]*\}',
+    ).firstMatch(css)!.group(0)!;
+    expect(art, contains('width: 100%'));
     expect(css, isNot(contains('.sf-brand-copy')));
   });
 
