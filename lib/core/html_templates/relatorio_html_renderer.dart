@@ -58,7 +58,7 @@ abstract class RelatorioHtmlRenderer {
     return _bannerHtmlCache ??=
         '<div class="sf-banner"><img class="sf-banner-img" '
         'src="${await assetImageToBase64(reportHeaderBannerAsset)}" '
-        'alt="" width="1400" height="230"></div>';
+        'alt="" width="1400" height="183"></div>';
   }
 
   static Future<String> _loadBaseCss() async {
@@ -385,7 +385,7 @@ abstract class RelatorioHtmlRenderer {
       'report_footer_signature':
           '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
           '<img class="sf-footer-art" src="$artSrc" '
-          'alt="$reportFooterArtAlt" width="1076" height="507"></a>',
+          'alt="$reportFooterArtAlt" width="1076" height="297"></a>',
     };
   }
 
