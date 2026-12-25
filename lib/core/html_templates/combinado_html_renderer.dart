@@ -129,8 +129,12 @@ class CombinadoHtmlRenderer {
         return 3;
       case 'avaliacao':
         return 4;
-      default:
+      case 'pressao':
         return 5;
+      case 'evolucao':
+        return 6;
+      default:
+        return 7;
     }
   }
 
@@ -146,6 +150,10 @@ class CombinadoHtmlRenderer {
         return 'Lado a lado';
       case 'avaliacao':
         return 'Avaliação';
+      case 'evolucao':
+        return 'Evolução do talhão';
+      case 'pressao':
+        return 'Pressão de pragas';
       default:
         return kind;
     }
