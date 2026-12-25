@@ -299,9 +299,9 @@ void main() {
     expect(find.text('Resumo da Propriedade'), findsOneWidget);
     expect(find.text('Histórico de Visitas'), findsOneWidget);
     expect(find.textContaining('Combinar relatórios'), findsOneWidget);
-    expect(find.text('Combinar'), findsOneWidget);
+    expect(find.text('Marque 2 ou mais para combinar'), findsOneWidget);
     expect(find.text('Relatório combinado'), findsNothing);
-    expect(find.text('Toque para abrir'), findsWidgets);
+    expect(find.text('Toque para abrir'), findsNothing);
     expect(find.text('Lista de Ocorrências'), findsNothing);
 
     // OCULTO — 17/08/2026
@@ -442,10 +442,77 @@ void main() {
 
       expect(find.text('Resumo da Propriedade'), findsOneWidget);
       expect(find.text('1 propriedade, 0 talhões'), findsOneWidget);
-      expect(find.text('Disponível'), findsNWidgets(2));
+      expect(find.text('Disponível'), findsNothing);
       expect(find.text('Vazio'), findsNothing);
     },
   );
+
+  testWidgets('visita sem fazenda não conta como propriedade', (tester) async {
+    final relatorioRepository = FakeRelatorioRepository()
+      ..seed([
+        makeRelatorio(
+          id: 'rel-sem-fazenda',
+          farmName: 'Fazenda não identificada',
+          status: RelatorioStatus.publicado,
+        ),
+        makeRelatorio(
+          id: 'rel-com-fazenda',
+          farmName: 'Fazenda Sul',
+          status: RelatorioStatus.publicado,
+        ),
+      ]);
+
+    await _pumpScreen(
+      tester,
+      relatorioRepository: relatorioRepository,
+      occurrenceRepository: FakeOccurrenceRepository(),
+    );
+
+    await _selectSegment(tester, 'Consolidados');
+
+    expect(find.text('1 propriedade, 0 talhões'), findsOneWidget);
+  });
+
+  testWidgets('resumo da propriedade conta o talhão onde caem as ocorrências', (
+    tester,
+  ) async {
+    final relatorioRepository = FakeRelatorioRepository()
+      ..seed([
+        makeRelatorio(
+          id: 'rel-sem-talhao',
+          farmName: 'Fazenda Sul',
+          status: RelatorioStatus.publicado,
+        ),
+      ]);
+    final occurrenceRepository = FakeOccurrenceRepository()
+      ..seed([
+        Occurrence(
+          id: 'occ-no-talhao',
+          type: 'Média',
+          description: 'Insetos no baixeiro',
+          category: 'insetos',
+          status: 'draft',
+          clientId: 'cli-test-1',
+          lat: -10.72,
+          long: -48.38,
+          createdAt: DateTime.utc(2026, 6, 3, 12),
+        ),
+      ]);
+
+    await _pumpScreen(
+      tester,
+      relatorioRepository: relatorioRepository,
+      occurrenceRepository: occurrenceRepository,
+      extraOverrides: [
+        iFieldLookupProvider.overrideWithValue(_FarmFieldLookup()),
+        iFarmLookupProvider.overrideWithValue(_OneFarmLookup()),
+      ],
+    );
+
+    await _selectSegment(tester, 'Consolidados');
+
+    expect(find.text('1 propriedade, 1 talhão'), findsOneWidget);
+  });
 
   testWidgets('ocorrência com snake_case exibe label legível', (tester) async {
     final occurrenceRepository = FakeOccurrenceRepository()
@@ -629,12 +696,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sheet_client_search')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Produtor A · 1').last);
+    await tester.tap(find.text('Produtor A · 1 registro').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Resumo da Propriedade'), findsOneWidget);
-    expect(find.text('1 visita(s)'), findsOneWidget);
-    expect(find.text('Disponível'), findsNWidgets(2));
+    expect(find.text('1 visita'), findsOneWidget);
+    expect(find.text('Disponível'), findsNothing);
     expect(find.text('Fazenda B'), findsNothing);
   });
 
@@ -677,19 +744,28 @@ void main() {
     expect(find.textContaining('Combinar relatórios'), findsOneWidget);
     expect(find.text('Fazenda Combo'), findsWidgets);
     expect(find.text('Ervas Daninhas'), findsOneWidget);
-    expect(find.text('2 selecionado(s)'), findsOneWidget);
+    // Nada vem marcado: o consultor escolhe o que entra.
+    expect(find.text('0 marcados'), findsOneWidget);
+
+    await tester.tap(find.text('Marcar todos'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 marcados'), findsOneWidget);
+    expect(find.text('Combinar 2 em um relatório'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('ocorrencia:occ-combo')));
     await tester.pumpAndSettle();
-    expect(find.text('1 selecionado(s)'), findsOneWidget);
+    expect(find.text('1 marcado'), findsOneWidget);
 
     await tester.tap(find.text('Desfazer'));
     await tester.pumpAndSettle();
-    expect(find.text('2 selecionado(s)'), findsOneWidget);
+    expect(find.text('2 marcados'), findsOneWidget);
 
     await _tapCombinar(tester);
     expect(find.text('Combinado salvo'), findsOneWidget);
     await tester.pumpAndSettle();
+    // O combinado salvo se chama pelo período, não pelo dia em que foi salvo.
+    expect(find.textContaining('Combinado ·'), findsNothing);
+    expect(find.textContaining('2 relatórios · salvo em'), findsOneWidget);
 
     await _openSavedCombined(tester);
     expect(find.text('Pré-visualização HTML'), findsOneWidget);
@@ -810,14 +886,15 @@ void main() {
 
       await tester.tap(find.text('Consolidados').first);
       await _pumpActionFrame(tester);
-      expect(find.text('1 selecionado(s)'), findsOneWidget);
+      expect(find.text('0 marcados'), findsOneWidget);
       expect(find.text('Ervas Daninhas'), findsNothing);
 
       occurrencesCompleter.complete([delayedOccurrence]);
       await tester.pumpAndSettle();
 
+      // A ocorrência que chega depois entra na lista, sem marcar sozinha.
       expect(find.text('Ervas Daninhas'), findsOneWidget);
-      expect(find.text('2 selecionado(s)'), findsOneWidget);
+      expect(find.text('0 marcados'), findsOneWidget);
     },
   );
 
@@ -860,17 +937,17 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sheet_client_search')));
     await tester.pumpAndSettle();
-    expect(find.text('Produtor A · 1'), findsOneWidget);
-    expect(find.text('Produtor B · 1'), findsOneWidget);
+    expect(find.text('Produtor A · 1 registro'), findsOneWidget);
+    expect(find.text('Produtor B · 1 registro'), findsOneWidget);
 
-    await tester.tap(find.text('Produtor A · 1').last);
+    await tester.tap(find.text('Produtor A · 1 registro').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Lista de Ocorrências'), findsOneWidget);
     expect(find.text('Exportar lista'), findsOneWidget);
     expect(find.text('1 ocorrência(s)'), findsOneWidget);
-    expect(find.text('Produtor A · 1'), findsOneWidget);
-    expect(find.text('Produtor B · 1'), findsNothing);
+    expect(find.text('Produtor A · 1 registro'), findsOneWidget);
+    expect(find.text('Produtor B · 1 registro'), findsNothing);
   });
 
   testWidgets(
@@ -916,7 +993,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('sheet_client_search')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Produtor A · 1').last);
+      await tester.tap(find.text('Produtor A · 1 registro').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Nenhum case para este produtor.'), findsOneWidget);
@@ -1223,8 +1300,18 @@ Finder _verticalScrollable() {
 }
 
 Future<void> _tapCombinar(WidgetTester tester) async {
-  final target = find.widgetWithText(FilledButton, 'Combinar');
   final scrollable = _verticalScrollable();
+  // Nada vem marcado: o teste combina tudo o que está na lista.
+  final markAll = find.text('Marcar todos');
+  if (markAll.evaluate().isNotEmpty) {
+    await tester.ensureVisible(markAll);
+    await tester.tap(markAll);
+    await tester.pumpAndSettle();
+  }
+  final target = find.ancestor(
+    of: find.textContaining(RegExp(r'^Combinar \d+ em um relatório$')),
+    matching: find.byType(FilledButton),
+  );
   if (scrollable.evaluate().isNotEmpty) {
     await tester.scrollUntilVisible(target, 400, scrollable: scrollable.first);
   }
@@ -1235,7 +1322,7 @@ Future<void> _tapCombinar(WidgetTester tester) async {
 }
 
 Future<void> _openSavedCombined(WidgetTester tester) async {
-  final target = find.textContaining('Combinado ·');
+  final target = find.textContaining('salvo em');
   final scrollable = _verticalScrollable();
   if (scrollable.evaluate().isNotEmpty) {
     await tester.scrollUntilVisible(
@@ -1501,4 +1588,42 @@ class _NoFarmLookup implements IFarmLookup {
     required String state,
     required double areaHa,
   }) async {}
+}
+
+/// Talhão 3 dentro da Fazenda Sul, para o catálogo de lugares do produtor.
+class _FarmFieldLookup implements IFieldLookup {
+  static const _field = FieldSummary(
+    id: 'field-3',
+    name: 'Talhão 3',
+    farmId: 'farm-sul',
+    geometry: '{"type":"Polygon","coordinates":[[[-48.40,-10.80],'
+        '[-48.30,-10.80],[-48.30,-10.70],[-48.40,-10.70],[-48.40,-10.80]]]}',
+  );
+
+  @override
+  Future<FieldSummary?> findById(String fieldId) async =>
+      fieldId == _field.id ? _field : null;
+
+  @override
+  Future<List<FieldSummary>> listAll() async => const [_field];
+
+  @override
+  Future<List<FieldSummary>> listByFarmId(String farmId) async =>
+      farmId == _field.farmId ? const [_field] : const [];
+}
+
+class _OneFarmLookup extends _NoFarmLookup {
+  static const _farm = FarmSummary(
+    id: 'farm-sul',
+    clientId: 'cli-test-1',
+    name: 'Fazenda Sul',
+  );
+
+  @override
+  Future<FarmSummary?> findById(String farmId) async =>
+      farmId == _farm.id ? _farm : null;
+
+  @override
+  Future<List<FarmSummary>> getFarmsByClient(String clientId) async =>
+      const [_farm];
 }
