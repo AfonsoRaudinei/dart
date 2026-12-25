@@ -26,8 +26,8 @@ typedef ReportHtmlToPdf = Future<Uint8List> Function(String html);
 
 /// Cópia do HTML só para o WebView: reserva no fim do documento a altura do
 /// FAB global ([kFabSafeArea] + safe-area do aparelho) para que o botão não
-/// cubra o rodapé do relatório. A reserva é branca como a folha: o rodapé é
-/// a arte azul centralizada, não uma faixa de borda a borda. Export, PDF e
+/// cubra o rodapé do relatório. A reserva tem o azul do fim da arte do rodapé
+/// (borda a borda), para não sobrar tira branca embaixo. Export, PDF e
 /// compartilhamento usam o HTML original.
 @visibleForTesting
 String withFabSafeAreaForInApp(String html) {
@@ -37,7 +37,7 @@ String withFabSafeAreaForInApp(String html) {
 body::after {
   content: "";
   display: block;
-  background: #FFFFFF;
+  background: #091E45;
   height: calc(${kFabSafeArea}px + 56px + env(safe-area-inset-bottom, 0px));
 }
 </style>
@@ -505,8 +505,7 @@ class _HtmlReportViewerState extends ConsumerState<HtmlReportViewer> {
               ),
             ),
           ...actionIcons,
-          if (widget.enableWhatsAppShareLink ||
-              widget.pdfBytesProvider != null)
+          if (widget.enableWhatsAppShareLink || widget.pdfBytesProvider != null)
             PopupMenuButton<String>(
               key: _exportButtonKey,
               tooltip: 'Exportar',
@@ -527,7 +526,10 @@ class _HtmlReportViewerState extends ConsumerState<HtmlReportViewer> {
               },
               itemBuilder: (context) => const [
                 PopupMenuItem(value: 'pdf', child: Text('Enviar PDF')),
-                PopupMenuItem(value: 'pptx', child: Text('Enviar apresentação')),
+                PopupMenuItem(
+                  value: 'pptx',
+                  child: Text('Enviar apresentação'),
+                ),
                 PopupMenuItem(value: 'html', child: Text('Enviar página')),
               ],
             )
