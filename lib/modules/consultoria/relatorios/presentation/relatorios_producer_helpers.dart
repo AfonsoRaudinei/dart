@@ -37,7 +37,7 @@ class _RelatoriosProducerSelector extends ConsumerWidget {
       for (final id in producerIds)
         ClientSummary(
           id: id,
-          name: '${labels[id] ?? id} · ${itemCounts[id] ?? 0}',
+          name: '${labels[id] ?? id} · ${_registrosLabel(itemCounts[id] ?? 0)}',
           active: true,
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
@@ -210,3 +210,7 @@ Widget _relatoriosProducerSelectorBlock({
     ],
   );
 }
+
+/// "1 registro" / "40 registros": o número ao lado do produtor diz o que conta.
+String _registrosLabel(int count) =>
+    count == 1 ? '1 registro' : '$count registros';

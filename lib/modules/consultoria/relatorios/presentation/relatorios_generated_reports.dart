@@ -179,11 +179,15 @@ Future<_GeneratedReportPayload> _buildOccurrenceListPayload(
   );
 }
 
+/// [occurrenceFields]: talhões onde caem as ocorrências do produtor. Entram
+/// junto com os das visitas, para o resumo contar todos os talhões.
 Future<_GeneratedReportPayload> _buildPropertySummaryPayload(
   WidgetRef ref,
   List<RelatorioTecnico> relatorios,
-  String clientId,
-) async {
+  String clientId, {
+  List<FieldSummary> occurrenceFields = const [],
+  String? occurrenceFarmName,
+}) async {
   final now = DateTime.now();
   final sorted = _sortRelatoriosByPeriodStart(relatorios);
   final first = sorted.isNotEmpty ? sorted.first : null;
@@ -202,7 +206,22 @@ Future<_GeneratedReportPayload> _buildPropertySummaryPayload(
       };
     }
   }
+  for (final field in occurrenceFields) {
+    fieldsById.putIfAbsent(
+      field.id,
+      () => {
+        'nome': field.name,
+        'codigo': '',
+        'area_produtiva': field.areaHa,
+        'centro_geo': '',
+        'bordadura_geo': '',
+        'cultura': field.crop,
+        'safra': field.harvest,
+      },
+    );
+  }
   final fields = fieldsById.values.toList();
+  final farmNome = first?.farmName ?? occurrenceFarmName ?? 'Propriedade';
   final areaTotal = fields
       .map((field) => (field['area_produtiva'] as num?)?.toDouble() ?? 0.0)
       .fold<double>(0, (total, area) => total + area);
@@ -214,8 +233,8 @@ Future<_GeneratedReportPayload> _buildPropertySummaryPayload(
   );
   final clienteNome = await _resolveClienteNomeForId(ref, clientId);
   final html = await PropriedadeHtmlRenderer.renderPropriedade(
-    farmId: first?.farmName ?? 'propriedade',
-    farmNome: first?.farmName ?? 'Propriedade',
+    farmId: farmNome,
+    farmNome: farmNome,
     clienteNome: clienteNome,
     areaTotal: areaTotal,
     createdAt: first?.createdAt ?? now,
@@ -235,7 +254,7 @@ Future<_GeneratedReportPayload> _buildPropertySummaryPayload(
       'tipo': 'resumo_propriedade',
       'clientId': clientId,
       'clienteNome': clienteNome,
-      'farmName': first?.farmName,
+      'farmName': farmNome,
       'areaTotal': areaTotal,
       'fields': fields,
     },
@@ -430,6 +449,7 @@ Future<_GeneratedReportPayload> _buildCombinedReportPayload(
         kind: event.kind,
         occurredAt: event.occurredAt,
         title: event.title,
+        place: event.place,
         fragmentHtml: await event.buildFragment(ref),
       ),
     );

@@ -11,6 +11,7 @@ class _CombinedReportEvent {
   final Color accent;
   final Future<String> Function(WidgetRef ref) buildFragment;
   final List<String> aliasKeys;
+  final String place;
 
   const _CombinedReportEvent({
     required this.key,
@@ -23,108 +24,8 @@ class _CombinedReportEvent {
     required this.accent,
     required this.buildFragment,
     this.aliasKeys = const [],
+    this.place = '',
   });
-}
-
-String _visitEventDetail(RelatorioTecnico report) {
-  final title = (report.title?.trim().isNotEmpty == true)
-      ? report.title!.trim()
-      : report.farmName.trim();
-  final parts = <String>[];
-  final farm = report.farmName.trim();
-  if (farm.isNotEmpty && farm != title) parts.add(farm);
-
-  final talhaoNames = <String>[
-    for (final talhao in report.talhoes)
-      if (talhao.nomeTalhao.trim().isNotEmpty) talhao.nomeTalhao.trim(),
-  ];
-  if (talhaoNames.isNotEmpty) {
-    final shown = talhaoNames.length <= 2
-        ? talhaoNames.join(', ')
-        : '${talhaoNames[0]}, ${talhaoNames[1]} +${talhaoNames.length - 2}';
-    if (shown != title && !parts.contains(shown)) parts.add(shown);
-  }
-
-  final culturas = report.talhoes
-      .map((talhao) => talhao.cultura?.trim() ?? '')
-      .where((cultura) => cultura.isNotEmpty)
-      .toSet();
-  if (culturas.length == 1) {
-    final cultura = culturas.first;
-    if (cultura != title && !parts.contains(cultura)) parts.add(cultura);
-  }
-  return parts.join(' · ');
-}
-
-Future<String> _occurrenceEventDetail(
-  WidgetRef ref,
-  Occurrence occurrence,
-) async {
-  var fazenda = '';
-  var talhao = '';
-  try {
-    final location = await resolveOccurrenceLocationNames(
-      clientId: occurrence.clientId,
-      lat: occurrence.lat,
-      lng: occurrence.long,
-      visitSessionId: occurrence.visitSessionId,
-      fieldId: occurrence.fieldId,
-      farmLookup: _tryReadContract(() => ref.read(iFarmLookupProvider)),
-      fieldLookup: _tryReadContract(() => ref.read(iFieldLookupProvider)),
-      visitSessionLookup: _tryReadContract(
-        () => ref.read(visitSessionLookupProvider),
-      ),
-    );
-    fazenda = location.fazenda.trim();
-    talhao = location.talhao.trim();
-  } catch (_) {
-    fazenda = '';
-    talhao = '';
-  }
-
-  final parts = <String>[];
-  if (fazenda.isEmpty && talhao.isEmpty) {
-    final description = occurrence.description.trim();
-    if (description.isNotEmpty) {
-      parts.add(
-        description.length > 80 ? description.substring(0, 80) : description,
-      );
-    }
-  } else {
-    if (fazenda.isNotEmpty) parts.add(fazenda);
-    if (talhao.isNotEmpty && !parts.contains(talhao)) parts.add(talhao);
-  }
-  final cultivar = occurrence.cultivar?.trim() ?? '';
-  if (cultivar.isNotEmpty && !parts.contains(cultivar)) parts.add(cultivar);
-  final estadio = occurrence.estadioFenologico?.trim() ?? '';
-  if (estadio.isNotEmpty && !parts.contains(estadio)) parts.add(estadio);
-
-  final type = occurrence.type.trim();
-  if (type.isNotEmpty) {
-    final urgency = _occurrenceUrgencyLabel(type);
-    final above =
-        '${_occurrenceCardTitle(occurrence)} ${CombinadoHtmlRenderer.kindLabel('ocorrencia')}';
-    if (!above.toLowerCase().contains(urgency.toLowerCase())) {
-      final label = 'Urgência: $urgency';
-      if (!parts.contains(label)) parts.add(label);
-    }
-  }
-  return parts.join(' · ');
-}
-
-String _marketingEventDetail(MarketingCaseReportSnapshot item) {
-  final title = item.produtorFazenda.trim();
-  final parts = <String>[];
-  void add(String? raw) {
-    final value = raw?.trim() ?? '';
-    if (value.isEmpty || value == title || parts.contains(value)) return;
-    parts.add(value);
-  }
-
-  add(item.produtoUtilizado);
-  add(item.nomeTalhao);
-  add(item.localizacaoTexto);
-  return parts.join(' · ');
 }
 
 List<_CombinedReportEvent> _assembleCombinedEvents({
@@ -132,7 +33,7 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
   required List<Occurrence> occurrences,
   required List<MarketingCaseReportSnapshot> marketing,
   required Color visitAccent,
-  Map<String, String> occurrenceDetails = const {},
+  Map<String, ({String detail, String place})> occurrenceDetails = const {},
 }) {
   final events = <_CombinedReportEvent>[
     for (final report in visits)
@@ -145,6 +46,7 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
             : report.farmName,
         subtitle: report.farmName,
         detail: _visitEventDetail(report),
+        place: _visitEventPlace(report),
         icon: SFIcons.calendar,
         accent: visitAccent,
         buildFragment: (ref) =>
@@ -173,7 +75,8 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
                   1,
             ) ??
             'Ocorrência',
-        detail: occurrenceDetails[occurrence.id] ?? '',
+        detail: occurrenceDetails[occurrence.id]?.detail ?? '',
+        place: occurrenceDetails[occurrence.id]?.place ?? '',
         icon: _relatoriosOccurrenceCategoryIcon(occurrence.category),
         accent: _relatoriosOccurrenceCategoryColor(occurrence.category),
         buildFragment: (ref) =>
@@ -187,6 +90,7 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
         title: item.produtorFazenda,
         subtitle: _relatoriosMarketingTipoSectionTitle(item.tipo),
         detail: _marketingEventDetail(item),
+        place: item.nomeTalhao?.trim() ?? '',
         icon: _relatoriosMarketingTipoIcon(item.tipo),
         accent: _relatoriosMarketingTipoColor(item.tipo),
         buildFragment: (ref) async {
@@ -223,13 +127,13 @@ Future<List<_CombinedReportEvent>> _combinedEventsForProducer({
   required List<Occurrence> occurrences,
   required List<MarketingCaseReportSnapshot> marketing,
 }) async {
-  final details = <String, String>{};
+  final details = <String, ({String detail, String place})>{};
   for (final occurrence in occurrences) {
     if (!isAlive()) break;
     try {
       details[occurrence.id] = await _occurrenceEventDetail(ref, occurrence);
     } catch (_) {
-      details[occurrence.id] = '';
+      details[occurrence.id] = (detail: '', place: '');
     }
   }
   if (!context.mounted) return const [];
@@ -392,10 +296,11 @@ class _CombinedReportsComposerState
   CombinedWeek? _week;
   bool _saving = false;
 
+  // Nada vem marcado: quem combina escolhe o que entra.
   @override
   void initState() {
     super.initState();
-    _selected = widget.events.map((event) => event.key).toSet();
+    _selected = <String>{};
   }
 
   @override
@@ -404,21 +309,11 @@ class _CombinedReportsComposerState
     if (oldWidget.clientId != widget.clientId) {
       _undoStack.clear();
       _week = null;
-      _selected = widget.events.map((event) => event.key).toSet();
+      _selected = <String>{};
       return;
     }
     final keys = widget.events.map((event) => event.key).toSet();
-    final oldKeys = oldWidget.events.map((event) => event.key).toSet();
-    final wasSelectingAllOld =
-        oldKeys.isNotEmpty && oldKeys.difference(_selected).isEmpty;
-    if (wasSelectingAllOld && _undoStack.isEmpty) {
-      _selected = keys;
-      return;
-    }
     _selected = _selected.intersection(keys);
-    if (_selected.isEmpty && _undoStack.isEmpty) {
-      _selected = keys;
-    }
   }
 
   void _toggle(String key) {
@@ -449,6 +344,11 @@ class _CombinedReportsComposerState
     setState(() => _selected = <String>{});
   }
 
+  void _selectAllVisible() {
+    _pushUndo();
+    setState(() => _selected.addAll(_visibleEvents.map((event) => event.key)));
+  }
+
   List<_CombinedReportEvent> get _visibleEvents {
     final week = _week;
     if (week == null) return widget.events;
@@ -463,10 +363,7 @@ class _CombinedReportsComposerState
   void _setWeek(CombinedWeek? week) {
     if (week == _week) return;
     _pushUndo();
-    setState(() {
-      _week = week;
-      _selected = _visibleEvents.map((event) => event.key).toSet();
-    });
+    setState(() => _week = week);
   }
 
   Future<void> _saveCombination() async {
@@ -633,8 +530,8 @@ class _CombinedReportsComposerState
                               row.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: v.titleColor,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -643,8 +540,8 @@ class _CombinedReportsComposerState
                                 row.subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFFAEAEB2),
+                                style: TextStyle(
+                                  color: v.subtitleColor,
                                   fontSize: 12,
                                 ),
                               ),
@@ -761,13 +658,16 @@ class _CombinedReportsComposerState
                   icon: const Icon(SFIcons.undo, size: 18),
                   label: const Text('Desfazer'),
                 ),
-                TextButton(
-                  onPressed: selectedCount == 0 ? null : _clear,
-                  child: const Text('Limpar'),
-                ),
+                if (selectedCount < visibleEvents.length)
+                  TextButton(
+                    onPressed: _selectAllVisible,
+                    child: const Text('Marcar todos'),
+                  )
+                else
+                  TextButton(onPressed: _clear, child: const Text('Limpar')),
                 const Spacer(),
                 Text(
-                  '$selectedCount selecionado(s)',
+                  selectedCount == 1 ? '1 marcado' : '$selectedCount marcados',
                   style: TextStyle(
                     fontSize: 12,
                     color: context.premiumTextSecondary,
@@ -785,7 +685,11 @@ class _CombinedReportsComposerState
             width: double.infinity,
             child: FilledButton(
               onPressed: selectedCount < 2 || _saving ? null : _saveCombination,
-              child: const Text('Combinar'),
+              child: Text(
+                selectedCount < 2
+                    ? 'Marque 2 ou mais para combinar'
+                    : 'Combinar $selectedCount em um relatório',
+              ),
             ),
           ),
         ] else ...[
@@ -814,10 +718,11 @@ class _CombinedReportsComposerState
               icon: SFIcons.layers,
               accent: const Color(0xFF2C5564),
             ),
-            eyebrow: 'Salvo',
-            title: item.title,
-            subtitle: '${_chapterRows(item).length} relatório(s)',
-            date: widget.dateFormat.format(item.updatedAt.toLocal()),
+            eyebrow: '',
+            title: _savedPeriodTitle(item),
+            subtitle: _savedSubtitle(item),
+            date: '',
+            statusLabel: '',
             enabled: true,
             viewerActions: _actionsFor(item),
             buildPayload: () => _payloadForSaved(item),
@@ -826,13 +731,31 @@ class _CombinedReportsComposerState
     );
   }
 
+  /// "29/10/2026 a 16/11/2026": o período dos relatórios, não o dia do save.
+  String _savedPeriodTitle(RelatorioCombinado saved) {
+    final dates = [
+      for (final key in saved.chapterKeys)
+        if (_eventForChapterKey(key) case final event?) event.occurredAt,
+    ]..sort();
+    if (dates.isEmpty) return saved.title;
+    final first = widget.dateFormat.format(dates.first.toLocal());
+    final last = widget.dateFormat.format(dates.last.toLocal());
+    return first == last ? first : '$first a $last';
+  }
+
+  String _savedSubtitle(RelatorioCombinado saved) {
+    final count = _chapterRows(saved).length;
+    final savedAt = widget.dateFormat.format(saved.updatedAt.toLocal());
+    return '${count == 1 ? '1 relatório' : '$count relatórios'} · salvo em $savedAt';
+  }
+
   Widget _eventTile(_CombinedReportEvent event) {
     final checked = _selected.contains(event.key);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         key: ValueKey(event.key),
-        color: Colors.white,
+        color: context.premiumSurface,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),

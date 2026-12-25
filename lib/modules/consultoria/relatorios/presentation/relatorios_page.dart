@@ -77,6 +77,7 @@ part 'relatorios_generated_reports.dart';
 part 'relatorios_marketing_reports.dart';
 part 'relatorios_consolidated_reports.dart';
 part 'relatorios_combined_composer.dart';
+part 'relatorios_combined_event_details.dart';
 part 'relatorios_shared_widgets.dart';
 part 'relatorios_visit_photos_section.dart';
 part 'relatorios_report_visuals.dart';
