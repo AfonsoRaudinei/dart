@@ -7,26 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/contracts/ndvi_latest_summary.dart';
-import 'package:soloforte_app/core/session/user_role.dart';
 import 'package:soloforte_app/core/state/map_ndvi_overlay.dart';
-import 'package:soloforte_app/modules/consultoria/clients/presentation/providers/field_providers.dart';
-import 'package:soloforte_app/modules/drawing/domain/drawing_state.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_image_utils.dart';
-import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
-import 'package:soloforte_app/modules/visitas/presentation/controllers/visit_controller.dart';
+import 'package:soloforte_app/ui/screens/map/providers/map_bottom_left_chrome_height_provider.dart';
 import 'package:soloforte_app/ui/screens/map/providers/visible_map_field_id_provider.dart';
 import 'package:soloforte_app/ui/components/map/map_ndvi_color_legend.dart';
 
 /// Margem esquerda da faixa de cores, no canto inferior da viewport.
 const double kFieldNdviLegendLeftInset = 8;
-
-/// Folga acima do card alto (produtor ou visita): três linhas + padding.
-const double kFieldNdviLegendTallContextCardClearance = 108;
-
-/// Folga acima do card compacto do talhão selecionado.
-const double kFieldNdviLegendCompactContextCardClearance = 72;
 
 /// Folga entre a faixa e o chrome abaixo dela.
 const double kFieldNdviLegendChromeGap = 8;
@@ -91,25 +81,12 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final isProdutor = ref.watch(currentUserRoleProvider).isProdutor;
-    final visitSession = ref.watch(visitControllerProvider).valueOrNull;
-    final selectedTalhaoId = ref.watch(selectedTalhaoIdProvider);
-    final drawingMetrics = ref.watch(drawingMapMetricsProvider);
-    final drawingToolbar =
-        drawingMetrics.state == DrawingState.drawing ||
-        drawingMetrics.state == DrawingState.editing ||
-        (drawingMetrics.holeCutActive &&
-            drawingMetrics.state == DrawingState.armed);
-
+    final measuredChrome = ref.watch(mapBottomLeftChromeHeightProvider);
     final placement = pinNdviColorLegendToBottomLeft(
       viewportWidth: MediaQuery.sizeOf(context).width,
       safeBottom: MediaQuery.paddingOf(context).bottom,
       rightReserve: kMapActionColumnRightInset + kMapActionColumnButtonSize,
-      chromeClearance: fieldNdviLegendChromeClearance(
-        tallContextCard: isProdutor || visitSession != null,
-        compactContextCard: !isProdutor && selectedTalhaoId != null,
-        drawingToolbar: drawingToolbar,
-      ),
+      measuredChromeHeight: measuredChrome,
     );
 
     return Stack(
@@ -256,36 +233,9 @@ class NdviLegendCornerPlacement {
   final bool labelsToTheRight;
 }
 
-/// Folga extra acima da atribuição quando o canto já tem card ou toolbar.
-///
-/// Sem chrome, devolve 0 e a faixa fica em [kMapContextCardBottomInset].
-@visibleForTesting
-double fieldNdviLegendChromeClearance({
-  required bool tallContextCard,
-  required bool compactContextCard,
-  required bool drawingToolbar,
-}) {
-  var clearance = 0.0;
-  if (tallContextCard) {
-    clearance +=
-        kFieldNdviLegendTallContextCardClearance + kFieldNdviLegendChromeGap;
-  }
-  if (compactContextCard) {
-    clearance +=
-        kFieldNdviLegendCompactContextCardClearance + kFieldNdviLegendChromeGap;
-  }
-  if (drawingToolbar) {
-    clearance +=
-        kDrawingBottomToolbarHeight +
-        kMapContextCardToolbarGap -
-        kMapContextCardBottomInset;
-  }
-  return clearance;
-}
-
-/// Âncora fixa: esquerda [kFieldNdviLegendLeftInset], base safe-area +
-/// [kMapContextCardBottomInset] + [chromeClearance]. A largura máxima deixa a
-/// coluna direita livre.
+/// Âncora fixa: esquerda [kFieldNdviLegendLeftInset]. A base usa a altura
+/// medida do chrome inferior; sem medida, cai em safe-area +
+/// [kMapContextCardBottomInset]. A largura máxima deixa a coluna direita livre.
 @visibleForTesting
 NdviLegendCornerPlacement pinNdviColorLegendToBottomLeft({
   required double viewportWidth,
@@ -293,12 +243,16 @@ NdviLegendCornerPlacement pinNdviColorLegendToBottomLeft({
   double left = kFieldNdviLegendLeftInset,
   double bottomInset = kMapContextCardBottomInset,
   double rightReserve = 0,
-  double chromeClearance = 0,
+  double measuredChromeHeight = 0,
 }) {
   final maxWidth = math.max(0.0, viewportWidth - left - rightReserve);
+  final fallbackBottom = safeBottom + bottomInset;
+  final bottom = measuredChromeHeight > 0
+      ? measuredChromeHeight + kFieldNdviLegendChromeGap
+      : fallbackBottom;
   return NdviLegendCornerPlacement(
     left: left,
-    bottom: safeBottom + bottomInset + chromeClearance,
+    bottom: bottom,
     maxWidth: maxWidth,
     labelsToTheRight: true,
   );
