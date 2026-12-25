@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'ocorrencia_html_barras.dart';
+import 'ocorrencia_html_galeria.dart';
 import 'ocorrencia_html_ordem_aplicacao.dart';
 import 'relatorio_html_renderer.dart';
 
@@ -150,6 +151,7 @@ class OcorrenciaHtmlRenderer {
       data['fotos_categorias_json'] as String?,
       firstNumber: heroSrc.isNotEmpty ? 2 : 1,
       captions: photoCaptions,
+      heroPath: heroSrc.isNotEmpty ? data['photo_path'] as String? : null,
     );
     final notas = _renderNotas(data['notas_categorias_json'] as String?);
     final metricas = _renderMetricas(data['metricas_json'] as String?);
@@ -561,55 +563,23 @@ class OcorrenciaHtmlRenderer {
     String? fotosJson, {
     required int firstNumber,
     Map<String, String> captions = const {},
+    String? heroPath,
   }) async {
     if (fotosJson == null || fotosJson == '{}') return '';
-    final map = _decodeMap(fotosJson);
-    if (map.isEmpty) return '';
-
-    final sb = StringBuffer();
-    var fotoIndex = 0;
-    for (final entry in map.entries) {
-      if (entry.key == '_captions') continue;
-      final fotos = _asStringList(entry.value);
-      if (fotos.isEmpty) continue;
-
-      final imagens = <({String path, String src})>[];
-      for (final path in fotos) {
-        final base64 = await RelatorioHtmlRenderer.photoPathToBase64(path);
-        if (base64 != null && base64.isNotEmpty) {
-          imagens.add((path: path, src: base64));
-        }
-      }
-      if (imagens.isEmpty) continue;
-
-      final cat = _categoriaInfo(entry.key);
-      final countLabel = imagens.length == 1
-          ? '1 foto'
-          : '${imagens.length} fotos';
-      sb.write(
-        '<p class="sf-group-label">${RelatorioHtmlRenderer.escapeHtml(cat.label)} · $countLabel</p>',
-      );
-      sb.write('<div class="sf-figure-grid">');
-      for (final image in imagens) {
-        fotoIndex++;
-        final numero = firstNumber + fotoIndex - 1;
-        final userCaption = captions[image.path]?.trim();
-        final label = (userCaption != null && userCaption.isNotEmpty)
-            ? RelatorioHtmlRenderer.escapeHtml(userCaption)
-            : 'Foto $numero';
-        sb.write('''
-          <figure class="sf-figure">
-            <input type="checkbox" id="sf-foto-$fotoIndex" class="sf-lb-toggle" hidden>
-            <label for="sf-foto-$fotoIndex" class="galeria-foto">
-              <img data-sf-photo src="${image.src}" alt="$label" loading="lazy">
-            </label>
-            <figcaption>$label</figcaption>
-          </figure>
-        ''');
-      }
-      sb.write('</div>');
-    }
-    return sb.toString();
+    final grupos = [
+      for (final entry in _decodeMap(fotosJson).entries)
+        if (entry.key != '_captions')
+          (
+            categoriaLabel: _categoriaInfo(entry.key).label,
+            fotos: _asStringList(entry.value),
+          ),
+    ];
+    return OcorrenciaHtmlGaleria.render(
+      grupos,
+      firstNumber: firstNumber,
+      captions: captions,
+      heroPath: heroPath,
+    );
   }
 
   static Map<String, String> _photoCaptionsFromJson(String? raw) {
