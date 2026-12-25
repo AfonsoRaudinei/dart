@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
+import 'package:soloforte_app/core/domain/soy_phenology.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/drawing/data/data_sources/drawing_local_store.dart';
@@ -52,6 +53,9 @@ class FieldLookupAdapter implements IFieldLookup {
       harvest: feature.properties.safra,
       bbox: _calculateBbox(feature),
       geometry: jsonEncode(feature.geometry.toJson()),
+      dataPlantio: parseSoyIsoDate(feature.properties.dataPlantio),
+      dataEmergencia: parseSoyIsoDate(feature.properties.dataEmergencia),
+      cicloDias: feature.properties.cicloDias,
     );
   }
 
