@@ -7,11 +7,15 @@ class CombinadoHtmlChapter {
   final String title;
   final String fragmentHtml;
 
+  /// Talhão ou fazenda do capítulo. Distingue registros de mesma data e tipo.
+  final String place;
+
   const CombinadoHtmlChapter({
     required this.kind,
     required this.occurredAt,
     required this.title,
     required this.fragmentHtml,
+    this.place = '',
   });
 }
 
@@ -159,11 +163,14 @@ class CombinadoHtmlRenderer {
       final kind = RelatorioHtmlRenderer.escapeHtml(kindLabel(chapter.kind));
       final date = RelatorioHtmlRenderer.formatDate(chapter.occurredAt);
       final title = RelatorioHtmlRenderer.escapeHtml(chapter.title);
+      final place = chapter.place.trim().isEmpty
+          ? ''
+          : ' · ${RelatorioHtmlRenderer.escapeHtml(chapter.place.trim())}';
       items.add(
         '<li class="sf-toc-item"><a class="sf-toc-link" href="#$anchor">'
         '<span class="sf-toc-kind">$kind</span> '
         '<span class="sf-toc-date">$date</span> — '
-        '<span class="sf-toc-title">$title</span></a></li>',
+        '<span class="sf-toc-title">$title</span>$place</a></li>',
       );
     }
     return '''
@@ -195,11 +202,15 @@ class CombinadoHtmlRenderer {
     final iso = RelatorioHtmlRenderer.escapeHtml(
       chapter.occurredAt.toUtc().toIso8601String(),
     );
+    final placeText = chapter.place.trim();
+    final placeKicker = placeText.isEmpty
+        ? ''
+        : ' · ${RelatorioHtmlRenderer.escapeHtml(placeText)}';
     final kindAttr = RelatorioHtmlRenderer.escapeHtml(chapter.kind);
     return '''
 <article id="$anchor" class="sf-chapter" data-kind="$kindAttr" data-occurred-at="$iso">
   <header class="sf-chapter-head">
-    <p class="sf-chapter-kicker">$kind · $date</p>
+    <p class="sf-chapter-kicker">$kind · $date$placeKicker</p>
     <h2 class="sf-chapter-title">$title</h2>
   </header>
   <div class="sf-chapter-body">
