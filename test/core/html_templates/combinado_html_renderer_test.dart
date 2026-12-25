@@ -225,4 +225,30 @@ void main() {
       '<p>Miolo</p>',
     );
   });
+
+  test('sumário e capítulo dizem o talhão de cada registro', () async {
+    final html = await CombinadoHtmlRenderer.render(
+      clienteNome: 'Produtor',
+      chapters: [
+        CombinadoHtmlChapter(
+          kind: 'ocorrencia',
+          occurredAt: older,
+          title: 'Ervas Daninhas',
+          fragmentHtml: '<p>A</p>',
+          place: 'Talhão 3',
+        ),
+        CombinadoHtmlChapter(
+          kind: 'ocorrencia',
+          occurredAt: older,
+          title: 'Ervas Daninhas',
+          fragmentHtml: '<p>B</p>',
+          place: 'Talhão 5',
+        ),
+      ],
+    );
+
+    expect(html, contains('Ervas Daninhas</span> · Talhão 3</a>'));
+    expect(html, contains('Ervas Daninhas</span> · Talhão 5</a>'));
+    expect(html, contains('· Talhão 5</p>'));
+  });
 }
