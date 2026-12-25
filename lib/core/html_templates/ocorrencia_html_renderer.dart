@@ -57,11 +57,15 @@ class OcorrenciaHtmlRenderer {
     final categoriaLabel = RelatorioHtmlRenderer.escapeHtml(
       data['categoria_label'] as String? ?? cat.label,
     );
+    // Registro dentro do relatório do pin: o título já diz categoria e data.
+    final noPin = data['registro_no_pin'] == true;
     final type = (data['type'] as String?)?.trim() ?? '';
     final urgenciaClass =
         data['urgencia_class'] as String? ?? _urgenciaClass(type);
     final createdAt = _parseDateTime(data['created_at'] as String?);
-    final dataRegistro = RelatorioHtmlRenderer.formatDate(createdAt);
+    final dataRegistro =
+        (data['periodo_label'] as String?)?.trim() ??
+        RelatorioHtmlRenderer.formatDate(createdAt);
     final consultantNome = consultantName?.trim() ?? '';
     final heroSrc = data['foto_base64'] as String? ?? '';
     final photoCaptions = _photoCaptionsFromJson(
@@ -113,9 +117,12 @@ class OcorrenciaHtmlRenderer {
         coverCaption != null
             ? RelatorioHtmlRenderer.escapeHtml(coverCaption)
             : 'Foto 1',
-        categoriaLabel,
-        if (dataRegistro.isNotEmpty) dataRegistro,
+        if (!noPin) categoriaLabel,
+        if (!noPin && dataRegistro.isNotEmpty) dataRegistro,
       ].join(' · '),
+      // Já escapados pelo builder do relatório do pin.
+      'registro_titulo': data['registro_titulo'] as String? ?? '',
+      'pin_ficha': data['pin_ficha'] as String? ?? '',
       'cultivar': RelatorioHtmlRenderer.escapeHtml(data['cultivar'] as String?),
       'estadio_fenologico': RelatorioHtmlRenderer.escapeHtml(
         _estadioLabel(data),
@@ -152,9 +159,16 @@ class OcorrenciaHtmlRenderer {
       firstNumber: heroSrc.isNotEmpty ? 2 : 1,
       captions: photoCaptions,
       heroPath: heroSrc.isNotEmpty ? data['photo_path'] as String? : null,
+      categoryInLabel: !noPin,
     );
-    final notas = _renderNotas(data['notas_categorias_json'] as String?);
-    final metricas = _renderMetricas(data['metricas_json'] as String?);
+    final notas = _renderNotas(
+      data['notas_categorias_json'] as String?,
+      oneCategoryLabel: !noPin,
+    );
+    final metricas = _renderMetricas(
+      data['metricas_json'] as String?,
+      oneCategoryLabel: !noPin,
+    );
     final nutrientes = _renderNutrientes(data['nutrientes_json'] as String?);
     final estadioAtencao = _renderEstadioAtencao(data['estadio_atencao']);
 
@@ -261,6 +275,7 @@ class OcorrenciaHtmlRenderer {
     final sequencia = (data['sequencia_pin'] as String?)?.trim() ?? '';
     tpl = _resolveRepeatedIf(tpl, 'sequencia_pin', sequencia.isNotEmpty);
     tpl = _resolveRepeatedIf(tpl, 'registro_unico', sequencia.isEmpty);
+    tpl = _resolveRepeatedIf(tpl, 'registro_no_pin', noPin);
 
     return RelatorioHtmlRenderer.completeRender(tpl, asFragment: asFragment);
   }
@@ -564,6 +579,7 @@ class OcorrenciaHtmlRenderer {
     required int firstNumber,
     Map<String, String> captions = const {},
     String? heroPath,
+    bool categoryInLabel = true,
   }) async {
     if (fotosJson == null || fotosJson == '{}') return '';
     final grupos = [
@@ -579,6 +595,7 @@ class OcorrenciaHtmlRenderer {
       firstNumber: firstNumber,
       captions: captions,
       heroPath: heroPath,
+      categoryInLabel: categoryInLabel || grupos.length > 1,
     );
   }
 
@@ -623,10 +640,15 @@ class OcorrenciaHtmlRenderer {
     ''';
   }
 
-  static String _renderNotas(String? notasJson) {
+  /// [oneCategoryLabel] falso: com uma categoria só, o título já a nomeia.
+  static String _renderNotas(
+    String? notasJson, {
+    bool oneCategoryLabel = true,
+  }) {
     if (notasJson == null || notasJson == '{}') return '';
     final map = _decodeMap(notasJson);
     if (map.isEmpty) return '';
+    final showLabel = oneCategoryLabel || map.length > 1;
 
     final sb = StringBuffer();
     for (final entry in map.entries) {
@@ -635,7 +657,7 @@ class OcorrenciaHtmlRenderer {
       final cat = _categoriaInfo(entry.key);
       sb.write('''
         <div class="sf-note">
-          <p class="sf-note-label">${RelatorioHtmlRenderer.escapeHtml(cat.label)}</p>
+          ${showLabel ? '<p class="sf-note-label">${RelatorioHtmlRenderer.escapeHtml(cat.label)}</p>' : ''}
           <p class="sf-prose">${RelatorioHtmlRenderer.escapeHtml(texto)}</p>
         </div>
       ''');
@@ -644,10 +666,14 @@ class OcorrenciaHtmlRenderer {
     return _section('Notas técnicas', sb.toString());
   }
 
-  static String _renderMetricas(String? metricasJson) {
+  static String _renderMetricas(
+    String? metricasJson, {
+    bool oneCategoryLabel = true,
+  }) {
     if (metricasJson == null || metricasJson == '{}') return '';
     final map = _decodeMap(metricasJson);
     if (map.isEmpty) return '';
+    final showLabel = oneCategoryLabel || map.length > 1;
 
     final sb = StringBuffer();
     for (final entry in map.entries) {
@@ -660,9 +686,11 @@ class OcorrenciaHtmlRenderer {
       if (visibleMetrics.isEmpty) continue;
 
       final cat = _categoriaInfo(entry.key);
-      sb.write(
-        '<p class="sf-group-label">${RelatorioHtmlRenderer.escapeHtml(cat.label)}</p>',
-      );
+      if (showLabel) {
+        sb.write(
+          '<p class="sf-group-label">${RelatorioHtmlRenderer.escapeHtml(cat.label)}</p>',
+        );
+      }
       sb.write('<div class="sf-sheet">');
       for (final metric in visibleMetrics) {
         sb.write(
