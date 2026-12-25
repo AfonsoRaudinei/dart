@@ -278,3 +278,27 @@ DateTime? approximateSoyHarvestDate({
   final start = DateTime(base.year, base.month, base.day);
   return start.add(Duration(days: cicloDias));
 }
+
+final RegExp _soyStageCodePattern = RegExp(r'^(VE|VC|V\d+|R\d(?:\.\d)?)');
+
+/// Posição do estádio gravado em [kEstadios] (ordem fenológica). ADR-084.
+///
+/// Aceita o código (`V4`, `R5.1`), o nome completo (`V4 - 4ª Trifoliolada`)
+/// e variações de escrita (`v4`, `V 4`, `R5,1`). Código fora da tabela
+/// (ex.: `V7`, `R5`) ou texto livre → null. Não usa `dap` como ordem: o
+/// seed não é monotônico.
+int? soyEstadioIndexOf(String? raw) {
+  final compact = (raw ?? '')
+      .trim()
+      .toUpperCase()
+      .replaceAll(',', '.')
+      .replaceAll(RegExp(r'\s+'), '');
+  if (compact.isEmpty) return null;
+  final match = _soyStageCodePattern.firstMatch(compact);
+  if (match == null) return null;
+  final code = match.group(1)!;
+  for (var i = 0; i < kEstadios.length; i++) {
+    if (kEstadios[i].code == code) return i;
+  }
+  return null;
+}
