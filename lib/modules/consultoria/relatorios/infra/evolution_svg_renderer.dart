@@ -18,7 +18,10 @@ class EvolutionSvgRenderer {
 
   static const String _textColor = '#6E6E73';
   static const String _gridColor = '#E5E5EA';
-  static const String _ndviColor = '#20883A';
+
+  /// NDVI e estádio observado: azul, como no Resumo da lavoura. Verde fica
+  /// só para o nível baixo, para a legenda não confundir.
+  static const String ndviColor = '#2F80ED';
   static const String _expectedColor = '#AEAEB2';
   static const String _font =
       "font-family:-apple-system,'Helvetica Neue',Arial,sans-serif";
@@ -94,14 +97,14 @@ class EvolutionSvgRenderer {
     if (ndvi.length > 1) {
       final points = ndvi.map((e) => '${_f(x(e.$1))},${_f(y(e.$2))}').join(' ');
       out.write(
-        '<polyline points="$points" fill="none" stroke="$_ndviColor" '
+        '<polyline points="$points" fill="none" stroke="$ndviColor" '
         'stroke-width="2"/>',
       );
     }
     for (final e in ndvi) {
       out.write(
         '<circle cx="${_f(x(e.$1))}" cy="${_f(y(e.$2))}" r="3" '
-        'fill="$_ndviColor"/>',
+        'fill="$ndviColor"/>',
       );
     }
     out.write('</svg>');
@@ -168,13 +171,13 @@ class EvolutionSvgRenderer {
     if (obs.length > 1) {
       out.write(
         '<polyline points="${obs.map((e) => '${_f(x(e.$1))},${_f(y(e.$2))}').join(' ')}" '
-        'fill="none" stroke="$_ndviColor" stroke-width="2"/>',
+        'fill="none" stroke="$ndviColor" stroke-width="2"/>',
       );
     }
     for (final e in obs) {
       out.write(
         '<circle cx="${_f(x(e.$1))}" cy="${_f(y(e.$2))}" r="3.5" '
-        'fill="$_ndviColor"/>',
+        'fill="$ndviColor"/>',
       );
     }
     out.write('</svg>');
