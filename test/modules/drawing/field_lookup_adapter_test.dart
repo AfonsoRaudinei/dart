@@ -51,6 +51,48 @@ void main() {
       );
     });
   });
+
+  group('FieldLookupAdapter plantio ADR-084', () {
+    test('expõe plantio, emergência e ciclo gravados no desenho', () async {
+      final adapter = FieldLookupAdapter(
+        _InMemoryDrawingStore([
+          _drawing(
+            id: 'tal-1',
+            farmId: 'farm-a',
+            tipo: DrawingType.talhao,
+            dataPlantio: '2026-10-05',
+            dataEmergencia: '2026-10-12',
+            cicloDias: 120,
+          ),
+        ]),
+      );
+
+      final field = await adapter.findById('tal-1');
+
+      expect(field!.dataPlantio, DateTime(2026, 10, 5));
+      expect(field.dataEmergencia, DateTime(2026, 10, 12));
+      expect(field.cicloDias, 120);
+    });
+
+    test('sem datas ou com texto inválido fica null', () async {
+      final adapter = FieldLookupAdapter(
+        _InMemoryDrawingStore([
+          _drawing(
+            id: 'tal-2',
+            farmId: 'farm-a',
+            tipo: DrawingType.talhao,
+            dataPlantio: 'ontem',
+          ),
+        ]),
+      );
+
+      final field = (await adapter.listAll()).single;
+
+      expect(field.dataPlantio, isNull);
+      expect(field.dataEmergencia, isNull);
+      expect(field.cicloDias, isNull);
+    });
+  });
 }
 
 class _InMemoryDrawingStore extends DrawingLocalStore {
@@ -60,12 +102,23 @@ class _InMemoryDrawingStore extends DrawingLocalStore {
 
   @override
   Future<List<DrawingFeature>> getAll() async => _features;
+
+  @override
+  Future<DrawingFeature?> getById(String id) async {
+    for (final feature in _features) {
+      if (feature.id == id) return feature;
+    }
+    return null;
+  }
 }
 
 DrawingFeature _drawing({
   required String id,
   required String farmId,
   required DrawingType tipo,
+  String? dataPlantio,
+  String? dataEmergencia,
+  int? cicloDias,
 }) {
   final now = DateTime.utc(2026, 11, 21);
   return DrawingFeature(
@@ -94,6 +147,9 @@ DrawingFeature _drawing({
       createdAt: now,
       updatedAt: now,
       fazendaId: farmId,
+      dataPlantio: dataPlantio,
+      dataEmergencia: dataEmergencia,
+      cicloDias: cicloDias,
     ),
   );
 }
