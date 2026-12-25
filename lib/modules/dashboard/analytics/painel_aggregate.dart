@@ -1,16 +1,16 @@
-import 'dart:convert';
-
 import '../../../core/contracts/i_farm_lookup.dart';
 import '../../../core/contracts/i_field_lookup.dart';
 import '../../../core/contracts/i_occurrence_read.dart';
 import '../../../core/contracts/i_visit_session_lookup.dart';
 import '../../../core/domain/map_basemap_labels.dart';
 import '../../../core/domain/map_models.dart';
+import '../../../core/domain/occurrence_pressure.dart';
 import 'painel_models.dart';
 
-const _pestOrder = [PestKind.doenca, PestKind.insetos, PestKind.daninhas];
+export '../../../core/domain/occurrence_pressure.dart'
+    show levelFromSeverityText, maxSeveritySlider, pestKindOf, pressureLevel;
 
-const _severityKeys = {'incidencia', 'severidade'};
+const _pestOrder = kPestKindOrder;
 
 /// Rótulos dos `activityType` que a visita já grava com o nome do enum da agenda.
 const _visitLabels = {
@@ -223,7 +223,7 @@ List<FieldRow> _damage(
         fieldById[entry.key]!,
         farmNames,
         detail:
-            '${damageLevelLabel(damageLevelOf(entry.value.slider))} · ${_kindLabel(entry.value.kind)}',
+            '${damageLevelLabel(damageLevelOf(entry.value.slider))} · ${pestKindLabel(entry.value.kind)}',
       ),
   ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   return rows;
@@ -281,23 +281,6 @@ void _addLevel(_PestBucket bucket, int? level) {
     default:
       bucket.semNivel++;
   }
-}
-
-/// Nível já gravado em [OccurrenceSummary.severity]. Vazio cai no slider.
-int? levelFromSeverityText(String? severity) {
-  final key = _normalize(severity);
-  if (key == null) return null;
-  return switch (key) {
-    'baixo' || 'low' || '1' => 1,
-    'medio' || 'medium' || '2' => 2,
-    'alto' || 'high' || '3' => 3,
-    _ => null,
-  };
-}
-
-int? pressureLevel(OccurrenceSummary occurrence) {
-  return levelFromSeverityText(occurrence.severity) ??
-      maxSeveritySlider(occurrence.metricasJson);
 }
 
 List<FieldPestRow> _pestsByField(
@@ -386,7 +369,13 @@ List<FieldEvolutionRow> _evolution(
 
   return [
     for (final fieldId in fieldIds)
-      _evolutionRow(fieldId, latest[fieldId]!, fieldById, farmNames, ndviByField),
+      _evolutionRow(
+        fieldId,
+        latest[fieldId]!,
+        fieldById,
+        farmNames,
+        ndviByField,
+      ),
   ];
 }
 
@@ -415,7 +404,8 @@ List<VisitLine> _visitLines(
   List<VisitSessionSummary> visits,
   Map<String, FieldSummary> fieldById,
 ) {
-  final sorted = [...visits]..sort((a, b) => b.startTime.compareTo(a.startTime));
+  final sorted = [...visits]
+    ..sort((a, b) => b.startTime.compareTo(a.startTime));
   return [
     for (final visit in sorted)
       VisitLine(
@@ -425,9 +415,7 @@ List<VisitLine> _visitLines(
         end: visit.endTime,
         emCampo: visit.isActive,
         fieldName: _visitFieldName(visit.areaId, fieldById),
-        focus: focusFromBbox(
-          fieldById[visit.areaId?.trim() ?? '']?.bbox,
-        ),
+        focus: focusFromBbox(fieldById[visit.areaId?.trim() ?? '']?.bbox),
       ),
   ];
 }
@@ -443,45 +431,10 @@ String _visitFieldName(String? areaId, Map<String, FieldSummary> fieldById) {
   return fieldById[id]?.name ?? 'Talhão';
 }
 
-/// Categoria de praga. Valor desconhecido fica de fora — não vira doença.
-PestKind? pestKindOf(String? raw) {
-  final key = _normalize(raw);
-  if (key == null) return null;
-  return switch (key) {
-    'doenca' => PestKind.doenca,
-    'insetos' || 'pragas' => PestKind.insetos,
-    'daninhas' || 'ervas daninhas' => PestKind.daninhas,
-    _ => null,
-  };
-}
-
 String visitActivityLabel(String? raw) {
   final trimmed = raw?.trim() ?? '';
   if (trimmed.isEmpty) return 'Visita';
   return _visitLabels[trimmed] ?? trimmed;
-}
-
-/// Maior incidência/severidade (1–3) em [metricasJson]. Ausente ou zero → null.
-int? maxSeveritySlider(String? metricasJson) {
-  if (metricasJson == null || metricasJson.trim().isEmpty) return null;
-  try {
-    final decoded = jsonDecode(metricasJson);
-    if (decoded is! Map) return null;
-    var max = 0;
-    for (final category in decoded.values) {
-      if (category is! Map) continue;
-      for (final entry in category.entries) {
-        if (!_severityKeys.contains(entry.key.toString())) continue;
-        final value = entry.value;
-        if (value is! num) continue;
-        final clamped = value.round().clamp(0, 3);
-        if (clamped > max) max = clamped;
-      }
-    }
-    return max > 0 ? max : null;
-  } catch (_) {
-    return null;
-  }
 }
 
 DamageLevel damageLevelOf(int slider) {
@@ -489,14 +442,6 @@ DamageLevel damageLevelOf(int slider) {
     1 => DamageLevel.baixo,
     2 => DamageLevel.medio,
     _ => DamageLevel.alto,
-  };
-}
-
-String _kindLabel(PestKind kind) {
-  return switch (kind) {
-    PestKind.doenca => 'Doença',
-    PestKind.insetos => 'Insetos',
-    PestKind.daninhas => 'Ervas daninhas',
   };
 }
 
@@ -526,24 +471,6 @@ FieldFocus? focusFromBbox(List<double>? bbox) {
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
   if (lat == 0 && lng == 0) return null;
   return FieldFocus(lat: lat, lng: lng);
-}
-
-String? _normalize(String? raw) {
-  final trimmed = raw?.trim().toLowerCase() ?? '';
-  if (trimmed.isEmpty) return null;
-  return trimmed
-      .replaceAll('ç', 'c')
-      .replaceAll('ã', 'a')
-      .replaceAll('á', 'a')
-      .replaceAll('à', 'a')
-      .replaceAll('â', 'a')
-      .replaceAll('é', 'e')
-      .replaceAll('ê', 'e')
-      .replaceAll('í', 'i')
-      .replaceAll('ó', 'o')
-      .replaceAll('ô', 'o')
-      .replaceAll('ú', 'u')
-      .replaceAll('_', ' ');
 }
 
 class _PestBucket {
