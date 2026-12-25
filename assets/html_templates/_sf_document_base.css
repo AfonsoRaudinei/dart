@@ -77,7 +77,9 @@ body {
 /* ═══ Timbre ═══ */
 /* Faixa laranja decorativa no topo; o timbre abaixo dela segue sem logo. */
 .sf-banner {
-  margin-bottom: var(--sf-space-5);
+  /* Borda a borda: anula o respiro de cima e dos lados do documento. */
+  margin: calc(-1 * var(--sf-doc-pad-y)) calc(-1 * var(--sf-doc-pad-x))
+    var(--sf-space-5);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -86,8 +88,6 @@ body {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 14px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
 }
 
 .sf-letterhead {
@@ -1062,7 +1062,9 @@ body.sf-export-gallery-open { overflow: hidden; }
 /* ═══ Rodapé ═══ */
 /* A arte azul já traz o logo e "Baixe o SoloForte"; o link leva à App Store. */
 .sf-footer {
-  margin-top: var(--sf-space-6);
+  /* Borda a borda: anula o respiro de baixo e dos lados do documento. */
+  margin: var(--sf-space-6) calc(-1 * var(--sf-doc-pad-x))
+    calc(-1 * var(--sf-doc-pad-y));
   display: flex;
   justify-content: center;
   break-inside: avoid;
@@ -1072,7 +1074,6 @@ body.sf-export-gallery-open { overflow: hidden; }
 .sf-footer-qr {
   display: block;
   width: 100%;
-  max-width: 560px;
   text-decoration: none;
   break-inside: avoid;
   page-break-inside: avoid;
@@ -1082,7 +1083,6 @@ body.sf-export-gallery-open { overflow: hidden; }
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 14px;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -1101,7 +1101,14 @@ body.sf-export-gallery-open { overflow: hidden; }
   }
   body { font-size: 11pt; }
 
-  .sf-doc { max-width: none; padding: 0; overflow: visible; }
+  /* Papel: a margem é a da página; faixa e rodapé não passam dela. */
+  .sf-doc {
+    max-width: none;
+    padding: 0;
+    overflow: visible;
+    --sf-doc-pad-x: 0px;
+    --sf-doc-pad-y: 0px;
+  }
 
   .sf-letterhead::before,
   .sf-letterhead,
