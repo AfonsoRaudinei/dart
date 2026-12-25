@@ -52,7 +52,7 @@ void _expectEditorialShell(String html, String reason) {
   final footer = html.substring(html.indexOf('<footer class="sf-footer">'));
   expect(
     footer,
-    contains(RegExp(r'class="sf-brand-logo" src="data:image/png;base64,')),
+    contains(RegExp(r'class="sf-footer-art" src="data:image/jpeg;base64,')),
     reason: reason,
   );
   expect(footer, isNot(contains('Responsável')), reason: reason);
@@ -70,9 +70,7 @@ void _expectEditorialShell(String html, String reason) {
   }
   expect(
     html,
-    contains(
-      '<h1 class="sf-title">João Silva - Fazenda Boa Vista</h1>',
-    ),
+    contains('<h1 class="sf-title">João Silva - Fazenda Boa Vista</h1>'),
     reason: '$reason: produtor no título',
   );
   expect(
@@ -189,7 +187,13 @@ void main() {
       expect(html, contains('class="sf-figure-grid mk-compare"'));
       expect(html, contains('id="sf-mk-antes" class="sf-lb-toggle"'));
       expect(html, contains('id="sf-mk-depois" class="sf-lb-toggle"'));
-      expect(RegExp('src="data:image/jpeg;base64,').allMatches(html).length, 2);
+      // Só as fotos do case: faixa do topo e arte do rodapé não contam.
+      expect(
+        RegExp(
+          r'<img data-sf-photo="\d+" src="data:image/jpeg;base64,',
+        ).allMatches(html).length,
+        2,
+      );
       expect(html, contains('>Antes</figcaption>'));
       expect(html, contains('>Depois · 14/10/2026</figcaption>'));
       expect(html, contains('<p class="mk-lead-value">+5,0%</p>'));
@@ -247,10 +251,7 @@ void main() {
 
     _expectEditorialShell(html, 'avaliacao');
     expect(html, isNot(contains('Case de avaliação')));
-    expect(
-      html,
-      contains('Talhão Norte · Palmas, TO · 14/10/2026'),
-    );
+    expect(html, contains('Talhão Norte · Palmas, TO · 14/10/2026'));
     expect(html, isNot(contains('>Talhão</span>')));
     expect(html, contains('Vigor na V6'));
     expect(html, contains('Média <strong>+20,0%</strong>'));
@@ -285,25 +286,26 @@ void main() {
     expect(html, isNot(contains(_emoji)));
   });
 
-  test('contexto identifica fazenda, talhão e cidade sem repetir o título', () async {
-    final html = await MarketingHtmlRenderer.render({
-      ..._base('antes_depois'),
-      'produtor_fazenda': 'Fátima',
-      'fazenda_nome': 'Fazenda Sul',
-      'nome_talhao': 'Talhão 3',
-      'localizacao_texto': 'Fátima Tocantins - TO',
-    });
+  test(
+    'contexto identifica fazenda, talhão e cidade sem repetir o título',
+    () async {
+      final html = await MarketingHtmlRenderer.render({
+        ..._base('antes_depois'),
+        'produtor_fazenda': 'Fátima',
+        'fazenda_nome': 'Fazenda Sul',
+        'nome_talhao': 'Talhão 3',
+        'localizacao_texto': 'Fátima Tocantins - TO',
+      });
 
-    expect(
-      html,
-      contains(
-        'Fazenda Sul · Talhão 3 · Fátima Tocantins - TO · 14/10/2026',
-      ),
-    );
-    expect(html, contains('<h1 class="sf-title">Fátima</h1>'));
-    expect(html, contains('<p class="sf-product">Bioestimulante X</p>'));
-    expect(RegExp('Fátima').allMatches(html).length, greaterThanOrEqualTo(2));
-  });
+      expect(
+        html,
+        contains('Fazenda Sul · Talhão 3 · Fátima Tocantins - TO · 14/10/2026'),
+      );
+      expect(html, contains('<h1 class="sf-title">Fátima</h1>'));
+      expect(html, contains('<p class="sf-product">Bioestimulante X</p>'));
+      expect(RegExp('Fátima').allMatches(html).length, greaterThanOrEqualTo(2));
+    },
+  );
 
   test('timbre usa o nome do produtor e a fazenda no contexto', () async {
     final html = await MarketingHtmlRenderer.render({
