@@ -42,7 +42,6 @@ _CombinedReportEvent _evolutionEventForKey(
         ? 'NDVI, ocorrências e ritmo da safra · $range'
         : 'Barras por semana e mapa de calor · $range',
     accent: _evolutionAccent,
-    defaultSelected: false,
     resolveTitle: title != null || !isField
         ? null
         : (ref) async {
