@@ -2,6 +2,7 @@
 //
 // Contrato neutro — acessível por todos os bounded contexts.
 // ADR-022 (origem) + ADR-024 (expansão: geometry + listAll)
+// ADR-084 (plantio, emergência e ciclo para a série de evolução)
 //
 // PROIBIDO: importar lib/modules/ neste arquivo.
 // RETROCOMPATÍVEL: campos existentes mantidos; novos campos são nullable.
@@ -20,6 +21,9 @@ class FieldSummary {
     this.bbox,
     this.geometry,
     this.clientId,
+    this.dataPlantio,
+    this.dataEmergencia,
+    this.cicloDias,
   });
 
   final String id;
@@ -40,6 +44,15 @@ class FieldSummary {
   /// Cliente dono do talhão, quando a fonte grava. O desenho pode ter cliente
   /// sem ter fazenda.
   final String? clientId;
+
+  /// Plantio gravado no talhão (data local, sem hora). ADR-062 · ADR-084.
+  final DateTime? dataPlantio;
+
+  /// Emergência gravada no talhão (data local, sem hora). Base do DAE.
+  final DateTime? dataEmergencia;
+
+  /// Ciclo da cultivar em dias.
+  final int? cicloDias;
 }
 
 /// Contrato de consulta de dados de talhão para módulos externos.
