@@ -10,6 +10,7 @@ import '../../../ui/components/premium/premium_page_title.dart';
 import '../../../ui/theme/premium/design_tokens.dart';
 import '../analytics/painel_models.dart';
 import '../analytics/painel_providers.dart';
+import 'painel_evolution_section.dart';
 import 'painel_intro.dart';
 
 class PainelScreen extends ConsumerWidget {
@@ -176,6 +177,7 @@ class _PainelBody extends ConsumerWidget {
           title: 'Pressão de pragas',
           child: _pests(context, snapshot),
         ),
+        PainelEvolutionSection(clientId: clientId),
         _Section(
           sectionKey: const Key('painel_estadio'),
           title: 'Estádio da lavoura',
