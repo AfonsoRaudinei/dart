@@ -11,6 +11,9 @@
   --sf-hairline: rgba(60, 60, 67, 0.18);
   /* Divisórias: faixa só azul (fina no corpo, mais grossa no topo). */
   --sf-band-blue: #4AA8E8;
+  /* Timbre (faixa laranja): filete laranja e título azul-marinho. */
+  --sf-brand-orange: #FD7300;
+  --sf-brand-navy: #002F6C;
   --sf-band-deep: #2C5564;
   --sf-band-h: 2px;
   /* Imagem (não cor): é usada em `background` com posição e tamanho. */
@@ -72,31 +75,36 @@ body {
 }
 
 /* ═══ Timbre ═══ */
-.sf-letterhead {
-  position: relative;
-  padding-top: var(--sf-space-5);
+/* Faixa laranja decorativa no topo; o timbre abaixo dela segue sem logo. */
+.sf-banner {
   margin-bottom: var(--sf-space-5);
-  padding-bottom: calc(var(--sf-space-5) + var(--sf-band-h));
-  background: var(--sf-band) left bottom / 100% var(--sf-band-h) no-repeat;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-.sf-letterhead::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0;
-  top: 100%;
-  height: 7px;
-  background: var(--sf-band-shade);
-  pointer-events: none;
+.sf-banner-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
 }
 
-.sf-letterhead::before {
+.sf-letterhead {
+  margin-bottom: var(--sf-space-5);
+}
+
+/* Filete laranja curto acima do título, como no modelo. */
+.sf-letterhead .sf-title::before {
   content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
+  display: block;
+  width: 64px;
   height: 4px;
+  margin-bottom: var(--sf-space-3);
   border-radius: 2px;
-  background: var(--sf-band-blue);
+  background: var(--sf-brand-orange);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 /* Marca SoloForte só no rodapé — o timbre não repete o logo. */
@@ -115,17 +123,18 @@ body {
 
 .sf-title {
   font-family: var(--sf-font-title);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.02em;
-  color: var(--sf-text);
+  color: var(--sf-brand-navy);
 }
 
 .sf-subtitle {
   margin-top: var(--sf-space-2);
   font-size: 15px;
-  color: var(--sf-text-secondary);
+  font-weight: 500;
+  color: var(--sf-brand-navy);
 }
 
 .sf-product {
@@ -1051,60 +1060,29 @@ body.sf-export-gallery-open { overflow: hidden; }
 }
 
 /* ═══ Rodapé ═══ */
+/* A arte azul já traz o logo e "Baixe o SoloForte"; o link leva à App Store. */
 .sf-footer {
-  /* Faixa azul de borda a borda: anula o respiro lateral e o de baixo do documento. */
-  margin: var(--sf-space-5) calc(-1 * var(--sf-doc-pad-x)) calc(-1 * var(--sf-doc-pad-y));
-  padding: var(--sf-space-4) var(--sf-doc-pad-x);
-  background: linear-gradient(90deg, var(--sf-band-blue) 0%, var(--sf-band-deep) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
+  margin-top: var(--sf-space-6);
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sf-space-4);
+  justify-content: center;
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
 .sf-footer-qr {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: #fff;
+  display: block;
+  width: 100%;
+  max-width: 560px;
   text-decoration: none;
-  white-space: nowrap;
-  gap: 10px;
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
-.sf-footer-cta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.sf-footer-cta-sub {
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.sf-footer-badge {
-  display: inline-flex;
-  align-items: center;
-}
-
-.sf-brand-logo {
+.sf-footer-art {
   display: block;
-  height: 24px;
-  width: auto;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -1113,8 +1091,9 @@ body.sf-export-gallery-open { overflow: hidden; }
 @media print {
   @page { size: A4; margin: 18mm 16mm; }
 
-  /* Papel: sem sombra sob os filetes. */
-  :root { --sf-band-shade: linear-gradient(transparent, transparent); }
+  /* Papel: sem sombra sob os filetes. Branco opaco: o PDF do iOS perde o
+     alfa de `transparent` e pinta a faixa de preto. */
+  :root { --sf-band-shade: linear-gradient(#FFFFFF, #FFFFFF); }
 
   html, body {
     background: var(--sf-white);
