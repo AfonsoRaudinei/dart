@@ -5,6 +5,7 @@ import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_ndvi_series_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_occurrence_read.dart';
 import 'package:soloforte_app/core/contracts/ndvi_spectral_index.dart';
+import 'package:soloforte_app/core/domain/field_evolution_aggregate.dart';
 import 'package:soloforte_app/core/domain/field_evolution_series.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_evolution.dart';
 import 'package:soloforte_app/modules/dashboard/analytics/painel_evolution_loader.dart';
