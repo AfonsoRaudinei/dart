@@ -443,12 +443,15 @@ Future<_GeneratedReportPayload> _buildCombinedReportPayload(
   final clienteNome = await _resolveClienteNomeForId(ref, clientId);
   final sortedEvents = _sortCombinedReportEvents(selected);
   final chapters = <CombinadoHtmlChapter>[];
+  final titles = <String>[];
   for (final event in sortedEvents) {
+    final title = await event.resolveTitle?.call(ref) ?? event.title;
+    titles.add(title);
     chapters.add(
       CombinadoHtmlChapter(
         kind: event.kind,
         occurredAt: event.occurredAt,
-        title: event.title,
+        title: title,
         place: event.place,
         fragmentHtml: await event.buildFragment(ref),
       ),
@@ -488,7 +491,7 @@ Future<_GeneratedReportPayload> _buildCombinedReportPayload(
             'anchorId': CombinadoHtmlRenderer.chapterAnchorId(i + 1),
             'kind': sortedEvents[i].kind,
             'kindLabel': CombinadoHtmlRenderer.kindLabel(sortedEvents[i].kind),
-            'title': sortedEvents[i].title,
+            'title': titles[i],
             'subtitle': sortedEvents[i].subtitle,
             'occurredAt': sortedEvents[i].occurredAt.toIso8601String(),
           },
@@ -510,7 +513,7 @@ Future<_GeneratedReportPayload> _buildCombinedReportPayload(
           sortedEvents[i].key,
           sortedEvents[i].kind,
           CombinadoHtmlRenderer.kindLabel(sortedEvents[i].kind),
-          sortedEvents[i].title,
+          titles[i],
           sortedEvents[i].subtitle,
           sortedEvents[i].occurredAt.toIso8601String(),
         ],
