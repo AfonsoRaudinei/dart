@@ -42,7 +42,8 @@ enum EvolutionPestKind { doenca, insetos, daninhas }
 class EvolutionPoint {
   DateTime at;                       // data local do registro
   String? stageLabel;                // como gravado
-  int? stageOrder;                   // índice fenológico (ver §3); null = desconhecido
+  int? stageOrder;                   // posição em kEstadios (ver §3); null = desconhecido
+  String? expectedStageCode;         // suggestedEstadioForDae(dae); null sem DAE ou não-soja
   int? dae;                          // dias após emergência; null sem emergência
   Map<EvolutionPestKind, int> pressure; // nível máximo 1–3 no dia, por tipo
   double? ndviMean;                  // média da imagem desse dia, se houver
@@ -76,7 +77,12 @@ Fica em `core/` porque tem **dois consumidores de módulos diferentes** (dashboa
 
 ### 3. Ordem fenológica
 
-`core/domain/phenology_order.dart`: tabela da soja `VE, VC, V1…Vn, R1…R8` → índice ordenável, com normalização (`v3`, `V 3`, `V3 - terceiro trifólio`). Texto que não casa → `stageOrder = null` e o rótulo original é mostrado. Outras culturas: fora deste ADR.
+**Reaproveita** `core/domain/soy_phenology.dart` (ADR-062) — não cria tabela nova:
+
+- Ordem = posição do estádio em `kEstadios` (VE…R8, 18 entradas). A lista já está em ordem fenológica; `dap` **não** serve de ordem porque não é monotônico (R6/R7 abaixo de R5.5).
+- Estádio esperado = `suggestedEstadioForDae(dae:, cultura:)`; DAE = `soyCalendarAgeDays(emergencia, dia do ponto)`; datas ISO do talhão via `parseSoyIsoDate`.
+- Único acréscimo no arquivo: função pura `soyEstadioIndexOf(String? raw)` que normaliza o texto gravado (`v3`, `V 3`, `V3 - terceiro trifólio`, nome completo `VE - Emergência`) e casa por `code`. Texto que não casa → `null` e o rótulo original é mostrado.
+- Cultura informada que não seja soja → sem ordem nem estádio esperado (mesma regra de `suggestedEstadioForDae`). Outras culturas: fora deste ADR.
 
 ### 4. Contratos (todos os campos novos opcionais)
 
@@ -97,7 +103,7 @@ Fica em `core/` porque tem **dois consumidores de módulos diferentes** (dashboa
   1. Linha do tempo do talhão — NDVI em linha, estádios como marcos, ocorrências como pontos por nível.
   2. Pressão por semana empilhada por tipo, com tendência contra o período anterior de mesmo tamanho.
   3. Mapa de calor talhão × semana (nível máximo).
-  4. Ritmo: `stageOrder` observado × DAE (só com emergência gravada).
+  4. Ritmo: `stageOrder` observado × `expectedStageCode` pelo DAE (só soja com emergência gravada).
 - Toque mantém o deep link `context.go('/map?modo=foco&lat=…&lng=…')`. Nenhuma rota nova.
 
 ### 6. Relatórios (consultoria/relatorios)
@@ -130,13 +136,13 @@ Fica em `core/` porque tem **dois consumidores de módulos diferentes** (dashboa
 |---|---|---|
 | 1 | Este ADR | `docs/` |
 | 2 | Contratos (§4) + adapters + testes de contrato | `core/contracts`, adapters em `consultoria/occurrences`, `drawing`, `ndvi` |
-| 3 | Modelo, ordem fenológica e agregação (§1–3) + mover helpers de pressão | `core/domain`, `dashboard/analytics` |
+| 3 | Modelo e agregação (§1–2), `soyEstadioIndexOf` em `soy_phenology.dart` (§3) + mover helpers de pressão | `core/domain`, `dashboard/analytics` |
 | 4 | Gráficos e seletor de período no Resumo (§5) + `dashboard/AGENTS.md` | `dashboard/` |
 | 5 | Renderizador SVG e capítulos do combinado (§6) | `consultoria/relatorios/` |
 
 ## Testes esperados
 
 - `test/core/domain/field_evolution_aggregate_test.dart` — fusão por dia, nível por severity × slider, NDVI 0/0/0 descartado, período fechado, sem pontos fictícios.
-- `test/core/domain/phenology_order_test.dart` — normalização e desconhecidos.
+- `test/core/domain/soy_phenology_test.dart` (existente, ampliado) — `soyEstadioIndexOf`: normalização, nome completo, desconhecidos; ordem segue `kEstadios`.
 - `test/modules/dashboard/painel_*` — regressão do snapshot atual intacta.
 - `test/modules/consultoria/relatorios/evolution_svg_renderer_test.dart` — SVG válido, série vazia gera estado vazio legível, escape de nomes.
