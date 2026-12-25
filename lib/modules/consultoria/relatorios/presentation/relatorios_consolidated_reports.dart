@@ -49,7 +49,6 @@ class _ConsolidatedReportsSection extends ConsumerWidget {
     );
     final allMarketing =
         marketingAsync.valueOrNull ?? const <MarketingCaseReportSnapshot>[];
-    final nowLabel = dateFormat.format(DateTime.now());
     final producerCounts = _producerCountsFromIds([
       ...relatorios.map((r) => r.clientId),
       ...allOccurrences.map((o) => o.clientId),
@@ -80,9 +79,25 @@ class _ConsolidatedReportsSection extends ConsumerWidget {
         : allMarketing
               .where((item) => item.clientId == effectiveClientId)
               .toList();
-    final hasProperty = scopedVisits.any(
-      (report) => report.farmName.trim().isNotEmpty,
-    );
+    // Talhões e fazendas também vêm das ocorrências (pelo ponto no mapa).
+    final placeIndex = effectiveClientId == null
+        ? _OccurrencePlaceIndex.empty
+        : ref
+                  .watch(
+                    _occurrencePlaceIndexProvider(
+                      _occurrencePlaceRequest(
+                        effectiveClientId,
+                        scopedOccurrences,
+                      ),
+                    ),
+                  )
+                  .valueOrNull ??
+              _OccurrencePlaceIndex.empty;
+    final occurrenceFields = _occurrencePlaceFields(placeIndex);
+    final occurrenceFarms = _occurrencePlaceFarmNames(placeIndex);
+    final hasProperty =
+        scopedVisits.any((report) => report.farmName.trim().isNotEmpty) ||
+        occurrenceFarms.isNotEmpty;
     final hasAnySource =
         relatorios.isNotEmpty ||
         allOccurrences.isNotEmpty ||
@@ -130,15 +145,22 @@ class _ConsolidatedReportsSection extends ConsumerWidget {
                 icon: SFIcons.business,
                 accent: const Color(0xFF2C5564),
               ),
-              eyebrow: 'Toque para abrir',
+              eyebrow: '',
               title: 'Resumo da Propriedade',
-              subtitle: _propertySubtitle(scopedVisits),
-              date: nowLabel,
+              subtitle: _propertySubtitle(
+                scopedVisits,
+                occurrenceFields,
+                occurrenceFarms,
+              ),
+              date: '',
+              statusLabel: hasProperty ? '' : null,
               enabled: hasProperty,
               buildPayload: () => _buildPropertySummaryPayload(
                 ref,
                 scopedVisits,
                 effectiveClientId,
+                occurrenceFields: occurrenceFields,
+                occurrenceFarmName: occurrenceFarms.firstOrNull,
               ),
             ),
             _GeneratedReportCard(
@@ -146,10 +168,13 @@ class _ConsolidatedReportsSection extends ConsumerWidget {
                 icon: SFIcons.calendar,
                 accent: context.themeAccent,
               ),
-              eyebrow: 'Toque para abrir',
+              eyebrow: '',
               title: 'Histórico de Visitas',
-              subtitle: '${scopedVisits.length} visita(s)',
-              date: nowLabel,
+              subtitle: scopedVisits.length == 1
+                  ? '1 visita'
+                  : '${scopedVisits.length} visitas',
+              date: '',
+              statusLabel: scopedVisits.isNotEmpty ? '' : null,
               enabled: scopedVisits.isNotEmpty,
               buildPayload: () => _buildVisitHistoryPayload(
                 ref,
@@ -171,14 +196,56 @@ class _ConsolidatedReportsSection extends ConsumerWidget {
     );
   }
 
-  String _propertySubtitle(List<RelatorioTecnico> relatorios) {
-    final farms = relatorios.map((report) => report.farmName).toSet();
-    final talhoes = relatorios
-        .expand((report) => report.talhoes)
-        .map((talhao) => talhao.talhaoId)
-        .toSet();
+  String _propertySubtitle(
+    List<RelatorioTecnico> relatorios,
+    List<FieldSummary> occurrenceFields,
+    List<String> occurrenceFarms,
+  ) {
+    final farms = {
+      for (final report in relatorios)
+        if (_isNamedFarm(report.farmName)) report.farmName.trim(),
+      ...occurrenceFarms,
+    };
+    final talhoes = {
+      for (final report in relatorios)
+        for (final talhao in report.talhoes) talhao.talhaoId,
+      for (final field in occurrenceFields) field.id,
+    };
     final farmLabel = farms.length == 1 ? 'propriedade' : 'propriedades';
     final talhaoLabel = talhoes.length == 1 ? 'talhão' : 'talhões';
     return '${farms.length} $farmLabel, ${talhoes.length} $talhaoLabel';
   }
+}
+
+/// Talhões do catálogo onde caiu ao menos uma ocorrência.
+List<FieldSummary> _occurrencePlaceFields(_OccurrencePlaceIndex index) {
+  final ids = {
+    for (final place in index.places.values)
+      if (place.isKnown) place.fieldId!.trim(),
+  };
+  return [
+    for (final field in index.catalog.fields)
+      if (ids.contains(field.id.trim())) field,
+  ];
+}
+
+List<String> _occurrencePlaceFarmNames(_OccurrencePlaceIndex index) {
+  final ids = {
+    for (final place in index.places.values)
+      if (place.farmId?.trim().isNotEmpty == true) place.farmId!.trim(),
+  };
+  return [
+    for (final farm in index.catalog.farms)
+      if (ids.contains(farm.id.trim()) && farm.name.trim().isNotEmpty)
+        farm.name.trim(),
+  ];
+}
+
+/// Visita sem fazenda grava este texto (visit_completion_observer, módulo
+/// map). Não é uma propriedade e não entra na contagem.
+const _kUnidentifiedFarmName = 'Fazenda não identificada';
+
+bool _isNamedFarm(String name) {
+  final trimmed = name.trim();
+  return trimmed.isNotEmpty && trimmed != _kUnidentifiedFarmName;
 }
