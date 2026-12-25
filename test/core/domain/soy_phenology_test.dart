@@ -77,4 +77,33 @@ void main() {
       );
     });
   });
+
+  group('soyEstadioIndexOf (ADR-084)', () {
+    int idx(String code) => kEstadios.indexWhere((e) => e.code == code);
+
+    test('casa código, nome completo e variações de escrita', () {
+      expect(soyEstadioIndexOf('V4'), idx('V4'));
+      expect(soyEstadioIndexOf('v4'), idx('V4'));
+      expect(soyEstadioIndexOf(' V 4 '), idx('V4'));
+      expect(soyEstadioIndexOf('V4 - 4ª Trifoliolada'), idx('V4'));
+      expect(soyEstadioIndexOf('VE - Emergência'), 0);
+      expect(soyEstadioIndexOf('R5.1'), idx('R5.1'));
+      expect(soyEstadioIndexOf('R5,1'), idx('R5.1'));
+      expect(soyEstadioIndexOf('R8 - Maturação Plena'), kEstadios.length - 1);
+    });
+
+    test('fora da tabela ou texto livre devolve null', () {
+      expect(soyEstadioIndexOf(null), isNull);
+      expect(soyEstadioIndexOf(''), isNull);
+      expect(soyEstadioIndexOf('V7'), isNull);
+      expect(soyEstadioIndexOf('V10'), isNull);
+      expect(soyEstadioIndexOf('R5'), isNull);
+      expect(soyEstadioIndexOf('florescendo'), isNull);
+    });
+
+    test('ordem segue a lista, não o dap', () {
+      expect(soyEstadioIndexOf('R5.5')!, lessThan(soyEstadioIndexOf('R6')!));
+      expect(soyEstadioIndexOf('V5')!, lessThan(soyEstadioIndexOf('R1')!));
+    });
+  });
 }
