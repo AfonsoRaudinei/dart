@@ -1,4 +1,7 @@
 import '../../../core/domain/map_models.dart';
+import '../../../core/domain/occurrence_pressure.dart';
+
+export '../../../core/domain/occurrence_pressure.dart' show PestKind;
 
 /// Janela móvel do painel. Não é persistida.
 const int kPainelWindowDays = 30;
@@ -20,8 +23,6 @@ class PainelWindow {
     return !instant.isBefore(start) && !instant.isAfter(end);
   }
 }
-
-enum PestKind { doenca, insetos, daninhas }
 
 enum DamageLevel { baixo, medio, alto }
 
@@ -46,11 +47,7 @@ class PestCount {
   /// Fração em relação à categoria mais frequente. 1 quando é a maior.
   final double share;
 
-  String get label => switch (kind) {
-    PestKind.doenca => 'Doença',
-    PestKind.insetos => 'Insetos',
-    PestKind.daninhas => 'Ervas daninhas',
-  };
+  String get label => pestKindLabel(kind);
 }
 
 class StageCount {
@@ -146,11 +143,7 @@ class FieldPestRow {
   final String? farmName;
   final FieldFocus? focus;
 
-  String get label => switch (kind) {
-    PestKind.doenca => 'Doença',
-    PestKind.insetos => 'Insetos',
-    PestKind.daninhas => 'Ervas daninhas',
-  };
+  String get label => pestKindLabel(kind);
 }
 
 class FieldEvolutionRow {
