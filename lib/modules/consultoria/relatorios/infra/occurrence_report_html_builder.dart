@@ -121,12 +121,42 @@ EstadioData? _findEstadio(String? code) {
   return null;
 }
 
+/// Registros que o relatório mostra como "Registro 1", "Registro 2"…
+///
+/// Vazio quando o relatório fala de uma ocorrência só.
+Future<List<Occurrence>> occurrenceReportSteps(
+  WidgetRef ref,
+  Occurrence occurrence,
+) async {
+  final sequence = await _pinReportSequence(ref, occurrence);
+  return _stepsShownInReport(sequence);
+}
+
+/// Título do registro no relatório: "Registro 2 · 25/12/2026".
+String occurrenceReportStepLabel(Occurrence step, int index) {
+  final stepDate = isPlantioOccurrence(step)
+      ? plantioReportStepDate(step)
+      : step.createdAt;
+  final when = RelatorioHtmlRenderer.formatDate(stepDate.toLocal());
+  return when.isEmpty
+      ? 'Registro ${index + 1}'
+      : 'Registro ${index + 1} · $when';
+}
+
+List<Occurrence> _stepsShownInReport(List<Occurrence> sequence) {
+  if (sequence.length < 2) return const [];
+  if (isAreaVisitadaCategory(sequence.last.category)) return const [];
+  return sequence;
+}
+
 Future<String> buildOccurrenceReportHtml(
   WidgetRef ref,
   Occurrence occurrence, {
   bool asFragment = false,
 }) async {
-  final sequence = await _pinReportSequence(ref, occurrence);
+  final sequence = _stepsShownInReport(
+    await _pinReportSequence(ref, occurrence),
+  );
   final head = sequence.isEmpty ? occurrence : sequence.last;
   final branding = await resolveReportBrandingContext(
     ref,
@@ -134,7 +164,7 @@ Future<String> buildOccurrenceReportHtml(
     fallbackConsultantRole: 'Consultoria',
   );
 
-  if (sequence.length >= 2 && !isAreaVisitadaCategory(head.category)) {
+  if (sequence.isNotEmpty) {
     final steps = StringBuffer();
     for (var i = 0; i < sequence.length; i++) {
       final step = sequence[i];
@@ -147,13 +177,7 @@ Future<String> buildOccurrenceReportHtml(
         consultantRole: branding.consultantRole,
         asFragment: true,
       );
-      final stepDate = isPlantioOccurrence(step)
-          ? plantioReportStepDate(step)
-          : step.createdAt;
-      final when = RelatorioHtmlRenderer.formatDate(stepDate.toLocal());
-      final label = when.isEmpty
-          ? 'Registro ${i + 1}'
-          : 'Registro ${i + 1} · $when';
+      final label = occurrenceReportStepLabel(step, i);
       steps
         ..write('<section class="sf-section">')
         ..write(
