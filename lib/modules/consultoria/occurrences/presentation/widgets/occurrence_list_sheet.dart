@@ -563,7 +563,11 @@ class _OccurrenceListItem extends StatelessWidget {
                     if (estadioLinha.isNotEmpty ||
                         occurrence.cultivar != null) ...[
                       const SizedBox(height: 4),
-                      Row(
+                      // Wrap: a cultivar desce de linha quando o estádio é longo.
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           if (estadioLinha.isNotEmpty)
                             _MiniChip(
@@ -572,16 +576,16 @@ class _OccurrenceListItem extends StatelessWidget {
                                   ? v.iconStroke
                                   : context.themeAccent,
                             ),
-                          if (occurrence.cultivar != null) ...[
-                            const SizedBox(width: 4),
+                          if (occurrence.cultivar != null)
                             Text(
                               occurrence.cultivar!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: secondaryText,
                                 fontSize: 11,
                               ),
                             ),
-                          ],
                         ],
                       ),
                     ],
@@ -749,6 +753,8 @@ class _MiniChip extends StatelessWidget {
     ),
     child: Text(
       label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold),
     ),
   );
