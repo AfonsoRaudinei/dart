@@ -5,7 +5,6 @@ import '../../../core/contracts/i_ndvi_series_lookup.dart';
 import '../../../core/contracts/i_occurrence_read.dart';
 import '../../../core/domain/field_evolution_aggregate.dart';
 import '../../../core/domain/field_evolution_series.dart';
-import '../../../core/domain/occurrence_pressure.dart';
 import 'painel_aggregate.dart';
 import 'painel_evolution.dart';
 import 'painel_loader.dart';
@@ -137,28 +136,12 @@ Future<PainelEvolution> loadPainelEvolution({
         if (focusFromBbox(field.bbox) case final focus?) field.id: focus,
     },
     safraStart: safraStart,
-    currentTotals: painelPestTotals(occurrenceList, period),
-    previousTotals: painelPestTotals(occurrenceList, period.previous()),
+    currentTotals: pestTotalsInPeriod(occurrenceList, period),
+    previousTotals: pestTotalsInPeriod(occurrenceList, period.previous()),
     ndviUnavailable: ndviUnavailable,
     occurrenceError: occurrenceError,
     fieldError: fieldError,
   );
-}
-
-/// Ocorrências de praga por tipo no período (com ou sem talhão).
-Map<PestKind, int> painelPestTotals(
-  List<OccurrenceSummary> occurrences,
-  EvolutionPeriod period,
-) {
-  final totals = <PestKind, int>{};
-  for (final occurrence in occurrences) {
-    final at = occurrence.registradaEm;
-    if (at == null || !period.contains(at)) continue;
-    final kind = occurrencePestKind(occurrence);
-    if (kind == null) continue;
-    totals[kind] = (totals[kind] ?? 0) + 1;
-  }
-  return totals;
 }
 
 /// Plantio mais antigo até hoje. Futuro ou ausente não conta.
