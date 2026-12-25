@@ -57,7 +57,7 @@ void main() {
       final footer = _between(html, '<div class="ftr">', '</body>');
       expect(
         footer,
-        contains(RegExp(r'class="sf-brand-logo" src="data:image/png;base64,')),
+        contains(RegExp(r'class="sf-footer-art" src="data:image/jpeg;base64,')),
       );
       expect(footer, contains('Baixe o SoloForte'));
       expect(footer, contains('sf-footer-qr'));
