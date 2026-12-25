@@ -77,6 +77,7 @@ class OccurrenceReadAdapter implements IOccurrenceRead {
       amostraTramite: o.amostraTramite,
       amostraLaudoTexto: o.amostraLaudoTexto,
       fieldId: o.fieldId,
+      groupId: resolveOccurrenceGroupId(o),
     );
   }
 }
