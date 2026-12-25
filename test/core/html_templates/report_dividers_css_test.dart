@@ -28,6 +28,15 @@ void main() {
       r'\.sf-banner-img\s*\{[^}]*\}',
     ).firstMatch(css)!.group(0)!;
     expect(banner, contains('width: 100%'));
+    expect(banner, isNot(contains('border-radius')));
+    final band = RegExp(r'\.sf-banner\s*\{[^}]*\}').firstMatch(css)!.group(0)!;
+    // Borda a borda: anula o respiro de cima e dos lados do documento.
+    expect(
+      band,
+      contains('calc(-1 * var(--sf-doc-pad-y)) calc(-1 * var(--sf-doc-pad-x))'),
+    );
+    // Na impressão o respiro é a margem da página: nada passa dela.
+    expect(css, contains('--sf-doc-pad-x: 0px;'));
     expect(
       RegExp(
         r'\.sf-letterhead \.sf-title::before\s*\{[^}]*background:\s*var\(--sf-brand-orange\)',
@@ -65,16 +74,19 @@ void main() {
     );
   });
 
-  test('rodapé é a arte azul centralizada, inteira na folha', () {
+  test('rodapé é a arte azul de borda a borda, inteira na folha', () {
     final footer = RegExp(
       r'\.sf-footer\s*\{[^}]*\}',
     ).firstMatch(css)!.group(0)!;
+    // Anula o respiro dos lados e de baixo do documento.
+    expect(footer, contains('calc(-1 * var(--sf-doc-pad-x))'));
+    expect(footer, contains('calc(-1 * var(--sf-doc-pad-y));'));
     expect(footer, contains('justify-content: center'));
     expect(footer, contains('break-inside: avoid'));
     final link = RegExp(
       r'\.sf-footer-qr\s*\{[^}]*\}',
     ).firstMatch(css)!.group(0)!;
-    expect(link, contains('max-width: 560px'));
+    expect(link, isNot(contains('max-width')));
     final art = RegExp(
       r'\.sf-footer-art\s*\{[^}]*\}',
     ).firstMatch(css)!.group(0)!;
