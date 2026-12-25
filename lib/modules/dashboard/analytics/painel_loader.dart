@@ -4,7 +4,7 @@ import '../../../core/contracts/i_field_lookup.dart';
 import '../../../core/contracts/i_ndvi_latest_lookup.dart';
 import '../../../core/contracts/i_occurrence_read.dart';
 import '../../../core/contracts/i_visit_session_lookup.dart';
-import '../../../core/domain/point_in_field_geometry.dart';
+import '../../../core/domain/client_field_scope.dart';
 import 'painel_aggregate.dart';
 import 'painel_models.dart';
 
@@ -136,52 +136,24 @@ Future<PainelSnapshot> loadPainelSnapshot({
   );
 }
 
-/// Talhões do cliente: pelo `clientId` do desenho, pela fazenda ou pelo
-/// `fieldId` de alguma ocorrência dele.
+/// Talhões do cliente (regra de `core/domain/client_field_scope.dart`).
 List<FieldSummary> painelClientFields({
   required String clientId,
   required List<FieldSummary> fields,
   required List<FarmSummary> farms,
   required List<OccurrenceSummary>? occurrences,
-}) {
-  final farmIds = farms.map((farm) => farm.id).toSet();
-  final used = {
-    for (final occurrence in occurrences ?? const <OccurrenceSummary>[])
-      if ((occurrence.fieldId?.trim() ?? '').isNotEmpty)
-        occurrence.fieldId!.trim(),
-  };
-  return [
-    for (final field in fields)
-      if (field.clientId == clientId ||
-          farmIds.contains(field.farmId) ||
-          used.contains(field.id))
-        field,
-  ];
-}
+}) => clientScopedFields(
+  clientId: clientId,
+  fields: fields,
+  farms: farms,
+  occurrences: occurrences,
+);
 
-/// Ocorrência gravada sem talhão entra no talhão do cliente que contém o pino.
-/// Nada é gravado.
+/// Ocorrência sem talhão entra pelo pino. Nada é gravado.
 List<OccurrenceSummary> painelLinkByPin(
   List<OccurrenceSummary> occurrences,
   List<FieldSummary> fields,
-) {
-  return [for (final occurrence in occurrences) _linkOne(occurrence, fields)];
-}
-
-OccurrenceSummary _linkOne(
-  OccurrenceSummary occurrence,
-  List<FieldSummary> fields,
-) {
-  final lat = occurrence.lat;
-  final lng = occurrence.lng;
-  if ((occurrence.fieldId?.trim() ?? '').isNotEmpty ||
-      lat == null ||
-      lng == null) {
-    return occurrence;
-  }
-  final field = smallestFieldAt(fields, lat: lat, lng: lng);
-  return field == null ? occurrence : occurrence.withFieldId(field.id);
-}
+) => linkOccurrencesByPin(occurrences, fields);
 
 /// Talhões consultados ao mesmo tempo: cada um pode ir ao satélite, que tem
 /// limite de uso.
