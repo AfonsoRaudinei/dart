@@ -24,6 +24,9 @@ const _printStyle = '''
 <style id="sf-pdf-print">
 @page { size: A4; margin: $kReportPdfPageMarginCss; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* A sombra translúcida sob as divisórias sai como barra preta no PDF do
+   iOS (o alfa se perde): branco opaco no lugar. */
+:root { --sf-band-shade: linear-gradient(#FFFFFF, #FFFFFF); }
 audio,
 #sf-share-pdf-toolbar,
 .sf-share-pdf-stub { display: none !important; }
