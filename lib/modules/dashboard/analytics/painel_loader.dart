@@ -96,21 +96,14 @@ Future<PainelSnapshot> loadPainelSnapshot({
   }
 
   if (fieldList != null) {
-    final farmIds = farmList.map((farm) => farm.id).toSet();
-    final used = {
-      for (final occurrence in occurrenceList ?? const <OccurrenceSummary>[])
-        if ((occurrence.fieldId?.trim() ?? '').isNotEmpty)
-          occurrence.fieldId!.trim(),
-    };
-    fieldList = [
-      for (final field in fieldList)
-        if (field.clientId == selected.id ||
-            farmIds.contains(field.farmId) ||
-            used.contains(field.id))
-          field,
-    ];
+    fieldList = painelClientFields(
+      clientId: selected.id,
+      fields: fieldList,
+      farms: farmList,
+      occurrences: occurrenceList,
+    );
     if (occurrenceList != null) {
-      occurrenceList = _linkByPin(occurrenceList, fieldList);
+      occurrenceList = painelLinkByPin(occurrenceList, fieldList);
     }
   }
 
@@ -143,9 +136,32 @@ Future<PainelSnapshot> loadPainelSnapshot({
   );
 }
 
+/// Talhões do cliente: pelo `clientId` do desenho, pela fazenda ou pelo
+/// `fieldId` de alguma ocorrência dele.
+List<FieldSummary> painelClientFields({
+  required String clientId,
+  required List<FieldSummary> fields,
+  required List<FarmSummary> farms,
+  required List<OccurrenceSummary>? occurrences,
+}) {
+  final farmIds = farms.map((farm) => farm.id).toSet();
+  final used = {
+    for (final occurrence in occurrences ?? const <OccurrenceSummary>[])
+      if ((occurrence.fieldId?.trim() ?? '').isNotEmpty)
+        occurrence.fieldId!.trim(),
+  };
+  return [
+    for (final field in fields)
+      if (field.clientId == clientId ||
+          farmIds.contains(field.farmId) ||
+          used.contains(field.id))
+        field,
+  ];
+}
+
 /// Ocorrência gravada sem talhão entra no talhão do cliente que contém o pino.
 /// Nada é gravado.
-List<OccurrenceSummary> _linkByPin(
+List<OccurrenceSummary> painelLinkByPin(
   List<OccurrenceSummary> occurrences,
   List<FieldSummary> fields,
 ) {
