@@ -7,11 +7,16 @@ class _CombinedReportEvent {
   final String title;
   final String subtitle;
   final String detail;
-  final IconData icon;
+
+  /// Null = só texto (REGRA-ICON-1: capítulos novos não ganham ícone).
+  final IconData? icon;
   final Color accent;
   final Future<String> Function(WidgetRef ref) buildFragment;
   final List<String> aliasKeys;
   final String place;
+
+  /// Título lido na hora de gerar (capítulo salvo de um talhão).
+  final Future<String> Function(WidgetRef ref)? resolveTitle;
 
   const _CombinedReportEvent({
     required this.key,
@@ -20,11 +25,12 @@ class _CombinedReportEvent {
     required this.title,
     required this.subtitle,
     this.detail = '',
-    required this.icon,
+    this.icon,
     required this.accent,
     required this.buildFragment,
     this.aliasKeys = const [],
     this.place = '',
+    this.resolveTitle,
   });
 }
 
@@ -122,6 +128,7 @@ List<_CombinedReportEvent> _assembleCombinedEvents({
 Future<List<_CombinedReportEvent>> _combinedEventsForProducer({
   required BuildContext context,
   required WidgetRef ref,
+  required String clientId,
   required bool Function() isAlive,
   required List<RelatorioTecnico> visits,
   required List<Occurrence> occurrences,
@@ -137,13 +144,22 @@ Future<List<_CombinedReportEvent>> _combinedEventsForProducer({
     }
   }
   if (!context.mounted) return const [];
-  return _assembleCombinedEvents(
-    visits: visits,
-    occurrences: occurrences,
-    marketing: marketing,
-    visitAccent: context.themeAccent,
-    occurrenceDetails: details,
-  );
+  final visitAccent = context.themeAccent;
+  final evolution = isAlive()
+      ? await _evolutionEventsForProducer(ref, clientId)
+      : const <_CombinedReportEvent>[];
+  final events = [
+    ..._assembleCombinedEvents(
+      visits: visits,
+      occurrences: occurrences,
+      marketing: marketing,
+      visitAccent: visitAccent,
+      occurrenceDetails: details,
+    ),
+    ...evolution,
+  ];
+  events.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  return events;
 }
 
 class _CombinedEventsLoader extends ConsumerStatefulWidget {
@@ -234,6 +250,7 @@ class _CombinedEventsLoaderState extends ConsumerState<_CombinedEventsLoader> {
       final events = await _combinedEventsForProducer(
         context: context,
         ref: ref,
+        clientId: widget.clientId,
         isAlive: () => mounted && generation == _generation,
         visits: widget.visits,
         occurrences: widget.occurrences,
@@ -402,6 +419,10 @@ class _CombinedReportsComposerState
     for (final event in widget.events) {
       if (event.key == key || event.aliasKeys.contains(key)) return event;
     }
+    final evolution = EvolutionChapterKey.parse(key);
+    if (evolution != null) {
+      return _evolutionEventForKey(evolution, clientId: widget.clientId);
+    }
     return null;
   }
 
@@ -488,6 +509,14 @@ class _CombinedReportsComposerState
       return CombinadoHtmlRenderer.kindLabel('ocorrencia');
     }
     if (key.startsWith('mkt:')) return 'Marketing';
+    final evolution = EvolutionChapterKey.parse(key);
+    if (evolution != null) {
+      final kind = evolution.kind == EvolutionChapterKind.field
+          ? 'evolucao'
+          : 'pressao';
+      return '${CombinadoHtmlRenderer.kindLabel(kind)} · '
+          '${EvolutionChapterHtml.periodLine(evolution.period)}';
+    }
     return '';
   }
 
@@ -764,12 +793,15 @@ class _CombinedReportsComposerState
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
             child: Row(
               children: [
-                _relatoriosReportIconBadge(
-                  icon: event.icon,
-                  accent: event.accent,
-                  size: 40,
-                ),
-                const SizedBox(width: 10),
+                if (event.icon case final icon?) ...[
+                  _relatoriosReportIconBadge(
+                    icon: icon,
+                    accent: event.accent,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 10),
+                ] else
+                  const SizedBox(width: 4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
