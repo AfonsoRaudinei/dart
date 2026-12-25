@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/modules/ndvi/domain/ndvi_color_class.dart';
 
-/// Faixa compacta das cinco classes de NDVI, ao lado do raster.
+/// Faixa compacta das cinco classes de NDVI, no canto inferior esquerdo do mapa.
 ///
 /// Recolhida mostra só as cinco cores. Um toque ou um arrasto horizontal
 /// curto abre ou esconde os rótulos, de cima para baixo, com o nome e a faixa
@@ -13,7 +13,7 @@ class MapNdviColorLegend extends StatefulWidget {
     this.refined = false,
   });
 
-  /// Texto à direita dos blocos. No mapa isso é a legenda à esquerda do raster.
+  /// Texto à direita dos blocos. No mapa a faixa fica no canto inferior esquerdo.
   final bool labelsToTheRight;
 
   /// Imagem do plano Ouro: a faixa 0,2 a 0,4 tem outra cor.
@@ -23,7 +23,7 @@ class MapNdviColorLegend extends StatefulWidget {
   static const double blockHeight = 20;
   static const double verticalPadding = 4;
 
-  /// Altura da faixa recolhida, usada para centralizar no polígono.
+  /// Altura da faixa recolhida.
   static const double stripHeight = blockHeight * 5 + verticalPadding * 2;
 
   @override
