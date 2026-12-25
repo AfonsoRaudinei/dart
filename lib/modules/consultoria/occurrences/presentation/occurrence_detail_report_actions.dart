@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/layout_constants.dart';
 import '../../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/contracts/i_farm_lookup_provider.dart';
@@ -13,6 +16,7 @@ import '../../../../core/html_templates/relatorio_html_renderer.dart';
 import '../../../../core/html_templates/report_export_service.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/state/hidden_occurrences_state.dart';
+import '../../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/utils/share_position.dart';
 import '../../../../core/utils/user_facing_error.dart';
@@ -32,8 +36,13 @@ HtmlReportViewerActions occurrenceReportHtmlViewerActions(
   Occurrence occurrence, {
   bool closeParentSheetOnAction = false,
   BuildContext? parentSheetContext,
+  List<Occurrence> registros = const [],
 }) {
   final repository = container.read(occurrenceRepositoryProvider);
+  final editableRegistros = occurrenceReportEditableSteps(
+    registros,
+    LocalSessionIdentity.resolveUserId(),
+  );
   final lat = occurrence.lat;
   final lng = occurrence.long;
   final hasLocation =
@@ -92,15 +101,25 @@ HtmlReportViewerActions occurrenceReportHtmlViewerActions(
 
   return HtmlReportViewerActions(
     onEdit: (viewerContext) async {
+      var target = occurrence;
+      if (editableRegistros.length >= 2) {
+        final chosen = await _pickRegistroToEdit(
+          viewerContext,
+          editableRegistros,
+        );
+        if (chosen == null) return;
+        target = chosen.occurrence;
+      }
+      if (!viewerContext.mounted) return;
       Navigator.of(viewerContext).pop();
       if (closeParentSheetOnAction && parentSheetContext != null) {
         final navigator = Navigator.of(parentSheetContext);
         final sheetHostContext = navigator.context;
         navigator.pop();
         if (!sheetHostContext.mounted) return;
-        await _showOccurrenceEditSheet(sheetHostContext, container, occurrence);
+        await _showOccurrenceEditSheet(sheetHostContext, container, target);
       } else {
-        await _showOccurrenceEditSheet(viewerContext, container, occurrence);
+        await _showOccurrenceEditSheet(viewerContext, container, target);
       }
     },
     onViewLocation: onViewLocation,
@@ -138,6 +157,102 @@ HtmlReportViewerActions occurrenceReportHtmlViewerActions(
     },
     deleteDialogTitle: 'Excluir ocorrência?',
     deleteDialogMessage: 'A ocorrência será ocultada e marcada para sync.',
+  );
+}
+
+/// Registro do relatório que quem está logado pode editar.
+typedef OccurrenceReportEditStep = ({int index, Occurrence occurrence});
+
+/// Registros editáveis, com o número que têm no relatório.
+List<OccurrenceReportEditStep> occurrenceReportEditableSteps(
+  List<Occurrence> registros,
+  String currentUserId,
+) {
+  return [
+    for (var i = 0; i < registros.length; i++)
+      if (OccurrenceVisibility.isEditableByCurrentUser(
+        registros[i],
+        currentUserId,
+      ))
+        (index: i, occurrence: registros[i]),
+  ];
+}
+
+/// "Registro 1 · 16/12/2026 · Nódulos", igual ao título no relatório.
+String occurrenceReportEditStepLabel(OccurrenceReportEditStep step) {
+  final base = occurrenceReportStepLabel(step.occurrence, step.index);
+  final categoria = _categoriaLabel(step.occurrence);
+  return categoria.isEmpty ? base : '$base · $categoria';
+}
+
+String _categoriaLabel(Occurrence occurrence) {
+  final raw = occurrence.categoriasJson;
+  if (raw != null && raw.trim().isNotEmpty) {
+    try {
+      final list = jsonDecode(raw);
+      if (list is List && list.isNotEmpty) {
+        return list
+            .map((c) => OccurrenceCategory.fromString(c.toString()).label)
+            .join(' + ');
+      }
+    } catch (_) {
+      // JSON legado inválido: usa a categoria simples.
+    }
+  }
+  final category = occurrence.category?.trim() ?? '';
+  if (category.isEmpty) return '';
+  return OccurrenceCategory.fromString(category).label;
+}
+
+Future<OccurrenceReportEditStep?> _pickRegistroToEdit(
+  BuildContext context,
+  List<OccurrenceReportEditStep> steps,
+) {
+  return showSoloForteSheet<OccurrenceReportEditStep>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) {
+      final v = SoloForteSheetVisuals.of(sheetContext);
+      return SafeArea(
+        top: false,
+        child: Padding(
+          // Dentro do SafeArea: só a folga do FAB global.
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, kFabSafeArea),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Qual registro você quer editar?',
+                style: TextStyle(
+                  color: v.titleColor,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Este relatório junta os registros deste pin.',
+                style: TextStyle(color: v.subtitleColor, fontSize: 13),
+              ),
+              SheetActionGroup(
+                padding: const EdgeInsets.only(top: 12),
+                color: v.cardBackground,
+                radius: v.cardRadius,
+                children: [
+                  for (final step in steps)
+                    SheetActionRow(
+                      label: occurrenceReportEditStepLabel(step),
+                      chevron: true,
+                      onTap: () => Navigator.of(sheetContext).pop(step),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
@@ -258,6 +373,8 @@ Future<void> openOccurrenceReportHtml(
   try {
     final html = await buildOccurrenceReportHtml(ref, occurrence);
     if (!context.mounted) return;
+    final registros = await occurrenceReportSteps(ref, occurrence);
+    if (!context.mounted) return;
     final ctx = await _occurrenceExportContext(ref, occurrence);
     final exportBaseName = ConsultoriaReportExportData.occurrenceFileBaseName(
       occurrence,
@@ -286,6 +403,7 @@ Future<void> openOccurrenceReportHtml(
             occurrence,
             closeParentSheetOnAction: closeParentSheetOnAction,
             parentSheetContext: closeParentSheetOnAction ? context : null,
+            registros: registros,
           ),
         ),
       ),
