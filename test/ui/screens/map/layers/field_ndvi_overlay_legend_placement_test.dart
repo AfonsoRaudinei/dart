@@ -66,54 +66,16 @@ void main() {
     expect(placement.maxWidth, 0);
   });
 
-  test('sem chrome a folga extra é zero', () {
-    expect(
-      fieldNdviLegendChromeClearance(
-        tallContextCard: false,
-        compactContextCard: false,
-        drawingToolbar: false,
-      ),
-      0,
-    );
-  });
-
-  test('card de contexto sobe a faixa no mesmo canto esquerdo', () {
-    final clearance = fieldNdviLegendChromeClearance(
-      tallContextCard: true,
-      compactContextCard: false,
-      drawingToolbar: false,
-    );
+  test('chrome medido sobe a faixa acima da altura real', () {
+    const chromeHeight = 188.0;
     final placement = pinNdviColorLegendToBottomLeft(
       viewportWidth: viewportWidth,
-      safeBottom: 0,
-      chromeClearance: clearance,
+      safeBottom: 34,
+      measuredChromeHeight: chromeHeight,
     );
 
     expect(placement.left, kFieldNdviLegendLeftInset);
     expect(placement.labelsToTheRight, isTrue);
-    expect(
-      placement.bottom,
-      kMapContextCardBottomInset +
-          kFieldNdviLegendTallContextCardClearance +
-          kFieldNdviLegendChromeGap,
-    );
-  });
-
-  test('toolbar de desenho sobe a faixa acima da barra inferior', () {
-    final clearance = fieldNdviLegendChromeClearance(
-      tallContextCard: false,
-      compactContextCard: false,
-      drawingToolbar: true,
-    );
-    final placement = pinNdviColorLegendToBottomLeft(
-      viewportWidth: viewportWidth,
-      safeBottom: 0,
-      chromeClearance: clearance,
-    );
-
-    expect(
-      placement.bottom,
-      kDrawingBottomToolbarHeight + kMapContextCardToolbarGap,
-    );
+    expect(placement.bottom, chromeHeight + kFieldNdviLegendChromeGap);
   });
 }
