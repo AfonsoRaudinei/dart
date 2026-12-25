@@ -4,6 +4,7 @@
 // ADR-024 (origem — DT-023-3: visit_controller depende de OccurrenceRepository)
 // ADR-047 (expansão: campos agronômicos ricos para IReportWriter / HTML)
 // ADR-056 (ordem de aplicação: ação, dose, quando)
+// ADR-084 (groupId: histórico do mesmo pino para a série de evolução)
 //
 // PROIBIDO: importar lib/modules/ neste arquivo.
 // Expõe apenas os campos de Occurrence necessários aos consumidores externos.
@@ -43,6 +44,7 @@ class OccurrenceSummary {
     this.amostraTramite,
     this.amostraLaudoTexto,
     this.fieldId,
+    this.groupId,
   });
 
   final String id;
@@ -102,6 +104,10 @@ class OccurrenceSummary {
   /// ADR-060 — a agenda mostra "Talhão · Fazenda".
   final String? fieldId;
 
+  /// Grupo do pino: registros do mesmo ponto ao longo das visitas (v64).
+  /// Sem `group_id` gravado, o adapter usa o próprio id. ADR-084.
+  final String? groupId;
+
   /// Cópia ligada a um talhão. Só para leitura derivada — não grava.
   OccurrenceSummary withFieldId(String value) {
     return OccurrenceSummary(
@@ -134,6 +140,7 @@ class OccurrenceSummary {
       amostraTramite: amostraTramite,
       amostraLaudoTexto: amostraLaudoTexto,
       fieldId: value,
+      groupId: groupId,
     );
   }
 }
