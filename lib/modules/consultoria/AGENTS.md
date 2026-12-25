@@ -40,3 +40,10 @@ Não grep o mapper inteiro: pull ainda aceita `name` legado.
 - Sem import direto `modules/marketing/` (ADR-050)
 - Doc: `.agent/AUDITORIA_REGRESSAO_IPA210.md`
 
+
+## Relatório combinado — gráficos de evolução (ADR-084)
+
+- Capítulos `evolucao` (um talhão) e `pressao` (o cliente) entram **desmarcados** na lista do combinado; o consultor escolhe.
+- Chave salva: `evolucao:<talhão>:<yyyy-MM-dd>:<yyyy-MM-dd>` e `pressao:<cliente>:<início>:<fim>` (`EvolutionChapterKey`). Guarda talhão + período; o gráfico é **recalculado ao abrir**. Sem coluna nova em `relatorios_combinados`.
+- Dados: `infra/evolution_report_data.dart` lê só contratos (`IOccurrenceRead`, `IFieldLookup`, `IFarmLookup`, `INdviSeriesLookup` — NDVI só do cache) e a mesma regra do Resumo da lavoura (`core/domain/client_field_scope.dart`, `field_evolution_aggregate.dart`). Sem import de `modules/dashboard/`.
+- Gráficos: `infra/evolution_svg_renderer.dart` — SVG inline em Dart puro (WebView, PDF e link público); escapa nomes; sem dado = texto do próximo passo.
