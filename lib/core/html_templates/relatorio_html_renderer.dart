@@ -25,11 +25,16 @@ abstract class RelatorioHtmlRenderer {
   );
 
   static String? _baseCssCache;
+  static String? _bannerHtmlCache;
+
+  static const _letterheadTag = '<header class="sf-letterhead">';
 
   /// Carrega o template HTML do asset bundle.
   ///
   /// Injeta a base de documento em `{{sf_base_css}}` e remove `<link>` de
   /// Google Fonts: o WebView abre o HTML offline e a fonte remota não carrega.
+  /// Põe a faixa laranja ([reportHeaderBannerAsset]) logo antes do timbre —
+  /// fora do `<header>`, que segue sem imagem nem marca.
   static Future<String> loadTemplate(String filename) async {
     var template = await rootBundle.loadString(
       '$_assetsBase$filename',
@@ -39,7 +44,21 @@ abstract class RelatorioHtmlRenderer {
     if (template.contains(_baseCssToken)) {
       template = template.replaceAll(_baseCssToken, await _loadBaseCss());
     }
+    if (template.contains(_letterheadTag)) {
+      template = template.replaceFirst(
+        _letterheadTag,
+        '${await _bannerHtml()}\n  $_letterheadTag',
+      );
+    }
     return template;
+  }
+
+  /// Faixa decorativa do topo do documento (sem texto: `alt` vazio).
+  static Future<String> _bannerHtml() async {
+    return _bannerHtmlCache ??=
+        '<div class="sf-banner"><img class="sf-banner-img" '
+        'src="${await assetImageToBase64(reportHeaderBannerAsset)}" '
+        'alt="" width="1400" height="230"></div>';
   }
 
   static Future<String> _loadBaseCss() async {
@@ -330,14 +349,24 @@ abstract class RelatorioHtmlRenderer {
   }
 
   static const soloForteLogoAsset = 'assets/images/soloforte_logo.png';
-  static const soloForteFooterLogoAsset = 'assets/images/soloforte_logo_cinza.png';
+  static const soloForteFooterLogoAsset =
+      'assets/images/soloforte_logo_cinza.png';
   static const soloForteQrAsset = 'assets/images/qr_soloforte_ios.png';
-  static String get soloForteAppStoreUrl => ReportPhotoLinks.soloForteAppStoreUrl;
+
+  /// Faixa laranja do topo e arte do rodapé (logo + "Baixe o SoloForte").
+  static const reportHeaderBannerAsset =
+      'assets/images/relatorio_cabecalho_faixa.jpg';
+  static const reportFooterArtAsset =
+      'assets/images/relatorio_rodape_marca.jpg';
+  static const reportFooterArtAlt =
+      'Baixe o SoloForte na App Store e Google Play';
+  static String get soloForteAppStoreUrl =>
+      ReportPhotoLinks.soloForteAppStoreUrl;
 
   /// Placeholders de marca SoloForte para todos os HTML de relatório.
   ///
-  /// A marca aparece uma única vez, no rodapé, à direita: o link de texto
-  /// "Baixe o SoloForte" seguido do logo cinza, sobre o rodapé azul (leva à App Store).
+  /// A marca aparece uma única vez, no rodapé: a arte azul com o logo e
+  /// "Baixe o SoloForte" ([reportFooterArtAsset]), que leva à App Store.
   /// `report_header_signature` fica vazio: o timbre não repete a marca.
   /// O consultor aparece só no bloco de assinatura do template — por isso
   /// [consultantName] / [consultantRole] não entram no rodapé.
@@ -349,14 +378,14 @@ abstract class RelatorioHtmlRenderer {
     String? consultantName,
     String? consultantRole,
   }) async {
-    final logoSrc = await assetImageToBase64(soloForteFooterLogoAsset);
+    final artSrc = await assetImageToBase64(reportFooterArtAsset);
 
     return {
       'report_header_signature': '',
       'report_footer_signature':
-          '''
-<a class="sf-footer-qr" href="$soloForteAppStoreUrl"><span class="sf-footer-cta"><span>Baixe o SoloForte <span aria-hidden="true">→</span></span><span class="sf-footer-cta-sub">na App Store</span></span><span class="sf-footer-badge"><img class="sf-brand-logo" src="$logoSrc" alt="" height="24" aria-hidden="true"></span></a>
-''',
+          '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
+          '<img class="sf-footer-art" src="$artSrc" '
+          'alt="$reportFooterArtAlt" width="1076" height="507"></a>',
     };
   }
 
