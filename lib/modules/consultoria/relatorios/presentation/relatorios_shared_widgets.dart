@@ -472,7 +472,7 @@ class _DataCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (eyebrow != null) ...[
+                if (eyebrow?.isNotEmpty == true) ...[
                   Text(
                     eyebrow!,
                     style: TextStyle(
@@ -508,40 +508,44 @@ class _DataCard extends StatelessWidget {
                   ),
                 ],
                 if (bar != null) ...[const SizedBox(height: 8), bar!],
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      date,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: context.premiumTextSecondary.withValues(
-                          alpha: 0.85,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        statusLabel,
+                // Data e selo vazios somem: o cartão não mostra texto sem função.
+                if (date.isNotEmpty || statusLabel.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Text(
+                        date,
                         style: TextStyle(
-                          color: statusColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: context.premiumTextSecondary.withValues(
+                            alpha: 0.85,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      const Spacer(),
+                      if (statusLabel.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
