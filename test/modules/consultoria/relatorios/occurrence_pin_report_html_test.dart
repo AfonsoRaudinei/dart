@@ -45,7 +45,7 @@ void main() {
 
     final html = await OcorrenciaHtmlRenderer.renderDetalhe(data);
 
-    expect(html, contains('Histórico'));
+    expect(html, isNot(contains('Histórico')));
     expect(html, contains('Registro 1 · 01/12/2026'));
     expect(html, contains('Registro 2 · 10/12/2026'));
     expect(html, contains('Avançou'));
