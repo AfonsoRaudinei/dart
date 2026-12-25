@@ -26,9 +26,9 @@ typedef ReportHtmlToPdf = Future<Uint8List> Function(String html);
 
 /// Cópia do HTML só para o WebView: reserva no fim do documento a altura do
 /// FAB global ([kFabSafeArea] + safe-area do aparelho) para que o botão não
-/// cubra o rodapé do relatório. A reserva é azul para continuar a faixa do
-/// rodapé (sem tira branca embaixo). Export, PDF e compartilhamento usam o HTML
-/// original.
+/// cubra o rodapé do relatório. A reserva é branca como a folha: o rodapé é
+/// a arte azul centralizada, não uma faixa de borda a borda. Export, PDF e
+/// compartilhamento usam o HTML original.
 @visibleForTesting
 String withFabSafeAreaForInApp(String html) {
   const style =
@@ -37,7 +37,7 @@ String withFabSafeAreaForInApp(String html) {
 body::after {
   content: "";
   display: block;
-  background: linear-gradient(90deg, #4AA8E8 0%, #2C5564 100%);
+  background: #FFFFFF;
   height: calc(${kFabSafeArea}px + 56px + env(safe-area-inset-bottom, 0px));
 }
 </style>
