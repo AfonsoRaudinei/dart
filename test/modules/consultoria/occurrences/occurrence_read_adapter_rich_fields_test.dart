@@ -67,4 +67,45 @@ void main() {
       expect(s.status, 'confirmed');
     });
   });
+
+  group('OccurrenceReadAdapter ADR-084 groupId', () {
+    Occurrence occ(String id, {String? groupId}) => Occurrence(
+      id: id,
+      visitSessionId: 'sess-1',
+      type: 'Alta',
+      description: 'Registro',
+      photoPath: '',
+      lat: -10.1,
+      long: -48.2,
+      createdAt: DateTime.utc(2026, 7, 1, 12),
+      category: 'doenca',
+      groupId: groupId,
+    );
+
+    test('expõe o group_id gravado', () async {
+      final adapter = OccurrenceReadAdapter(
+        _FakeOccurrenceRepository([occ('occ-2', groupId: 'pin-1')]),
+      );
+      final s = (await adapter.getBySessionId('sess-1')).single;
+      expect(s.groupId, 'pin-1');
+    });
+
+    test('sem group_id usa o próprio id', () async {
+      final adapter = OccurrenceReadAdapter(
+        _FakeOccurrenceRepository([occ('occ-3'), occ('occ-4', groupId: '  ')]),
+      );
+      final list = await adapter.getBySessionId('sess-1');
+      expect(list.map((s) => s.groupId), ['occ-3', 'occ-4']);
+    });
+
+    test('withFieldId preserva o groupId', () async {
+      final adapter = OccurrenceReadAdapter(
+        _FakeOccurrenceRepository([occ('occ-5', groupId: 'pin-9')]),
+      );
+      final s = (await adapter.getBySessionId('sess-1')).single;
+      final linked = s.withFieldId('tal-1');
+      expect(linked.fieldId, 'tal-1');
+      expect(linked.groupId, 'pin-9');
+    });
+  });
 }
