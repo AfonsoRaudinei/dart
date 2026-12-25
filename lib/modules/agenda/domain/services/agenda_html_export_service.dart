@@ -118,9 +118,9 @@ class AgendaHtmlExportService {
   .otick{width:14px;height:14px;border-radius:50%;background:var(--sf-samsung)!important;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;}
   .otick svg{width:8px;height:8px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
   .ot{font-size:12px;color:var(--sf-text)!important;line-height:1.4;}
-  .ftr{margin-top:16px;display:flex;justify-content:center;break-inside:avoid;page-break-inside:avoid;}
-  .sf-footer-qr{display:block;width:100%;max-width:560px;text-decoration:none;break-inside:avoid;page-break-inside:avoid;}
-  .sf-footer-art{display:block;width:100%;height:auto;border-radius:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .ftr{margin:16px 0 -56px;display:flex;justify-content:center;break-inside:avoid;page-break-inside:avoid;}
+  .sf-footer-qr{display:block;width:100%;text-decoration:none;break-inside:avoid;page-break-inside:avoid;}
+  .sf-footer-art{display:block;width:100%;height:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 </style>
 </head>
 <body>
