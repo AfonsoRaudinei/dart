@@ -51,34 +51,3 @@ class PainelEvolution {
   bool get safraAvailable => safraStart != null;
   bool get hasError => occurrenceError != null || fieldError != null;
 }
-
-/// Soma as semanas de todos os talhões (mesmo período, mesma grade).
-List<EvolutionWeek> mergeEvolutionWeeks(List<List<EvolutionWeek>> perField) {
-  final byWeek =
-      <DateTime, ({Map<PestKind, int> counts, Map<PestKind, int> levels})>{};
-  final order = <DateTime>[];
-  for (final weeks in perField) {
-    for (final week in weeks) {
-      final acc = byWeek.putIfAbsent(week.weekStart, () {
-        order.add(week.weekStart);
-        return (counts: <PestKind, int>{}, levels: <PestKind, int>{});
-      });
-      week.counts.forEach((kind, value) {
-        acc.counts[kind] = (acc.counts[kind] ?? 0) + value;
-      });
-      week.maxLevel.forEach((kind, value) {
-        final current = acc.levels[kind];
-        if (current == null || value > current) acc.levels[kind] = value;
-      });
-    }
-  }
-  order.sort();
-  return [
-    for (final start in order)
-      EvolutionWeek(
-        weekStart: start,
-        counts: Map.unmodifiable(byWeek[start]!.counts),
-        maxLevel: Map.unmodifiable(byWeek[start]!.levels),
-      ),
-  ];
-}
