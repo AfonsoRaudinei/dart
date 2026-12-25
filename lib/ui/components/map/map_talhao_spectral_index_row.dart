@@ -76,17 +76,32 @@ class MapTalhaoSpectralIndexRow extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              caption,
-              key: const Key('map_talhao_ndvi_index_caption'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF55555A),
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                height: 1.15,
+            SizedBox(
+              height: 26,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: MediaQuery.textScalerOf(context).clamp(
+                      maxScaleFactor: 1.15,
+                    ),
+                  ),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      caption,
+                      key: const Key('map_talhao_ndvi_index_caption'),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF55555A),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        height: 1.15,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -141,7 +156,8 @@ class _SpectralIndexPill extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: caption,
+      label: label,
+      hint: caption,
       child: Material(
         color: fill,
         borderRadius: BorderRadius.circular(12),
