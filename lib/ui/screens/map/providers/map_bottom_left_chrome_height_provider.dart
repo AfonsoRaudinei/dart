@@ -36,6 +36,17 @@ class _MapBottomLeftChromeHeightReporterState
       if (!mounted) return;
       _publish();
     });
-    return KeyedSubtree(key: _key, child: widget.child);
+    return NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _publish();
+        });
+        return true;
+      },
+      child: SizeChangedLayoutNotifier(
+        child: KeyedSubtree(key: _key, child: widget.child),
+      ),
+    );
   }
 }
