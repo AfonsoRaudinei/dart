@@ -42,7 +42,7 @@ class EvolutionChapterHtml {
     if (series.hasNdvi) {
       out.write(
         EvolutionSvgRenderer.legend([
-          ('#20883A', 'NDVI'),
+          (EvolutionSvgRenderer.ndviColor, 'NDVI'),
           for (final level in [1, 2, 3])
             (
               EvolutionSvgRenderer.levelColor(level),
@@ -95,7 +95,7 @@ class EvolutionChapterHtml {
         ..write('<figure class="sf-figure">$rhythm</figure>')
         ..write(
           EvolutionSvgRenderer.legend([
-            ('#20883A', 'Estádio observado'),
+            (EvolutionSvgRenderer.ndviColor, 'Estádio observado'),
             ('#AEAEB2', 'Esperado pelos dias após a emergência'),
           ]),
         );
