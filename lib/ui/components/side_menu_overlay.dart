@@ -140,7 +140,13 @@ class SideMenuOverlay extends ConsumerWidget {
                     _buildHeader(context, ref),
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+                        key: const Key('side_menu_scroll'),
+                        padding: EdgeInsets.fromLTRB(
+                          14,
+                          14,
+                          14,
+                          28 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         child: _SideMenuContent(role: role),
                       ),
                     ),
