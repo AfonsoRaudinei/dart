@@ -160,6 +160,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             .login(_emailCtrl.text.trim().toLowerCase(), _passCtrl.text);
       }
       _failedAttempts = 0;
+      await ref.read(reportBrandingProvider.notifier).refreshRemote();
     } catch (e) {
       _failedAttempts++;
       if (_failedAttempts >= _kMaxAttempts) {
