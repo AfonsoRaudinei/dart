@@ -38,6 +38,29 @@ void main() {
     expect(marker.isCombined, isFalse);
   });
 
+  test('cópia _cache_ não gera segundo pino', () {
+    final owned = _occ(
+      'remote-nodulo',
+      'nodulos',
+      1,
+      groupId: 'remote-nodulo',
+    ).copyWith(remoteId: 'remote-nodulo');
+    final cache = Occurrence(
+      id: 'remote-nodulo_cache_producer-1',
+      remoteId: 'remote-nodulo',
+      cachedByUserId: 'producer-1',
+      type: 'Média',
+      description: 'x',
+      category: 'nodulos',
+      createdAt: DateTime(2026, 1, 1, 10, 1),
+      lat: -15.0,
+      long: -47.0,
+    );
+    final result = OccurrencePinGenerator.projectOccurrences([owned, cache]);
+    expect(result.markers, hasLength(1));
+    expect(result.markers.single.id, 'remote-nodulo');
+  });
+
   test('pins de grupos diferentes continuam separados', () {
     final result = OccurrencePinGenerator.projectOccurrences([
       _occ('a', 'doenca', 1),
