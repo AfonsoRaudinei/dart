@@ -314,6 +314,60 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       container.dispose();
     });
+
+    testWidgets(
+      'callback de outra instância produz pinos que chamam o callback novo',
+      (tester) async {
+        final prefs = await _prefs();
+        final occurrence = _occurrence();
+        final container = ProviderContainer(
+          overrides: [
+            preferencesServiceProvider.overrideWithValue(prefs),
+            occurrencesListProvider.overrideWith((ref) async => [occurrence]),
+          ],
+        );
+        final first = _TapSink();
+        final second = _TapSink();
+
+        Future<void> pumpWith(_TapSink sink) {
+          return tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                home: FlutterMap(
+                  options: const MapOptions(
+                    initialCenter: LatLng(-10.25, -48.32),
+                    initialZoom: 14,
+                  ),
+                  children: [
+                    IsolatedOccurrenceMarkersLayer(
+                      onOccurrenceTap: sink.handleOccurrenceTap,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        await pumpWith(first);
+        await tester.pumpAndSettle();
+        expect(_markerKeys(tester), ['occ_occ-1']);
+
+        await pumpWith(second);
+        await tester.pumpAndSettle();
+        expect(_markerKeys(tester), ['occ_occ-1']);
+
+        await tester.tap(find.byType(GestureDetector).first);
+        await tester.pump();
+
+        expect(first.tapped, isNull);
+        expect(second.tapped?.id, occurrence.id);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        container.dispose();
+      },
+    );
   });
 
   group('drawingControllerProvider.select', () {
@@ -868,5 +922,13 @@ class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) {
     return widget.builder(this);
+  }
+}
+
+class _TapSink {
+  Occurrence? tapped;
+
+  void handleOccurrenceTap(Occurrence occurrence) {
+    tapped = occurrence;
   }
 }
