@@ -265,7 +265,7 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 
 ## dashboard
 
-**Responsabilidade**: Visões **derivadas** somente leitura (Painel analítico) e adaptadores de localização legados. Map-First: não há dashboard central fora do mapa.
+**Responsabilidade**: Visões **derivadas** somente leitura (Painel analítico) e o adapter de `IUserLocationLookup`. Map-First: não há dashboard central fora do mapa.
 
 **Painel** (`/painel`, `PainelScreen`):
 - Snapshot `PainelSnapshot` calculado na hora; janela **30 dias**; **não persiste** agregados.
@@ -274,11 +274,13 @@ Qualquer alteração exige: atualização desta tabela + ADR em `02_ARQUITETURA_
 
 **Camada de Apresentação**:
 - `presentation/painel_screen.dart`
-- `providers/location_providers.dart` (localização legada)
 
 **Camada de Domínio / analytics**:
 - `analytics/painel_models.dart`, `painel_aggregate.dart`, `painel_loader.dart`, `painel_providers.dart`
-- `domain/location_*` (legado)
+
+**Localização**:
+- GNSS em `lib/core/location/` (ADR-085)
+- Neste módulo: só `infra/location_lookup_adapter.dart`
 
 **Dependências Permitidas (Painel, via contratos)**:
 - ✅ `IClientLookup`
