@@ -76,6 +76,10 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
     state = _repository.loadReportBranding();
   }
 
+  void reloadLocal() {
+    _load();
+  }
+
   Future<void> updateBrandName(String? value) async {
     final normalized = value?.trim();
     final next = state.copyWith(
@@ -116,6 +120,7 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
   }
 
   Future<void> refreshRemote() async {
+    _load();
     final restored = await _repository.restoreLocalLogoIfNeeded();
     state = restored;
     final remote = await _repository.loadRemoteReportBranding();
