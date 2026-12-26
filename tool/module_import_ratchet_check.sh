@@ -45,6 +45,22 @@ sub resolve {
   return join '/', @parts;
 }
 
+# Argumento de metadata: strings com escape, um nível de (), demais chars.
+my $meta_arg = qr{
+  (?:
+      '(?:\\.|[^'\\\n])*'
+    | "(?:\\.|[^"\\\n])*"
+    | \(
+        (?:
+            '(?:\\.|[^'\\\n])*'
+          | "(?:\\.|[^"\\\n])*"
+          | [^()'"]
+        )*
+      \)
+    | [^()'"]
+  )*
+}x;
+
 my %found;
 find({ no_chdir => 1, wanted => sub {
   my $path = $File::Find::name;
@@ -61,7 +77,9 @@ find({ no_chdir => 1, wanted => sub {
 
   # A diretiva vai até o ";" (pode quebrar linha e ter import condicional).
   # Metadata Dart (@Deprecated('x'), @pragma(...), …) pode preceder import/export.
-  while ($src =~ /(?:^|(?<=;))[ \t]*(?:@\w[\w.]*(?:\s*\([^)]*\))?\s*)*(?:import|export)\s*(['"][^;]*);/mg) {
+  # No argumento, ")" vale dentro de string (aspas simples/duplas, com escape)
+  # e em um nível de parênteses aninhados — senão @Deprecated('use foo()') some.
+  while ($src =~ /(?:^|(?<=;))[ \t]*(?:@\w[\w.]*(?:\s*\($meta_arg\))?\s*)*(?:import|export)\s*(['"][^;]*);/mg) {
     my $body = $1;
     while ($body =~ /(['"])(.*?)\1/g) {
       my $target = resolve($path, $2) // next;

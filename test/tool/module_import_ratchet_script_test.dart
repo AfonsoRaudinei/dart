@@ -45,6 +45,19 @@ void main() {
     'condicional':
         "import 'stub.dart'\n    if (dart.library.io) '../b/y.dart';",
     'metadata': "@Deprecated('x') import '../b/y.dart';",
+    'metadata com ) na string':
+        "@Deprecated('use foo()') import '../b/y.dart';",
+    'export com metadata e ) na string':
+        "@Deprecated('use foo()') export '../b/y.dart';",
+    'metadata aspas duplas com )':
+        '@Deprecated("use foo()") import \'../b/y.dart\';',
+    'metadata com escape na string':
+        r"@Deprecated('it\'s foo()') import '../b/y.dart';",
+    'metadata aspas duplas com escape':
+        r'''@Deprecated("say \"foo()\"") import '../b/y.dart';''',
+    'metadata com parênteses aninhados': "@Foo(bar()) import '../b/y.dart';",
+    'export com metadata e parênteses aninhados':
+        "@Foo(bar()) export '../b/y.dart';",
   }.entries) {
     test('import novo (${form.key}) falha e allowlist libera', () {
       write('lib/modules/a/x.dart', '${form.value}\n');
