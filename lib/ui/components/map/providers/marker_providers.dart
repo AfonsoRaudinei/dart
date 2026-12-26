@@ -153,13 +153,13 @@ final occurrenceMarkersProvider =
 @visibleForTesting
 int debugVisibleOccurrenceMapMarkersComputeCount = 0;
 
-/// Chave do family: o recorte é [excludedMarkerId].
+/// Chave do family: [onTap] e o recorte [excludedMarkerId].
 ///
-/// [onTap] fica fora de `==`/`hashCode`. Em produção é tear-off de método
-/// (`_handleOccurrencePinTap`), e cada build cria outra instância; comparar
-/// identidade faria o cache da family nunca acertar. O family reusa a
-/// primeira query enquanto o widget observa — o tear-off antigo chama o
-/// mesmo método.
+/// Em produção [onTap] é tear-off de método (`_handleOccurrencePinTap`).
+/// Cada build cria outro tear-off, então `identical` nunca acerta o cache.
+/// Em Dart, dois tear-offs do mesmo método na mesma instância são `==`.
+/// Comparar `==` reusa o cache no rebuild do mesmo State e troca os pinos
+/// quando o callback vem de outra instância.
 class VisibleOccurrenceMapMarkersQuery {
   const VisibleOccurrenceMapMarkersQuery({
     required this.onTap,
@@ -172,11 +172,12 @@ class VisibleOccurrenceMapMarkersQuery {
   @override
   bool operator ==(Object other) {
     return other is VisibleOccurrenceMapMarkersQuery &&
+        onTap == other.onTap &&
         excludedMarkerId == other.excludedMarkerId;
   }
 
   @override
-  int get hashCode => excludedMarkerId.hashCode;
+  int get hashCode => Object.hash(onTap, excludedMarkerId);
 }
 
 /// Pinos de ocorrência já filtrados: ocultos, categorias, cópia `_cache_`,
