@@ -153,7 +153,13 @@ final occurrenceMarkersProvider =
 @visibleForTesting
 int debugVisibleOccurrenceMapMarkersComputeCount = 0;
 
-/// Chave estável o bastante para o family: [onTap] por identidade, exclusão por id.
+/// Chave do family: o recorte é [excludedMarkerId].
+///
+/// [onTap] fica fora de `==`/`hashCode`. Em produção é tear-off de método
+/// (`_handleOccurrencePinTap`), e cada build cria outra instância; comparar
+/// identidade faria o cache da family nunca acertar. O family reusa a
+/// primeira query enquanto o widget observa — o tear-off antigo chama o
+/// mesmo método.
 class VisibleOccurrenceMapMarkersQuery {
   const VisibleOccurrenceMapMarkersQuery({
     required this.onTap,
@@ -166,21 +172,17 @@ class VisibleOccurrenceMapMarkersQuery {
   @override
   bool operator ==(Object other) {
     return other is VisibleOccurrenceMapMarkersQuery &&
-        identical(onTap, other.onTap) &&
         excludedMarkerId == other.excludedMarkerId;
   }
 
   @override
-  int get hashCode => Object.hash(identityHashCode(onTap), excludedMarkerId);
+  int get hashCode => excludedMarkerId.hashCode;
 }
 
 /// Pinos de ocorrência já filtrados: ocultos, categorias, cópia `_cache_`,
 /// plantio coberto e [excludedMarkerId].
-final visibleOccurrenceMapMarkersProvider =
-    Provider.family<List<Marker>, VisibleOccurrenceMapMarkersQuery>((
-      ref,
-      query,
-    ) {
+final visibleOccurrenceMapMarkersProvider = Provider.autoDispose
+    .family<List<Marker>, VisibleOccurrenceMapMarkersQuery>((ref, query) {
       debugVisibleOccurrenceMapMarkersComputeCount++;
       final markers = ref.watch(occurrenceMarkersProvider(query.onTap));
       final hidden = ref.watch(hiddenOccurrencesProvider);
