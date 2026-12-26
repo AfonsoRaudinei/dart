@@ -58,7 +58,9 @@ String _placeholderText(String slideXml, {required String phType}) {
   for (final node in doc.descendants.whereType<XmlElement>()) {
     if (node.name.local != 'ph') continue;
     if (node.getAttribute('type') != phType) continue;
-    XmlElement? host = node.parent is XmlElement ? node.parent as XmlElement : null;
+    XmlElement? host = node.parent is XmlElement
+        ? node.parent as XmlElement
+        : null;
     while (host != null &&
         host.name.local != 'sp' &&
         host.name.local != 'pic') {
@@ -75,8 +77,7 @@ String _placeholderText(String slideXml, {required String phType}) {
   return '';
 }
 
-String _bodyText(String slideXml) =>
-    _placeholderText(slideXml, phType: 'body');
+String _bodyText(String slideXml) => _placeholderText(slideXml, phType: 'body');
 
 String _subtitleText(String slideXml) =>
     _placeholderText(slideXml, phType: 'subTitle');
@@ -87,10 +88,9 @@ String _titleText(String slideXml) {
   return _placeholderText(slideXml, phType: 'title');
 }
 
-String _slidePlainText(String slideXml) => XmlDocument.parse(slideXml)
-    .findAllElements('a:t')
-    .map((t) => t.innerText)
-    .join();
+String _slidePlainText(String slideXml) => XmlDocument.parse(
+  slideXml,
+).findAllElements('a:t').map((t) => t.innerText).join();
 
 String _slideCopyText(String slideXml) {
   final body = _bodyText(slideXml);
@@ -125,22 +125,26 @@ void main() {
 
   tearDown(unregisterPptxTestAssetBundle);
 
-  test('slides ligados a placeholders do master (editáveis no PowerPoint)', () async {
-    final archive = await _build(_sampleHtml);
-    final slides = _slideXmls(archive);
-    expect(slides, isNotEmpty);
-    for (var i = 0; i < slides.length; i++) {
-      final slideXml = slides[i];
-      expect(
-        slideXml,
-        contains('<p:ph'),
-        reason: 'slide ${i + 1} deve usar placeholder do layout, não caixa solta',
-      );
-      expect(slideXml, isNot(contains('txBox="1"')));
-      final rels = _entry(archive, 'ppt/slides/_rels/slide${i + 1}.xml.rels');
-      expect(rels, contains('slideLayouts/slideLayout'));
-    }
-  });
+  test(
+    'slides ligados a placeholders do master (editáveis no PowerPoint)',
+    () async {
+      final archive = await _build(_sampleHtml);
+      final slides = _slideXmls(archive);
+      expect(slides, isNotEmpty);
+      for (var i = 0; i < slides.length; i++) {
+        final slideXml = slides[i];
+        expect(
+          slideXml,
+          contains('<p:ph'),
+          reason:
+              'slide ${i + 1} deve usar placeholder do layout, não caixa solta',
+        );
+        expect(slideXml, isNot(contains('txBox="1"')));
+        final rels = _entry(archive, 'ppt/slides/_rels/slide${i + 1}.xml.rels');
+        expect(rels, contains('slideLayouts/slideLayout'));
+      }
+    },
+  );
 
   test('build retorna pptx com slides e mídia', () async {
     final bytes = await const ReportPptxBuilder().build(
@@ -271,6 +275,32 @@ void main() {
     expect(decoded.height, 50);
   });
 
+  test(
+    'foto de baixa resolução não fica presa ao teto antigo de 96 DPI',
+    () async {
+      final archive = await _build(
+        _htmlWithBody(
+          '<p>Texto.</p>',
+          photos:
+              '<img data-sf-photo="0" src="${_pngDataUri(200, 150)}" '
+              'alt="Foto 1">',
+        ),
+      );
+      final slideXml = _slideXmls(
+        archive,
+      ).firstWhere((xml) => xml.contains('<p:pic>'));
+      final ext = XmlDocument.parse(
+        slideXml,
+      ).findAllElements('p:pic').first.findAllElements('a:ext').first;
+      final cx = int.parse(ext.getAttribute('cx')!);
+
+      // Teto antigo (96 DPI = 914400 EMU/pol ÷ 96): a mesma foto 200px de
+      // largura jamais passaria de 200 * 9525 EMU.
+      const oldCapEmuPerPixel = 9525;
+      expect(cx, greaterThan(200 * oldCapEmuPerPixel));
+    },
+  );
+
   test('imagem grande é reduzida e mantém a proporção no slide', () async {
     final archive = await _build(
       _htmlWithBody(
@@ -285,8 +315,8 @@ void main() {
     final decoded = img.decodeJpg(
       Uint8List.fromList(jpeg.content as List<int>),
     );
-    expect(decoded!.width, 1024);
-    expect(decoded.height, 512);
+    expect(decoded!.width, 1440);
+    expect(decoded.height, 720);
 
     final ratio = decoded.width / decoded.height;
     expect(ratio, closeTo(2.0, 0.01));
@@ -335,7 +365,8 @@ void main() {
 
   test('subtítulo longo da capa gera vários slides com sufixo (2/n)', () async {
     final subtitle = List.filled(3000, 'x').join(' ');
-    final html = '''
+    final html =
+        '''
 <html><body>
 <h1 class="sf-title">Relatório</h1>
 <p class="sf-subtitle">$subtitle</p>
@@ -376,9 +407,10 @@ void main() {
         (i) => '<img data-sf-photo="$i" src="$uri" alt="Foto ${i + 1}">',
       ).join('\n');
       final html = _htmlWithBody('<p>Texto.</p>', photos: photos);
-      final figureCount = RegExp(r'<figure', caseSensitive: false)
-          .allMatches(html)
-          .length;
+      final figureCount = RegExp(
+        r'<figure',
+        caseSensitive: false,
+      ).allMatches(html).length;
 
       final archive = await _build(html);
       final jpegs = archive.files.where(
@@ -389,7 +421,10 @@ void main() {
 
       final slides = _slideXmls(archive);
       final notice = '+$extra fotos não incluídas (limite do arquivo)';
-      expect(slides.where((x) => _slidePlainText(x).contains(notice)).length, 1);
+      expect(
+        slides.where((x) => _slidePlainText(x).contains(notice)).length,
+        1,
+      );
     },
   );
 
@@ -413,7 +448,9 @@ void main() {
 
       final slides = _slideXmls(archive);
       final notice = '+$extra fotos não incluídas (limite do arquivo)';
-      final withNotice = slides.where((x) => _slidePlainText(x).contains(notice));
+      final withNotice = slides.where(
+        (x) => _slidePlainText(x).contains(notice),
+      );
       expect(withNotice.length, 1);
       // Último slide de texto: o aviso fica antes dos slides de foto.
       final noticeIndex = slides.indexOf(withNotice.single);
@@ -459,18 +496,24 @@ void main() {
     },
   );
 
-  test('shell Humanizado inclui slide de encerramento com logo em mídia', () async {
-    final archive = await _build(_sampleHtml);
-    final slides = _slideXmls(archive);
-    expect(slides.any((x) => _slidePlainText(x).contains('SoloForte')), isTrue);
-    expect(
-      archive.files.any(
-        (f) => f.name.startsWith('ppt/media/') && f.name.endsWith('.png'),
-      ),
-      isTrue,
-    );
-    expect(slides.any((x) => x.contains('<p:pic>')), isTrue);
-  });
+  test(
+    'shell Humanizado inclui slide de encerramento com logo em mídia',
+    () async {
+      final archive = await _build(_sampleHtml);
+      final slides = _slideXmls(archive);
+      expect(
+        slides.any((x) => _slidePlainText(x).contains('SoloForte')),
+        isTrue,
+      );
+      expect(
+        archive.files.any(
+          (f) => f.name.startsWith('ppt/media/') && f.name.endsWith('.png'),
+        ),
+        isTrue,
+      );
+      expect(slides.any((x) => x.contains('<p:pic>')), isTrue);
+    },
+  );
 
   group('fallback programático (sem shell Humanizado)', () {
     setUp(() => registerPptxTestAssetBundle(includeShell: false));
@@ -481,9 +524,9 @@ void main() {
         (i) => '<p>${List.filled(70, 'palavra$i').join(' ')}</p>',
       ).join('\n');
       final archive = await _build(_htmlWithBody(paragraphs));
-      final textSlides = _slideXmls(archive)
-          .where((x) => _slidePlainText(x).contains('Descrição'))
-          .toList();
+      final textSlides = _slideXmls(
+        archive,
+      ).where((x) => _slidePlainText(x).contains('Descrição')).toList();
       expect(textSlides.length, greaterThan(1));
       for (final slide in textSlides) {
         expect(slide, isNot(contains('normAutofit')));
@@ -531,8 +574,7 @@ void main() {
   });
 
   test('fotos da mesma grade ficam lado a lado no mesmo slide', () async {
-    final html = _htmlWithBody(
-      '''
+    final html = _htmlWithBody('''
 <div class="sf-figure-grid mk-compare">
   <figure class="sf-figure">
     <img data-sf-photo="0" src="${_pngDataUri(80, 60)}" alt="Foto antes">
@@ -543,12 +585,11 @@ void main() {
     <figcaption>Depois</figcaption>
   </figure>
 </div>
-''',
-    );
+''');
     final archive = await _build(html);
-    final pair = _slideXmls(archive).singleWhere(
-      (xml) => '<p:pic>'.allMatches(xml).length == 2,
-    );
+    final pair = _slideXmls(
+      archive,
+    ).singleWhere((xml) => '<p:pic>'.allMatches(xml).length == 2);
     expect(_slidePlainText(pair), contains('Antes'));
     expect(_slidePlainText(pair), contains('Depois'));
     final pics = XmlDocument.parse(pair).findAllElements('p:pic').toList();
@@ -564,8 +605,7 @@ void main() {
 
   test('foto ímpar da grade fica sozinha e uma-foto não emparelha', () async {
     final uri = _pngDataUri(40, 30);
-    final html = _htmlWithBody(
-      '''
+    final html = _htmlWithBody('''
 <div class="sf-figure-grid">
   <figure class="sf-figure"><img data-sf-photo="0" src="$uri" alt="A"></figure>
   <figure class="sf-figure"><img data-sf-photo="1" src="$uri" alt="B"></figure>
@@ -574,8 +614,7 @@ void main() {
 <div class="sf-figure-grid uma-foto">
   <figure class="sf-figure"><img data-sf-photo="3" src="$uri" alt="Sozinha"></figure>
 </div>
-''',
-    );
+''');
     final archive = await _build(html);
     final slides = _slideXmls(archive);
     final paired = slides.where((xml) => '<p:pic>'.allMatches(xml).length == 2);
@@ -612,9 +651,6 @@ void main() {
       XmlDocument.parse(xml);
     }
     expect(slides.first, contains('Título ok'));
-    expect(
-      slides.any((s) => _slidePlainText(s).contains('Texto com')),
-      isTrue,
-    );
+    expect(slides.any((s) => _slidePlainText(s).contains('Texto com')), isTrue);
   });
 }
