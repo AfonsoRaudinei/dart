@@ -192,3 +192,14 @@ acontece naturalmente junto com evolução de feature.
 - [Riverpod docs — codegen](https://riverpod.dev/docs/concepts/about_code_generation)
 - `lib/modules/auth/services/auth_service.dart` — exemplo de `@riverpod` em produção
 - `lib/core/router/router_notifier.dart` — exemplo legítimo de `ChangeNotifier`
+
+---
+
+## Estado atual (Dez/2026)
+
+O inventário de Fev/2026 e a lista de 3 `ChangeNotifier` / 4 `StateNotifier` deste ADR não descrevem o código vigente. A whitelist posterior está em `ADR-044-riverpod-legacy-whitelist.md`.
+
+- `AgendaNotifier` e `AgendaViewNotifier` não existem em `lib/`. A agenda usa `@Riverpod(keepAlive: true) class Agenda` (`lib/modules/agenda/presentation/providers/agenda_provider.dart:44-45`; o teste `test/architecture/riverpod_fase4_test.dart:14-16` exige esse padrão).
+- `ChangeNotifier` em `lib/`: `RouterNotifier` (`lib/core/router/router_notifier.dart:27`), `SyncOrchestrator` (`lib/core/services/sync_orchestrator.dart:23`), `DrawingController` (`lib/modules/drawing/presentation/controllers/drawing_controller.dart:52`), `DrawingGpsOrchestrator` (`lib/modules/drawing/presentation/controllers/drawing_gps_orchestrator.dart:18`), `VertexHandleDragPreview` (`lib/modules/drawing/presentation/widgets/vertex_handle_drag_preview.dart:19`).
+- `StateNotifier` em `lib/`: `VisitController` (`lib/modules/visitas/presentation/controllers/visit_controller.dart:44`), `ProfileNotifier` / `ReportBrandingNotifier` / `ThemeNotifier` (`lib/modules/settings/presentation/providers/settings_providers.dart:15`, `:64`, `:119`), `MarketingCasesNotifier` (`lib/modules/marketing/presentation/providers/marketing_providers.dart:275-276`), `LocationStateNotifier` (`lib/modules/dashboard/providers/location_providers.dart:58`).
+- `VertexHandleDragPreview` não está nos 3 casos deste ADR nem na whitelist de 10 do ADR-044.
