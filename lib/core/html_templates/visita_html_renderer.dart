@@ -294,6 +294,47 @@ class VisitaHtmlRenderer {
     return 'Dia $fallbackIndex';
   }
 
+  /// "nodulos", "ervas_daninhas" → "Nódulos", "Ervas Daninhas": o `tipo`
+  /// gravado às vezes é a categoria crua (ADR-047), não a urgência. Texto
+  /// que não bate com nenhuma categoria conhecida (urgência, ou categoria
+  /// nova) volta sem alteração. Espelha `_categoriaInfo` deste core/, que
+  /// não importa tipos de modules/.
+  static String _tipoLabel(String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'doenca':
+      case 'doença':
+        return 'Doença';
+      case 'insetos':
+      case 'pragas':
+        return 'Insetos';
+      case 'ervas_daninhas':
+      case 'daninhas':
+      case 'ervas daninhas':
+        return 'Ervas Daninhas';
+      case 'nutrientes':
+      case 'nutricional':
+        return 'Nutrientes';
+      case 'agua':
+      case 'água':
+        return 'Água';
+      case 'amostra_solo':
+      case 'amostra de solo':
+        return 'Amostra de Solo';
+      case 'plantio':
+        return 'Plantio';
+      case 'nodulos':
+      case 'nódulos':
+      case 'nodulacao':
+      case 'nodulação':
+        return 'Nódulos';
+      case 'area_visitada':
+      case 'area visitada':
+        return 'Área Visitada';
+      default:
+        return raw;
+    }
+  }
+
   static Future<String> _renderOcorrencias(
     List<Map<String, dynamic>> ocorrencias,
   ) async {
@@ -301,7 +342,7 @@ class VisitaHtmlRenderer {
     final sb = StringBuffer();
     for (final ocorrencia in ocorrencias) {
       final tipo = RelatorioHtmlRenderer.escapeHtml(
-        _string(ocorrencia['tipo']),
+        _tipoLabel(_string(ocorrencia['tipo'])),
       );
       final severity = _stringOrNull(ocorrencia['severity']);
       final data = _formatIsoDate(ocorrencia['registradaEm']);
