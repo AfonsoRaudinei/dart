@@ -7,25 +7,31 @@ import 'package:soloforte_app/ui/screens/estadios_screen.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('bundle inclui VE.png', () async {
-    final data = await rootBundle.load('assets/ESTADIOS/VE.png');
-    expect(data.lengthInBytes, greaterThan(0));
+  final ilustracoes = {
+    for (final estadio in kEstadios) ?estadioImageAssetPath(estadio.code),
+  };
+
+  test('toda ilustração existe no bundle', () async {
+    expect(ilustracoes, isNotEmpty);
+
+    for (final caminho in ilustracoes) {
+      final dados = await rootBundle.load(caminho);
+      expect(dados.lengthInBytes, greaterThan(0), reason: caminho);
+    }
   });
 
   test('toda ilustração é quadrada, para o aro ficar redondo', () async {
-    final caminhos = {
-      for (final estadio in kEstadios) ?estadioImageAssetPath(estadio.code),
-    };
-    expect(caminhos, isNotEmpty);
+    expect(ilustracoes, isNotEmpty);
 
-    for (final caminho in caminhos) {
-      // Largura e altura no cabeçalho do PNG.
+    for (final caminho in ilustracoes) {
       final dados = await rootBundle.load(caminho);
+      final imagem = await decodeImageFromList(dados.buffer.asUint8List());
       expect(
-        dados.getUint32(16),
-        dados.getUint32(20),
+        imagem.width,
+        imagem.height,
         reason: '$caminho precisa ser quadrada, com o aro na borda',
       );
+      imagem.dispose();
     }
   });
 

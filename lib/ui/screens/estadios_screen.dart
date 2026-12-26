@@ -8,25 +8,24 @@ import '../components/premium/premium_page_title.dart';
 
 const String _estadiosAssetDir = 'assets/ESTADIOS';
 
-/// Caminhos reais dos arquivos (alguns nomes têm espaço antes de `.png`).
 const Map<String, String> _estadioImageAssets = {
-  'VE': '$_estadiosAssetDir/VE.png',
-  'VC': '$_estadiosAssetDir/VC.png',
-  'V1': '$_estadiosAssetDir/V1.png',
-  'V2': '$_estadiosAssetDir/V2.png',
-  'V3': '$_estadiosAssetDir/V3.png',
-  'V4': '$_estadiosAssetDir/V4.png',
-  'V5': '$_estadiosAssetDir/V5.png',
-  'R1': '$_estadiosAssetDir/R1 .png',
-  'R2': '$_estadiosAssetDir/R2.png',
-  'R3': '$_estadiosAssetDir/R3.png',
-  'R4': '$_estadiosAssetDir/R4 .png',
-  'R5.1': '$_estadiosAssetDir/R5.png',
-  'R5.3': '$_estadiosAssetDir/R5.png',
-  'R5.5': '$_estadiosAssetDir/R5.png',
-  'R6': '$_estadiosAssetDir/R6.png',
-  'R7': '$_estadiosAssetDir/R7.png',
-  'R8': '$_estadiosAssetDir/R8.png',
+  'VE': '$_estadiosAssetDir/VE.jpg',
+  'VC': '$_estadiosAssetDir/VC.jpg',
+  'V1': '$_estadiosAssetDir/V1.jpg',
+  'V2': '$_estadiosAssetDir/V2.jpg',
+  'V3': '$_estadiosAssetDir/V3.jpg',
+  'V4': '$_estadiosAssetDir/V4.jpg',
+  'V5': '$_estadiosAssetDir/V5.jpg',
+  'R1': '$_estadiosAssetDir/R1.jpg',
+  'R2': '$_estadiosAssetDir/R2.jpg',
+  'R3': '$_estadiosAssetDir/R3.jpg',
+  'R4': '$_estadiosAssetDir/R4.jpg',
+  'R5.1': '$_estadiosAssetDir/R5.jpg',
+  'R5.3': '$_estadiosAssetDir/R5.jpg',
+  'R5.5': '$_estadiosAssetDir/R5.jpg',
+  'R6': '$_estadiosAssetDir/R6.jpg',
+  'R7': '$_estadiosAssetDir/R7.jpg',
+  'R8': '$_estadiosAssetDir/R8.jpg',
 };
 
 String? estadioImageAssetPath(String code) => _estadioImageAssets[code];
