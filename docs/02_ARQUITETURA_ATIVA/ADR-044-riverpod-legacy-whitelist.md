@@ -40,3 +40,17 @@ Qualquer classe fora dela é violação de ADR-008 e bloqueia PR.
   este documento só reconhece o estoque existente.
 - Meta de redução: itens 6–9 são candidatos naturais à próxima migração
   em lote; itens 2–3 migram no split do DrawingController.
+
+---
+
+## Estado atual (Dez/2026)
+
+Os 10 itens da tabela ainda existem nos arquivos citados. Há um `ChangeNotifier` a mais em `lib/`, fora desta whitelist:
+
+- `VertexHandleDragPreview extends ChangeNotifier` em `lib/modules/drawing/presentation/widgets/vertex_handle_drag_preview.dart:19`. Instância em `DrawingController` (`drawing_controller.dart:397-398`). Consumido como `Listenable` de preview de arraste (`map_controls_overlay.dart:83`, `drawing_bottom_toolbar.dart:51`). Não é `StateNotifier`.
+
+Onde a whitelist de 10 ainda é repetida (não editado neste passo; teto = ADRs):
+
+- `AGENTS.md:92` — “exceto os 10 casos legados whitelisted no ADR-044”.
+- `.cursor/agents/soloforte-revisor.md:234` e `agentrevisor.md:234` — lista os 10 nomes, sem `VertexHandleDragPreview`.
+- `tool/arch_check.sh` não varre `extends ChangeNotifier` / `extends StateNotifier` nem cita ADR-044. `tool/perf_baseline.sh:133-140` só avisa se arquivos com `extends StateNotifier` passarem de 5 (há 5 arquivos; `VertexHandleDragPreview` é `ChangeNotifier`, então esse aviso não o cobre).
