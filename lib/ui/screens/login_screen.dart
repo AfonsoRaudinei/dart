@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../../core/router/app_routes.dart';
 import '../../modules/auth/services/auth_service.dart';
 import '../../modules/auth/utils/auth_validators.dart';
 import '../../modules/auth/widgets/confirm_email_code_form.dart';
+import '../../modules/settings/presentation/providers/settings_providers.dart';
 import '../components/brand/soloforte_lockup.dart';
 import '../components/login/login_input_field.dart';
 import '../components/login/gradient_button.dart';
@@ -456,17 +458,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             },
                             onVerticalDragUpdate: (details) =>
                                 _moveSheetBy(details.delta.dy),
-                          onVerticalDragEnd: (details) {
-                            _sheetHandleDragging = false;
-                            _finishSheetDrag(details.primaryVelocity ?? 0);
-                          },
-                          // Cancel só chega se a arena rejeitar o gesto antes
-                          // de aceitar. Com o arraste já aceito, o framework
-                          // entrega PointerCancel em onVerticalDragEnd.
-                          onVerticalDragCancel: () {
-                            _sheetHandleDragging = false;
-                            _snapSheetBack();
-                          },
+                            onVerticalDragEnd: (details) {
+                              _sheetHandleDragging = false;
+                              _finishSheetDrag(details.primaryVelocity ?? 0);
+                            },
+                            // Cancel só chega se a arena rejeitar o gesto antes
+                            // de aceitar. Com o arraste já aceito, o framework
+                            // entrega PointerCancel em onVerticalDragEnd.
+                            onVerticalDragCancel: () {
+                              _sheetHandleDragging = false;
+                              _snapSheetBack();
+                            },
                             child: const SizedBox(
                               width: double.infinity,
                               child: Padding(
@@ -510,12 +512,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       // Logo
-                                      const Hero(
+                                      Hero(
                                         tag: 'app_logo',
                                         child: Center(
-                                          child: SoloForteLockup(
-                                            markHeight: 44,
-                                            textColor: Color(0xFF1C2A26),
+                                          child: _LoginBrandMark(
+                                            logoPath: ref
+                                                .watch(reportBrandingProvider)
+                                                .logoPath,
                                           ),
                                         ),
                                       ),
@@ -679,6 +682,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
         ],
       ),
+    );
+  }
+}
+
+class _LoginBrandMark extends StatelessWidget {
+  final String? logoPath;
+
+  const _LoginBrandMark({this.logoPath});
+
+  @override
+  Widget build(BuildContext context) {
+    final path = logoPath?.trim() ?? '';
+    final hasLocalLogo =
+        path.isNotEmpty && !path.startsWith('http') && File(path).existsSync();
+    if (!hasLocalLogo) {
+      return const SoloForteLockup(
+        markHeight: 44,
+        textColor: Color(0xFF1C2A26),
+      );
+    }
+    return Image.file(
+      File(path),
+      height: 56,
+      fit: BoxFit.contain,
+      semanticLabel: 'Meu Logo',
+      errorBuilder: (_, __, ___) =>
+          const SoloForteLockup(markHeight: 44, textColor: Color(0xFF1C2A26)),
     );
   }
 }
