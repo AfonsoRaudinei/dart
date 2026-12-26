@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/contracts/i_visit_client_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_visit_client_lookup_provider.dart';
 import 'package:soloforte_app/core/contracts/visit_client_hierarchy.dart';
@@ -139,15 +140,108 @@ void main() {
         'Produtor Alfa',
       );
 
-      SheetActionButton confirm() => tester.widget<SheetActionButton>(
-        find.widgetWithText(SheetActionButton, 'Confirmar chegada'),
+      expect(
+        tester
+            .widget<SheetActionButton>(
+              find.widgetWithText(SheetActionButton, 'Confirmar chegada'),
+            )
+            .onPressed,
+        isNotNull,
       );
-      expect(confirm().onPressed, isNotNull);
 
       await tester.enterText(produtor, 'zzz');
       await tester.pumpAndSettle();
 
-      expect(confirm().onPressed, isNull);
+      final confirmButtons = find.byKey(const Key('visit_sheet_confirm'));
+      expect(confirmButtons, findsOneWidget);
+      final sheetAction = find.descendant(
+        of: confirmButtons,
+        matching: find.byType(SheetActionButton),
+      );
+      if (sheetAction.evaluate().isNotEmpty) {
+        expect(tester.widget<SheetActionButton>(sheetAction).onPressed, isNull);
+      } else {
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.descendant(
+                  of: confirmButtons,
+                  matching: find.byType(FilledButton),
+                ),
+              )
+              .onPressed,
+          isNull,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'botões do check-in ficam acima da faixa do FAB com gesture bar',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+
+      await tester.pumpWidget(
+        _wrap(
+          VisitSheet(
+            loadTalhoes: _mockLoadTalhoes,
+            onRateTalhao: (_, __) async {},
+            onConfirm: (_, __, ___, ____) {},
+            onNavigateToArea: (_, __, ___, ____, _____, ______) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sheetBottom = tester.getRect(find.byType(VisitSheet)).bottom;
+      final navigateBottom = tester
+          .getRect(find.byKey(const Key('visit_sheet_navigate')))
+          .bottom;
+      expect(
+        sheetBottom - navigateBottom,
+        greaterThanOrEqualTo(kFabSafeArea + 48),
+      );
+    },
+  );
+
+  testWidgets(
+    'com teclado aberto a linha de ajuda do produtor continua alcançável',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+
+      await tester.pumpWidget(
+        _wrap(
+          VisitSheet(
+            loadTalhoes: _mockLoadTalhoes,
+            onRateTalhao: (_, __) async {},
+            onConfirm: (_, __, ___, ____) {},
+            onNavigateToArea: (_, __, ___, ____, _____, ______) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final help = find.text('Digite para buscar o produtor');
+      expect(help, findsOneWidget);
+      await tester.ensureVisible(help);
+      await tester.pumpAndSettle();
+
+      final helpRect = tester.getRect(help);
+      final sheetRect = tester.getRect(find.byType(VisitSheet));
+      expect(helpRect.bottom, lessThanOrEqualTo(sheetRect.bottom + 0.5));
+      expect(helpRect.top, greaterThanOrEqualTo(sheetRect.top - 0.5));
     },
   );
 }
