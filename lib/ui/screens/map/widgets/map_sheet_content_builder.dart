@@ -5,7 +5,7 @@ import '../../../../modules/visitas/presentation/controllers/visit_controller.da
 import '../../../../ui/components/map/map_sheet_state.dart';
 import '../../../../ui/components/map/map_layers_sheet.dart';
 import 'active_visit_sheet.dart';
-import '../../../../modules/dashboard/providers/location_providers.dart';
+import '../../../../core/location/location_providers.dart';
 import '../handlers/visit_check_in_map_focus.dart';
 import '../handlers/visit_check_in_talhoes.dart';
 import '../handlers/visit_check_in_confirm.dart';

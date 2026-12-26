@@ -2,7 +2,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
-import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
+import 'package:soloforte_app/core/location/location_service.dart';
 
 part 'public_location_provider.g.dart';
 

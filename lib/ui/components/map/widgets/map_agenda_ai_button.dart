@@ -10,8 +10,8 @@ import '../../../../core/feature_flags/feature_flag_providers.dart';
 import '../../../../core/feature_flags/feature_flag_resolver.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/session/session_models.dart';
-import '../../../../modules/dashboard/domain/location_state.dart';
-import '../../../../modules/dashboard/providers/location_providers.dart';
+import '../../../../core/location/location_state.dart';
+import '../../../../core/location/location_providers.dart';
 
 /// Único ponto de entrada do agente de agenda no app (mapa).
 class MapAgendaAiButton extends ConsumerWidget {

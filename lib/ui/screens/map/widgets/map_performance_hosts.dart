@@ -14,7 +14,7 @@ import '../../../../modules/drawing/presentation/providers/gps_walk_providers.da
 import '../../../../modules/drawing/presentation/widgets/gps_walk_controls_overlay.dart';
 import '../../../../modules/drawing/presentation/widgets/gps_tracking_overlay.dart';
 import '../../../../modules/consultoria/clients/presentation/providers/field_providers.dart';
-import '../../../../modules/dashboard/providers/location_providers.dart';
+import '../../../../core/location/location_providers.dart';
 import '../../../../modules/produtor/data/producer_property_repository.dart';
 import '../../../../modules/visitas/presentation/controllers/geofence_controller.dart';
 import '../../../components/map/map_bottom_sheet.dart';

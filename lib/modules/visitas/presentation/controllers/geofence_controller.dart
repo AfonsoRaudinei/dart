@@ -8,8 +8,8 @@ import 'package:soloforte_app/modules/visitas/domain/models/geofence_state.dart'
 import 'package:soloforte_app/modules/visitas/domain/models/visit_session.dart';
 import 'package:soloforte_app/modules/visitas/domain/visit_route_advance.dart';
 import 'package:soloforte_app/modules/visitas/domain/visit_route_notification.dart';
-import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
-import 'package:soloforte_app/modules/dashboard/providers/location_providers.dart';
+import 'package:soloforte_app/core/location/user_location_fix.dart';
+import 'package:soloforte_app/core/location/location_providers.dart';
 import '../controllers/visit_controller.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup.dart';
 import 'package:soloforte_app/core/contracts/i_field_lookup_geofence_provider.dart';

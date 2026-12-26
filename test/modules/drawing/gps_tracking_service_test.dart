@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
+import 'package:soloforte_app/core/location/location_settings.dart';
 import 'package:soloforte_app/modules/drawing/domain/services/gps_tracking_service.dart';
 
 void main() {

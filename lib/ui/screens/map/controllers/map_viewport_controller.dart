@@ -19,9 +19,9 @@ import '../../../../modules/produtor/data/producer_property_repository.dart';
 import '../../../components/map/widgets/producer_map_context_card.dart';
 import '../handlers/visit_check_in_map_focus.dart';
 import '../providers/map_session_camera_provider.dart';
-import '../../../../modules/dashboard/domain/location_state.dart';
-import '../../../../modules/dashboard/providers/location_providers.dart';
-import '../../../../modules/dashboard/services/location_service.dart';
+import '../../../../core/location/location_state.dart';
+import '../../../../core/location/location_providers.dart';
+import '../../../../core/location/location_service.dart';
 import '../../../../modules/drawing/domain/models/drawing_models.dart';
 import '../../../../modules/drawing/presentation/providers/drawing_provider.dart';
 

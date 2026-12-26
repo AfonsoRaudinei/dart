@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/core/permissions/location_permission_gate.dart';
-import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
-import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
+import 'package:soloforte_app/core/location/user_location_fix.dart';
+import 'package:soloforte_app/core/location/location_settings.dart';
 
 typedef PositionStreamFactory =
     Stream<Position> Function(LocationSettings locationSettings);

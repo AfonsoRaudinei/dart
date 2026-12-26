@@ -43,7 +43,7 @@ import '../../modules/consultoria/clients/presentation/farm_map_download_control
 import 'public_map/public_access_cta_policy.dart';
 import 'side_menu_overlay.dart';
 import 'smart_button.dart';
-import '../../modules/dashboard/services/location_service.dart';
+import '../../core/location/location_service.dart';
 
 /// Host estável do FAB global.
 ///
