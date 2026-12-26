@@ -160,15 +160,37 @@ void main() {
         'user_id': 'consultant-1',
         'cached_by_user_id': 'producer-1',
         'remote_id': 'remote-nodulo',
+        'group_id': 'remote-nodulo',
         'category': 'nodulos',
       });
 
       final repository = OccurrenceRepository();
       final all = await repository.getAllAuthorizedOccurrences();
       final group = await repository.getOccurrencesByGroupId('remote-nodulo');
+      final stats = await repository.getStats();
 
       expect(all.map((item) => item.id), ['remote-nodulo']);
       expect(group.map((item) => item.id), ['remote-nodulo']);
+      expect(stats['total'], 1);
+    });
+
+    test('histórico do pin acha a cópia pelo remote_id e não repete o registro', () async {
+      LocalSessionIdentity.remember('producer-1');
+      await insertRaw('remote-nodulo_cache_producer-1', {
+        'user_id': 'consultant-1',
+        'cached_by_user_id': 'producer-1',
+        'remote_id': 'remote-nodulo',
+        'client_id': 'client-1',
+        'category': 'nodulos',
+      });
+
+      final group = await OccurrenceRepository().getOccurrencesByGroupId(
+        'remote-nodulo',
+      );
+
+      expect(group.map((item) => item.id), [
+        'remote-nodulo_cache_producer-1',
+      ]);
     });
 
     test('produtor continua lendo a cópia com cached_by da conta atual', () async {
@@ -188,6 +210,7 @@ void main() {
       expect(found.map((item) => item.id), [
         'remote-nodulo_cache_producer-1',
       ]);
+      expect((await OccurrenceRepository().getStats())['total'], 1);
     });
 
     test('cached_by_user_id do usuário atual é retornada', () async {
