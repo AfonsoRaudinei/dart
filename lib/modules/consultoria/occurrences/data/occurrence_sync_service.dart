@@ -20,6 +20,7 @@ import 'package:soloforte_app/core/utils/app_logger.dart';
 import '../../relatorio_visita/data/occurrence_audio_remote.dart';
 import '../domain/occurrence.dart';
 import '../domain/occurrence_andamento.dart';
+import 'occurrence_cache_retirement.dart';
 import 'occurrence_photo_upload.dart';
 import 'shared_pin_notice.dart';
 import 'shared_pin_push.dart';
@@ -367,6 +368,8 @@ class OccurrenceSyncService {
 
     if (!isOwned) {
       await _removeLegacySharedCache(db, remoteId, currentUserId);
+    } else {
+      await retireCacheCopiesOfOwnedPull(db, remoteId);
     }
 
     if (remote['deleted_at'] != null) {
