@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:soloforte_app/modules/consultoria/occurrences/data/occurrence_cache_retirement.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/data/occurrence_repository.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
@@ -620,6 +621,42 @@ void main() {
       expect(rows, hasLength(1));
       expect(rows.single['description'], 'Ferrugem');
       expect(rows.single['field_id'], 'field-1');
+    });
+
+    test('pull da linha própria tira a cópia _cache_ da leitura', () async {
+      await db.execute(
+        'CREATE TABLE occurrences ('
+        'id TEXT PRIMARY KEY, remote_id TEXT, cached_by_user_id TEXT, '
+        'sync_status TEXT, deleted_at TEXT, updated_at TEXT)',
+      );
+      await db.insert('occurrences', {
+        'id': 'remote-nodulo',
+        'remote_id': 'remote-nodulo',
+        'cached_by_user_id': null,
+        'sync_status': 'synced',
+      });
+      await db.insert('occurrences', {
+        'id': 'remote-nodulo_cache_producer-1',
+        'remote_id': 'remote-nodulo',
+        'cached_by_user_id': 'producer-1',
+        'sync_status': 'synced',
+      });
+
+      await retireCacheCopiesOfOwnedPull(db, 'remote-nodulo');
+
+      final owned = await db.query(
+        'occurrences',
+        where: 'id = ?',
+        whereArgs: ['remote-nodulo'],
+      );
+      final cache = await db.query(
+        'occurrences',
+        where: 'id = ?',
+        whereArgs: ['remote-nodulo_cache_producer-1'],
+      );
+      expect(owned.single['deleted_at'], isNull);
+      expect(cache.single['sync_status'], 'deleted_local');
+      expect(cache.single['deleted_at'], isNotNull);
     });
 
     test('pull de linha nova deixa field_id nulo', () async {
