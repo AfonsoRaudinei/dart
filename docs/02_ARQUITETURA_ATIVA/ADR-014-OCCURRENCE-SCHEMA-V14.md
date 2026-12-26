@@ -154,5 +154,5 @@ As 11 colunas V14 continuam na migração (`lib/core/database/database_migration
 
 - Ocorrências vivem em `lib/modules/consultoria/occurrences/` (entidade `domain/occurrence.dart`, formulário `presentation/widgets/occurrence_creation_sheet.dart`). `lib/modules/operacao/` só tem `AGENTS.md`.
 - `occurrencesListProvider` e `OccurrenceController` estão em `lib/modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart:25` e `:120`. `OccurrenceController` não é `StateNotifier`.
-- `EstadioData` / `kEstadios` (17 códigos) estão em `lib/core/domain/soy_phenology.dart:7` e `:23-220`. `occurrence_fenologia_data.dart` reexporta esse catálogo (`lib/modules/consultoria/occurrences/presentation/widgets/occurrence_fenologia_data.dart:4-5`).
+- `EstadioData` / `kEstadios` (17 códigos) estão em `lib/core/domain/soy_phenology.dart:7` e `:23-232`. `occurrence_fenologia_data.dart` reexporta esse catálogo (`lib/modules/consultoria/occurrences/presentation/widgets/occurrence_fenologia_data.dart:4-5`).
 - Fotos da ocorrência passam por `soloforte_photo_picker_sheet.dart`, que chama `ImagePicker` (`lib/core/widgets/photo/soloforte_photo_picker_sheet.dart:54`, `:92`).
