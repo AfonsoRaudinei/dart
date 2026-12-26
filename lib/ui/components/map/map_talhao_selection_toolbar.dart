@@ -102,7 +102,21 @@ class _MapTalhaoSelectionToolbarState
 
   @override
   Widget build(BuildContext context) {
-    final controller = ref.watch(drawingControllerProvider);
+    // ChangeNotifier mutável: o select devolve um recorte com igualdade de
+    // valor. `features` nasce lista nova a cada leitura; aqui a toolbar lê
+    // seleção e modos, e `selectedFeature` troca de instância quando o dado muda.
+    ref.watch(
+      drawingControllerProvider.select(
+        (c) => (
+          c.isMultiSelectEnabled,
+          c.featureActionsMode,
+          c.currentState,
+          c.interactionMode,
+          c.selectedFeature,
+        ),
+      ),
+    );
+    final controller = ref.read(drawingControllerProvider);
     final sheetIsDraw = ref.watch(
       mapSheetStateProvider.select((s) => s?.type == MapSheetType.draw),
     );
@@ -135,8 +149,9 @@ class _MapTalhaoSelectionToolbarState
     final showStatusPanel = showStatus && statusPanelFieldId == feature.id;
     final ndviOverlayHere =
         overlayFieldId != null && overlayFieldId == feature.id;
-    final indexExpandedFieldId =
-        ref.watch(mapNdviToolbarExpandedFieldIdProvider);
+    final indexExpandedFieldId = ref.watch(
+      mapNdviToolbarExpandedFieldIdProvider,
+    );
     final showIndexRow =
         !showStatusPanel &&
         ndviOverlayHere &&
@@ -167,13 +182,10 @@ class _MapTalhaoSelectionToolbarState
     });
 
     final featureBounds = drawingFeatureScreenBounds(
-      drawingFeatureScreenOffsets(
-        feature,
-        (latLng) {
-          final p = widget.mapController.camera.latLngToScreenPoint(latLng);
-          return Offset(p.x, p.y);
-        },
-      ),
+      drawingFeatureScreenOffsets(feature, (latLng) {
+        final p = widget.mapController.camera.latLngToScreenPoint(latLng);
+        return Offset(p.x, p.y);
+      }),
     );
 
     final offset = resolveMapTalhaoToolbarOffset(
