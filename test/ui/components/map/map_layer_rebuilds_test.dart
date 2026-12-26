@@ -22,6 +22,7 @@ import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.
     hide SyncStatus;
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
 import 'package:soloforte_app/modules/drawing/data/repositories/drawing_repository.dart';
+import 'package:soloforte_app/modules/drawing/domain/drawing_visible_field_id.dart';
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart';
 import 'package:soloforte_app/modules/drawing/presentation/providers/drawing_provider.dart';
 import 'package:soloforte_app/modules/produtor/data/producer_link_models.dart';
@@ -93,6 +94,7 @@ DrawingFeature _squareFeature({
   String nome = 'T1',
   double west = 0,
   double south = 0,
+  bool ativo = true,
 }) {
   final now = DateTime(2026);
   return DrawingFeature(
@@ -117,7 +119,7 @@ DrawingFeature _squareFeature({
       autorTipo: AuthorType.consultor,
       areaHa: 1,
       versao: 1,
-      ativo: true,
+      ativo: ativo,
       createdAt: now,
       updatedAt: now,
       syncStatus: SyncStatus.synced,
@@ -253,7 +255,6 @@ void main() {
         ],
       );
       final hostKey = GlobalKey<_HostState>();
-      void onTap(Occurrence _) {}
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -261,13 +262,17 @@ void main() {
           child: MaterialApp(
             home: _Host(
               key: hostKey,
-              builder: () => FlutterMap(
+              builder: (host) => FlutterMap(
                 options: const MapOptions(
                   initialCenter: LatLng(-10.25, -48.32),
                   initialZoom: 14,
                 ),
                 children: [
-                  IsolatedOccurrenceMarkersLayer(onOccurrenceTap: onTap),
+                  // Tear-off de método: instância nova a cada build, como
+                  // `_handleOccurrencePinTap` em PrivateMapScreen.
+                  IsolatedOccurrenceMarkersLayer(
+                    onOccurrenceTap: host.handleOccurrenceTap,
+                  ),
                 ],
               ),
             ),
@@ -608,6 +613,67 @@ void main() {
       },
     );
 
+    test(
+      'visibleMapFieldIdProvider re-resolve id inativo depois de loadFeatures',
+      () async {
+        final active = _squareFeature(id: 'novo', nome: 'Th 2');
+        final inactive = _squareFeature(
+          id: 'antigo',
+          nome: 'Talhão 6',
+          ativo: false,
+        );
+        final repo = _MemoryDrawingRepo([active]);
+        final controller = _PingDrawingController(repo);
+        addTearDown(controller.dispose);
+        await controller.loadFeatures();
+
+        var resolves = 0;
+        final container = ProviderContainer(
+          overrides: [
+            drawingControllerProvider.overrideWith((ref) => controller),
+            drawingVisibleFieldResolverProvider.overrideWithValue(
+              _StoredAwareResolver(repo, controller, () => resolves++),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        expect(
+          await container.read(visibleMapFieldIdProvider('antigo').future),
+          'antigo',
+          reason: 'sem o tombstone no repositório o id cru permanece',
+        );
+        final afterFirst = resolves;
+        expect(afterFirst, greaterThan(0));
+        expect(controller.features.map((feature) => feature.id), ['novo']);
+
+        final activeKeyBefore = visibleMapFieldFeaturesSelectKey(controller);
+        repo.features = [active, inactive];
+        await controller.loadFeatures();
+        expect(
+          controller.features.map((feature) => feature.id),
+          ['novo'],
+          reason: 'loadFeatures materializa o inativo sem mudar as ativas',
+        );
+        expect(
+          visibleMapFieldFeaturesSelectKey(controller),
+          activeKeyBefore,
+          reason: 'o recorte das ativas não muda quando só entra o tombstone',
+        );
+
+        expect(
+          await container.read(visibleMapFieldIdProvider('antigo').future),
+          'novo',
+        );
+        expect(
+          resolves,
+          greaterThan(afterFirst),
+          reason:
+              'id inativo precisa re-resolver depois que loadFeatures grava o tombstone',
+        );
+      },
+    );
+
     testWidgets(
       'camada do vínculo ignora notify irrelevante e some quando a cópia entra',
       (tester) async {
@@ -759,10 +825,36 @@ class _CountingResolver implements IDrawingVisibleFieldResolver {
   }
 }
 
+/// Espelha o resolver de produção: ativas primeiro, depois o registro gravado.
+class _StoredAwareResolver implements IDrawingVisibleFieldResolver {
+  _StoredAwareResolver(this.repo, this.controller, this.onResolve);
+
+  final _MemoryDrawingRepo repo;
+  final DrawingController controller;
+  final void Function() onResolve;
+
+  @override
+  Future<String?> resolveVisibleFieldId(String fieldId) async {
+    onResolve();
+    final active = controller.features;
+    final fromActive = resolveVisibleDrawingId(
+      fieldId: fieldId,
+      activeFeatures: active,
+    );
+    if (fromActive != null) return fromActive;
+    final stored = await repo.getFeatureById(fieldId);
+    return resolveVisibleDrawingId(
+      fieldId: fieldId,
+      activeFeatures: active,
+      storedById: stored,
+    );
+  }
+}
+
 class _Host extends StatefulWidget {
   const _Host({super.key, required this.builder});
 
-  final Widget Function() builder;
+  final Widget Function(_HostState host) builder;
 
   @override
   State<_Host> createState() => _HostState();
@@ -771,8 +863,10 @@ class _Host extends StatefulWidget {
 class _HostState extends State<_Host> {
   void bump() => setState(() {});
 
+  void handleOccurrenceTap(Occurrence _) {}
+
   @override
   Widget build(BuildContext context) {
-    return widget.builder();
+    return widget.builder(this);
   }
 }
