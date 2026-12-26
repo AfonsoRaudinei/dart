@@ -374,6 +374,8 @@ void main() {
 
         expect(find.text('Corrigir posição'), findsOneWidget);
 
+        await tester.ensureVisible(find.text('Corrigir posição'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Corrigir posição'));
         await tester.pumpAndSettle();
 

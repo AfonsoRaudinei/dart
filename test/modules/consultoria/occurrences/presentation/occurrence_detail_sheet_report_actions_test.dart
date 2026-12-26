@@ -125,6 +125,7 @@ void main() {
       expect(find.textContaining('Urgência'), findsNothing);
 
       await tester.ensureVisible(find.text('Exportar localização'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Exportar localização'));
       await tester.pumpAndSettle();
       expect(exported?.id, 'occ-$kOccurrenceAreaVisitadaCategory');
@@ -217,7 +218,8 @@ void main() {
 
       expect(find.text('Abrir relatório'), findsOneWidget);
       expect(find.text('Exportar HTML'), findsOneWidget);
-      expect(find.text('Editar'), findsOneWidget);
+      // Editar no cabeçalho e no card de dados.
+      expect(find.text('Editar'), findsNWidgets(2));
       await tester.scrollUntilVisible(find.text('Excluir ocorrência'), 200);
       expect(find.text('Excluir ocorrência'), findsOneWidget);
       expect(OccurrenceDetailSheet.occurrencePinCorrectionEligible(mine), isTrue);

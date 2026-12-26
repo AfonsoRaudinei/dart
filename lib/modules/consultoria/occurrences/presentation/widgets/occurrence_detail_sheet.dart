@@ -273,17 +273,33 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     );
   }
 
+  static String _othersInPinNote(int others) {
+    if (others <= 0) return '';
+    return others == 1
+        ? '\n\nO outro registro do pin continua.'
+        : '\n\nOs outros $others registros do pin continuam.';
+  }
+
+  /// Exclui [target] depois de confirmar, dizendo qual registro será apagado.
+  ///
+  /// [closeDetail] fecha a ficha quando o registro excluído é o que está
+  /// aberto; no histórico, excluir outro registro mantém a ficha aberta.
+  /// [othersInPin] são os demais registros do pin, que continuam.
   Future<void> _confirmDelete(
     BuildContext context,
     WidgetRef ref,
-    Occurrence live,
-  ) async {
+    Occurrence target, {
+    required bool closeDetail,
+    int othersInPin = 0,
+  }) async {
+    final label = _labelForCategory(target.category);
+    final when = DateFormat('dd/MM/yyyy HH:mm').format(target.createdAt);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Excluir ocorrência?'),
-        content: const Text(
-          'A ocorrência será ocultada do mapa e marcada para sincronização.',
+        title: Text('Excluir $label?'),
+        content: Text(
+          'Registro de $when. Ele sai do mapa e do histórico deste pin.${_othersInPinNote(othersInPin)}',
         ),
         actions: [
           TextButton(
@@ -300,10 +316,15 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
-    await ref.read(occurrenceRepositoryProvider).softDeleteOccurrence(live.id);
+    await ref
+        .read(occurrenceRepositoryProvider)
+        .softDeleteOccurrence(target.id);
     ref.invalidate(occurrencesListProvider);
+    ref.invalidate(
+      occurrenceGroupHistoryProvider(resolveOccurrenceGroupId(target)),
+    );
     if (!context.mounted) return;
-    Navigator.of(context).pop();
+    if (closeDetail) Navigator.of(context).pop();
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Ocorrência excluída.')));
@@ -638,6 +659,11 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                     ),
                     child: Column(
                       children: [
+                        _DataCardHeader(
+                          onEdit: isReadOnly
+                              ? null
+                              : () => _openEditSheet(context, ref, live),
+                        ),
                         for (var i = 0; i < detailRows.length; i++)
                           _DetailRow(
                             isDark: isDark,
@@ -663,13 +689,14 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                         cardRadius: cardRadius,
                         onExportLocation: onExportLocation,
                       ),
-                      if (hasMapPin)
+                      if (hasMapPin || !isReadOnly)
                         SheetActionGroup(
                           padding: const EdgeInsets.only(top: 12),
                           color: cardBg,
                           radius: cardRadius,
                           children: [
-                            if (allowPinCorrection &&
+                            if (hasMapPin &&
+                                allowPinCorrection &&
                                 occurrencePinCorrectionEligible(live))
                               SheetActionRow(
                                 icon: Icons.open_with_rounded,
@@ -681,13 +708,35 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                                       live,
                                     ),
                               ),
-                            OccurrenceHideFromMapButton(occurrenceId: live.id),
+                            if (hasMapPin)
+                              OccurrenceHideFromMapButton(
+                                occurrenceId: live.id,
+                              ),
+                            if (!isReadOnly)
+                              SheetActionRow(
+                                icon: Icons.add_circle_outline,
+                                label: 'Nova ocorrência',
+                                onTap: () => openOccurrenceContinuationSheet(
+                                  context,
+                                  ref,
+                                  live,
+                                ),
+                              ),
                           ],
                         ),
                       if (live.groupId?.trim().isNotEmpty == true)
                         OccurrenceGroupHistoryBlock(
                           groupId: live.groupId!.trim(),
                           currentOccurrenceId: live.id,
+                          readOnly: isReadOnly,
+                          onEdit: (item) => _openEditSheet(context, ref, item),
+                          onDelete: (item, othersInPin) => _confirmDelete(
+                            context,
+                            ref,
+                            item,
+                            closeDetail: item.id == live.id,
+                            othersInPin: othersInPin,
+                          ),
                         ),
                       if (!isReadOnly)
                         SheetActionGroup(
@@ -696,18 +745,14 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                           radius: cardRadius,
                           children: [
                             SheetActionRow(
-                              icon: Icons.add_circle_outline,
-                              label: 'Nova ocorrência',
-                              onTap: () => openOccurrenceContinuationSheet(
+                              label: 'Excluir ocorrência',
+                              destructive: true,
+                              onTap: () => _confirmDelete(
                                 context,
                                 ref,
                                 live,
+                                closeDetail: true,
                               ),
-                            ),
-                            SheetActionRow(
-                              label: 'Excluir ocorrência',
-                              destructive: true,
-                              onTap: () => _confirmDelete(context, ref, live),
                             ),
                           ],
                         ),

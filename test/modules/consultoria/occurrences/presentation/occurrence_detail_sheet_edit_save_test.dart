@@ -99,11 +99,11 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
-        find.text('Editar'),
+        find.byKey(const ValueKey('data_card_edit')),
         120,
         scrollable: find.byType(Scrollable),
       );
-      await tester.tap(find.text('Editar'));
+      await tester.tap(find.byKey(const ValueKey('data_card_edit')));
       await tester.pumpAndSettle();
 
       expect(find.text('Editar Ocorrência'), findsOneWidget);
