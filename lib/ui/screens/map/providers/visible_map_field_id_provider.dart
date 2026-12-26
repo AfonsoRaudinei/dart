@@ -34,8 +34,26 @@ final visibleMapFieldIdProvider = FutureProvider.family<String?, String>((
   ref,
   rawFieldId,
 ) {
-  ref.watch(drawingControllerProvider.select(visibleMapFieldFeaturesSelectKey));
   if (rawFieldId.isEmpty) return Future.value(null);
+
+  final idIsActive = ref.watch(
+    drawingControllerProvider.select(
+      (controller) =>
+          controller.features.any((feature) => feature.id == rawFieldId),
+    ),
+  );
+  if (idIsActive) {
+    // Id ativo: o recorte das features basta; notify irrelevante não resolve.
+    ref.watch(
+      drawingControllerProvider.select(visibleMapFieldFeaturesSelectKey),
+    );
+  } else {
+    // Id fora das ativas: o resolver lê o registro inativo no repositório.
+    // O select só das ativas não muda quando [loadFeatures] materializa o
+    // tombstone, então observa o controller sem recorte.
+    ref.watch(drawingControllerProvider);
+  }
+
   return ref
       .read(drawingVisibleFieldResolverProvider)
       .resolveVisibleFieldId(rawFieldId)
