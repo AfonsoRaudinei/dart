@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
 import 'package:soloforte_app/modules/settings/domain/settings_models.dart';
 
@@ -27,6 +28,7 @@ void main() {
   });
 
   tearDown(() async {
+    LocalSessionIdentity.resetForTesting();
     if (await tempDir.exists()) {
       await tempDir.delete(recursive: true);
     }
@@ -92,5 +94,30 @@ void main() {
     expect(File(restored.logoPath!).existsSync(), isTrue);
     expect(restored.remoteUrl, 'https://cdn.example.com/logo.png');
     expect(restored.syncStatus, 'synced');
+  });
+
+  test('logo da conta anterior não aparece para outro usuário', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final repo = SettingsRepository(prefs);
+    final local = File('${tempDir.path}/logo_a.png');
+    await local.writeAsBytes(_pngBytes(size: 128));
+
+    await repo.saveReportBranding(
+      ReportBrandingState(
+        brandName: 'Consultoria A',
+        logoPath: local.path,
+        localPath: local.path,
+        remoteUrl: 'https://cdn.example.com/a.png',
+        userId: 'user-a',
+        syncStatus: 'synced',
+      ),
+    );
+
+    LocalSessionIdentity.remember('user-b');
+    final loaded = repo.loadReportBranding();
+    expect(loaded.logoPath, isNull);
+    expect(loaded.brandName, isNull);
+    expect(loaded.remoteUrl, isNull);
+    expect(loaded.userId, 'user-a');
   });
 }
