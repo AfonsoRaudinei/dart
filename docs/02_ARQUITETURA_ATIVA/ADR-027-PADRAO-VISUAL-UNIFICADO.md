@@ -236,3 +236,14 @@ fi
 *Tokens extraídos de screenshot real em produção (IMG_3809.png).*  
 *Divergências visuais em outros módulos devem usar estes tokens como correção.*  
 *ADR-026 reservado para `IVisitWriter` — não reutilizar este número.*
+
+---
+
+## Estado atual (Dez/2026)
+
+- `lib/core/ui/sheets/` tem 11 arquivos, não 5: além dos previstos, `solo_forte_sheet_visuals.dart`, `sheet_keyboard_inset.dart`, `sheet_close_button.dart`, `sheet_client_search_field.dart`, `widgets/sheet_action_group.dart`, `widgets/sheet_action_button.dart`.
+- Os tokens escuros `0xFF1C1C1E` etc. continuam em `sheet_tokens.dart:31-45`. A cor efetiva do sheet resolve por tema (Verde claro · Azul iOS · Black) em `SoloForteSheetVisuals.of` (`solo_forte_sheet_visuals.dart:7-32`) e `resolveSoloForteSheetBackgroundColor` (`soloforte_sheet.dart:11-27`).
+- `showModalBottomSheet` em `lib/` aparece só em `soloforte_sheet.dart:160`. REGRA-SHEET-1 segue em `tool/arch_check.sh:486-498`. Há também REGRA-SHEET-VISUALS-1 / CONTRAST-1 (`:843-914`).
+- DT-027-1: `OccurrenceCreationSheet` no mapa é conteúdo do `MapBottomSheet` (`map_bottom_sheet.dart:602-611`), não um `showModalBottomSheet` próprio. Edição a partir do detalhe usa `showSoloForteSheet` (`occurrence_detail_sheet.dart:246`).
+- DT-027-2: `client_detail_sub_widgets.dart:267` chama `showSoloForteSheet`.
+- DT-027-3: `client_edit_form.dart` não chama sheet; `client_edit_form_sheets.dart` usa `showSoloForteSheet`.
