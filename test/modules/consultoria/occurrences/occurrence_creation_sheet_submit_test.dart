@@ -90,15 +90,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Salvar'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
+    // O banner de erro fica no topo da lista rolável.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('occurrence_submit_error_banner')),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(confirmCalls, 0);
-    expect(find.byKey(const Key('occurrence_submit_error_banner')), findsOneWidget);
     expect(
-      find.textContaining('Ponto do mapa inválido'),
+      find.byKey(const Key('occurrence_submit_error_banner')),
       findsOneWidget,
     );
+    expect(find.textContaining('Ponto do mapa inválido'), findsOneWidget);
   });
 
   testWidgets('fora do talhão, salvar sem cliente não chama onConfirm', (
@@ -180,7 +191,10 @@ void main() {
       find.byKey(const Key('occurrence_submit_error_banner')),
       step: const Offset(0, 150),
     );
-    expect(find.byKey(const Key('occurrence_submit_error_banner')), findsOneWidget);
+    expect(
+      find.byKey(const Key('occurrence_submit_error_banner')),
+      findsOneWidget,
+    );
     expect(find.text('Falha simulada no banco local.'), findsOneWidget);
 
     await _scrollToDescriptionField(tester);

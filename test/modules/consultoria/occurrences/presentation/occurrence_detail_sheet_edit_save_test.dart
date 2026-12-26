@@ -46,8 +46,7 @@ class _FakeOccurrenceRepository extends OccurrenceRepository {
   @override
   Future<List<Occurrence>> getAllAuthorizedOccurrences({
     Set<String> authorizedClientIds = const {},
-  }) async =>
-      const [];
+  }) async => const [];
 }
 
 void main() {
@@ -86,10 +85,8 @@ void main() {
           child: MaterialApp(
             home: Builder(
               builder: (context) => TextButton(
-                onPressed: () => OccurrenceDetailSheet.show(
-                  context,
-                  occurrence,
-                ),
+                onPressed: () =>
+                    OccurrenceDetailSheet.show(context, occurrence),
                 child: const Text('abrir-detalhe'),
               ),
             ),
@@ -110,6 +107,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Editar Ocorrência'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Salvar alterações'),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(OccurrenceCreationSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
       expect(find.text('Salvar alterações'), findsOneWidget);
 
       await tester.tap(find.text('Salvar alterações'));

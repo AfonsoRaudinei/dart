@@ -53,11 +53,21 @@ Padding _actionBarPadding(WidgetTester tester) {
   final paddings = tester.widgetList<Padding>(find.byType(Padding));
   return paddings.firstWhere((padding) {
     final resolved = padding.padding.resolve(TextDirection.ltr);
-    return resolved.left == 16 &&
-        resolved.right == 16 &&
+    return resolved.left == 0 &&
+        resolved.right == 0 &&
         resolved.top == 12 &&
         resolved.bottom > 20;
   });
+}
+
+/// As ações ficam no fim do scroll (não fixas): rola até elas.
+Future<void> _scrollToActions(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('Salvar'),
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pump();
 }
 
 Future<void> setKeyboardViewForTest(WidgetTester tester) async {
@@ -76,6 +86,7 @@ void main() {
     await setKeyboardViewForTest(tester);
     await tester.pumpWidget(_buildSheet());
     await tester.pump();
+    await _scrollToActions(tester);
 
     final list = tester.widget<ListView>(find.byType(ListView).first);
     expect(
@@ -100,10 +111,22 @@ void main() {
     expect(saveRect.bottom, lessThan(844 - 300));
   });
 
+  testWidgets('Cancelar/Salvar não ficam fixos: só aparecem ao rolar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_buildSheet(liftStickyActionsForKeyboard: false));
+    await tester.pump();
+    expect(find.text('Salvar'), findsNothing);
+    await _scrollToActions(tester);
+    expect(find.text('Salvar'), findsOneWidget);
+    expect(find.text('Cancelar'), findsOneWidget);
+  });
+
   testWidgets('host do mapa não soma teclado no footer', (tester) async {
     await setKeyboardViewForTest(tester);
     await tester.pumpWidget(_buildSheet(liftStickyActionsForKeyboard: false));
     await tester.pump();
+    await _scrollToActions(tester);
 
     final barPadding = _actionBarPadding(
       tester,

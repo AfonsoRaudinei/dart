@@ -545,194 +545,181 @@ class _OccurrenceCreationSheetState
     _watchTalhaoClient();
     return Material(
       color: sheetBg,
-      child: Column(
+      child: ListView(
+        controller: widget.scrollController,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         children: [
-          Expanded(
-            child: ListView(
-              controller: widget.scrollController,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                if (_buildSubmitErrorBanner() case final banner?) banner,
-                _buildFormHeader(
-                  accent: accent,
-                  muted: muted,
-                  titleColor: titleColor,
-                ),
-                _buildLocationLine(muted),
-                SizedBox(
-                  height: widget.compactHeader && !_isAreaVisitada ? 8 : 20,
-                ),
-
-                SheetSectionHeader(
-                  icon: Icon(
-                    Icons.person_outline,
-                    size: 18,
-                    color: isIos ? v.iconStroke : v.subtitleColor,
-                  ),
-                  label: _isAreaVisitada ? 'Cliente (opcional)' : 'Cliente',
-                ),
-                OccurrenceClientSelector(
-                  clientsFuture: _clientsFuture,
-                  selectedClient: _selectedClient,
-                  hintText: _isAreaVisitada
-                      ? 'Buscar cliente (opcional)'
-                      : 'Buscar cliente',
-                  onChanged: (value) => _patchForm(() {
-                    _clientTouched = true;
-                    _selectedClient = value;
-                    if (value == null) {
-                      _talhaoClientId = null;
-                      _draftClientId = null;
-                    }
-                  }),
-                ),
-                if (_isAreaVisitada && _selectedClient == null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Sem cliente agora? Você pode vincular depois na ficha.',
-                    style: TextStyle(color: muted, fontSize: 12, height: 1.35),
-                  ),
-                ],
-                const SizedBox(height: 20),
-
-                if (!_isAreaVisitada) ...[
-                  const OccurrenceSectionHeader(
-                    title: 'Categorias da Ocorrência',
-                  ),
-                  const SizedBox(height: 12),
-                  _CategoryPicker(
-                    selectedValue: _selectedCategoryValue,
-                    onSelected: _selectCategory,
-                  ),
-                  const SizedBox(height: 16),
-                  // Card da categoria colado nos chips; abre em sanfona.
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ..._cats
-                            .where(
-                              (cat) => cat != OccurrenceCategory.areaVisitada,
-                            )
-                            .map(
-                              (cat) => PremiumEntrance(
-                                key: ValueKey(cat),
-                                child: _buildCategorySection(cat),
-                              ),
-                            ),
-                      ],
-                    ),
-                  ),
-                  // Ordem de aplicação não faz sentido em Plantio nem Amostra.
-                  if (_cats.any(
-                    (c) =>
-                        c != OccurrenceCategory.areaVisitada &&
-                        c != OccurrenceCategory.plantio &&
-                        c != OccurrenceCategory.nodulos &&
-                        c != OccurrenceCategory.amostraSolo,
-                  )) ...[
-                    OccurrenceOrdemAplicacaoFields(
-                      acao: _ordem.acao,
-                      dose: _ordem.dose,
-                      quando: _ordem.quando,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                ],
-
-                if (!_isAreaVisitada) ...[
-                  if (!_isPlantio) ...[
-                    _buildPlantioDataBlock(),
-                    const SizedBox(height: 20),
-                  ],
-
-                  // Plantio já tem Execução/Emergência e Amostra de Solo não
-                  // depende do estádio: sem estádio fenológico nelas.
-                  if (!_isPlantio && !_isAmostraSolo) ...[
-                    const OccurrenceSectionHeader(title: 'Estádio Fenológico'),
-                    const SizedBox(height: 10),
-                    OccurrenceEstadioDropdown(
-                      selected: _estadio,
-                      expanded: _estadioCardExpanded,
-                      onChanged: _selectEstadio,
-                      onToggleCard: () => _patchForm(
-                        () => _estadioCardExpanded = !_estadioCardExpanded,
-                      ),
-                    ),
-                    if (_buildEstadioSugeridoHint(muted) case final hint?) hint,
-                    const SizedBox(height: 20),
-                  ],
-
-                  _buildUrgencySelector(),
-                  const SizedBox(height: 20),
-                ],
-
-                OccurrenceDarkField(
-                  controller: _descCtrl,
-                  label: _isAreaVisitada ? 'Notas (opcional)' : 'Observações',
-                  hint: _isAreaVisitada
-                      ? 'Ex.: trecho da estrada, entrada do talhão…'
-                      : 'Descreva a ocorrência…',
-                  maxLines: 4,
-                ),
-                if (!_isAreaVisitada) ...[
-                  const SizedBox(height: 16),
-                  OccurrenceAudioField(
-                    storedPath: _audioPath,
-                    durationSec: _audioDurationSec,
-                    enabled: !_isSaving,
-                    onChanged: (value) {
-                      _patchForm(() {
-                        _audioPath = value.path;
-                        _audioDurationSec = value.durationSec;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  _buildPhotoActionSection(),
-                  const SizedBox(height: 20),
-                ],
-              ],
-            ),
+          if (_buildSubmitErrorBanner() case final banner?) banner,
+          _buildFormHeader(
+            accent: accent,
+            muted: muted,
+            titleColor: titleColor,
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, actionBarBottomPadding),
-              child: Row(
+          _buildLocationLine(muted),
+          SizedBox(height: widget.compactHeader && !_isAreaVisitada ? 8 : 20),
+
+          SheetSectionHeader(
+            icon: Icon(
+              Icons.person_outline,
+              size: 18,
+              color: isIos ? v.iconStroke : v.subtitleColor,
+            ),
+            label: _isAreaVisitada ? 'Cliente (opcional)' : 'Cliente',
+          ),
+          OccurrenceClientSelector(
+            clientsFuture: _clientsFuture,
+            selectedClient: _selectedClient,
+            hintText: _isAreaVisitada
+                ? 'Buscar cliente (opcional)'
+                : 'Buscar cliente',
+            onChanged: (value) => _patchForm(() {
+              _clientTouched = true;
+              _selectedClient = value;
+              if (value == null) {
+                _talhaoClientId = null;
+                _draftClientId = null;
+              }
+            }),
+          ),
+          if (_isAreaVisitada && _selectedClient == null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Sem cliente agora? Você pode vincular depois na ficha.',
+              style: TextStyle(color: muted, fontSize: 12, height: 1.35),
+            ),
+          ],
+          const SizedBox(height: 20),
+
+          if (!_isAreaVisitada) ...[
+            const OccurrenceSectionHeader(title: 'Categorias da Ocorrência'),
+            const SizedBox(height: 12),
+            _CategoryPicker(
+              selectedValue: _selectedCategoryValue,
+              onSelected: _selectCategory,
+            ),
+            const SizedBox(height: 16),
+            // Card da categoria colado nos chips; abre em sanfona.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    flex: 2,
-                    child: SheetActionButton(
-                      label: 'Cancelar',
-                      role: SheetActionRole.secondary,
-                      onPressed: _isSaving ? null : _handleCancel,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 3,
-                    child: PressableScale(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(v.ctaRadius),
-                          boxShadow: _isSaving ? null : v.ctaShadows,
-                        ),
-                        child: SheetActionButton(
-                          label: _isSaving
-                              ? 'Salvando...'
-                              : _primarySaveButtonLabel,
-                          onPressed: _isSaving ? null : _submit,
+                  ..._cats
+                      .where((cat) => cat != OccurrenceCategory.areaVisitada)
+                      .map(
+                        (cat) => PremiumEntrance(
+                          key: ValueKey(cat),
+                          child: _buildCategorySection(cat),
                         ),
                       ),
-                    ),
-                  ),
                 ],
               ),
+            ),
+            // Ordem de aplicação não faz sentido em Plantio nem Amostra.
+            if (_cats.any(
+              (c) =>
+                  c != OccurrenceCategory.areaVisitada &&
+                  c != OccurrenceCategory.plantio &&
+                  c != OccurrenceCategory.nodulos &&
+                  c != OccurrenceCategory.amostraSolo,
+            )) ...[
+              OccurrenceOrdemAplicacaoFields(
+                acao: _ordem.acao,
+                dose: _ordem.dose,
+                quando: _ordem.quando,
+              ),
+              const SizedBox(height: 16),
+            ],
+          ],
+
+          if (!_isAreaVisitada) ...[
+            if (!_isPlantio) ...[
+              _buildPlantioDataBlock(),
+              const SizedBox(height: 20),
+            ],
+
+            // Plantio já tem Execução/Emergência e Amostra de Solo não
+            // depende do estádio: sem estádio fenológico nelas.
+            if (!_isPlantio && !_isAmostraSolo) ...[
+              const OccurrenceSectionHeader(title: 'Estádio Fenológico'),
+              const SizedBox(height: 10),
+              OccurrenceEstadioDropdown(
+                selected: _estadio,
+                expanded: _estadioCardExpanded,
+                onChanged: _selectEstadio,
+                onToggleCard: () => _patchForm(
+                  () => _estadioCardExpanded = !_estadioCardExpanded,
+                ),
+              ),
+              if (_buildEstadioSugeridoHint(muted) case final hint?) hint,
+              const SizedBox(height: 20),
+            ],
+
+            _buildUrgencySelector(),
+            const SizedBox(height: 20),
+          ],
+
+          OccurrenceDarkField(
+            controller: _descCtrl,
+            label: _isAreaVisitada ? 'Notas (opcional)' : 'Observações',
+            hint: _isAreaVisitada
+                ? 'Ex.: trecho da estrada, entrada do talhão…'
+                : 'Descreva a ocorrência…',
+            maxLines: 4,
+          ),
+          if (!_isAreaVisitada) ...[
+            const SizedBox(height: 16),
+            OccurrenceAudioField(
+              storedPath: _audioPath,
+              durationSec: _audioDurationSec,
+              enabled: !_isSaving,
+              onChanged: (value) {
+                _patchForm(() {
+                  _audioPath = value.path;
+                  _audioDurationSec = value.durationSec;
+                });
+              },
+            ),
+            const SizedBox(height: 20),
+            _buildPhotoActionSection(),
+            const SizedBox(height: 20),
+          ],
+          // Ações no fim do conteúdo (rolam junto), como em
+          // Resultado/Avaliação — não fixas na tela.
+          Padding(
+            padding: EdgeInsets.fromLTRB(0, 12, 0, actionBarBottomPadding),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: SheetActionButton(
+                    label: 'Cancelar',
+                    role: SheetActionRole.secondary,
+                    onPressed: _isSaving ? null : _handleCancel,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: PressableScale(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(v.ctaRadius),
+                        boxShadow: _isSaving ? null : v.ctaShadows,
+                      ),
+                      child: SheetActionButton(
+                        label: _isSaving
+                            ? 'Salvando...'
+                            : _primarySaveButtonLabel,
+                        onPressed: _isSaving ? null : _submit,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
