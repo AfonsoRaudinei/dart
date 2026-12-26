@@ -60,7 +60,8 @@ find({ no_chdir => 1, wanted => sub {
   $src =~ s{('''.*?'''|""".*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/}{$1 // ' '}ges;
 
   # A diretiva vai até o ";" (pode quebrar linha e ter import condicional).
-  while ($src =~ /(?:^|(?<=;))[ \t]*(?:import|export)\s*(['"][^;]*);/mg) {
+  # Metadata Dart (@Deprecated('x'), @pragma(...), …) pode preceder import/export.
+  while ($src =~ /(?:^|(?<=;))[ \t]*(?:@\w[\w.]*(?:\s*\([^)]*\))?\s*)*(?:import|export)\s*(['"][^;]*);/mg) {
     my $body = $1;
     while ($body =~ /(['"])(.*?)\1/g) {
       my $target = resolve($path, $2) // next;
