@@ -194,7 +194,7 @@ class _MapMarkSheetState extends ConsumerState<MapMarkSheet> {
                     tooltip: 'Fechar',
                     color: const Color(0xFFFF3B30),
                     size: 22,
-                    hitSize: 30,
+                    hitSize: 48,
                     onPressed: _requestClose,
                   ),
                 ),
