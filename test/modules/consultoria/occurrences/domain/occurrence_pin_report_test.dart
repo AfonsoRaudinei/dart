@@ -86,6 +86,60 @@ void main() {
     expect(occurrencePinReportCountLabel(1), '');
   });
 
+  test('cópia _cache_ não repete o registro no cartão nem na sequência', () {
+    final owned = Occurrence(
+      id: 'remote-nodulo',
+      remoteId: 'remote-nodulo',
+      groupId: 'remote-nodulo',
+      type: 'Média',
+      description: 'Baixa nodulação',
+      category: 'nodulos',
+      status: 'draft',
+      createdAt: DateTime.utc(2026, 12, 7, 18, 13),
+    );
+    final cache = Occurrence(
+      id: 'remote-nodulo_cache_producer-1',
+      remoteId: 'remote-nodulo',
+      cachedByUserId: 'producer-1',
+      type: 'Média',
+      description: 'Baixa nodulação',
+      category: 'nodulos',
+      status: 'draft',
+      createdAt: DateTime.utc(2026, 12, 7, 18, 13),
+    );
+    final continuation = Occurrence(
+      id: 'insetos-1',
+      remoteId: 'insetos-1',
+      groupId: 'remote-nodulo',
+      type: 'Média',
+      description: 'Insetos',
+      category: 'insetos',
+      status: 'draft',
+      createdAt: DateTime.utc(2026, 12, 25, 20, 30),
+    );
+
+    expect(
+      occurrencePinReportSequence([
+        owned,
+        cache,
+        continuation,
+      ]).map((o) => o.id),
+      ['remote-nodulo', 'insetos-1'],
+    );
+    expect(
+      collapseOccurrencePinCards([
+        owned,
+        cache,
+        continuation,
+      ], oldestFirst: false).map((o) => o.id),
+      ['insetos-1'],
+    );
+    expect(
+      occurrencePinReportCounts([owned, cache, continuation])['remote-nodulo'],
+      2,
+    );
+  });
+
   test('combinado salvo pelo id da continuação ainda acha o pin', () {
     final first = _occ(
       id: 'raiz',
