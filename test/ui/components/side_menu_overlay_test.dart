@@ -195,6 +195,43 @@ void main() {
       expect(saved, contains('novo_cliente'));
     });
 
+    testWidgets(
+      'acesso rápido cabe ou fica alcançável com fonte 1.3 em tela baixa',
+      (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        await _pumpSideMenu(
+          tester,
+          size: const Size(360, 640),
+          profile: _profile(role: 'consultor'),
+          role: UserRole.consultor,
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('ACESSO RÁPIDO'), findsOneWidget);
+
+        final menuScroll = find.byKey(const Key('side_menu_scroll'));
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('side_menu_quick_nova_visita')),
+          180,
+          scrollable: find.descendant(
+            of: menuScroll,
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final tile = tester.getRect(
+          find.byKey(const Key('side_menu_quick_nova_visita')),
+        );
+        final footer = tester.getRect(find.text('Inteligência Agronômica'));
+        expect(tile.bottom, lessThanOrEqualTo(footer.top + 0.5));
+        expect(find.text('Nova Visita'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('não gera overflow em tela estreita', (tester) async {
       await _pumpSideMenu(
         tester,
