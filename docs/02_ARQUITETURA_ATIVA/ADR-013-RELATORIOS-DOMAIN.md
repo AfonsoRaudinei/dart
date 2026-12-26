@@ -26,7 +26,7 @@ A estrutura utilizada foi a seguinte:
 
 ## Estado atual (Dez/2026)
 
-O submódulo `lib/modules/consultoria/relatorios/` existe e a rota é `/consultoria/relatorios` (`lib/core/router/app_routes.dart:31`, `app_router.dart:163-166`). Os nomes da decisão original não batem com o código:
+O submódulo `lib/modules/consultoria/relatorios/` existe e a rota é `/consultoria/relatorios` (`lib/core/router/app_routes.dart:31`, `app_router.dart:164-166`). Os nomes da decisão original não batem com o código:
 
 - Não há `lib/modules/consultoria/relatorios/domain/entities/relatorio.dart` nem classe `Relatorio` / `IReportRepository` / `ReportRepositoryImpl` em `lib/`.
 - A entidade vigente é `RelatorioTecnico` (`lib/modules/consultoria/relatorios/models/relatorio_tecnico.dart:18`). O contrato é `IRelatorioRepository` (`repositories/i_relatorio_repository.dart:14`), implementado em `relatorio_repository_impl.dart`.
