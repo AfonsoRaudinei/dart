@@ -196,10 +196,11 @@ class OccurrenceRepository {
 
     final db = await _databaseHelper.database;
     final currentUserId = _scopedUserId();
+    final cachePrefix = '${_escapeLike(normalized)}\\_cache\\_%';
     final maps = await db.query(
       'occurrences',
       where:
-          '(group_id = ? OR id = ?) AND '
+          '(group_id = ? OR id = ? OR remote_id = ? OR id LIKE ? ESCAPE \'\\\') AND '
           '(${OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(currentUserId)} '
           'OR cached_by_user_id = ?) '
           "AND sync_status NOT IN ('deleted', 'deleted_local') "
@@ -207,12 +208,24 @@ class OccurrenceRepository {
       whereArgs: [
         normalized,
         normalized,
+        normalized,
+        cachePrefix,
         ...OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereArgs(currentUserId),
         currentUserId,
       ],
       orderBy: 'created_at DESC',
     );
-    return List.generate(maps.length, (i) => Occurrence.fromMap(maps[i]));
+    final rows = maps.map(Occurrence.fromMap).toList();
+    final unique = dedupeOccurrenceCopies(rows).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return unique;
+  }
+
+  static String _escapeLike(String value) {
+    return value
+        .replaceAll(r'\', r'\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
   }
 
   /// Ocorrências de Plantio do talhão, não excluídas (ADR-059).
@@ -302,12 +315,14 @@ class OccurrenceRepository {
       'occurrences',
       where:
           'visit_session_id = ? AND '
-          '${OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(currentUserId)} '
+          '(${OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(currentUserId)} '
+          'OR cached_by_user_id = ?) '
           "AND sync_status NOT IN ('deleted', 'deleted_local') "
           'AND deleted_at IS NULL',
       whereArgs: [
         sessionId,
         ...OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereArgs(currentUserId),
+        currentUserId,
       ],
     );
     return List.generate(maps.length, (i) => Occurrence.fromMap(maps[i]));
@@ -376,11 +391,13 @@ class OccurrenceRepository {
     final db = await _databaseHelper.database;
     final currentUserId = _scopedUserId();
     String where =
-        'WHERE ${OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(currentUserId)} '
+        'WHERE (${OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(currentUserId)} '
+        'OR cached_by_user_id = ?) '
         "AND sync_status NOT IN ('deleted', 'deleted_local') "
         'AND deleted_at IS NULL';
     List<dynamic> args = [
       ...OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereArgs(currentUserId),
+      currentUserId,
     ];
 
     if (start != null && end != null) {
@@ -390,6 +407,7 @@ class OccurrenceRepository {
       where += ' AND created_at BETWEEN ? AND ?';
       args = [
         ...OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereArgs(currentUserId),
+        currentUserId,
         start.toIso8601String(),
         endInclusive.toIso8601String(),
       ];
