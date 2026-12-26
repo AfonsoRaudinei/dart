@@ -25,9 +25,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
       decoration: BoxDecoration(
         color: panelBg,
         borderRadius: BorderRadius.circular(
-          isIos
-              ? v.cardRadius
-              : PremiumTokens.borderRadiusSm,
+          isIos ? v.cardRadius : PremiumTokens.borderRadiusSm,
         ),
         border: Border.all(
           color: panelBorder,
@@ -93,8 +91,13 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
   }
 
   Widget _buildToolsGrid(BuildContext context) {
+    // iOS mantém o respiro atual. No Android a última ação (Área Visitada)
+    // precisa ficar inteira acima do SmartButton e da gesture bar.
+    final isAndroid = Theme.of(context).platform == TargetPlatform.android;
+    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
+    final bottom = isAndroid ? kFabSafeArea + safeBottom : 16.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
       child: DrawingToolSelector(
         selectedToolKey: _selectedToolKey,
         onToolSelected: _onToolSelected,
@@ -105,11 +108,9 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
   // Métodos de construção de modo
 
   Widget _buildImportingMode(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final titleColor = isIos
-        ? v.titleColor
-        : v.sectionLabel;
+    final titleColor = isIos ? v.titleColor : v.sectionLabel;
     final hintColor = v.subtitleColor;
 
     return Padding(
@@ -145,12 +146,9 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
             style: isIos
                 ? OutlinedButton.styleFrom(
                     foregroundColor: v.ghostText,
-                    side: BorderSide(color: v.ghostBorder,
-                    ),
+                    side: BorderSide(color: v.ghostBorder),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        v.ghostRadius,
-                      ),
+                      borderRadius: BorderRadius.circular(v.ghostRadius),
                     ),
                   )
                 : OutlinedButton.styleFrom(
@@ -162,9 +160,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
             child: Text(
               'Cancelar',
               style: TextStyle(
-                color: isIos
-                    ? v.ghostText
-                    : context.themeAccent,
+                color: isIos ? v.ghostText : context.themeAccent,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -207,11 +203,9 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
     String instructions,
     VoidCallback onConfirm,
   ) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final titleColor = isIos
-        ? v.titleColor
-        : v.sectionLabel;
+    final titleColor = isIos ? v.titleColor : v.sectionLabel;
     final hintColor = v.subtitleColor;
 
     return Padding(
@@ -253,12 +247,9 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
                   style: isIos
                       ? OutlinedButton.styleFrom(
                           foregroundColor: v.ghostText,
-                          side: BorderSide(color: v.ghostBorder,
-                          ),
+                          side: BorderSide(color: v.ghostBorder),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              v.ghostRadius,
-                            ),
+                            borderRadius: BorderRadius.circular(v.ghostRadius),
                           ),
                         )
                       : OutlinedButton.styleFrom(
@@ -270,9 +261,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
                   child: Text(
                     'Cancelar',
                     style: TextStyle(
-                      color: isIos
-                          ? v.ghostText
-                          : context.themeAccent,
+                      color: isIos ? v.ghostText : context.themeAccent,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -292,9 +281,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
                     foregroundColor: Colors.white,
                     shape: isIos
                         ? RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              v.ctaRadius,
-                            ),
+                            borderRadius: BorderRadius.circular(v.ctaRadius),
                           )
                         : null,
                   ),
@@ -353,10 +340,7 @@ extension _DrawingSheetBuildersA on _DrawingSheetState {
                 '$detectedParts talhões detectados no arquivo. '
                 'Cada um será salvo separadamente.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: v.sectionLabel,
-                ),
+                style: TextStyle(fontSize: 13.5, color: v.sectionLabel),
               ),
             ),
             const SizedBox(height: 16),
