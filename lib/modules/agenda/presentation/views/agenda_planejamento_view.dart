@@ -14,6 +14,7 @@ import '../../domain/planning_week.dart';
 import '../providers/agenda_provider.dart';
 import '../services/agenda_pdf_service.dart';
 import '../services/agenda_planejamento_html_service.dart';
+import 'package:soloforte_app/modules/settings/presentation/providers/settings_providers.dart';
 import '../services/agenda_visit_share.dart';
 import '../widgets/day_event_card.dart';
 import 'package:soloforte_app/core/router/app_routes.dart';
@@ -173,6 +174,7 @@ class _AgendaPlanejamentoViewState
         events: filteredEvents,
         weekStart: _currentWeekStart,
         consultantName: consultantName,
+        reportLogoPath: ref.read(reportBrandingProvider).logoPath,
       );
 
       final fmt = DateFormat('yyyy-MM-dd');
