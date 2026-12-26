@@ -49,7 +49,8 @@ class SettingsRepository {
 
   ReportBrandingState loadReportBranding() {
     final storedUserId = _prefs.getString(_keyReportLogoUserId)?.trim();
-    if (_belongsToAnotherUser(storedUserId)) {
+    if (_belongsToAnotherUser(storedUserId) ||
+        _legacyUntrustedForActiveUser(storedUserId)) {
       return ReportBrandingState(userId: storedUserId);
     }
 
@@ -185,7 +186,8 @@ class SettingsRepository {
       final remoteUrl = (row['report_logo_url'] as String?)?.trim();
       final brandName = (row['report_brand_name'] as String?)?.trim();
       final current = loadReportBranding();
-      if (_belongsToAnotherUser(current.userId)) {
+      final storedUserId = current.userId?.trim() ?? '';
+      if (_belongsToAnotherUser(storedUserId) || storedUserId.isEmpty) {
         if (remoteUrl != null && remoteUrl.isNotEmpty) {
           final downloaded = await downloadReportLogo(remoteUrl, user.id);
           if (downloaded != null) {
@@ -290,6 +292,12 @@ class SettingsRepository {
 
   /// Restore local quando só existe URL remota (aparelho novo / prefs legado).
   Future<ReportBrandingState> restoreLocalLogoIfNeeded() async {
+    final storedUserId = _prefs.getString(_keyReportLogoUserId)?.trim();
+    if (_legacyUntrustedForActiveUser(storedUserId) ||
+        _belongsToAnotherUser(storedUserId)) {
+      return loadReportBranding();
+    }
+
     final current = loadReportBranding();
     if (_existingLocalFile(current.logoPath) != null) return current;
 
@@ -523,6 +531,19 @@ class SettingsRepository {
     if (stored.isEmpty) return false;
     final active = LocalSessionIdentity.resolveUserId().trim();
     return active.isNotEmpty && active != stored;
+  }
+
+  /// Prefs da main gravavam o logo sem `user_id`. Com sessão ativa, esse
+  /// arquivo não pode ser reaproveitado nem carimbado na conta atual.
+  bool _legacyUntrustedForActiveUser(String? storedUserId) {
+    final stored = storedUserId?.trim() ?? '';
+    if (stored.isNotEmpty) return false;
+    final active = LocalSessionIdentity.resolveUserId().trim();
+    if (active.isEmpty) return false;
+    final path = _prefs.getString(_keyReportLogoPath)?.trim() ?? '';
+    final remote = _prefs.getString(_keyReportLogoRemoteUrl)?.trim() ?? '';
+    final brand = _prefs.getString(_keyReportBrandName)?.trim() ?? '';
+    return path.isNotEmpty || remote.isNotEmpty || brand.isNotEmpty;
   }
 
   String? _existingLocalFile(String? path) {
