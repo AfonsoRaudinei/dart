@@ -1,4 +1,5 @@
 import 'package:soloforte_app/core/utils/area_display_format.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -161,167 +162,192 @@ class _VisitSheetState extends ConsumerState<VisitSheet> {
 
     _schedulePreselectedClient(clientsAsync.valueOrNull);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: sheetBg,
-        gradient: v.sheetGradient,
-        boxShadow: v.sheetShadows,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(v.sheetRadius),
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final paddingBottom = MediaQuery.paddingOf(context).bottom;
+    final viewPaddingBottom = MediaQuery.viewPaddingOf(context).bottom;
+    final safeBottom = paddingBottom > viewPaddingBottom
+        ? paddingBottom
+        : viewPaddingBottom;
+    final androidFabExtra = defaultTargetPlatform == TargetPlatform.android
+        ? 12.0
+        : 0.0;
+    final buttonBottomPad = keyboardInset > 0
+        ? 12.0
+        : safeBottom + kFabSafeArea + androidFabExtra;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: Container(
+        decoration: BoxDecoration(
+          color: sheetBg,
+          gradient: v.sheetGradient,
+          boxShadow: v.sheetShadows,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(v.sheetRadius),
+          ),
+          border: isIos ? Border(top: BorderSide(color: v.sheetBorder)) : null,
         ),
-        border: isIos ? Border(top: BorderSide(color: v.sheetBorder)) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 12),
-              width: v.handleSize.width,
-              height: v.handleSize.height,
-              decoration: BoxDecoration(
-                color: handleColor,
-                borderRadius: BorderRadius.circular(999),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: v.handleSize.width,
+                height: v.handleSize.height,
+                decoration: BoxDecoration(
+                  color: handleColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Text(
-              'Iniciar Visita',
-              style: TextStyle(
-                fontSize: isIos ? 16 : 20,
-                fontWeight: isIos ? FontWeight.w700 : FontWeight.w600,
-                color: titleColor,
-              ),
-              textAlign: TextAlign.left,
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: widget.scrollController,
+            Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Text(
+                'Iniciar Visita',
+                style: TextStyle(
+                  fontSize: isIos ? 16 : 20,
+                  fontWeight: isIos ? FontWeight.w700 : FontWeight.w600,
+                  color: titleColor,
+                ),
+                textAlign: TextAlign.left,
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: widget.scrollController,
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  16,
+                  20,
+                  keyboardInset > 0 ? 16 : 0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    VisitSheetProdutorPicker(
+                      visuals: v,
+                      clientsAsync: clientsAsync,
+                      searchController: _clientSearchController,
+                      selectedClientId: _selectedClient?.id,
+                      onSelectClient: _selectClient,
+                      onClearClient: _clearClient,
+                      onRetry: () => ref.invalidate(_visitClientsProvider),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDropdown<VisitFarmSummary>(
+                      label: 'Fazenda',
+                      value: _selectedFarm,
+                      items: farmsAsync.valueOrNull ?? [],
+                      itemLabel: (f) => f.name,
+                      enabled: _selectedClient != null,
+                      onChanged: (f) {
+                        setState(() {
+                          _selectedFarm = f;
+                          _selectedTalhao = null;
+                          _talhaoQuery = '';
+                          _step = _VisitSheetStep.selecaoTalhao;
+                        });
+                        _talhaoSearchController.clear();
+                        _loadTalhoes(f?.id);
+                      },
+                      emptyMessage: 'Nenhuma fazenda encontrada',
+                      isLoading: farmsAsync.isLoading,
+                      v: v,
+                    ),
+                    const SizedBox(height: 12),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: _step == _VisitSheetStep.selecaoTalhao
+                          ? KeyedSubtree(
+                              key: const ValueKey('visit_step_selecao_talhao'),
+                              child: _buildTalhaoPicker(v),
+                            )
+                          : KeyedSubtree(
+                              key: const ValueKey(
+                                'visit_step_condicao_atividade',
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildTalhaoResumo(v),
+                                  const SizedBox(height: 12),
+                                  _buildCondicao(v),
+                                  const SizedBox(height: 12),
+                                  _buildDropdown<String>(
+                                    label: 'Atividade',
+                                    value: _selectedActivity,
+                                    items: _activities,
+                                    itemLabel: (value) => value,
+                                    onChanged: (newValue) {
+                                      setState(() {
+                                        _selectedActivity = newValue!;
+                                      });
+                                    },
+                                    v: v,
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                // Os botões ficam inteiros acima do SmartButton e da gesture bar.
+                buttonBottomPad,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  VisitSheetProdutorPicker(
+                  _VisitSheetActionButton(
+                    key: const Key('visit_sheet_confirm'),
+                    label: 'Confirmar chegada',
                     visuals: v,
-                    clientsAsync: clientsAsync,
-                    searchController: _clientSearchController,
-                    selectedClientId: _selectedClient?.id,
-                    onSelectClient: _selectClient,
-                    onClearClient: _clearClient,
-                    onRetry: () => ref.invalidate(_visitClientsProvider),
+                    onPressed: isConfirmEnabled
+                        ? () {
+                            widget.onConfirm(
+                              _selectedClient!.id,
+                              _selectedFarm?.id,
+                              _selectedTalhao?.id,
+                              _selectedActivity,
+                            );
+                          }
+                        : null,
                   ),
-                  const SizedBox(height: 12),
-                  _buildDropdown<VisitFarmSummary>(
-                    label: 'Fazenda',
-                    value: _selectedFarm,
-                    items: farmsAsync.valueOrNull ?? [],
-                    itemLabel: (f) => f.name,
-                    enabled: _selectedClient != null,
-                    onChanged: (f) {
-                      setState(() {
-                        _selectedFarm = f;
-                        _selectedTalhao = null;
-                        _talhaoQuery = '';
-                        _step = _VisitSheetStep.selecaoTalhao;
-                      });
-                      _talhaoSearchController.clear();
-                      _loadTalhoes(f?.id);
-                    },
-                    emptyMessage: 'Nenhuma fazenda encontrada',
-                    isLoading: farmsAsync.isLoading,
-                    v: v,
+                  const SizedBox(height: 10),
+                  _VisitSheetActionButton(
+                    key: const Key('visit_sheet_navigate'),
+                    label: 'Ir até a área',
+                    icon: Icons.near_me_outlined,
+                    role: SheetActionRole.secondary,
+                    visuals: v,
+                    onPressed: isNavigateEnabled
+                        ? () {
+                            widget.onNavigateToArea(
+                              _selectedClient!.id,
+                              _selectedClient!.name,
+                              _selectedFarm?.id,
+                              _selectedFarm?.name,
+                              _selectedTalhao?.id,
+                              _selectedTalhao?.name,
+                            );
+                          }
+                        : null,
                   ),
-                  const SizedBox(height: 12),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeIn,
-                    child: _step == _VisitSheetStep.selecaoTalhao
-                        ? KeyedSubtree(
-                            key: const ValueKey('visit_step_selecao_talhao'),
-                            child: _buildTalhaoPicker(v),
-                          )
-                        : KeyedSubtree(
-                            key: const ValueKey(
-                              'visit_step_condicao_atividade',
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildTalhaoResumo(v),
-                                const SizedBox(height: 12),
-                                _buildCondicao(v),
-                                const SizedBox(height: 12),
-                                _buildDropdown<String>(
-                                  label: 'Atividade',
-                                  value: _selectedActivity,
-                                  items: _activities,
-                                  itemLabel: (value) => value,
-                                  onChanged: (newValue) {
-                                    setState(() {
-                                      _selectedActivity = newValue!;
-                                    });
-                                  },
-                                  v: v,
-                                ),
-                              ],
-                            ),
-                          ),
-                  ),
-                  const SizedBox(height: 8),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              8,
-              20,
-              // Os botões ficam acima do SmartButton, sem serem cobertos.
-              MediaQuery.paddingOf(context).bottom + kFabSafeArea,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SheetActionButton(
-                  label: 'Confirmar chegada',
-                  onPressed: isConfirmEnabled
-                      ? () {
-                          widget.onConfirm(
-                            _selectedClient!.id,
-                            _selectedFarm?.id,
-                            _selectedTalhao?.id,
-                            _selectedActivity,
-                          );
-                        }
-                      : null,
-                ),
-                const SizedBox(height: 10),
-                SheetActionButton(
-                  label: 'Ir até a área',
-                  icon: Icons.near_me_outlined,
-                  role: SheetActionRole.secondary,
-                  onPressed: isNavigateEnabled
-                      ? () {
-                          widget.onNavigateToArea(
-                            _selectedClient!.id,
-                            _selectedClient!.name,
-                            _selectedFarm?.id,
-                            _selectedFarm?.name,
-                            _selectedTalhao?.id,
-                            _selectedTalhao?.name,
-                          );
-                        }
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -465,23 +491,23 @@ class _VisitSheetState extends ConsumerState<VisitSheet> {
         Opacity(
           opacity: enabled ? 1 : 0.45,
           child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(v.cardRadius),
-            boxShadow: v.cardShadows,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(v.cardRadius),
+              boxShadow: v.cardShadows,
+            ),
+            child: TextField(
+              controller: _talhaoSearchController,
+              enabled: enabled,
+              onChanged: (value) => setState(() => _talhaoQuery = value),
+              style: TextStyle(color: v.titleColor, fontSize: 14),
+              decoration: visitSheetSearchDecoration(
+                v,
+                hintText: enabled
+                    ? 'Buscar talhão'
+                    : 'Selecione a fazenda primeiro',
+              ),
+            ),
           ),
-          child: TextField(
-          controller: _talhaoSearchController,
-          enabled: enabled,
-          onChanged: (value) => setState(() => _talhaoQuery = value),
-          style: TextStyle(color: v.titleColor, fontSize: 14),
-          decoration: visitSheetSearchDecoration(
-            v,
-            hintText: enabled
-                ? 'Buscar talhão'
-                : 'Selecione a fazenda primeiro',
-          ),
-        ),
-        ),
         ),
         const SizedBox(height: 8),
         if (!enabled)
@@ -694,6 +720,56 @@ class _VisitSheetState extends ConsumerState<VisitSheet> {
         const SizedBox(height: 6),
         if (!enabled) Opacity(opacity: 0.45, child: baseField) else baseField,
       ],
+    );
+  }
+}
+
+class _VisitSheetActionButton extends StatelessWidget {
+  const _VisitSheetActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    required this.visuals,
+    this.role = SheetActionRole.primary,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final SoloForteSheetVisuals visuals;
+  final SheetActionRole role;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onPressed != null || defaultTargetPlatform != TargetPlatform.android) {
+      return SheetActionButton(
+        label: label,
+        onPressed: onPressed,
+        role: role,
+        icon: icon,
+      );
+    }
+    final fg = visuals.titleColor.withValues(alpha: 0.78);
+    final style = FilledButton.styleFrom(
+      disabledBackgroundColor: visuals.titleColor.withValues(alpha: 0.12),
+      disabledForegroundColor: fg,
+      minimumSize: const Size.fromHeight(50),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(visuals.ctaRadius),
+      ),
+    );
+    return SizedBox(
+      width: double.infinity,
+      child: icon == null
+          ? FilledButton(onPressed: null, style: style, child: Text(label))
+          : FilledButton.icon(
+              onPressed: null,
+              style: style,
+              icon: Icon(icon, size: 18),
+              label: Text(label),
+            ),
     );
   }
 }
