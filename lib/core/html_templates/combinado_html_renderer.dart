@@ -162,6 +162,16 @@ class CombinadoHtmlRenderer {
   /// Âncora estável no HTML combinado (`#capitulo-N`).
   static String chapterAnchorId(int index) => 'capitulo-$index';
 
+  /// " · lugar", ou vazio quando não há lugar ou ele repete o título (ex.:
+  /// visita sem talhão numa fazenda sem nome, onde os dois viram o mesmo
+  /// texto "Fazenda não identificada").
+  static String _placeSuffix(CombinadoHtmlChapter chapter) {
+    final place = chapter.place.trim();
+    if (place.isEmpty) return '';
+    if (place.toLowerCase() == chapter.title.trim().toLowerCase()) return '';
+    return ' · ${RelatorioHtmlRenderer.escapeHtml(place)}';
+  }
+
   static String _buildTocHtml(List<CombinadoHtmlChapter> sorted) {
     if (sorted.length < 2) return '';
     final items = <String>[];
@@ -171,9 +181,7 @@ class CombinadoHtmlRenderer {
       final kind = RelatorioHtmlRenderer.escapeHtml(kindLabel(chapter.kind));
       final date = RelatorioHtmlRenderer.formatDate(chapter.occurredAt);
       final title = RelatorioHtmlRenderer.escapeHtml(chapter.title);
-      final place = chapter.place.trim().isEmpty
-          ? ''
-          : ' · ${RelatorioHtmlRenderer.escapeHtml(chapter.place.trim())}';
+      final place = _placeSuffix(chapter);
       items.add(
         '<li class="sf-toc-item"><a class="sf-toc-link" href="#$anchor">'
         '<span class="sf-toc-kind">$kind</span> '
@@ -210,10 +218,7 @@ class CombinadoHtmlRenderer {
     final iso = RelatorioHtmlRenderer.escapeHtml(
       chapter.occurredAt.toUtc().toIso8601String(),
     );
-    final placeText = chapter.place.trim();
-    final placeKicker = placeText.isEmpty
-        ? ''
-        : ' · ${RelatorioHtmlRenderer.escapeHtml(placeText)}';
+    final placeKicker = _placeSuffix(chapter);
     final kindAttr = RelatorioHtmlRenderer.escapeHtml(chapter.kind);
     return '''
 <article id="$anchor" class="sf-chapter" data-kind="$kindAttr" data-occurred-at="$iso">

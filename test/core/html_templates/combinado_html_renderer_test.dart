@@ -251,4 +251,41 @@ void main() {
     expect(html, contains('Ervas Daninhas</span> · Talhão 5</a>'));
     expect(html, contains('· Talhão 5</p>'));
   });
+
+  test(
+    'lugar igual ao título não repete (visita sem fazenda identificada)',
+    () async {
+      final html = await CombinadoHtmlRenderer.render(
+        clienteNome: 'Produtor',
+        chapters: [
+          CombinadoHtmlChapter(
+            kind: 'visita',
+            occurredAt: older,
+            title: 'Fazenda não identificada',
+            fragmentHtml: '<p>Visita</p>',
+            place: 'Fazenda não identificada',
+          ),
+          CombinadoHtmlChapter(
+            kind: 'ocorrencia',
+            occurredAt: newer,
+            title: 'Água',
+            fragmentHtml: '<p>Ocorrência</p>',
+            place: 'Talhão 2',
+          ),
+        ],
+      );
+
+      expect(
+        html,
+        isNot(contains('Fazenda não identificada · Fazenda não identificada')),
+      );
+      expect(
+        html,
+        contains(
+          '<span class="sf-toc-title">Fazenda não identificada</span></a>',
+        ),
+      );
+      expect(html, contains('Água</span> · Talhão 2</a>'));
+    },
+  );
 }
