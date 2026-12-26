@@ -8,10 +8,10 @@ import 'package:image/image.dart' as img;
 const int kReportPdfHtmlMaxBytes = 8 * 1024 * 1024;
 
 @visibleForTesting
-const int kReportPdfImageMaxDimension = 1024;
+const int kReportPdfImageMaxDimension = 1440;
 
 @visibleForTesting
-const int kReportPdfJpegQuality = 72;
+const int kReportPdfJpegQuality = 82;
 
 /// Data URIs menores que isto são recomprimidas inline (sem custo de isolate).
 const int _inlineRecompressMaxChars = 64 * 1024;
@@ -20,7 +20,8 @@ const int _inlineRecompressMaxChars = 64 * 1024;
 @visibleForTesting
 const String kReportPdfPageMarginCss = '40pt';
 
-const _printStyle = '''
+const _printStyle =
+    '''
 <style id="sf-pdf-print">
 @page { size: A4; margin: $kReportPdfPageMarginCss; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -185,18 +186,15 @@ String? _recompressDataUriIsolate(_RecompressRequest request) {
     final shouldResize =
         decoded.width > request.maxDimension ||
         decoded.height > request.maxDimension;
-    final output = shouldResize
-        ? img.copyResize(
-            decoded,
-            width: decoded.width >= decoded.height
-                ? request.maxDimension
-                : null,
-            height: decoded.height > decoded.width
-                ? request.maxDimension
-                : null,
-            interpolation: img.Interpolation.average,
-          )
-        : decoded;
+    // Já dentro do teto (o HTML já comprimiu): não recodifica de novo em
+    // JPEG — evita um segundo passo com perda sobre uma foto já comprimida.
+    if (!shouldResize) return null;
+    final output = img.copyResize(
+      decoded,
+      width: decoded.width >= decoded.height ? request.maxDimension : null,
+      height: decoded.height > decoded.width ? request.maxDimension : null,
+      interpolation: img.Interpolation.average,
+    );
 
     final jpg = Uint8List.fromList(
       img.encodeJpg(output, quality: request.jpegQuality),

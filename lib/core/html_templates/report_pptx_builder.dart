@@ -13,19 +13,24 @@ import 'relatorio_html_renderer.dart';
 const kReportPptxShellAsset =
     'assets/html_templates/soloforte_report_shell.pptx';
 
-const _slidePhotoMaxDimension = 1024;
+const _slidePhotoMaxDimension = 1440;
+
 /// Máximo de fotos incluídas no `.pptx`; as demais são descartadas.
 @visibleForTesting
 const int kPptxMaxPhotos = 40;
+
 /// Teto da soma dos JPEGs (bytes) incluídos no `.pptx`.
 @visibleForTesting
 const int kPptxMaxMediaBytes = 25 * 1024 * 1024;
+
 /// Estimativa conservadora de caracteres por linha (corpo a 18 pt).
 @visibleForTesting
 const int kPptxCharsPerLine = 60;
+
 /// Linhas de corpo por slide.
 @visibleForTesting
 const int kPptxSlideBodyMaxLines = 12;
+
 /// Teto de caracteres de corpo por slide de texto.
 @visibleForTesting
 const int kPptxSlideBodyMaxChars = kPptxCharsPerLine * kPptxSlideBodyMaxLines;
@@ -41,10 +46,11 @@ class _SlideImage {
   final int width;
   final int height;
 }
+
 /// Top-level para rodar em isolate via `compute`.
 ///
 /// Devolve `null` se os bytes não são uma imagem decodificável — nunca bytes
-/// crus rotulados como JPEG. Só reduz quando `max(w, h) > 1024`.
+/// crus rotulados como JPEG. Só reduz quando `max(w, h) > _slidePhotoMaxDimension`.
 _SlideImage? _compressForSlide(Uint8List bytes) {
   final decoded = img.decodeImage(bytes);
   if (decoded == null) return null;
@@ -64,7 +70,7 @@ _SlideImage? _compressForSlide(Uint8List bytes) {
           interpolation: img.Interpolation.average,
         )
       : oriented;
-  final jpg = Uint8List.fromList(img.encodeJpg(output, quality: 78));
+  final jpg = Uint8List.fromList(img.encodeJpg(output, quality: 82));
   return _SlideImage(bytes: jpg, width: output.width, height: output.height);
 }
 
@@ -258,6 +264,7 @@ class ReportPptxBuilder {
       ),
     ]);
   }
+
   int _linesOf(List<_Paragraph> paragraphs) {
     var lines = 0;
     for (final paragraph in paragraphs) {
@@ -265,6 +272,7 @@ class ReportPptxBuilder {
     }
     return lines;
   }
+
   /// Uma ficha conta como 1 linha (ou mais se o valor for longo) e não se
   /// parte entre slides. Prosa quebra por palavra no teto de caracteres.
   List<List<_Paragraph>> _paginate(List<_Paragraph> paragraphs) {
@@ -277,15 +285,16 @@ class ReportPptxBuilder {
       current = <_Paragraph>[];
       currentLines = 0;
     }
+
     void addPiece(_Paragraph piece) {
       final lines = _paragraphLines(piece);
-      if (current.isNotEmpty &&
-          currentLines + lines > kPptxSlideBodyMaxLines) {
+      if (current.isNotEmpty && currentLines + lines > kPptxSlideBodyMaxLines) {
         flush();
       }
       current.add(piece);
       currentLines += lines;
     }
+
     for (final paragraph in paragraphs) {
       if (paragraph.isRow) {
         addPiece(paragraph);
@@ -298,6 +307,7 @@ class ReportPptxBuilder {
     flush();
     return pages;
   }
+
   int _paragraphLines(_Paragraph paragraph) {
     final length = paragraph.isRow
         ? paragraph.value.length
@@ -305,6 +315,7 @@ class ReportPptxBuilder {
     if (length <= kPptxCharsPerLine) return 1;
     return (length + kPptxCharsPerLine - 1) ~/ kPptxCharsPerLine;
   }
+
   List<String> _splitParagraph(String paragraph) {
     if (paragraph.length <= kPptxSlideBodyMaxChars) return [paragraph];
     final pieces = <String>[];
@@ -315,6 +326,7 @@ class ReportPptxBuilder {
       buffer = StringBuffer();
       length = 0;
     }
+
     for (var word in paragraph.split(' ')) {
       if (word.isEmpty) continue;
       // Palavra sozinha maior que o teto (ex.: URL): quebra por caractere.
@@ -332,6 +344,7 @@ class ReportPptxBuilder {
     flush();
     return pieces;
   }
+
   /// Fotos da mesma `.sf-figure-grid` (duas colunas) saem juntas.
   /// Fora da grade, ou com `uma-foto` / largura total, cada foto fica só.
   List<List<_PlacedPhoto>> _photoRows(String html, List<ReportPhoto> photos) {
@@ -407,7 +420,8 @@ class ReportPptxBuilder {
         figureStart = -1;
         final placed = _photoInFigure(block, byIndex);
         if (placed == null) continue;
-        final full = block.contains('grid-column: 1 / -1') ||
+        final full =
+            block.contains('grid-column: 1 / -1') ||
             block.contains('grid-column:1 / -1');
         final grid = openGrid();
         place(placed, pair: grid != null && grid.pair && !full);
@@ -435,10 +449,7 @@ class ReportPptxBuilder {
   }
 
   _PlacedPhoto? _photoInFigure(String block, Map<int, ReportPhoto> byIndex) {
-    final img = RegExp(
-      r'<img\b[^>]*>',
-      caseSensitive: false,
-    ).firstMatch(block);
+    final img = RegExp(r'<img\b[^>]*>', caseSensitive: false).firstMatch(block);
     if (img == null) return null;
     final index = int.tryParse(
       RegExp(r'data-sf-photo="(\d+)"').firstMatch(img.group(0)!)?.group(1) ??
@@ -489,6 +500,7 @@ class ReportPptxBuilder {
     }
     return null;
   }
+
   Future<_SlideImage> _loadLogo() async {
     final data = await rootBundle.load(
       RelatorioHtmlRenderer.soloForteLogoAsset,
@@ -504,6 +516,7 @@ class ReportPptxBuilder {
       height: decoded.height,
     );
   }
+
   List<String> _shellParagraphStrings(_SlideBody slide) {
     final out = <String>[];
     if (slide.kind == ReportPptxSlideKind.cover && slide.kicker.isNotEmpty) {
@@ -511,7 +524,10 @@ class ReportPptxBuilder {
     }
     for (final paragraph in slide.paragraphs) {
       if (paragraph.isRow) {
-        final parts = [paragraph.label, paragraph.value].where((s) => s.isNotEmpty);
+        final parts = [
+          paragraph.label,
+          paragraph.value,
+        ].where((s) => s.isNotEmpty);
         out.add(parts.join(': '));
       } else {
         out.add(paragraph.text);
@@ -609,6 +625,7 @@ class ReportPptxBuilder {
       );
     }
   }
+
   List<_HtmlSection> _parseSections(String html) {
     final pattern = RegExp(
       r'<h2[^>]*class="sf-section-title"[^>]*>(?:<span[^>]*>[\s\S]*?</span>)?([^<]*)</h2>([\s\S]*?)(?=<h2[^>]*class="sf-section-title"|</main>|$)',
@@ -632,10 +649,12 @@ class ReportPptxBuilder {
     }
     return list;
   }
+
   static final _blockBoundary = RegExp(
     r'</(?:p|div|li|tr|h[1-6]|ul|ol|table|section|blockquote)\s*>|<br\s*/?>',
     caseSensitive: false,
   );
+
   /// Ficha (`.sf-row`) vira um parágrafo com rótulo e valor; o resto quebra
   /// nas fronteiras de bloco (`</p>`, `<br>`…).
   List<_Paragraph> _toParagraphs(String html) {
@@ -663,6 +682,7 @@ class ReportPptxBuilder {
     }
     return result;
   }
+
   List<_Paragraph> _plainParagraphs(String html) {
     final marked = html.replaceAll(_blockBoundary, '\n');
     final noTags = marked.replaceAll(RegExp(r'<[^>]+>'), ' ');
@@ -672,6 +692,7 @@ class ReportPptxBuilder {
           _Paragraph.plain(paragraph.replaceAll(RegExp(r'\s+'), ' ').trim()),
     ];
   }
+
   (int, int)? _balancedClose(String html, int from, String tag) {
     final openTag = RegExp('<$tag\\b[^>]*>', caseSensitive: false);
     final closeTag = RegExp('</$tag\\s*>', caseSensitive: false);
@@ -694,6 +715,7 @@ class ReportPptxBuilder {
     }
     return null;
   }
+
   String? _spanByClass(String html, String className) {
     final open = RegExp(
       '<span\\b[^>]*class="(?:[^"]*\\s)?$className(?:\\s[^"]*)?"[^>]*>',
@@ -704,11 +726,13 @@ class ReportPptxBuilder {
     if (close == null) return html.substring(open.end);
     return html.substring(open.end, close.$1);
   }
+
   static final _signaturePattern = RegExp(
     r'<div[^>]*class="sf-signature-name"[^>]*>([\s\S]*?)</div>\s*'
     r'<div[^>]*class="sf-signature-role"[^>]*>([\s\S]*?)</div>',
     caseSensitive: false,
   );
+
   /// Uma linha `Função: Nome` por assinatura do documento.
   List<String> _signatures(String html) {
     return [
@@ -720,17 +744,21 @@ class ReportPptxBuilder {
           ].where((part) => part.isNotEmpty).join(': '),
     ];
   }
+
   String? _extractFirstGroup(String html, RegExp pattern) {
     final match = pattern.firstMatch(html);
     return match?.group(1);
   }
+
   String _stripTags(String html) {
     final noTags = html.replaceAll(RegExp(r'<[^>]+>'), ' ');
     return _decodeHtmlEntities(noTags).replaceAll(RegExp(r'\s+'), ' ').trim();
   }
+
   static final _entityPattern = RegExp(
     r'&(#[xX][0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos|nbsp);',
   );
+
   /// Decodifica entidades HTML comuns em uma única passada (sem dupla
   /// decodificação); o escape XML acontece depois, em [_xmlEscape].
   String _decodeHtmlEntities(String text) {
@@ -759,6 +787,7 @@ class ReportPptxBuilder {
       return String.fromCharCode(code);
     });
   }
+
   bool _isValidXmlCodePoint(int c) {
     return c == 0x9 ||
         c == 0xA ||
@@ -767,10 +796,12 @@ class ReportPptxBuilder {
         (c >= 0xE000 && c <= 0xFFFD) ||
         (c >= 0x10000 && c <= 0x10FFFF);
   }
+
   /// Caracteres de controle ilegais em XML 1.0 (o PowerPoint pede "reparar").
   static final _illegalXmlChars = RegExp(
     r'[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]',
   );
+
   /// Todo texto que entra no XML passa por aqui.
   String _xmlEscape(String value) {
     return value
@@ -818,10 +849,7 @@ class _SlideBody {
 }
 
 class _Paragraph {
-  const _Paragraph.plain(this.text)
-    : label = '',
-      value = '',
-      isRow = false;
+  const _Paragraph.plain(this.text) : label = '', value = '', isRow = false;
   const _Paragraph.row({required this.label, required this.value})
     : text = '',
       isRow = true;
@@ -836,4 +864,3 @@ class _HtmlSection {
   final String title;
   final List<_Paragraph> paragraphs;
 }
-

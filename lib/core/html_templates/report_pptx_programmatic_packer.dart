@@ -21,7 +21,12 @@ const int _contentBottom = _footerY - _footerBottom;
 const int _bodyHeight = _contentBottom - _bodyY;
 const int _pictureAreaY = _bodyY;
 const int _pictureAreaHeight = _bodyHeight;
-const int _emuPerPixel = 9525;
+
+/// Nitidez mínima tolerada ao ampliar a foto no slide: 72 DPI (914400
+/// EMU/pol ÷ 72), não os 96 DPI antigos — permite a foto crescer mais e
+/// preencher melhor o slide antes de travar a ampliação (a fonte já sobe
+/// para `_slidePhotoMaxDimension` em `report_pptx_builder.dart`).
+const int _emuPerPixel = 12700;
 const int _tabPos = 3657600;
 const int _titleSz = 2800;
 const int _bodySz = 1800;
@@ -65,10 +70,8 @@ class ReportPptxProgrammaticPacker {
     void addUtf8(String name, String xml) {
       archive.addFile(ArchiveFile.bytes(name, utf8.encode(xml)));
     }
-    addUtf8(
-      '[Content_Types].xml',
-      _contentTypesXml(slides.length),
-    );
+
+    addUtf8('[Content_Types].xml', _contentTypesXml(slides.length));
     addUtf8('_rels/.rels', _packageRelsXml());
     addUtf8('docProps/core.xml', _corePropsXml());
     addUtf8('docProps/app.xml', _appPropsXml(slides.length));
@@ -115,6 +118,7 @@ class ReportPptxProgrammaticPacker {
     final zip = ZipEncoder().encode(archive);
     return Uint8List.fromList(zip);
   }
+
   String _contentTypesXml(int slideCount) {
     final lines = <String>[
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
@@ -138,6 +142,7 @@ class ReportPptxProgrammaticPacker {
     ];
     return lines.join('\n');
   }
+
   String _packageRelsXml() {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -146,6 +151,7 @@ class ReportPptxProgrammaticPacker {
 <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
 </Relationships>''';
   }
+
   String _corePropsXml() {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
@@ -153,6 +159,7 @@ class ReportPptxProgrammaticPacker {
 <dc:creator>SoloForte</dc:creator>
 </cp:coreProperties>''';
   }
+
   String _appPropsXml(int slideCount) {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
@@ -160,6 +167,7 @@ class ReportPptxProgrammaticPacker {
 <Slides>$slideCount</Slides>
 </Properties>''';
   }
+
   String _presentationXml(int slideCount) {
     final sldIds = StringBuffer();
     for (var i = 0; i < slideCount; i++) {
@@ -175,22 +183,30 @@ $sldIds
 <p:notesSz cx="6858000" cy="9144000"/>
 </p:presentation>''';
   }
+
   String _presentationRelsXml(int slideCount) {
     final rels = StringBuffer()
-      ..writeln('<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>');
+      ..writeln(
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>',
+      );
     for (var i = 0; i < slideCount; i++) {
-      rels.writeln('<Relationship Id="rId${i + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>');
+      rels.writeln(
+        '<Relationship Id="rId${i + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>',
+      );
     }
     const extras = ['presProps', 'viewProps', 'tableStyles'];
     final base = slideCount + 2;
     for (var i = 0; i < extras.length; i++) {
       final name = extras[i];
-      rels.writeln('<Relationship Id="rId${base + i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/$name" Target="$name.xml"/>');
+      rels.writeln(
+        '<Relationship Id="rId${base + i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/$name" Target="$name.xml"/>',
+      );
     }
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
         '$rels</Relationships>';
   }
+
   String _slideMasterRelsXml(String logoName) {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -199,6 +215,7 @@ $sldIds
 <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$logoName"/>
 </Relationships>''';
   }
+
   String _slideMasterXml(ReportPptxPackImage logo) {
     final box = _fit(
       width: logo.width,
@@ -226,12 +243,14 @@ $_nvGrp
 </p:txStyles>
 </p:sldMaster>''';
   }
+
   String _presPropsXml() {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:presentationPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
 <p:showPr loop="0" showNarration="0" showAnimation="1" useTimings="1"/>
 </p:presentationPr>''';
   }
+
   String _viewPropsXml() {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
         '<p:viewPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">\n'
@@ -241,16 +260,19 @@ $_nvGrp
         '<p:guideLst/></p:cSldViewPr></p:slideViewPr>\n'
         '<p:notesTextViewPr/><p:gridSpacing cx="78028800" cy="78028800"/></p:viewPr>';
   }
+
   String _tableStylesXml() {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="{5C22544A-7BC6-43B2-948B-7B34887676DD}"/>''';
   }
+
   String _slideLayoutRelsXml() {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>
 </Relationships>''';
   }
+
   String _slideLayoutXml() {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="title" preserve="1">
@@ -258,6 +280,7 @@ $_nvGrp
 <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
 </p:sldLayout>''';
   }
+
   String _themeXml() {
     return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="SoloForte">
@@ -268,6 +291,7 @@ $_nvGrp
 </a:themeElements>
 </a:theme>''';
   }
+
   String _slideRelsXml(List<String> mediaNames) {
     final rels = StringBuffer()
       ..writeln(
@@ -283,26 +307,73 @@ $_nvGrp
 $rels
 </Relationships>''';
   }
+
   String _slideXml(ReportPptxPackSlide slide, bool hasImage) {
     final kicker = slide.kicker.isEmpty
         ? ''
-        : _textShape(id: 5, name: 'Tipo', x: _slideMarginX, y: _kickerY, cx: _contentWidth, cy: _kickerHeight, paragraphs: [ReportPptxPackParagraph.plain(slide.kicker)], bold: false, size: _kickerSz, color: '6E6E73');
-    final titleShape = _textShape(id: 2, name: 'Text 2', x: _slideMarginX, y: _titleY, cx: _contentWidth, cy: _titleHeight, paragraphs: [ReportPptxPackParagraph.plain(slide.title)], bold: true, size: _titleSz, color: '2C5564');
+        : _textShape(
+            id: 5,
+            name: 'Tipo',
+            x: _slideMarginX,
+            y: _kickerY,
+            cx: _contentWidth,
+            cy: _kickerHeight,
+            paragraphs: [ReportPptxPackParagraph.plain(slide.kicker)],
+            bold: false,
+            size: _kickerSz,
+            color: '6E6E73',
+          );
+    final titleShape = _textShape(
+      id: 2,
+      name: 'Text 2',
+      x: _slideMarginX,
+      y: _titleY,
+      cx: _contentWidth,
+      cy: _titleHeight,
+      paragraphs: [ReportPptxPackParagraph.plain(slide.title)],
+      bold: true,
+      size: _titleSz,
+      color: '2C5564',
+    );
     final bodyShape = slide.paragraphs.isEmpty
         ? ''
-        : _textShape(id: 3, name: 'Text 3', x: _slideMarginX, y: _bodyY, cx: _contentWidth, cy: _bodyHeight, paragraphs: slide.paragraphs, bold: false, size: _bodySz, color: '1D1D1F');
+        : _textShape(
+            id: 3,
+            name: 'Text 3',
+            x: _slideMarginX,
+            y: _bodyY,
+            cx: _contentWidth,
+            cy: _bodyHeight,
+            paragraphs: slide.paragraphs,
+            bold: false,
+            size: _bodySz,
+            color: '1D1D1F',
+          );
     final slots = slide.image2 == null ? 1 : 2;
     final imageShape = hasImage && slide.image != null
-        ? _pictureShape(id: 4, rId: 'rId2', image: slide.image!, slot: 0, slots: slots)
+        ? _pictureShape(
+            id: 4,
+            rId: 'rId2',
+            image: slide.image!,
+            slot: 0,
+            slots: slots,
+          )
         : '';
     final imageShape2 = slide.image2 == null
         ? ''
-        : _pictureShape(id: 6, rId: 'rId3', image: slide.image2!, slot: 1, slots: 2);
+        : _pictureShape(
+            id: 6,
+            rId: 'rId3',
+            image: slide.image2!,
+            slot: 1,
+            slots: 2,
+          );
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
         '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">\n'
         '<p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>\n$_nvGrp\n$kicker\n$titleShape\n$bodyShape\n$imageShape\n$imageShape2\n'
         '</p:spTree></p:cSld>\n<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>\n</p:sld>';
   }
+
   String _textShape({
     required int id,
     required String name,
@@ -322,7 +393,13 @@ $rels
         '<p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$cx" cy="$cy"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr>'
         '<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"/><a:lstStyle/>\n$runs\n</p:txBody></p:sp>';
   }
-  String _paragraphXml(ReportPptxPackParagraph paragraph, {required bool bold, required int size, required String color}) {
+
+  String _paragraphXml(
+    ReportPptxPackParagraph paragraph, {
+    required bool bold,
+    required int size,
+    required String color,
+  }) {
     final spacing = '<a:pPr><a:spcAft><a:spcPts val="$_spcAft"/></a:spcAft>';
     if (paragraph.isRow) {
       return '<a:p>$spacing<a:tabLst><a:tab pos="$_tabPos" algn="l"/></a:tabLst></a:pPr>'
@@ -332,6 +409,7 @@ $rels
     }
     return '<a:p>$spacing</a:pPr>${_run(xmlEscape(paragraph.text), size: size, bold: bold, color: color)}</a:p>';
   }
+
   String _run(
     String xmlText, {
     required int size,
@@ -343,6 +421,7 @@ $rels
         '<a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/>'
         '</a:rPr><a:t xml:space="preserve">$xmlText</a:t></a:r>';
   }
+
   /// Ajusta a imagem à área útil (sem distorcer, sem ampliar além de 96 dpi).
   String _pictureShape({
     required int id,
@@ -353,7 +432,13 @@ $rels
   }) {
     const gap = 182880;
     final maxW = slots == 1 ? _contentWidth : (_contentWidth - gap) ~/ slots;
-    final box = _fit(width: image.width, height: image.height, maxW: maxW, maxH: _pictureAreaHeight, capDpi: true);
+    final box = _fit(
+      width: image.width,
+      height: image.height,
+      maxW: maxW,
+      maxH: _pictureAreaHeight,
+      capDpi: true,
+    );
     final origin = _slideMarginX + slot * (maxW + gap);
     final x = origin + (maxW - box.cx) ~/ 2;
     final y = _pictureAreaY + (_pictureAreaHeight - box.cy) ~/ 2;
@@ -363,7 +448,14 @@ $rels
         '<p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="${box.cx}" cy="${box.cy}"/></a:xfrm>'
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln><a:noFill/></a:ln></p:spPr></p:pic>';
   }
-  PackEmuBox _fit({required int width, required int height, required int maxW, required int maxH, required bool capDpi}) {
+
+  PackEmuBox _fit({
+    required int width,
+    required int height,
+    required int maxW,
+    required int maxH,
+    required bool capDpi,
+  }) {
     if (width <= 0 || height <= 0) {
       final side = _footerLogo;
       return PackEmuBox(side > maxW ? maxW : side, side > maxH ? maxH : side);
@@ -372,6 +464,9 @@ $rels
     final byHeight = maxH / height;
     if (byHeight < fit) fit = byHeight;
     if (capDpi && _emuPerPixel < fit) fit = _emuPerPixel.toDouble();
-    return PackEmuBox((width * fit).round().clamp(1, maxW), (height * fit).round().clamp(1, maxH));
+    return PackEmuBox(
+      (width * fit).round().clamp(1, maxW),
+      (height * fit).round().clamp(1, maxH),
+    );
   }
 }

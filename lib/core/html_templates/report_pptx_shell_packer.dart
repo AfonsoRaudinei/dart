@@ -75,7 +75,10 @@ class ReportPptxShellPacker {
   static const _picPlaceholderOffY = 612775;
   static const _picPlaceholderCx = 7307580;
   static const _picPlaceholderCy = 4114800;
-  static const _emuPerPixel = 9525;
+  /// Nitidez mínima tolerada ao ampliar a foto no slide: 72 DPI (914400
+  /// EMU/pol ÷ 72), não os 96 DPI antigos — mesmo ajuste de
+  /// `report_pptx_programmatic_packer.dart`.
+  static const _emuPerPixel = 12700;
   static const _pairGap = 182880;
   static const _pairCaptionH = 274320;
 
