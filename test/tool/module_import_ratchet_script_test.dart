@@ -44,6 +44,7 @@ void main() {
     'export': "export '../b/y.dart' show Y;",
     'condicional':
         "import 'stub.dart'\n    if (dart.library.io) '../b/y.dart';",
+    'metadata': "@Deprecated('x') import '../b/y.dart';",
   }.entries) {
     test('import novo (${form.key}) falha e allowlist libera', () {
       write('lib/modules/a/x.dart', '${form.value}\n');
