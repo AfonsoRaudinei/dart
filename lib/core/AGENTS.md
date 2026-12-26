@@ -2,7 +2,7 @@
 
 ## Bounded context
 
-`core/` e infraestrutura horizontal pura. Ele fornece contratos, database, router, network, session, feature flags, utilitarios e servicos transversais.
+`core/` e infraestrutura horizontal pura. Ele fornece contratos, database, router, network, session, feature flags, utilitarios, servicos transversais e GNSS (`core/location/`, ADR-085).
 
 ## Regra principal
 

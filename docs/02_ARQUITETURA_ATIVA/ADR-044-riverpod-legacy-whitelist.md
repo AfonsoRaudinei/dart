@@ -31,7 +31,7 @@ Qualquer classe fora dela é violação de ADR-008 e bloqueia PR.
 | 7 | `ReportBrandingNotifier` (StateNotifier) | `lib/modules/settings/presentation/providers/settings_providers.dart` | Idem |
 | 8 | `ThemeNotifier` (StateNotifier) | `lib/modules/settings/presentation/providers/settings_providers.dart` | Idem |
 | 9 | `MarketingCasesNotifier` (StateNotifier) | `lib/modules/marketing/presentation/providers/marketing_providers.dart` | Módulo de baixa criticidade; migrar quando tocado |
-| 10 | `LocationStateNotifier` (StateNotifier) | `lib/modules/dashboard/providers/location_providers.dart` | Consumido pelo mapa (hot path); migrar com testes de regressão de GPS |
+| 10 | `LocationStateNotifier` (StateNotifier) | `lib/core/location/location_providers.dart` | Consumido pelo mapa (hot path); migrar com testes de regressão de GPS |
 
 ## Consequências
 
