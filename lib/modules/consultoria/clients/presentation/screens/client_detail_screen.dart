@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
@@ -262,67 +263,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                     const SizedBox(height: 32),
 
                     // Ações rápidas Hub do Cliente — WS-4
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          ClientActionButton(
-                            icon: Icons.phone,
-                            label: 'Ligar',
-                            onTap: () => _launchURL('tel:${client.phone}'),
-                          ),
-                          const SizedBox(width: 16),
-                          ClientActionButton(
-                            icon: Icons.chat,
-                            label: 'WhatsApp',
-                            onTap: () => _launchURL(
-                              'https://wa.me/55${client.phone.replaceAll(RegExp(r'[^0-9]'), '')}',
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          ClientActionButton(
-                            icon: Icons.description_outlined,
-                            label: 'Relatórios',
-                            onTap: () => context.go(
-                              '/consultoria/relatorios?clienteId=${client.id}',
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          ClientActionButton(
-                            icon: Icons.key_outlined,
-                            label: 'Convite',
-                            onTap: () =>
-                                _showProducerInviteDialog(context, client),
-                          ),
-                          const SizedBox(width: 16),
-                          ClientActionButton(
-                            icon: Icons.calendar_today_outlined,
-                            label: 'Agenda',
-                            onTap: () =>
-                                context.go('/agenda?clienteId=${client.id}'),
-                          ),
-                          const SizedBox(width: 16),
-                          ClientActionButton(
-                            icon: Icons.directions_walk,
-                            label: 'Visita',
-                            onTap: () => context.go(
-                              '/map?modo=visita&clienteId=${client.id}'
-                              '&clienteNome=${Uri.encodeComponent(client.name)}',
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          ClientActionButton(
-                            icon: Icons.psychology_outlined,
-                            label: 'Perfil',
-                            onTap: () => showClientPerfilDiagnosticoSheet(
-                              context: context,
-                              clientId: client.id,
-                              clientName: client.name,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _buildClientActions(client),
                     const SizedBox(height: 12),
                     ClientPerfilDestaqueCard(
                       client: client,
@@ -484,6 +425,79 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildClientActions(Client client) {
+    final actions = <Widget>[
+      ClientActionButton(
+        icon: Icons.phone,
+        label: 'Ligar',
+        onTap: () => _launchURL('tel:${client.phone}'),
+      ),
+      ClientActionButton(
+        icon: Icons.chat,
+        label: 'WhatsApp',
+        onTap: () => _launchURL(
+          'https://wa.me/55${client.phone.replaceAll(RegExp(r'[^0-9]'), '')}',
+        ),
+      ),
+      ClientActionButton(
+        icon: Icons.description_outlined,
+        label: 'Relatórios',
+        onTap: () =>
+            context.go('/consultoria/relatorios?clienteId=${client.id}'),
+      ),
+      ClientActionButton(
+        icon: Icons.key_outlined,
+        label: 'Convite',
+        onTap: () => _showProducerInviteDialog(context, client),
+      ),
+      ClientActionButton(
+        icon: Icons.calendar_today_outlined,
+        label: 'Agenda',
+        onTap: () => context.go('/agenda?clienteId=${client.id}'),
+      ),
+      ClientActionButton(
+        icon: Icons.directions_walk,
+        label: 'Visita',
+        onTap: () => context.go(
+          '/map?modo=visita&clienteId=${client.id}'
+          '&clienteNome=${Uri.encodeComponent(client.name)}',
+        ),
+      ),
+      ClientActionButton(
+        icon: Icons.psychology_outlined,
+        label: 'Perfil',
+        onTap: () => showClientPerfilDiagnosticoSheet(
+          context: context,
+          clientId: client.id,
+          clientName: client.name,
+        ),
+      ),
+    ];
+
+    // iOS mantém a fileira horizontal. No Android a largura corta o rótulo.
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return Wrap(
+        key: const Key('client_detail_actions'),
+        spacing: 16,
+        runSpacing: 16,
+        children: actions,
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(right: 16),
+      child: Row(
+        children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 16),
+            actions[i],
+          ],
+        ],
+      ),
     );
   }
 
