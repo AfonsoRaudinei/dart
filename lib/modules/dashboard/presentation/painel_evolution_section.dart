@@ -25,6 +25,16 @@ class PainelEvolutionSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final visible = ref.watch(painelEvolutionVisibleProvider);
+    final toggle = _EvolutionVisibilityToggle(
+      visible: visible,
+      onChanged: (value) =>
+          ref.read(painelEvolutionVisibleProvider.notifier).state = value,
+    );
+    if (!visible) {
+      return Padding(padding: const EdgeInsets.only(bottom: 12), child: toggle);
+    }
+
     final option = ref.watch(painelPeriodProvider);
     final async = ref.watch(
       painelEvolutionProvider((clientId: clientId, option: option)),
@@ -34,6 +44,7 @@ class PainelEvolutionSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(padding: const EdgeInsets.only(bottom: 12), child: toggle),
         _Card(
           cardKey: const Key('painel_evolucao'),
           title: 'Evolução da lavoura',
@@ -80,6 +91,42 @@ class PainelEvolutionSection extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Liga e desliga os gráficos de evolução (ADR-084). Ligado por padrão.
+class _EvolutionVisibilityToggle extends StatelessWidget {
+  const _EvolutionVisibilityToggle({
+    required this.visible,
+    required this.onChanged,
+  });
+
+  final bool visible;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return PremiumCard(
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              visible ? 'Gráficos de evolução' : 'Gráficos de evolução ocultos',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: context.premiumTextPrimary,
+              ),
+            ),
+          ),
+          Switch.adaptive(
+            key: const Key('painel_evolucao_visivel'),
+            value: visible,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
     );
   }
 }

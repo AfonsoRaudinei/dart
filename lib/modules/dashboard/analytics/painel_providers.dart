@@ -34,6 +34,12 @@ final painelPeriodProvider = StateProvider.autoDispose<PainelPeriodOption>(
   (ref) => PainelPeriodOption.d30,
 );
 
+/// Mostrar os gráficos de evolução no Resumo da lavoura. Ligado por padrão;
+/// sai da memória com a tela (não é preferência salva).
+final painelEvolutionVisibleProvider = StateProvider.autoDispose<bool>(
+  (ref) => true,
+);
+
 /// Evolução do cliente no período (ADR-084). NDVI só do cache local.
 final painelEvolutionProvider = FutureProvider.autoDispose
     .family<PainelEvolution, ({String clientId, PainelPeriodOption option})>((

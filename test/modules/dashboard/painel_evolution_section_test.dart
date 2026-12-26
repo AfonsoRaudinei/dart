@@ -213,6 +213,29 @@ void main() {
     expect(find.byKey(const Key('painel_talhao_a')), findsOneWidget);
   });
 
+  testWidgets('gráficos vêm ligados; o botão esconde e mostra de novo', (
+    tester,
+  ) async {
+    await pump(tester, (_) => _evolution());
+
+    expect(find.byKey(const Key('painel_evolucao')), findsOneWidget);
+    expect(find.text('Gráficos de evolução'), findsOneWidget);
+    final toggle = find.byKey(const Key('painel_evolucao_visivel'));
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('painel_evolucao')), findsNothing);
+    expect(find.byKey(const Key('painel_evolucao_talhoes')), findsNothing);
+    expect(find.text('Gráficos de evolução ocultos'), findsOneWidget);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('painel_evolucao')), findsOneWidget);
+  });
+
   test('ritmo só para soja', () {
     final milho = _evolution(crop: 'Milho').series.single;
     expect(
