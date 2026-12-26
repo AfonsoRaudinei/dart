@@ -13,27 +13,27 @@ class AgendaPlanejamentoHtmlService {
   final IClientLookup _clientLookup;
   final IFarmLookup? _farmLookup;
 
-  const AgendaPlanejamentoHtmlService(
-    this._clientLookup, [
-    this._farmLookup,
-  ]);
+  const AgendaPlanejamentoHtmlService(this._clientLookup, [this._farmLookup]);
 
   Future<String> renderWeekHtml({
     required List<Event> events,
     required DateTime weekStart,
     String? consultantName,
     String? consultantRole,
+    String? reportLogoPath,
   }) async {
     final weekEnd = weekStart.add(const Duration(days: 6));
 
-    final filtered = events.where((e) {
-      if (e.syncStatus == 'deleted' || e.syncStatus == 'deleted_local') {
-        return false;
-      }
-      final d = e.dataInicioPlanejada;
-      return !d.isBefore(weekStart) && !d.isAfter(weekEnd);
-    }).toList()
-      ..sort((a, b) => a.dataInicioPlanejada.compareTo(b.dataInicioPlanejada));
+    final filtered =
+        events.where((e) {
+          if (e.syncStatus == 'deleted' || e.syncStatus == 'deleted_local') {
+            return false;
+          }
+          final d = e.dataInicioPlanejada;
+          return !d.isBefore(weekStart) && !d.isAfter(weekEnd);
+        }).toList()..sort(
+          (a, b) => a.dataInicioPlanejada.compareTo(b.dataInicioPlanejada),
+        );
 
     final clientIds = filtered.map((e) => e.clienteId).toSet();
     final clientNames = <String, String>{};
@@ -72,11 +72,7 @@ class AgendaPlanejamentoHtmlService {
     final timeFmt = DateFormat('HH:mm');
 
     for (var i = 0; i < 7; i++) {
-      final day = DateTime(
-        weekStart.year,
-        weekStart.month,
-        weekStart.day + i,
-      );
+      final day = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
       final dayEvents = filtered.where((e) {
         final d = e.dataInicioPlanejada;
         return d.year == day.year && d.month == day.month && d.day == day.day;
@@ -104,8 +100,9 @@ class AgendaPlanejamentoHtmlService {
       });
     }
 
-    final concluidos =
-        filtered.where((e) => e.status == EventStatus.concluido).length;
+    final concluidos = filtered
+        .where((e) => e.status == EventStatus.concluido)
+        .length;
 
     return PlanejamentoHtmlRenderer.render(
       weekStart: weekStart,
@@ -116,6 +113,7 @@ class AgendaPlanejamentoHtmlService {
       clientesUnicos: clientIds.length,
       consultantName: consultantName,
       consultantRole: consultantRole,
+      reportLogoPath: reportLogoPath,
     );
   }
 
