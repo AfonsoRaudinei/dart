@@ -120,4 +120,30 @@ void main() {
     expect(loaded.remoteUrl, isNull);
     expect(loaded.userId, 'user-a');
   });
+
+  test(
+    'prefs legadas sem user_id não passam o logo para a conta ativa',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      final local = File('${tempDir.path}/logo_legado.png');
+      await local.writeAsBytes(_pngBytes(size: 128));
+      await prefs.setString('report_logo_path', local.path);
+      await prefs.setString(
+        'report_logo_remote_url',
+        'https://cdn.example.com/legado.png',
+      );
+      await prefs.setString('report_brand_name', 'Consultoria antiga');
+
+      LocalSessionIdentity.remember('user-b');
+      final repo = SettingsRepository(prefs);
+      final loaded = repo.loadReportBranding();
+      expect(loaded.logoPath, isNull);
+      expect(loaded.brandName, isNull);
+      expect(loaded.remoteUrl, isNull);
+
+      final restored = await repo.restoreLocalLogoIfNeeded();
+      expect(restored.logoPath, isNull);
+      expect(prefs.getString('report_logo_path'), local.path);
+    },
+  );
 }
