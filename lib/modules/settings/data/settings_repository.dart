@@ -48,6 +48,11 @@ class SettingsRepository {
   }
 
   ReportBrandingState loadReportBranding() {
+    final storedUserId = _prefs.getString(_keyReportLogoUserId)?.trim();
+    if (_belongsToAnotherUser(storedUserId)) {
+      return ReportBrandingState(userId: storedUserId);
+    }
+
     final storedPath = _prefs.getString(_keyReportLogoPath)?.trim();
     final storedRemote = _prefs.getString(_keyReportLogoRemoteUrl)?.trim();
     final uploadedRaw = _prefs.getString(_keyReportLogoUploadedAt);
@@ -69,7 +74,7 @@ class SettingsRepository {
           ? null
           : DateTime.tryParse(uploadedRaw)?.toLocal(),
       syncStatus: _prefs.getString(_keyReportLogoSyncStatus),
-      userId: _prefs.getString(_keyReportLogoUserId),
+      userId: storedUserId,
     );
   }
 
@@ -180,6 +185,34 @@ class SettingsRepository {
       final remoteUrl = (row['report_logo_url'] as String?)?.trim();
       final brandName = (row['report_brand_name'] as String?)?.trim();
       final current = loadReportBranding();
+      if (_belongsToAnotherUser(current.userId)) {
+        if (remoteUrl != null && remoteUrl.isNotEmpty) {
+          final downloaded = await downloadReportLogo(remoteUrl, user.id);
+          if (downloaded != null) {
+            await saveReportBranding(
+              ReportBrandingState(
+                brandName: brandName,
+                logoPath: downloaded,
+                localPath: downloaded,
+                remoteUrl: remoteUrl,
+                uploadedAt: DateTime.now(),
+                syncStatus: 'synced',
+                userId: user.id,
+              ),
+            );
+            return loadReportBranding();
+          }
+        }
+        await saveReportBranding(
+          ReportBrandingState(
+            brandName: brandName,
+            remoteUrl: remoteUrl,
+            syncStatus: 'synced',
+            userId: user.id,
+          ),
+        );
+        return loadReportBranding();
+      }
       final localFile = _existingLocalFile(current.logoPath);
 
       if (localFile != null) {
@@ -483,6 +516,13 @@ class SettingsRepository {
     final path = (branding.localPath ?? branding.logoPath)?.trim();
     if (path == null || path.isEmpty || path.startsWith('http')) return null;
     return path;
+  }
+
+  bool _belongsToAnotherUser(String? storedUserId) {
+    final stored = storedUserId?.trim() ?? '';
+    if (stored.isEmpty) return false;
+    final active = LocalSessionIdentity.resolveUserId().trim();
+    return active.isNotEmpty && active != stored;
   }
 
   String? _existingLocalFile(String? path) {
