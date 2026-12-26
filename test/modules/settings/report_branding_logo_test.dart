@@ -1,0 +1,96 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
+import 'package:soloforte_app/modules/settings/domain/settings_models.dart';
+
+import '../../support/path_provider_test_bindings.dart';
+
+Uint8List _pngBytes({required int size}) {
+  final image = img.Image(width: size, height: size);
+  img.fill(image, color: img.ColorRgb8(20, 40, 160));
+  return Uint8List.fromList(img.encodePng(image));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  installPathProviderTestBindings();
+
+  late Directory tempDir;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    tempDir = await Directory.systemTemp.createTemp('report_logo_');
+  });
+
+  tearDown(() async {
+    if (await tempDir.exists()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  test('rejeita formato que não é png/jpg', () async {
+    final file = File('${tempDir.path}/logo.webp');
+    await file.writeAsBytes(_pngBytes(size: 128));
+
+    final result = await SettingsRepository.validateReportLogoFile(file.path);
+    expect(result.error, 'Use um logo em PNG ou JPG.');
+  });
+
+  test('aceita png e avisa quando o lado é menor que 128 px', () async {
+    final file = File('${tempDir.path}/logo.png');
+    await file.writeAsBytes(_pngBytes(size: 64));
+
+    final result = await SettingsRepository.validateReportLogoFile(file.path);
+    expect(result.error, isNull);
+    expect(result.warning, contains('128 px'));
+  });
+
+  test('save local-first não troca o path do arquivo pela URL', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final repo = SettingsRepository(prefs);
+    final local = File('${tempDir.path}/meu_logo.png');
+    await local.writeAsBytes(_pngBytes(size: 128));
+
+    final saved = await repo.saveReportBranding(
+      ReportBrandingState(
+        logoPath: local.path,
+        localPath: local.path,
+        uploadedAt: DateTime.utc(2026, 12, 26),
+        remoteUrl: 'https://example.com/logo.png',
+        syncStatus: 'pending_sync',
+        userId: 'user-1',
+      ),
+    );
+
+    expect(saved.logoPath, local.path);
+    expect(saved.localPath, local.path);
+    expect(saved.logoPath, isNot(startsWith('http')));
+    expect(prefs.getString('report_logo_path'), local.path);
+    expect(
+      prefs.getString('report_logo_remote_url'),
+      'https://example.com/logo.png',
+    );
+  });
+
+  test('restore baixa a URL remota quando não há arquivo local', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'report_logo_remote_url',
+      'https://cdn.example.com/logo.png',
+    );
+    await prefs.setString('report_logo_user_id', 'user-restore');
+    final bytes = _pngBytes(size: 128);
+    final repo = SettingsRepository(prefs, downloadBytes: (_) async => bytes);
+
+    final restored = await repo.restoreLocalLogoIfNeeded();
+    expect(restored.logoPath, isNotNull);
+    expect(restored.logoPath, isNot(startsWith('http')));
+    expect(File(restored.logoPath!).existsSync(), isTrue);
+    expect(restored.remoteUrl, 'https://cdn.example.com/logo.png');
+    expect(restored.syncStatus, 'synced');
+  });
+}
