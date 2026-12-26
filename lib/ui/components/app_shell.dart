@@ -44,6 +44,7 @@ import '../../core/state/side_menu_state.dart';
 import '../../core/state/story_chrome_state.dart';
 import '../../modules/consultoria/clients/presentation/farm_map_download_controller.dart';
 import '../../modules/consultoria/occurrences/presentation/coordinators/occurrence_close_coordinator.dart';
+import '../../modules/consultoria/occurrences/presentation/providers/occurrence_draft_provider.dart';
 import '../../modules/drawing/presentation/coordinators/drawing_close_coordinator.dart';
 import '../../modules/drawing/presentation/providers/drawing_provider.dart';
 import 'map/map_sheet_state.dart';
@@ -79,8 +80,31 @@ AndroidShellBackStep resolveAndroidShellBackStep({
   return AndroidShellBackStep.exitApp;
 }
 
-bool _navigatorTopRouteIsModal(BuildContext context) {
-  final navigator = Navigator.maybeOf(context);
+/// Navigator aninhado do [ShellRoute] — descendente do [AppShell].
+///
+/// O `builder` do shell recebe o `context` do navigator **pai**. Por isso
+/// [Navigator.of] no AppShell resolve o raiz, não o navigator do shell.
+/// O `child` do AppShell é esse navigator aninhado; esta busca desce a árvore
+/// e devolve o primeiro [NavigatorState] encontrado.
+@visibleForTesting
+NavigatorState? findDescendantNavigatorState(BuildContext context) {
+  NavigatorState? found;
+  void visitor(Element element) {
+    if (found != null) return;
+    if (element is StatefulElement && element.state is NavigatorState) {
+      found = element.state as NavigatorState;
+      return;
+    }
+    element.visitChildElements(visitor);
+  }
+
+  context.visitChildElements(visitor);
+  return found;
+}
+
+/// Inspeciona o topo do navigator do **shell**, nunca o raiz do PopScope.
+@visibleForTesting
+bool navigatorTopRouteIsModal(NavigatorState? navigator) {
   if (navigator == null) return false;
   Route<dynamic>? top;
   navigator.popUntil((route) {
@@ -115,6 +139,7 @@ class _AppShellState extends ConsumerState<AppShell>
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<Uri>? _deepLinkSubscription;
   String? _pendingDeepLinkType;
+  bool _androidBackInFlight = false;
 
   @override
   void initState() {
@@ -434,11 +459,32 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   Future<void> _handleAndroidBack() async {
+    if (!mounted || _androidBackInFlight) return;
+    _androidBackInFlight = true;
+    try {
+      await _handleAndroidBackBody();
+    } finally {
+      _androidBackInFlight = false;
+    }
+  }
+
+  Future<void> _handleAndroidBackBody() async {
     if (!mounted) return;
 
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final modalOpen =
-        ref.read(isModalOpenProvider) || _navigatorTopRouteIsModal(context);
+    // Nunca usar Navigator.of(context) aqui: o context do AppShell é o do
+    // navigator raiz (builder do ShellRoute). maybePop nesse navigator
+    // reentra no PopScope (canPop: false).
+    final shellNavigator = findDescendantNavigatorState(context);
+    final shellCanPop = shellNavigator?.canPop() ?? false;
+    final shellTopIsModal = navigatorTopRouteIsModal(shellNavigator);
+    var modalFlag = ref.read(isModalOpenProvider);
+    if (modalFlag && !shellCanPop) {
+      // Flag stale: o modal já fechou e o shell não tem rota para pop.
+      ref.read(isModalOpenProvider.notifier).state = false;
+      modalFlag = false;
+    }
+    final modalOpen = modalFlag || shellTopIsModal;
     final mapSheet = ref.read(mapSheetStateProvider);
     final mapSheetOpen =
         mapSheet != null &&
@@ -461,8 +507,10 @@ class _AppShellState extends ConsumerState<AppShell>
         return;
       case AndroidShellBackStep.closeModal:
         if (modalOpen) {
-          // Modal/sheet: Navigator.pop é permitido; rota GoRouter não usa pop.
-          await Navigator.of(context).maybePop();
+          // Modal/sheet: maybePop só no navigator do shell, nunca no raiz.
+          if (shellCanPop && shellNavigator != null) {
+            await shellNavigator.maybePop();
+          }
           return;
         }
         await _closeMapStackSheet(mapSheet);
@@ -500,6 +548,11 @@ class _AppShellState extends ConsumerState<AppShell>
           guard: ref.read(occurrenceFormGuardProvider),
         );
         if (!canClose || !mounted) return;
+        // REGRA-OCC-5: limpeza explícita ao descartar. Ler o pin ANTES de zerar.
+        final location = ref.read(pendingOccurrenceLocationProvider);
+        if (location != null) {
+          clearOccurrenceDraft(ref, location.latitude, location.longitude);
+        }
       }
       ref.read(pendingOccurrenceLocationProvider.notifier).state = null;
       ref.read(occurrenceFormGuardProvider.notifier).state = null;
