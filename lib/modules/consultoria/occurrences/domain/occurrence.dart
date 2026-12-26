@@ -138,11 +138,44 @@ bool isAreaVisitadaCategory(String? category) {
       OccurrenceCategory.areaVisitada;
 }
 
-/// Id estável do histórico: `group_id` quando existe, senão a própria ocorrência.
+/// Id remoto da ocorrência. A cópia local `${remoteId}_cache_$userId` volta ao remoto.
+String occurrenceRemoteIdentity(Occurrence occurrence) {
+  final remote = occurrence.remoteId?.trim() ?? '';
+  if (remote.isNotEmpty) return remote;
+  const marker = '_cache_';
+  final index = occurrence.id.indexOf(marker);
+  if (index <= 0) return occurrence.id;
+  return occurrence.id.substring(0, index);
+}
+
+/// Id estável do histórico: `group_id` quando existe, senão a identidade remota.
 String resolveOccurrenceGroupId(Occurrence occurrence) {
   final raw = occurrence.groupId?.trim() ?? '';
   if (raw.isNotEmpty) return raw;
-  return occurrence.id;
+  return occurrenceRemoteIdentity(occurrence);
+}
+
+/// Uma linha por ocorrência remota. A linha própria vence a cópia `_cache_`.
+List<Occurrence> dedupeOccurrenceCopies(Iterable<Occurrence> rows) {
+  final chosen = <String, Occurrence>{};
+  for (final row in rows) {
+    final key = occurrenceRemoteIdentity(row);
+    final current = chosen[key];
+    if (current == null || _occurrenceCopyBeats(row, current)) {
+      chosen[key] = row;
+    }
+  }
+  return chosen.values.toList(growable: false);
+}
+
+bool _occurrenceCopyBeats(Occurrence candidate, Occurrence current) {
+  final candidateOwned = (candidate.cachedByUserId?.trim() ?? '').isEmpty;
+  final currentOwned = (current.cachedByUserId?.trim() ?? '').isEmpty;
+  if (candidateOwned != currentOwned) return candidateOwned;
+  final candidateGrouped = (candidate.groupId?.trim() ?? '').isNotEmpty;
+  final currentGrouped = (current.groupId?.trim() ?? '').isNotEmpty;
+  if (candidateGrouped != currentGrouped) return candidateGrouped;
+  return false;
 }
 
 extension OccurrenceAreaVisitadaX on Occurrence {
