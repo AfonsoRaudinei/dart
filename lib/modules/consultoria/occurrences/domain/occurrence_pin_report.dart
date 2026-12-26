@@ -19,7 +19,7 @@ bool occurrencePinReportIsEmptyDraft(Occurrence occurrence) {
 
 /// Sequência do pin: a primeira ocorrência e depois as continuações.
 List<Occurrence> occurrencePinReportSequence(Iterable<Occurrence> rows) {
-  final live = rows.where(occurrencePinReportIsLive).toList()
+  final live = dedupeOccurrenceCopies(rows.where(occurrencePinReportIsLive))
     ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   return live;
 }
@@ -30,7 +30,7 @@ List<Occurrence> collapseOccurrencePinCards(
   required bool oldestFirst,
 }) {
   final latestByGroup = <String, Occurrence>{};
-  for (final occurrence in occurrences) {
+  for (final occurrence in dedupeOccurrenceCopies(occurrences)) {
     if (!occurrencePinReportIsLive(occurrence)) continue;
     final groupId = occurrenceReportCollapseKey(occurrence);
     final current = latestByGroup[groupId];
@@ -49,7 +49,7 @@ List<Occurrence> collapseOccurrencePinCards(
 /// Quantos registros vivos cada pin tem na lista informada.
 Map<String, int> occurrencePinReportCounts(Iterable<Occurrence> rows) {
   final counts = <String, int>{};
-  for (final occurrence in rows) {
+  for (final occurrence in dedupeOccurrenceCopies(rows)) {
     if (!occurrencePinReportIsLive(occurrence)) continue;
     final groupId = occurrenceReportCollapseKey(occurrence);
     counts[groupId] = (counts[groupId] ?? 0) + 1;
