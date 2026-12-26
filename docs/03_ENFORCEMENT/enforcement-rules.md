@@ -89,10 +89,11 @@ grep -rn "import.*modules/agenda.*presentation" lib/modules/visitas/ --include="
 lib/modules/A/** → NÃO PODE ganhar import/export novo de lib/modules/B/** (A ≠ B)
 ```
 
-- Vale para `package:soloforte_app/...` e caminho relativo, inclusive `export` e import condicional.
+- Vale para `package:soloforte_app/...` e caminho relativo, inclusive `export`, import condicional e metadata Dart antes da diretiva.
 - Ignora `*.g.dart` e `*.freezed.dart`.
 - Dívida existente: `tool/module_import_legacy_allowlist.txt`, uma linha `arquivo -> alvo`.
-- A lista só diminui. Entrada obsoleta também falha: apague a linha no mesmo PR que remover o import.
+- O script exige igualdade entre código e allowlist: import no código sem linha falha; linha sem o import no código também falha (apague a linha no mesmo PR).
+- O crescimento da lista é barrado na revisão do PR (mesmo modelo da REGRA-ICON-1).
 - Import novo não entra na lista; a saída é contrato em `core/contracts/` + ADR.
 
 **Verificação automática:** `tool/module_import_ratchet_check.sh`, chamada pelo `arch_check.sh`.  
