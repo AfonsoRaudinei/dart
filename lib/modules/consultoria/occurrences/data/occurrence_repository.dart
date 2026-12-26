@@ -31,11 +31,20 @@ class OccurrenceOwnershipPolicy {
   }
 
   /// Pré-login (`scopedUserId` vazio) lê só órfão. Conta logada lê só o próprio id.
-  static String buildOwnedOrOrphanWhereClause(String scopedUserId) {
-    if (scopedUserId.isEmpty) {
-      return "user_id = '${OccurrenceOwnershipPolicy.orphanUserId}'";
-    }
-    return 'user_id = ?';
+  ///
+  /// A cópia compartilhada guarda o `user_id` do dono e `cached_by_user_id` de
+  /// quem visualiza. Sem exigir cache nulo, o dono relê a própria ocorrência e
+  /// a cópia deixada por outra conta no mesmo aparelho.
+  static String buildOwnedOrOrphanWhereClause(
+    String scopedUserId, {
+    String columnPrefix = '',
+  }) {
+    final userColumn = '${columnPrefix}user_id';
+    final cacheColumn = '${columnPrefix}cached_by_user_id';
+    final owned = scopedUserId.isEmpty
+        ? "$userColumn = '${OccurrenceOwnershipPolicy.orphanUserId}'"
+        : '$userColumn = ?';
+    return '$owned AND ($cacheColumn IS NULL OR $cacheColumn = \'\')';
   }
 
   static List<Object?> buildOwnedOrOrphanWhereArgs(String scopedUserId) {
@@ -262,7 +271,8 @@ class OccurrenceRepository {
     final currentUserId = _scopedUserId();
     final ownedClause = OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(
       currentUserId,
-    ).replaceAll('user_id', 'o.user_id');
+      columnPrefix: 'o.',
+    );
     final maps = await db.rawQuery(
       '''
       SELECT o.* FROM occurrences o
