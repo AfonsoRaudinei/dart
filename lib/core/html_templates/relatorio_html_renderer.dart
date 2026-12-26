@@ -34,7 +34,8 @@ abstract class RelatorioHtmlRenderer {
   /// Injeta a base de documento em `{{sf_base_css}}` e remove `<link>` de
   /// Google Fonts: o WebView abre o HTML offline e a fonte remota não carrega.
   /// Põe a faixa laranja ([reportHeaderBannerAsset]) logo antes do timbre —
-  /// fora do `<header>`, que segue sem imagem nem marca.
+  /// fora do `<header>`. O timbre pode trazer o logo do usuário; a marca
+  /// SoloForte continua só no rodapé.
   static Future<String> loadTemplate(String filename) async {
     var template = await rootBundle.loadString(
       '$_assetsBase$filename',
@@ -367,11 +368,11 @@ abstract class RelatorioHtmlRenderer {
   ///
   /// A marca aparece uma única vez, no rodapé: a arte azul com o logo e
   /// "Baixe o SoloForte" ([reportFooterArtAsset]), que leva à App Store.
-  /// `report_header_signature` fica vazio: o timbre não repete a marca.
-  /// O consultor aparece só no bloco de assinatura do template — por isso
-  /// [consultantName] / [consultantRole] não entram no rodapé.
-  /// Branding customizado (Settings) é ignorado de propósito — ver
-  /// `.cursor/rules/soloforte-designer.mdc`.
+  /// `report_header_signature` traz o logo do usuário quando há arquivo local
+  /// (ou URL https se o arquivo ainda não existir). Sem logo, fica vazio.
+  /// `customBrandName` continua fora do HTML. O consultor aparece só no
+  /// bloco de assinatura — [consultantName] / [consultantRole] não entram
+  /// no rodapé. A marca SoloForte permanece só no rodapé.
   static Future<Map<String, String>> brandingPlaceholders({
     String? customBrandName,
     String? customLogoPath,
@@ -379,14 +380,23 @@ abstract class RelatorioHtmlRenderer {
     String? consultantRole,
   }) async {
     final artSrc = await assetImageToBase64(reportFooterArtAsset);
+    final headerLogo = await _issuerLogoHtml(customLogoPath);
 
     return {
-      'report_header_signature': '',
+      'report_header_signature': headerLogo,
       'report_footer_signature':
           '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
           '<img class="sf-footer-art" src="$artSrc" '
           'alt="$reportFooterArtAlt" width="1076" height="297"></a>',
     };
+  }
+
+  static Future<String> _issuerLogoHtml(String? customLogoPath) async {
+    final path = customLogoPath?.trim() ?? '';
+    if (path.isEmpty) return '';
+    final src = sanitizePhotoSrc(await photoPathToBase64(path));
+    if (src.isEmpty) return '';
+    return '<img class="sf-issuer-logo" src="$src" alt="">';
   }
 
   /// Toda foto do relatório começa com `<img data-sf-photo ` (atributo sem
