@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../ui/theme/premium/design_tokens.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
+import 'package:soloforte_app/core/utils/user_facing_error.dart';
 import '../providers/settings_providers.dart';
 
 class ReportBrandingScreen extends ConsumerStatefulWidget {
@@ -52,7 +53,7 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
       appBar: AppBar(
         backgroundColor: context.premiumBackground,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Marca dos Relatórios'),
+        title: const Text('Meu Logo'),
       ),
       body: SoloforteKeyboardDismiss(
         child: ListView(
@@ -92,14 +93,14 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Logo do emissor',
+              'Meu Logo',
               style: Theme.of(
                 context,
               ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
-              'Use o logo do consultor ou da empresa. O rodapé continua assinando a plataforma SoloForte.',
+              'Use PNG ou JPG, até 2 MB. O logo aparece no login e no cabeçalho dos relatórios. O rodapé continua com a marca SoloForte.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: context.premiumTextSecondary,
               ),
@@ -139,7 +140,7 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
                 onPressed: () =>
                     ref.read(reportBrandingProvider.notifier).clearLogo(),
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Remover logo personalizado'),
+                label: const Text('Remover logo'),
               ),
             ],
           ],
@@ -148,8 +149,27 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
     );
   }
 
-  Future<void> _pickLogo(ImageSource source) {
-    return ref.read(reportBrandingProvider.notifier).updateLogo(source);
+  Future<void> _pickLogo(ImageSource source) async {
+    try {
+      final result = await ref
+          .read(reportBrandingProvider.notifier)
+          .updateLogo(source);
+      if (!mounted) return;
+      final message = result.error ?? result.warning;
+      if (message == null || message.isEmpty) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            userFacingError(e, action: 'Não deu para salvar o logo'),
+          ),
+        ),
+      );
+    }
   }
 }
 
