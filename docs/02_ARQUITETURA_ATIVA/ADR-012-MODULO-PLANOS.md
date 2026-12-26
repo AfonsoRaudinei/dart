@@ -481,3 +481,16 @@ A taxa de venda in-app fica com a Apple ou com a Google. Mercado Pago não é o 
 ---
 
 *Este ADR é o ponto de entrada obrigatório para qualquer agente implementando o módulo `planos/` no SoloForte App.*
+
+---
+
+## Estado atual (Dez/2026)
+
+O bounded context `lib/modules/planos/` existe, com as 5 rotas em `lib/core/router/app_routes.dart:43-63`. Adendos 1 e 2 já cobrem cache e loja. O código vigente ainda diverge do texto (incluindo o Adendo 1):
+
+- Árvore: além do previsto, há `infra/` (`drawing_sync_quota_adapter.dart`, `ndvi_refined_entitlement_adapter.dart`, `user_plan_admin_resolver.dart`), `data/services/plano_local_cache.dart`, `loja_compra_gateway.dart`, `in_app_purchase_loja_gateway.dart`, `domain/store_plan_catalog.dart`.
+- `IPlanoRepository.getPlanoAtivo` / `watchPlanoAtivo` devolvem `UserPlan` (nunca null); há `getMeuCodigoIndicacao` (`lib/modules/planos/data/repositories/i_plano_repository.dart:13-23`). `planoAtivoProvider` é `Future<UserPlan>` (`lib/modules/planos/presentation/providers/plano_providers.dart:128-129`).
+- `UserPlan` tem `isAdmin` (`lib/modules/planos/domain/entities/user_plan.dart:24`). Cotas vigentes: Bronze 5 / Prata 5+5 / Ouro 5+5+10 (`lib/modules/planos/domain/enums/plano_tipo.dart:8-42` e `user_plan.dart:103-135`). O Adendo 1 ainda registra Bronze 3, Prata 5, Ouro ilimitado.
+- SideMenu: `lib/ui/components/side_menu_overlay.dart:532-567` mostra “Meu Plano”. `rg Indicaç lib/ui/components/side_menu_overlay.dart` não encontra item “Indicações”.
+- `consultoria/` também importa `planos/` (`lib/modules/consultoria/clients/presentation/widgets/producer_invite_dialog.dart:10-11`). A tabela 2.2 só autorizava `marketing/` e `map/`.
+- `MercadoPagoService.criarPreferenciaPagamento` recusa iOS e Android (`lib/modules/planos/data/services/mercadopago_service.dart:25-30`), alinhado ao Adendo 2.
