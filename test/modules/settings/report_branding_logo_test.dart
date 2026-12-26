@@ -118,7 +118,43 @@ void main() {
     expect(loaded.logoPath, isNull);
     expect(loaded.brandName, isNull);
     expect(loaded.remoteUrl, isNull);
-    expect(loaded.userId, 'user-a');
+    expect(loaded.userId, isNull);
+  });
+
+  test('save depois da troca de conta carimba o usuário ativo', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final repo = SettingsRepository(prefs);
+    final logoA = File('${tempDir.path}/logo_a.png');
+    final logoB = File('${tempDir.path}/logo_b.png');
+    await logoA.writeAsBytes(_pngBytes(size: 128));
+    await logoB.writeAsBytes(_pngBytes(size: 128));
+
+    await repo.saveReportBranding(
+      ReportBrandingState(
+        brandName: 'Consultoria A',
+        logoPath: logoA.path,
+        localPath: logoA.path,
+        userId: 'user-a',
+        syncStatus: 'synced',
+      ),
+    );
+
+    LocalSessionIdentity.remember('user-b');
+    final hidden = repo.loadReportBranding();
+    final saved = await repo.saveReportBranding(
+      hidden.copyWith(
+        logoPath: logoB.path,
+        localPath: logoB.path,
+        uploadedAt: DateTime.utc(2026, 12, 26),
+        syncStatus: 'pending_sync',
+        userId: 'user-a',
+      ),
+    );
+
+    expect(prefs.getString('report_logo_user_id'), 'user-b');
+    expect(saved.userId, 'user-b');
+    expect(saved.logoPath, logoB.path);
+    expect(repo.loadReportBranding().logoPath, logoB.path);
   });
 
   test(
