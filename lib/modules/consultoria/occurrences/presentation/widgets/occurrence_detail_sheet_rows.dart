@@ -14,6 +14,41 @@ class _DetailRowData {
   });
 }
 
+/// Título do card de dados, com Editar ao lado das informações.
+class _DataCardHeader extends StatelessWidget {
+  const _DataCardHeader({required this.onEdit});
+
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 4, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Dados',
+              style: TextStyle(
+                color: v.titleColor,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (onEdit != null)
+            TextButton(
+              key: const ValueKey('data_card_edit'),
+              onPressed: onEdit,
+              child: Text('Editar', style: TextStyle(color: v.iconStroke)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HeaderChip extends StatelessWidget {
   final String label;
   final Color color;
