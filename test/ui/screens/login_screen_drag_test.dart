@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/modules/marketing/data/repositories/i_marketing_case_repository.dart';
 import 'package:soloforte_app/modules/marketing/data/services/marketing_sync_service.dart';
 import 'package:soloforte_app/modules/marketing/domain/entities/marketing_case.dart';
 import 'package:soloforte_app/modules/marketing/presentation/providers/marketing_providers.dart';
+import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
+import 'package:soloforte_app/modules/settings/presentation/providers/settings_providers.dart';
 import 'package:soloforte_app/ui/screens/login_screen.dart';
 
 void main() {
@@ -39,6 +42,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...(await _loginOverrides()),
           marketingCaseRepositoryProvider.overrideWithValue(_NoopRepo()),
           marketingSyncServiceProvider.overrideWith(
             (ref) => MarketingSyncService(
@@ -144,6 +148,7 @@ Future<GoRouter> _pumpLogin(WidgetTester tester, Size size) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...(await _loginOverrides()),
         marketingCaseRepositoryProvider.overrideWithValue(_NoopRepo()),
         marketingSyncServiceProvider.overrideWith(
           (ref) =>
@@ -162,6 +167,14 @@ Future<GoRouter> _pumpLogin(WidgetTester tester, Size size) async {
   await tester.pump();
   expect(find.text('Entrar'), findsOneWidget);
   return router;
+}
+
+Future<List<Override>> _loginOverrides() async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  return [
+    settingsRepositoryProvider.overrideWithValue(SettingsRepository(prefs)),
+  ];
 }
 
 class _EmptyCasesNotifier extends MarketingCasesNotifier {
