@@ -52,6 +52,50 @@ void main() {
       expect(occurrencesAtSamePoint(a, [a, far]).map((o) => o.id), ['a']);
     });
 
+    test(
+      'cópia _cache_ não vira outro grupo e excluir a continuação não aumenta a lista',
+      () {
+        final owned = _occ(
+          'remote-nodulo',
+          groupId: 'remote-nodulo',
+          minute: 1,
+        ).copyWith(remoteId: 'remote-nodulo', category: 'nodulos');
+        final cache = _occ(
+          'remote-nodulo_cache_producer-1',
+          minute: 1,
+          category: 'nodulos',
+        ).copyWith(remoteId: 'remote-nodulo', cachedByUserId: 'producer-1');
+        final insetos = _occ(
+          'insetos-1',
+          groupId: 'remote-nodulo',
+          minute: 8,
+          category: 'insetos',
+        );
+
+        expect(
+          occurrencesAtSamePoint(owned, [
+            owned,
+            cache,
+            insetos,
+          ]).map((o) => o.id),
+          ['insetos-1'],
+        );
+
+        final insetosGone = insetos.copyWith(
+          deletedAt: '2026-12-26T13:35:00Z',
+          syncStatus: 'deleted_local',
+        );
+        expect(
+          occurrencesAtSamePoint(owned, [
+            owned,
+            cache,
+            insetosGone,
+          ]).map((o) => o.id),
+          ['remote-nodulo'],
+        );
+      },
+    );
+
     test('excluída não entra', () {
       final a = _occ('a');
       final gone = _occ('gone', minute: 9).copyWith(deletedAt: '2026-12-02');
