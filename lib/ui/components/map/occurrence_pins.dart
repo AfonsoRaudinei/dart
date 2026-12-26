@@ -80,16 +80,17 @@ class OccurrencePinGenerator {
     final projected = <OccurrenceMarkerData>[];
     final seenIds = HashSet<String>();
     var invalidCount = 0;
-    var duplicateCount = 0;
+    final unique = dedupeOccurrenceCopies(occurrences);
+    var duplicateCount = occurrences.length - unique.length;
 
-    for (final occurrence in occurrences) {
+    for (final occurrence in unique) {
       final position = _resolvePosition(occurrence);
       if (position == null) {
         invalidCount++;
         continue;
       }
 
-      if (!seenIds.add(occurrence.id)) {
+      if (!seenIds.add(occurrenceRemoteIdentity(occurrence))) {
         duplicateCount++;
         continue;
       }
