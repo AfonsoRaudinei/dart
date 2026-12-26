@@ -170,6 +170,7 @@ class _AgendaPlanejamentoViewState
         clientLookup,
         farmLookup,
       );
+      await ref.read(reportBrandingProvider.notifier).refreshRemote();
       final html = await htmlService.renderWeekHtml(
         events: filteredEvents,
         weekStart: _currentWeekStart,
