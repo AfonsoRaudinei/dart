@@ -20,6 +20,7 @@
 #   REGRA-RESTORE-1 — push agronômico PT-only (BUG-011 restore pós-reinstall)
 #   REGRA-SHEET-CONTRAST-1 / REGRA-SHEET-VISUALS-1 — cores de sheet via Visuals (ratchet)
 #   REGRA-ICON-1 — sem ícone novo em sheets/cards/botões (ratchet — tool/icon_ratchet_check.sh)
+#   REGRA-MODULE-IMPORT-1 — sem import novo entre módulos (ratchet — tool/module_import_ratchet_check.sh)
 #   REGRA-TEST-CLOCK — bombas-relógio em test/ (WARNING-ONLY — tool/test_clock_bomb_check.sh)
 #   REGRA-AGENTE-DRAWINGS-1 — docs + testes enforcement anti-gravação drawings
 # =============================================================================
@@ -1209,6 +1210,22 @@ else
   fail "REGRA-ICON-1: ícone novo. Use só texto; se o ícone for a ação, marque '// icone-acao: motivo'."
 fi
 [ -n "$ICON_REPORT" ] && printf '%s\n' "$ICON_REPORT"
+
+echo ""
+
+# =============================================================================
+# REGRA-MODULE-IMPORT-1 — nenhum import novo entre módulos (ratchet)
+# Detalhe: tool/module_import_ratchet_check.sh
+# =============================================================================
+echo -e "── ${CYAN}REGRA-MODULE-IMPORT-1${NC}: sem import novo entre módulos ──────"
+echo ""
+
+if MODULE_REPORT=$("$SCRIPT_DIR/module_import_ratchet_check.sh" 2>&1); then
+  pass "nenhum import novo entre módulos (REGRA-MODULE-IMPORT-1)"
+else
+  fail "REGRA-MODULE-IMPORT-1: use contrato em core/contracts/ (+ ADR); se o import sumiu, apague a linha da allowlist."
+fi
+[ -n "$MODULE_REPORT" ] && printf '%s\n' "$MODULE_REPORT"
 
 echo ""
 
