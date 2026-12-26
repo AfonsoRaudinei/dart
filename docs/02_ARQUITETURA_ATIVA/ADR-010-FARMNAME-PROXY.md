@@ -129,5 +129,5 @@ Linha aproximada do proxy:
 O proxy `farmName: event.titulo` e o TODO `TODO(ADR-010)` não estão no código. `rg "TODO\\(ADR-010\\)|farmName: event.titulo" lib` não encontra ocorrência.
 
 - `VisitSession` tem `farmId`, não `farmName` (`lib/modules/visitas/domain/models/visit_session.dart:7`).
-- O observer resolve o nome com `IFarmLookup.findById(event.fazendaId)` (`lib/modules/map/presentation/providers/visit_completion_observer.dart:252-257`) e grava `farmName: farmName` (`:288`). Sem nome, `resolveVisitPlaceName` devolve `'Fazenda não identificada'` (`lib/modules/map/domain/visit_report_place_name.dart:4-10`).
+- O observer resolve o nome com `IFarmLookup.findById(event.fazendaId)` (`lib/modules/map/presentation/providers/visit_completion_observer.dart:252-257`) e grava `farmName: farmName` (`:288`). Sem nome, `resolveVisitPlaceName` devolve o parâmetro `unidentified` (`lib/modules/map/domain/visit_report_place_name.dart:4-10`); a string `'Fazenda não identificada'` vem de `visit_completion_observer.dart:254`.
 - Comentários ainda descrevem o proxy antigo: `visit_completion_observer.dart:50-51` e `lib/core/contracts/i_report_writer.dart:40`.
