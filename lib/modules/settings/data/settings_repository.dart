@@ -51,7 +51,7 @@ class SettingsRepository {
     final storedUserId = _prefs.getString(_keyReportLogoUserId)?.trim();
     if (_belongsToAnotherUser(storedUserId) ||
         _legacyUntrustedForActiveUser(storedUserId)) {
-      return ReportBrandingState(userId: storedUserId);
+      return const ReportBrandingState();
     }
 
     final storedPath = _prefs.getString(_keyReportLogoPath)?.trim();
@@ -115,8 +115,9 @@ class SettingsRepository {
       await _prefs.remove(_keyReportLogoUploadedAt);
     }
 
-    final userId = (branding.userId ?? LocalSessionIdentity.resolveUserId())
-        .trim();
+    final activeUserId = LocalSessionIdentity.resolveUserId().trim();
+    final incomingUserId = branding.userId?.trim() ?? '';
+    final userId = activeUserId.isNotEmpty ? activeUserId : incomingUserId;
     if (userId.isNotEmpty) {
       await _prefs.setString(_keyReportLogoUserId, userId);
     }
