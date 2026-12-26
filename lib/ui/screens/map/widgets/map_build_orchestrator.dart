@@ -27,7 +27,6 @@ import '../../../../modules/drawing/domain/models/drawing_models.dart';
 import '../../../../modules/drawing/presentation/widgets/drawing_delete_undo_snackbar.dart';
 import '../../../../modules/drawing/presentation/widgets/drawing_layers.dart';
 import '../../../../modules/drawing/presentation/widgets/drawing_map_gesture_overlay.dart';
-import '../../../../modules/drawing/presentation/widgets/drawing_state_indicator.dart';
 import '../../../../modules/drawing/presentation/widgets/drawing_edit_layer.dart';
 import '../../../../modules/drawing/presentation/widgets/drawing_vertex_handle_overlay.dart';
 import '../../../../modules/consultoria/clients/presentation/providers/field_providers.dart';
@@ -75,6 +74,7 @@ import '../layers/talhao_polygon_layer.dart';
 import 'drawing_map_behavior_listener.dart';
 import 'map_session_data_reload.dart';
 import 'map_performance_hosts.dart';
+import 'map_drawing_state_overlay_host.dart';
 
 /// Orquestrador do build() de PrivateMapScreen.
 ///
@@ -132,7 +132,8 @@ class MapBuildOrchestrator extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stopwatch = Stopwatch()..start();
 
-    final drawingMetrics = ref.watch(drawingMapMetricsProvider);
+    // `.notifier` só reconstrói se o controller for recriado, não a cada notify.
+    final drawingController = ref.watch(drawingControllerProvider.notifier);
     final activeLayer = ref.watch(activeLayerProvider);
     final isMapReady = ref.watch(mapReadyStateProvider);
     final tileConfig = MapConfig.tileConfigForLayer(
@@ -140,10 +141,14 @@ class MapBuildOrchestrator extends ConsumerWidget {
       mapTilerApiKey: MapConfig.kMapTilerApiKey,
     );
 
-    // Seleciona só campos que afetam drag — evita rebuild do canvas no GPS/métricas.
-    final freehandInteraction = ref.watch(
+    // Só o booleano final: métricas e vértices não podem reconstruir o canvas.
+    final freehandLocksDrag = ref.watch(
       drawingControllerProvider.select(
-        (c) => (c.currentTool, c.currentState, c.isFreehandStrokeActive),
+        (c) =>
+            c.currentTool == DrawingTool.freehand &&
+            (c.currentState == DrawingState.armed ||
+                c.currentState == DrawingState.drawing ||
+                c.isFreehandStrokeActive),
       ),
     );
     final pivotLocksDrag = ref.watch(
@@ -153,12 +158,7 @@ class MapBuildOrchestrator extends ConsumerWidget {
       pinPositionCorrectionProvider.select((s) => s != null),
     );
     final disableMapDrag =
-        pinCorrectionActive ||
-        pivotLocksDrag ||
-        (freehandInteraction.$1 == DrawingTool.freehand &&
-            (freehandInteraction.$2 == DrawingState.armed ||
-                freehandInteraction.$2 == DrawingState.drawing ||
-                freehandInteraction.$3));
+        pinCorrectionActive || pivotLocksDrag || freehandLocksDrag;
     final sessionCamera = resolveMapCanvasSessionCamera(
       saved: ref.read(mapSessionCameraProvider),
       explicitCameraIntent: mapEntryHasExplicitCameraDestination(
@@ -187,24 +187,7 @@ class MapBuildOrchestrator extends ConsumerWidget {
       MapLogger.logRenderTime(stopwatch.elapsedMilliseconds);
     });
 
-    final holeCutBanner =
-        drawingMetrics.holeCutActive &&
-            drawingMetrics.state == DrawingState.armed
-        ? 'Desenhe o recorte dentro do talhão'
-        : null;
-
-    // Com o sheet "Salvar talhão" aberto, a faixa "Revisar e confirmar"
-    // cobria o título: o próprio sheet já diz o que fazer.
-    final reviewSheetOpen =
-        drawingMetrics.state == DrawingState.reviewing &&
-        ref.watch(
-          mapSheetStateProvider.select((s) => s?.type == MapSheetType.draw),
-        );
-
-    return DrawingStateOverlay(
-      state: reviewSheetOpen ? DrawingState.idle : drawingMetrics.state,
-      tool: drawingMetrics.tool,
-      message: holeCutBanner,
+    return MapDrawingStateOverlayHost(
       child: Stack(
         children: [
           const MapGeofenceLifecycleHost(),
@@ -465,7 +448,7 @@ class MapBuildOrchestrator extends ConsumerWidget {
                 // Camada de Desenho
                 // 🔧 FIX-DRAW-RACE: Usar ref.read() para evitar referência stale
                 DrawingLayerWidget(
-                  controller: ref.read(drawingControllerProvider),
+                  controller: drawingController,
                   onFeatureTap: (feature) {
                     final drawCtrl = ref.read(drawingControllerProvider);
                     if (drawCtrl.suppressesMapContextTaps) return;
@@ -482,7 +465,7 @@ class MapBuildOrchestrator extends ConsumerWidget {
 
                 // 🔧 Camada de Edição (Vertex Handles)
                 DrawingEditLayer(
-                  controller: ref.read(drawingControllerProvider),
+                  controller: drawingController,
                   mapController: mapController,
                 ),
 
@@ -570,7 +553,6 @@ class MapBuildOrchestrator extends ConsumerWidget {
           RepaintBoundary(
             child: _MapControlsHost(
               mapController: mapController,
-              drawingMetrics: drawingMetrics,
               setSheetState: setSheetState,
               centerOnUser: centerOnUser,
               onLocationModeChanged: onLocationModeChanged,
@@ -599,7 +581,7 @@ class MapBuildOrchestrator extends ConsumerWidget {
           ),
           const ArmedModeBanner(),
           DrawingVertexHandleOverlay(
-            controller: ref.read(drawingControllerProvider),
+            controller: drawingController,
             mapController: mapController,
             onPolygonClose: finishDrawing,
           ),
@@ -625,7 +607,6 @@ class MapBuildOrchestrator extends ConsumerWidget {
 class _MapControlsHost extends ConsumerWidget {
   const _MapControlsHost({
     required this.mapController,
-    required this.drawingMetrics,
     required this.setSheetState,
     required this.centerOnUser,
     required this.onLocationModeChanged,
@@ -636,7 +617,6 @@ class _MapControlsHost extends ConsumerWidget {
   });
 
   final MapController mapController;
-  final DrawingMapMetrics drawingMetrics;
   final void Function(MapSheetState? state, String reason) setSheetState;
   final VoidCallback centerOnUser;
   final ValueChanged<MapLocationMode> onLocationModeChanged;
@@ -647,6 +627,7 @@ class _MapControlsHost extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final drawingMetrics = ref.watch(drawingMapMetricsProvider);
     final sheetIsDraw = ref.watch(
       mapSheetStateProvider.select((s) => s?.type == MapSheetType.draw),
     );
