@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../../core/contracts/i_client_lookup_provider.dart';
+import '../../../../core/contracts/i_field_lookup.dart';
 import '../../../../core/design/sf_icons.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/state/hidden_occurrence_categories_state.dart';
 import '../../../../core/state/hidden_occurrences_state.dart';
 import '../../../../core/state/map_state.dart';
 import '../../../../core/domain/publicacao.dart';
+import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
+import '../../../../modules/consultoria/occurrences/domain/occurrence_plantio_history.dart';
 import '../../../../modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
+import '../../../../modules/produtor/data/producer_link_models.dart';
 import '../../../screens/map/layers/linked_consultant_field_layer.dart';
 import '../occurrence_category_map_filter.dart';
 import '../occurrence_pins.dart';
@@ -143,6 +148,183 @@ final occurrenceMarkersProvider =
         onPinTap: onTap,
       );
     });
+
+/// Conta recomputações da montagem final dos pinos (próprios + vínculo).
+@visibleForTesting
+int debugVisibleOccurrenceMapMarkersComputeCount = 0;
+
+/// Chave estável o bastante para o family: [onTap] por identidade, exclusão por id.
+class VisibleOccurrenceMapMarkersQuery {
+  const VisibleOccurrenceMapMarkersQuery({
+    required this.onTap,
+    this.excludedMarkerId,
+  });
+
+  final void Function(Occurrence) onTap;
+  final String? excludedMarkerId;
+
+  @override
+  bool operator ==(Object other) {
+    return other is VisibleOccurrenceMapMarkersQuery &&
+        identical(onTap, other.onTap) &&
+        excludedMarkerId == other.excludedMarkerId;
+  }
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(onTap), excludedMarkerId);
+}
+
+/// Pinos de ocorrência já filtrados: ocultos, categorias, cópia `_cache_`,
+/// plantio coberto e [excludedMarkerId].
+final visibleOccurrenceMapMarkersProvider =
+    Provider.family<List<Marker>, VisibleOccurrenceMapMarkersQuery>((
+      ref,
+      query,
+    ) {
+      debugVisibleOccurrenceMapMarkersComputeCount++;
+      final markers = ref.watch(occurrenceMarkersProvider(query.onTap));
+      final hidden = ref.watch(hiddenOccurrencesProvider);
+      final hiddenCategories = ref.watch(hiddenOccurrenceCategoriesProvider);
+      final ownPlantioKeys = <String>{
+        for (final occurrence
+            in ref.watch(occurrencesListProvider).valueOrNull ??
+                const <Occurrence>[])
+          if (!hidden.contains(occurrenceSourceId(occurrence.id)))
+            if (!occurrencePinHiddenByCategories(
+              category: occurrence.category,
+              categoriasJson: occurrence.categoriasJson,
+              hiddenCategories: hiddenCategories,
+            ))
+              if (plantioHistoryKey(occurrence) != null)
+                plantioHistoryKey(occurrence)!,
+      };
+      final linked = _linkedOccurrenceMarkers(
+        clients:
+            ref.watch(linkedConsultantMapClientsProvider).valueOrNull ??
+            const [],
+        alreadyShown: occurrencePinAlreadyShownKeys([
+          for (final marker in markers)
+            if (marker.key is ValueKey<String>)
+              (marker.key! as ValueKey<String>).value,
+        ]),
+        coveredPlantioKeys: ownPlantioKeys,
+        hidden: hidden,
+        hiddenCategories: hiddenCategories,
+        onTap: query.onTap,
+      );
+      final combined = [...markers, ...linked];
+      return combined
+          .where((marker) {
+            final key = marker.key;
+            if (key is! ValueKey<String>) return true;
+            if (key.value == 'occ_${query.excludedMarkerId}') return false;
+            return !hidden.contains(
+              occurrenceSourceId(key.value.substring('occ_'.length)),
+            );
+          })
+          .toList(growable: false);
+    });
+
+/// Ocorrência do vínculo para o pin. `cachedByUserId` sempre preenchido: o
+/// detalhe e o relatório tratam o registro de outra conta como somente leitura.
+Occurrence linkedOccurrenceForMap(
+  ProducerLinkedOccurrence source, {
+  required String clientId,
+  required String viewerId,
+}) {
+  final row = OccurrenceRemoteMapper.fromRemote(
+    {
+      ...source.record,
+      'id': source.id,
+      'user_id': source.record['user_id'] ?? '',
+      'client_id': clientId,
+      'type': source.urgency ?? 'Info',
+      'category': source.category,
+      'description': source.description ?? source.title,
+      'latitude': source.latitude,
+      'longitude': source.longitude,
+      'created_at': source.createdAt.toIso8601String(),
+      'updated_at':
+          source.record['updated_at'] ?? source.createdAt.toIso8601String(),
+    },
+    localId: source.id,
+    cachedByUserId: viewerId.isEmpty ? 'vinculo' : viewerId,
+  );
+  final occurrence = Occurrence.fromMap(row);
+  final fieldId = source.record['field_id']?.toString().trim() ?? '';
+  if (fieldId.isEmpty) return occurrence;
+  return occurrence.copyWith(fieldId: fieldId);
+}
+
+/// `occ_<id>` e `occ_<id>_cache_<user>` viram a mesma chave `occ_<id-fonte>`.
+@visibleForTesting
+Set<String> occurrencePinAlreadyShownKeys(Iterable<String> markerKeys) {
+  const prefix = 'occ_';
+  return {
+    for (final key in markerKeys)
+      '$prefix${occurrenceSourceId(key.startsWith(prefix) ? key.substring(prefix.length) : key)}',
+  };
+}
+
+List<Marker> _linkedOccurrenceMarkers({
+  required List<ProducerLinkedClient> clients,
+  required Set<String> alreadyShown,
+  required Set<String> coveredPlantioKeys,
+  required Set<String> hidden,
+  required Set<String> hiddenCategories,
+  required void Function(Occurrence) onTap,
+}) {
+  final viewerId = LocalSessionIdentity.resolveUserId();
+  final seen = <String>{};
+  final occurrences = <Occurrence>[];
+  for (final client in clients) {
+    if (!client.link.share.occurrences) continue;
+    for (final occurrence in client.occurrences) {
+      if (!occurrence.hasLocation || !seen.add(occurrence.id)) continue;
+      if (alreadyShown.contains('occ_${occurrenceSourceId(occurrence.id)}')) {
+        continue;
+      }
+      if (hidden.contains(occurrenceSourceId(occurrence.id))) continue;
+      final mapped = linkedOccurrenceForMap(
+        occurrence,
+        clientId: client.link.clientId,
+        viewerId: viewerId,
+      );
+      if (occurrencePinHiddenByCategories(
+        category: mapped.category,
+        categoriasJson: mapped.categoriasJson,
+        hiddenCategories: hiddenCategories,
+      )) {
+        continue;
+      }
+      occurrences.add(mapped);
+    }
+  }
+  if (occurrences.isEmpty) return const [];
+  final fields = <FieldSummary>[
+    for (final client in clients)
+      for (final farm in client.farms)
+        for (final field in farm.fields)
+          FieldSummary(
+            id: field.id,
+            name: field.name,
+            farmId: farm.id,
+            areaHa: field.areaHa,
+            geometry: field.geometryJson,
+            clientId: client.link.clientId,
+          ),
+  ];
+  final enriched = enrichPlantioFieldIds(occurrences, fields);
+  final projection = OccurrencePinGenerator.projectOccurrences([
+    for (final occurrence in enriched)
+      if (!coveredPlantioKeys.contains(plantioHistoryKey(occurrence)))
+        occurrence,
+  ]);
+  return OccurrencePinGenerator.buildMarkers(
+    markerData: projection.markers,
+    onPinTap: onTap,
+  );
+}
 
 /// 🎯 PROVIDER DERIVADO: Markers de Publicações Locais
 ///
