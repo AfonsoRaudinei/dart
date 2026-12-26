@@ -32,6 +32,7 @@ Qualquer classe fora dela é violação de ADR-008 e bloqueia PR.
 | 8 | `ThemeNotifier` (StateNotifier) | `lib/modules/settings/presentation/providers/settings_providers.dart` | Idem |
 | 9 | `MarketingCasesNotifier` (StateNotifier) | `lib/modules/marketing/presentation/providers/marketing_providers.dart` | Módulo de baixa criticidade; migrar quando tocado |
 | 10 | `LocationStateNotifier` (StateNotifier) | `lib/modules/dashboard/providers/location_providers.dart` | Consumido pelo mapa (hot path); migrar com testes de regressão de GPS |
+| 11 | `VertexHandleDragPreview` (ChangeNotifier) | `lib/modules/drawing/presentation/widgets/vertex_handle_drag_preview.dart` | Preview do arraste de vértice consumido como `Listenable`; evita notificar o `DrawingController` a cada movimento (incluído em Dez/2026) |
 
 ## Consequências
 
@@ -45,12 +46,4 @@ Qualquer classe fora dela é violação de ADR-008 e bloqueia PR.
 
 ## Estado atual (Dez/2026)
 
-Os 10 itens da tabela ainda existem nos arquivos citados. Há um `ChangeNotifier` a mais em `lib/`, fora desta whitelist:
-
-- `VertexHandleDragPreview extends ChangeNotifier` em `lib/modules/drawing/presentation/widgets/vertex_handle_drag_preview.dart:19`. Instância em `DrawingController` (`drawing_controller.dart:397-398`). Consumido como `Listenable` de preview de arraste (`map_controls_overlay.dart:83`, `drawing_bottom_toolbar.dart:51`). Não é `StateNotifier`.
-
-Onde a whitelist de 10 ainda é repetida (não editado neste passo; teto = ADRs):
-
-- `AGENTS.md:92` — “exceto os 10 casos legados whitelisted no ADR-044”.
-- `.cursor/agents/soloforte-revisor.md:234` e `agentrevisor.md:234` — lista os 10 nomes, sem `VertexHandleDragPreview`.
-- `tool/arch_check.sh` não varre `extends ChangeNotifier` / `extends StateNotifier` nem cita ADR-044. `tool/perf_baseline.sh:133-140` só avisa se arquivos com `extends StateNotifier` passarem de 5 (há 4 arquivos e 6 classes; `VertexHandleDragPreview` é `ChangeNotifier`, então esse aviso não o cobre).
+A whitelist passou de 10 para 11 itens com a inclusão de `VertexHandleDragPreview` (`vertex_handle_drag_preview.dart:19`), instanciado pelo `DrawingController` (`drawing_controller.dart:397-398`) e lido por `map_controls_overlay.dart:83` e `drawing_bottom_toolbar.dart:51`. `tool/arch_check.sh` não verifica esta whitelist; `tool/perf_baseline.sh:133-140` só avisa sobre `extends StateNotifier` (4 arquivos, 6 classes).
