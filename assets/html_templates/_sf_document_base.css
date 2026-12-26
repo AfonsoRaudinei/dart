@@ -75,7 +75,7 @@ body {
 }
 
 /* ═══ Timbre ═══ */
-/* Faixa laranja decorativa no topo; o timbre abaixo dela segue sem logo. */
+/* Faixa laranja decorativa no topo; o timbre abaixo dela pode trazer o logo do usuário. */
 .sf-banner {
   /* Borda a borda: anula o respiro de cima e dos lados do documento. */
   margin: calc(-1 * var(--sf-doc-pad-y)) calc(-1 * var(--sf-doc-pad-x))
@@ -107,7 +107,16 @@ body {
   print-color-adjust: exact;
 }
 
-/* Marca SoloForte só no rodapé — o timbre não repete o logo. */
+/* Marca SoloForte só no rodapé. O timbre pode mostrar o logo do usuário. */
+.sf-issuer-logo {
+  display: block;
+  height: 40px;
+  width: auto;
+  max-width: 160px;
+  object-fit: contain;
+  margin-bottom: var(--sf-space-3);
+}
+
 .sf-letterhead-row {
   display: flex;
   align-items: center;
