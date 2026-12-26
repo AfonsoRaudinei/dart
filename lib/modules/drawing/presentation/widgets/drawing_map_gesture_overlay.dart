@@ -31,13 +31,12 @@ class DrawingMapGestureOverlay extends ConsumerStatefulWidget {
     Size size, {
     required double safeBottom,
     DrawingState drawingState = DrawingState.drawing,
-  }) =>
-      _isMapChromePointer(
-        local,
-        size,
-        safeBottom: safeBottom,
-        drawingState: drawingState,
-      );
+  }) => _isMapChromePointer(
+    local,
+    size,
+    safeBottom: safeBottom,
+    drawingState: drawingState,
+  );
 
   static bool _isMapChromePointer(
     Offset local,
@@ -71,8 +70,8 @@ class DrawingMapGestureOverlay extends ConsumerStatefulWidget {
     final columnStackHeight = drawModeColumn
         ? kMapActionColumnButtonSize
         : kMapActionColumnButtonSize +
-            kMapActionColumnSpacingAboveCheckIn +
-            kMapActionColumnButtonSize;
+              kMapActionColumnSpacingAboveCheckIn +
+              kMapActionColumnButtonSize;
     final columnBottom = safeBottom + kMapActionColumnBottomInset;
     if (fromBottom <= columnBottom + columnStackHeight + 8) {
       return true;
@@ -92,20 +91,26 @@ class _DrawingMapGestureOverlayState
 
   @override
   Widget build(BuildContext context) {
-    final controller = ref.watch(drawingControllerProvider);
-    final captureFreehand =
-        controller.currentTool == DrawingTool.freehand &&
-        (controller.currentState == DrawingState.armed ||
-            controller.currentState == DrawingState.drawing);
-    final capturePivotRadius =
-        controller.currentTool == DrawingTool.pivot &&
-        controller.currentState == DrawingState.drawing &&
-        controller.pivotCenter != null &&
-        !controller.pivotRadiusFinalized;
-    final capturePivotBodyMove =
-        controller.currentTool == DrawingTool.pivot &&
-        controller.currentState == DrawingState.drawing &&
-        controller.pivotAdjustUiVisible;
+    // Os handlers leem o controller ao vivo; o build só depende do que está
+    // sendo capturado.
+    final controller = ref.watch(drawingControllerProvider.notifier);
+    final (captureFreehand, capturePivotRadius, capturePivotBodyMove) = ref
+        .watch(
+          drawingControllerProvider.select(
+            (c) => (
+              c.currentTool == DrawingTool.freehand &&
+                  (c.currentState == DrawingState.armed ||
+                      c.currentState == DrawingState.drawing),
+              c.currentTool == DrawingTool.pivot &&
+                  c.currentState == DrawingState.drawing &&
+                  c.pivotCenter != null &&
+                  !c.pivotRadiusFinalized,
+              c.currentTool == DrawingTool.pivot &&
+                  c.currentState == DrawingState.drawing &&
+                  c.pivotAdjustUiVisible,
+            ),
+          ),
+        );
 
     if (!captureFreehand && !capturePivotRadius && !capturePivotBodyMove) {
       return const SizedBox.shrink();
