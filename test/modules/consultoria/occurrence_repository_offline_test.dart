@@ -148,6 +148,48 @@ void main() {
       expect(await OccurrenceRepository().getById('occ-other'), isNull);
     });
 
+    test('consultor não lê a cópia _cache_ deixada por outra conta', () async {
+      LocalSessionIdentity.remember('consultant-1');
+      await insertRaw('remote-nodulo', {
+        'user_id': 'consultant-1',
+        'remote_id': 'remote-nodulo',
+        'group_id': 'remote-nodulo',
+        'category': 'nodulos',
+      });
+      await insertRaw('remote-nodulo_cache_producer-1', {
+        'user_id': 'consultant-1',
+        'cached_by_user_id': 'producer-1',
+        'remote_id': 'remote-nodulo',
+        'category': 'nodulos',
+      });
+
+      final repository = OccurrenceRepository();
+      final all = await repository.getAllAuthorizedOccurrences();
+      final group = await repository.getOccurrencesByGroupId('remote-nodulo');
+
+      expect(all.map((item) => item.id), ['remote-nodulo']);
+      expect(group.map((item) => item.id), ['remote-nodulo']);
+    });
+
+    test('produtor continua lendo a cópia com cached_by da conta atual', () async {
+      LocalSessionIdentity.remember('producer-1');
+      await insertRaw('remote-nodulo_cache_producer-1', {
+        'user_id': 'consultant-1',
+        'cached_by_user_id': 'producer-1',
+        'remote_id': 'remote-nodulo',
+        'client_id': 'client-1',
+        'category': 'nodulos',
+      });
+
+      final found = await OccurrenceRepository().getAllAuthorizedOccurrences(
+        authorizedClientIds: {'client-1'},
+      );
+
+      expect(found.map((item) => item.id), [
+        'remote-nodulo_cache_producer-1',
+      ]);
+    });
+
     test('cached_by_user_id do usuário atual é retornada', () async {
       LocalSessionIdentity.remember('user-a');
       await insertRaw('occ-cached', {
