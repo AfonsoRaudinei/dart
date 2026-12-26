@@ -192,5 +192,5 @@ A localização em `consultoria/relatorios/` e `consultoria/publicacoes/` e o is
 
 - `VisitSession` vive em `lib/modules/visitas/domain/models/visit_session.dart:3`, não em `operacao/`. `lib/modules/operacao/` contém só `AGENTS.md`.
 - A árvore da seção 4 cresceu: há `presentation/`, `providers/`, `data/`, `infra/` e `domain/` em `relatorios/` (ex.: `lib/modules/consultoria/relatorios/presentation/relatorios_page.dart`). `publicacoes/` tem `data/publicacao_table.dart` e `repositories/publicacao_repository_impl.dart`.
-- `GenerateRelatorioUseCase` recebe `VisitSessionSnapshot` e não importa `operacao/` (`lib/modules/consultoria/relatorios/use_cases/generate_relatorio_use_case.dart:25-30`).
+- Não existe classe `GenerateRelatorioUseCase`. A função `@riverpod` `generateRelatorio` recebe `VisitSessionSnapshot` e o arquivo não importa `operacao/` (`lib/modules/consultoria/relatorios/use_cases/generate_relatorio_use_case.dart:27-31`).
 - `rg "import.*operacao|import.*visitas" lib/modules/consultoria/relatorios` e `lib/modules/consultoria/publicacoes` não encontra import de sessão.
