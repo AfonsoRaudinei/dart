@@ -20,7 +20,7 @@ import '../../../../modules/consultoria/occurrences/data/occurrence_sync_service
 import '../../../../modules/consultoria/occurrences/domain/occurrence.dart';
 import '../../../../modules/consultoria/occurrences/domain/occurrence_plantio_history.dart';
 import '../../../../core/contracts/i_field_lookup.dart';
-import '../../../../modules/dashboard/providers/location_providers.dart';
+import '../../../../core/location/location_providers.dart';
 import '../../../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../../../modules/marketing/domain/entities/marketing_case.dart';
 import '../../../../modules/marketing/domain/marketing_case_visibility.dart';

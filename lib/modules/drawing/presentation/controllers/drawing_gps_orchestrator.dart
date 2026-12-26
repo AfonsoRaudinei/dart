@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
-import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
+import 'package:soloforte_app/core/location/user_location_fix.dart';
+import 'package:soloforte_app/core/location/location_service.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/drawing_state.dart';
 import '../../domain/models/drawing_models.dart';

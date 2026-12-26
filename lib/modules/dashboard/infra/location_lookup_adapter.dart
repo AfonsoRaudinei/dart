@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soloforte_app/core/contracts/i_user_location_lookup.dart';
-import 'package:soloforte_app/modules/dashboard/providers/location_providers.dart';
+import 'package:soloforte_app/core/location/location_providers.dart';
 
 /// Implementação concreta de IUserLocationLookup.
 /// Lê a última posição emitida pelo stream real usado pelo mapa.

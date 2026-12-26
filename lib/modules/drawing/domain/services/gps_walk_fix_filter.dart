@@ -1,7 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
-import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
-import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
+import 'package:soloforte_app/core/location/location_settings.dart';
+import 'package:soloforte_app/core/location/user_location_fix.dart';
 
 /// Resultado de um fix do stream GPS Walk após warm-up, salto e suavização.
 class GpsWalkFixFilterResult {

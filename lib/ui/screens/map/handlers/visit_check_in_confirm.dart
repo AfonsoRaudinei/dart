@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
+import 'package:soloforte_app/core/location/location_service.dart';
 import 'package:soloforte_app/modules/visitas/presentation/controllers/visit_controller.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 

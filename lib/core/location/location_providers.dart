@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
-import '../domain/location_settings.dart';
-import '../domain/user_location_fix.dart';
-import '../services/location_service.dart';
-import '../domain/location_state.dart';
+import 'location_settings.dart';
+import 'user_location_fix.dart';
+import 'location_service.dart';
+import 'location_state.dart';
 
 /// 🎯 PROVIDER DE STREAM DE LOCALIZAÇÃO (REATIVO)
 ///

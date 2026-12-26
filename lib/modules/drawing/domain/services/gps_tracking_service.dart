@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
-import 'package:soloforte_app/modules/dashboard/domain/location_settings.dart';
+import 'package:soloforte_app/core/location/location_settings.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../drawing_utils.dart';
@@ -60,7 +60,7 @@ class GpsTrackingResult {
 /// Este serviço não possui streams, timers nem dependências de plataforma.
 /// É completamente testável de forma unitária.
 /// O stream GPS real é gerenciado pelo `DrawingController` via
-/// `LocationService` existente em `dashboard/services/`.
+/// `LocationService` existente em `core/location/`.
 class GpsTrackingService {
   const GpsTrackingService();
 

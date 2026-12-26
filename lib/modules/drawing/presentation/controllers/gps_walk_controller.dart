@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:soloforte_app/modules/dashboard/services/location_service.dart';
+import 'package:soloforte_app/core/location/location_service.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/models/gps_walk_session.dart';

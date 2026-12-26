@@ -37,8 +37,8 @@ import '../../../../modules/consultoria/occurrences/domain/occurrence.dart'
     as occ;
 import '../../../../modules/settings/presentation/providers/user_profile_provider.dart';
 import '../../../../modules/visitas/presentation/controllers/visit_controller.dart';
-import '../../../../modules/dashboard/domain/location_settings.dart';
-import '../../../../modules/dashboard/providers/location_providers.dart';
+import '../../../../core/location/location_settings.dart';
+import '../../../../core/location/location_providers.dart';
 import '../handlers/map_location_handler.dart';
 import '../handlers/visit_check_in_map_focus.dart';
 import '../../../components/map/map_attribution_policy.dart';

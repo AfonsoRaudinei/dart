@@ -10,10 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../../core/permissions/location_permission_gate.dart';
 import '../../../../core/permissions/permission_provider.dart';
-import '../../../../modules/dashboard/domain/location_state.dart';
-import '../../../../modules/dashboard/domain/user_location_fix.dart';
-import '../../../../modules/dashboard/providers/location_providers.dart';
-import '../../../../modules/dashboard/services/location_service.dart';
+import '../../../../core/location/location_state.dart';
+import '../../../../core/location/user_location_fix.dart';
+import '../../../../core/location/location_providers.dart';
+import '../../../../core/location/location_service.dart';
 import '../../../../modules/map/presentation/providers/map_location_mode_provider.dart';
 
 class MapLocationHandler {

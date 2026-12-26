@@ -2,7 +2,7 @@
 
 ## Bounded context
 
-`dashboard/` consolida visões **derivadas** (somente leitura) e adaptadores de localização legados (`location_*`). O produto Map-First não tem “tela dashboard” separada do mapa.
+`dashboard/` consolida visões **derivadas** (somente leitura) e o adapter `LocationLookupAdapter` de `IUserLocationLookup`. O produto Map-First não tem “tela dashboard” separada do mapa.
 
 O **Painel analítico** (`/painel`, `PainelScreen`; no app o nome visível é **"Resumo da lavoura"**) é um snapshot calculado na hora — **não é fonte de verdade** e **não persiste** agregados.
 
@@ -71,9 +71,10 @@ Deep link: talhão com bbox → `context.go` em `/map?modo=foco&lat=…&lng=…`
 - `drawing/`, `agenda/` (domínio direto), alteração de ocorrência ou visita
 - Rotas além de `/painel` já registrada; sub-rotas sob `/map`
 
-## Localização (legado no mesmo módulo)
+## Localização
 
-- `domain/location_*`, `services/location_service.dart`, `providers/location_providers.dart`
+- GNSS (`LocationService`, `UserLocationFix`, settings, providers) vive em `lib/core/location/` (ADR-085).
+- Este módulo só implementa `IUserLocationLookup` em `infra/location_lookup_adapter.dart`.
 - Pode consumir `IUserLocationLookup` quando aplicável
 - Não misturar KPI de localização com agregação do Painel
 

@@ -1,5 +1,5 @@
 import 'package:geolocator/geolocator.dart';
-import 'package:soloforte_app/modules/dashboard/domain/user_location_fix.dart';
+import 'package:soloforte_app/core/location/user_location_fix.dart';
 
 /// Configuração GNSS do SoloForte — perfis por uso (mapa vs GPS Walk vs leitura pontual).
 /// Multi-constelação (GPS+GLONASS+BeiDou+Galileo) é delegada ao OS/chipset.
