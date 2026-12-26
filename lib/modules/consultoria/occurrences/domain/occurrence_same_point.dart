@@ -39,7 +39,7 @@ List<Occurrence> occurrencesAtSamePoint(
     }
   }
 
-  all.forEach(consider);
+  dedupeOccurrenceCopies(all).forEach(consider);
   // O pin tocado sempre entra, mesmo se o filtro acima o dispensar.
   latestByGroup.putIfAbsent(resolveOccurrenceGroupId(pin), () => pin);
 
