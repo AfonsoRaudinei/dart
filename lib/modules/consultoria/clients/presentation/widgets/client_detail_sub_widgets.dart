@@ -71,6 +71,9 @@ class _ClientActionButtonState extends State<ClientActionButton> {
               const SizedBox(height: 8),
               Text(
                 widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.visible,
+                softWrap: false,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
