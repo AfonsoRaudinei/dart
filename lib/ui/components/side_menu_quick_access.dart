@@ -239,9 +239,12 @@ class _QuickAccessTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final tileWidth = (76 * textScale).clamp(76.0, 104.0);
+    final tileHeight = (64 * textScale).clamp(64.0, 92.0);
     return SizedBox(
-      width: 76,
-      height: 64,
+      width: tileWidth,
+      height: tileHeight,
       child: Semantics(
         button: true,
         label: action.label,
@@ -258,8 +261,9 @@ class _QuickAccessTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   action.label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
