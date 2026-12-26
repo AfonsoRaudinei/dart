@@ -203,3 +203,16 @@ Após esta alteração, `RelatorioTecnico` (model) e `Relatorio` (domain) passam
 ---
 
 *SoloForte Baseline v1.2 — ADR-017 — 02/03/2026*
+
+---
+
+## Estado atual (Dez/2026)
+
+O arquivo `lib/modules/consultoria/relatorios/domain/entities/relatorio.dart` não existe. A migration V16 vigente adiciona `producer_id` em `agenda_visit_sessions`, não `client_id` em relatórios (`lib/core/database/database_migrations_v1_v23.dart:479-483`).
+
+O filtro por cliente existe no modelo vivo:
+
+- `RelatorioTecnico.clientId` é `String` obrigatório (`lib/modules/consultoria/relatorios/models/relatorio_tecnico.dart:28`, `:86`).
+- Tabela local `relatorios` nasce em V32 com `client_id TEXT NOT NULL` (`lib/core/database/database_migrations_v24_v38.dart:321-326`). `IRelatorioRepository.getByClientId` (`repositories/i_relatorio_repository.dart:41`; `relatorio_repository_impl.dart:114-123`).
+- `RelatoriosScreen` lê `?clienteId=` (`presentation/relatorios_page.dart:93-94`) e filtra (`:357-367`).
+- `relatorios_v2` (sync remoto / relatório ligado ao produtor) tem `client_id` desde V37 (`database_migrations_v24_v38.dart:441-445`).
