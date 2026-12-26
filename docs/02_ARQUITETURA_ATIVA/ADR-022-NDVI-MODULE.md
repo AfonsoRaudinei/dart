@@ -17,7 +17,7 @@ O módulo NDVI existia mas com dependências restritivas e forte acoplamento (le
 
 ## Estado atual (Dez/2026)
 
-- `IFieldLookup` está em `lib/core/contracts/i_field_lookup.dart:1-12`. `ndvi/` não importa `consultoria/` nem `drawing/` (`rg` nesses imports em `lib/modules/ndvi` vazio).
+- `IFieldLookup` está em `lib/core/contracts/i_field_lookup.dart:63`. `ndvi/` não importa `consultoria/` nem `drawing/` (`rg` nesses imports em `lib/modules/ndvi` vazio).
 - A composição vigente é `ChainedFieldLookup` em `lib/main.dart:370-376` (ADR-042): drawing primeiro, fallback geofence/consultoria.
 - `NdviTalhaoSheet` existe (`lib/modules/ndvi/presentation/widgets/ndvi_talhao_sheet.dart:17`). `NdviPanelWidget` não existe em `lib/`.
-- Schema SQLite vigente: v65 (`lib/core/database/database_helper.dart:29`). V27 recriou `ndvi_cache` (`database_migrations_v24_v38.dart:163-183`). V65 acrescentou `spectral_index` (`database_migrations_v65.dart:6-11`, ADR-082).
+- Schema SQLite vigente: v65 (`lib/core/database/database_helper.dart:29`). V27 recriou `ndvi_cache` (`database_migrations_v24_v38.dart:171-201`). `spectral_index` entra em `migrateToV65` (`database_migrations_v65.dart:13`, coluna em `:51`, ADR-082).
