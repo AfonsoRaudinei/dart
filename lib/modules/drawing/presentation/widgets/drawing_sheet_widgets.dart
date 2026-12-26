@@ -108,7 +108,7 @@ class _SheetHeader extends StatelessWidget {
                   onPressed: onClose,
                   color: const Color(0xFFFF3B30),
                   size: 22,
-                  hitSize: 32,
+                  hitSize: 48,
                 ),
         ),
       );
@@ -149,6 +149,7 @@ class _SheetHeader extends StatelessWidget {
                   onPressed: onClose,
                   color: const Color(0xFFFF3B30),
                   size: 26,
+                  hitSize: 48,
                 ),
             ],
           ),
