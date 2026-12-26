@@ -50,7 +50,10 @@ import 'map/utils/map_long_press_hint_scheduler.dart';
 import 'map/utils/map_long_press_prefs.dart';
 // 🔧 MODAL: imports para sheets dos tipos não-draw
 // (conteúdo migrado para map_sheet_content_builder.dart — ADR-031 F3)
+import '../../core/state/hidden_occurrences_state.dart';
+import '../../modules/consultoria/occurrences/domain/occurrence_same_point.dart';
 import '../../modules/consultoria/occurrences/presentation/widgets/occurrence_detail_sheet.dart';
+import '../../modules/consultoria/occurrences/presentation/widgets/occurrence_same_point_sheet.dart';
 import 'map/providers/map_armed_mode_provider.dart';
 import 'map/providers/map_ready_state_provider.dart';
 import 'map/providers/map_session_camera_provider.dart';
@@ -1049,6 +1052,28 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       }
       if (!mounted) return;
     }
+    // Pins de grupos diferentes no mesmo ponto ficam empilhados e o de cima
+    // esconde os outros: pergunta qual abrir.
+    final hidden = ref.read(hiddenOccurrencesProvider);
+    final atPoint = occurrencesAtSamePoint(occurrence, [
+      for (final o
+          in ref.read(occurrencesListProvider).valueOrNull ??
+              const <occ.Occurrence>[])
+        if (!hidden.contains(occurrenceSourceId(o.id))) o,
+    ]);
+    if (atPoint.length > 1) {
+      await OccurrenceSamePointSheet.show(
+        context,
+        occurrences: atPoint,
+        onSelected: _openOccurrenceDetail,
+      );
+      return;
+    }
+    _openOccurrenceDetail(occurrence);
+  }
+
+  void _openOccurrenceDetail(occ.Occurrence occurrence) {
+    if (!mounted) return;
     OccurrenceDetailSheet.show(
       context,
       occurrence,
