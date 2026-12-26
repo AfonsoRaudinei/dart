@@ -53,4 +53,4 @@ Onde a whitelist de 10 ainda é repetida (não editado neste passo; teto = ADRs)
 
 - `AGENTS.md:92` — “exceto os 10 casos legados whitelisted no ADR-044”.
 - `.cursor/agents/soloforte-revisor.md:234` e `agentrevisor.md:234` — lista os 10 nomes, sem `VertexHandleDragPreview`.
-- `tool/arch_check.sh` não varre `extends ChangeNotifier` / `extends StateNotifier` nem cita ADR-044. `tool/perf_baseline.sh:133-140` só avisa se arquivos com `extends StateNotifier` passarem de 5 (há 5 arquivos; `VertexHandleDragPreview` é `ChangeNotifier`, então esse aviso não o cobre).
+- `tool/arch_check.sh` não varre `extends ChangeNotifier` / `extends StateNotifier` nem cita ADR-044. `tool/perf_baseline.sh:133-140` só avisa se arquivos com `extends StateNotifier` passarem de 5 (há 4 arquivos e 6 classes; `VertexHandleDragPreview` é `ChangeNotifier`, então esse aviso não o cobre).
