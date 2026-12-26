@@ -193,3 +193,15 @@ este ponto cego.
 > **Nota (ADR-024 PROMPT 06):** DT-023-3 e DT-023-4 resolvidas. `visit_controller.dart` e
 > `geofence_controller.dart` migrados para contratos neutros em `core/contracts/`.
 > Exceções CI removidas de `arch_check.sh`. Dívidas abertas: DT-023-5/7/8 (ver acima).
+
+---
+
+## Estado atual (Dez/2026)
+
+A árvore da seção 3 não descreve o módulo vigente. `visit_sheet.dart` não está em `visitas/`; está em `lib/modules/map/presentation/widgets/visit_sheet.dart`. Há arquivos novos: `infra/visit_session_writer_adapter.dart`, `domain/visit_route_*.dart`, `presentation/visit_route_notification_port.dart`.
+
+- `VisitSession` ganhou `farmId`, `routeStopsJson` e `routeCurrentIndex` (`lib/modules/visitas/domain/models/visit_session.dart:7`, `:19-22`). Continua sem `@immutable` / `final class` (DT-023-7 aberto).
+- `VisitSessionSummary` tem mais de 2 campos; `IVisitSessionLookup` tem `findById` e `listFinished` (`lib/core/contracts/i_visit_session_lookup.dart:13-36`, `:49-53`).
+- `visit_controller.dart:1-11` e `geofence_controller.dart:14-15` usam contratos; `rg "import.*consultoria|import.*agenda" lib/modules/visitas` só acha o comentário ADR-024 e imports de `core/contracts/`.
+- DT-023-5 segue aberto: `lib/modules/map/presentation/widgets/visit_active_card.dart:12` e vários arquivos em `lib/ui/` importam `visit_controller.dart` / `geofence_controller.dart` direto.
+- DT-023-8: `lib/modules/operacao/` continua só com `AGENTS.md`.
