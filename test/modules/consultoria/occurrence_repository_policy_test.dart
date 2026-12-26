@@ -60,7 +60,7 @@ void main() {
     test('usuario conhecido le somente o proprio user_id', () {
       expect(
         OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause('user-123'),
-        'user_id = ?',
+        'user_id = ? AND (cached_by_user_id IS NULL OR cached_by_user_id = \'\')',
       );
       expect(
         OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereArgs('user-123'),
@@ -71,7 +71,7 @@ void main() {
     test('pre-login le somente user_id vazio', () {
       expect(
         OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereClause(''),
-        "user_id = ''",
+        "user_id = '' AND (cached_by_user_id IS NULL OR cached_by_user_id = '')",
       );
       expect(
         OccurrenceOwnershipPolicy.buildOwnedOrOrphanWhereArgs(''),
