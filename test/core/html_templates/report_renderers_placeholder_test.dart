@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:soloforte_app/core/html_templates/marketing_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/ocorrencia_html_renderer.dart';
@@ -10,8 +11,11 @@ import 'package:soloforte_app/core/html_templates/propriedade_html_renderer.dart
 import 'package:soloforte_app/core/html_templates/relatorio_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/visita_html_renderer.dart';
 
+import '../../support/path_provider_test_bindings.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  installPathProviderTestBindings();
 
   final now = DateTime.utc(2026, 6, 3, 12);
 
@@ -314,6 +318,55 @@ void main() {
       );
       expect(html, isNot(contains('footer-meta')));
       expect(html, isNot(contains('🌱')));
+    },
+  );
+
+  test(
+    'logo do usuario entra no timbre e o rodape SoloForte permanece',
+    () async {
+      await initializeDateFormatting('pt_BR');
+      final dir = await Directory.systemTemp.createTemp('issuer_logo_');
+      final logo = File('${dir.path}/logo.png');
+      final image = img.Image(width: 128, height: 128);
+      img.fill(image, color: img.ColorRgb8(20, 40, 160));
+      await logo.writeAsBytes(img.encodePng(image));
+      addTearDown(() async {
+        if (await dir.exists()) await dir.delete(recursive: true);
+      });
+
+      final html = await VisitaHtmlRenderer.render(
+        relatorio: {
+          'id': 'rel-logo',
+          'status': 'publicado',
+          'title': 'Visita com logo',
+          'farmName': 'Fazenda Logo',
+          'periodStart': now.toIso8601String(),
+          'periodEnd': now.add(const Duration(hours: 2)).toIso8601String(),
+          'customNotes': '',
+          'ocorrencias': const [],
+          'talhoes': const [],
+          'monitoramentos': const [],
+          'fotos': const <String>[],
+          'publicacoesRefs': const <String>[],
+        },
+        agronomistNome: 'Agronomo Teste',
+        clienteNome: 'Cliente Teste',
+        publicacoesTitulos: const {},
+        reportLogoPath: logo.path,
+        consultantRole: 'Consultoria',
+      );
+
+      final header = _between(
+        html,
+        '<header class="sf-letterhead">',
+        '</header>',
+      );
+      expect(header, contains('class="sf-issuer-logo"'));
+      expect(header, contains('data:image/png;base64,'));
+      expect(header, isNot(contains('SoloForte')));
+      final footer = _between(html, '<footer class="sf-footer">', '</footer>');
+      expect(footer, contains('sf-footer-art'));
+      expect(footer, contains('Baixe o SoloForte'));
     },
   );
 
