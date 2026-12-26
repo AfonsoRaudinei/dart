@@ -24,18 +24,21 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
   @override
   void initState() {
     super.initState();
-    final notifier = ref.read(reportBrandingProvider.notifier);
-    notifier.reloadLocal();
     final initial = ref.read(reportBrandingProvider).brandName ?? '';
     _brandNameController = TextEditingController(text: initial);
-    unawaited(() async {
-      await notifier.refreshRemote();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final name = ref.read(reportBrandingProvider).brandName ?? '';
-      if (_brandNameController.text == initial) {
-        _brandNameController.text = name;
-      }
-    }());
+      final notifier = ref.read(reportBrandingProvider.notifier);
+      notifier.reloadLocal();
+      unawaited(() async {
+        await notifier.refreshRemote();
+        if (!mounted) return;
+        final name = ref.read(reportBrandingProvider).brandName ?? '';
+        if (_brandNameController.text == initial) {
+          _brandNameController.text = name;
+        }
+      }());
+    });
   }
 
   @override
