@@ -75,6 +75,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _animationController.forward();
     _emailFocusNode.addListener(_ensureFocusedFieldVisible);
     _passFocusNode.addListener(_ensureFocusedFieldVisible);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(reportBrandingProvider.notifier).refreshRemote());
+    });
   }
 
   void _ensureFocusedFieldVisible() {
