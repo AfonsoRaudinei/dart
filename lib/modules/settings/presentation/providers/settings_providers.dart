@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../data/settings_repository.dart';
@@ -78,34 +80,51 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
     final normalized = value?.trim();
     final next = state.copyWith(
       brandName: normalized != null && normalized.isNotEmpty ? normalized : '',
+      syncStatus: 'pending_sync',
     );
     state = next;
     state = await _repository.saveReportBranding(next);
+    unawaited(_syncInBackground());
   }
 
-  Future<void> updateLogo(ImageSource source) async {
-    final newPath = await _repository.pickAndSaveReportLogo(source);
-    if (newPath == null) return;
-    final next = state.copyWith(logoPath: newPath);
+  Future<ReportLogoPickResult> updateLogo(ImageSource source) async {
+    final picked = await _repository.pickAndSaveReportLogo(source);
+    if (picked.path == null) return picked;
+    final next = state.copyWith(
+      logoPath: picked.path,
+      localPath: picked.path,
+      uploadedAt: DateTime.now(),
+      syncStatus: 'pending_sync',
+    );
     state = next;
     state = await _repository.saveReportBranding(next);
+    unawaited(_syncInBackground());
+    return picked;
   }
 
   Future<void> clearLogo() async {
-    final next = state.copyWith(logoPath: '');
+    final next = state.copyWith(clearLogo: true, syncStatus: 'pending_sync');
     state = next;
     state = await _repository.saveReportBranding(next);
+    unawaited(_syncInBackground());
   }
 
   Future<void> reset() async {
-    state = const ReportBrandingState();
+    state = const ReportBrandingState(syncStatus: 'pending_sync');
     state = await _repository.saveReportBranding(state);
+    unawaited(_syncInBackground());
   }
 
   Future<void> refreshRemote() async {
+    final restored = await _repository.restoreLocalLogoIfNeeded();
+    state = restored;
     final remote = await _repository.loadRemoteReportBranding();
     if (remote == null) return;
     state = remote;
+  }
+
+  Future<void> _syncInBackground() async {
+    state = await _repository.syncReportBrandingRemote(state);
   }
 }
 
