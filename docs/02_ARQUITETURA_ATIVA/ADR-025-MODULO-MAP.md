@@ -179,3 +179,16 @@ reportWriterProvider.overrideWith((ref) => ReportWriterAdapter(ref)),
 - Verificar DT-025-3: `visit_active_card.dart` ainda importa `visitas/presentation/`
 - Atualizar ADR-025 para FECHADO se DT-025-3 for resolvida
 - Commit final PROMPT 04
+
+---
+
+## Estado atual (Dez/2026)
+
+- Política 4A: o host UI do mapa está em `lib/ui/screens/map/` e `lib/ui/components/map/`. `lib/modules/map/` tem 8 arquivos `.dart` (adapters, observer, widgets de visita).
+- `private_map_screen.dart` tem 1195 linhas (`wc -l`). Continua na lista de exceção da REGRA 3 (`tool/arch_check.sh:369`).
+- DT-025-3 aberto: `lib/modules/map/presentation/widgets/visit_active_card.dart:12` importa `visit_controller.dart`.
+- DT-025-4: REGRA-MAP-1 ainda autoriza `ui/components/map/` e `ui/screens/` (`tool/arch_check.sh:314-318`).
+- DT-025-6: existe `test/modules/map/` (`visit_sheet_produtor_picker_test.dart`, `visit_sheet_two_step_test.dart`).
+- DT-025-8: o observer resolve `farmName` via `IFarmLookup` (`visit_completion_observer.dart:252-257`); o comentário em `:50-51` ainda cita o proxy `event.fazendaId`.
+- DT-025-9: `endSession()` é chamado em `lib/ui/screens/map/widgets/active_visit_sheet.dart:65`. `map_bottom_sheet.dart` ainda importa `visit_controller.dart` (`:19`) e lê a sessão (`:288`).
+- `SFIcons` está em `lib/core/design/sf_icons.dart` (DT-025-1 permanece resolvida).
