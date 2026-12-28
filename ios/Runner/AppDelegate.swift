@@ -12,6 +12,7 @@ import webview_flutter_wkwebview
   private var apnsTokenResult: FlutterResult?
   private var remotePinIds = Set<String>()
   private var pendingReviewStoreTap = false
+  private var apnsChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -193,6 +194,7 @@ import webview_flutter_wkwebview
     let channel = FlutterMethodChannel(
       name: "soloforte/apns",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    apnsChannel = channel
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else {
         result(nil)
@@ -270,6 +272,7 @@ import webview_flutter_wkwebview
     let userInfo = response.notification.request.content.userInfo
     if isReviewStore(userInfo) {
       rememberReviewStore(userInfo)
+      apnsChannel?.invokeMethod("reviewStoreTap", arguments: nil)
     } else {
       rememberPin(userInfo)
     }
