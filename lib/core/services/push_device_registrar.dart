@@ -75,6 +75,20 @@ Future<void> forgetPushDevice() async {
   } catch (_) {}
 }
 
+/// Native avisa o Dart quando o banner de avaliação é tocado com o app já aberto.
+void setReviewStoreTapHandler(void Function()? handler) {
+  if (handler == null) {
+    _channel.setMethodCallHandler(null);
+    return;
+  }
+  _channel.setMethodCallHandler((call) async {
+    if (call.method == 'reviewStoreTap') {
+      handler();
+    }
+    return null;
+  });
+}
+
 /// Ids que a Apple já mostrou. O aviso local não repete esses pins.
 /// Toque no push de avaliação. Devolve true uma vez e limpa o pendente.
 Future<bool> takeReviewStoreTap() async {
