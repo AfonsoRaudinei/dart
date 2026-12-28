@@ -192,3 +192,17 @@ context.go('/consultoria/relatorios?clienteId=$clienteId');
 ---
 
 *SoloForte Baseline v1.2 — ADR-016 — 02/03/2026*
+
+---
+
+## Estado atual (Dez/2026)
+
+`focusClienteId` não está implementado. `rg focusClienteId lib` não encontra ocorrência. O hub do cliente não navega com esse param (`lib/modules/consultoria/clients/presentation/screens/client_detail_screen.dart:286-311`).
+
+O que existe:
+
+- `/map?modo=visita&clienteId=` é lido em `MapFirstQueryHandler` (`lib/ui/screens/map/handlers/map_first_query_handler.dart:113-125`), chamado de `private_map_screen.dart:308`. Sem `clienteId`, o handler não entra nesse ramo.
+- `/map` também lê `modo=desenho|editar|uniao|importar|ocorrencia|vinculo|foco` e params `fazendaId`, `drawingId`, `ndvi` (`map_first_query_handler.dart:32-46`, `:50-172`).
+- `/agenda?clienteId=` filtra via `agendaFiltersProvider.setCliente` (`lib/modules/agenda/presentation/pages/agenda_month_page.dart:251-261`, `:581`). `VisitFormDialog` não lê esse query param nem o filtro (`visit_form_dialog.dart:16-40`); `CreateEventDialog` não existe em `lib/`.
+- `/consultoria/relatorios?clienteId=` é lido em `relatorios_page.dart:93-94` e aplicado em `:357-367`.
+- A rota de edição de publicação é `/publicacoes/edit?id=` (`lib/core/router/app_router.dart:322-326`), não `/map/publicacao/edit`.

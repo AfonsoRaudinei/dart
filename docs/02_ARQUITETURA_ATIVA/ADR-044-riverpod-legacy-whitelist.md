@@ -32,6 +32,7 @@ Qualquer classe fora dela é violação de ADR-008 e bloqueia PR.
 | 8 | `ThemeNotifier` (StateNotifier) | `lib/modules/settings/presentation/providers/settings_providers.dart` | Idem |
 | 9 | `MarketingCasesNotifier` (StateNotifier) | `lib/modules/marketing/presentation/providers/marketing_providers.dart` | Módulo de baixa criticidade; migrar quando tocado |
 | 10 | `LocationStateNotifier` (StateNotifier) | `lib/modules/dashboard/providers/location_providers.dart` | Consumido pelo mapa (hot path); migrar com testes de regressão de GPS |
+| 11 | `VertexHandleDragPreview` (ChangeNotifier) | `lib/modules/drawing/presentation/widgets/vertex_handle_drag_preview.dart` | Preview do arraste de vértice consumido como `Listenable`; evita notificar o `DrawingController` a cada movimento (incluído em Dez/2026) |
 
 ## Consequências
 
@@ -40,3 +41,9 @@ Qualquer classe fora dela é violação de ADR-008 e bloqueia PR.
   este documento só reconhece o estoque existente.
 - Meta de redução: itens 6–9 são candidatos naturais à próxima migração
   em lote; itens 2–3 migram no split do DrawingController.
+
+---
+
+## Estado atual (Dez/2026)
+
+A whitelist passou de 10 para 11 itens com a inclusão de `VertexHandleDragPreview` (`vertex_handle_drag_preview.dart:19`), instanciado pelo `DrawingController` (`drawing_controller.dart:397-398`) e lido por `map_controls_overlay.dart:83` e `drawing_bottom_toolbar.dart:51`. `tool/arch_check.sh` não verifica esta whitelist; `tool/perf_baseline.sh:133-140` só avisa sobre `extends StateNotifier` (4 arquivos, 6 classes).

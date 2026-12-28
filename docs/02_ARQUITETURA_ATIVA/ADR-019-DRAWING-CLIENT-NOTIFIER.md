@@ -80,3 +80,15 @@ não mais causam rebuild por mudanças de estado de desenho (pontos, GPS, etc.).
 - [x] IClientsRepository como única ponte (ADR-015 mantido)
 - [x] DrawingController permanece ChangeNotifier (ADR-008 mantido)
 - [x] Nenhum arquivo novo ultrapassa 900 linhas
+
+---
+
+## Estado atual (Dez/2026)
+
+`DrawingClientNotifier` continua no arquivo declarado, como `Notifier` manual + `NotifierProvider` (`lib/modules/drawing/presentation/providers/drawing_client_provider.dart:99`, `:236-248`). `DrawingController` segue `ChangeNotifier` (`drawing_controller.dart:52`).
+
+Divergências em relação ao texto:
+
+- `DrawingController` tem 2996 linhas (`wc -l`), não ~1500. `arch_check.sh` lista o arquivo como exceção legada da REGRA 3 (`tool/arch_check.sh:367`).
+- O estado inclui pré-seleção de fazenda (`preSelectedFarmId` / `preSelectedFarmName`) além de cliente (`drawing_client_provider.dart:22-24`, `:207-211`).
+- ADR-015 vigente é `IClientLookup` (`lib/core/contracts/i_client_lookup.dart:28`). Drawing mantém `IClientsRepository` local (`lib/modules/drawing/domain/repositories/i_clients_repository.dart:53`); o adapter usa `IClientLookup` e `IFarmLookup` (`lib/modules/drawing/infra/clients/clients_repository_adapter.dart:11-14`).
