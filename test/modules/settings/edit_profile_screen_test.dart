@@ -289,6 +289,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      await tester.tap(find.byKey(const Key('settings_accordion_header_conta')));
+      await tester.pumpAndSettle();
       final editButton = find.widgetWithText(OutlinedButton, 'Editar perfil');
       await tester.ensureVisible(editButton);
       await tester.pump(const Duration(milliseconds: 500));
