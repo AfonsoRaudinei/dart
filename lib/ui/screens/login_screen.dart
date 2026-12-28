@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/session/apple_sign_in.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/router/app_routes.dart';
 import '../../modules/auth/services/auth_service.dart';
@@ -18,6 +19,7 @@ import '../components/login/gradient_button.dart';
 import '../components/login/demo_mode_checkbox.dart';
 import '../components/login/login_sheet_drag.dart';
 import '../components/login/login_sheet_keyboard_layout.dart';
+import '../components/login/apple_sign_in_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -184,6 +186,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             _showConfirmCodeDialog(_emailCtrl.text.trim().toLowerCase()),
           );
         }
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleAppleLogin() async {
+    if (_loading || _remainingCooldown > 0) return;
+
+    setState(() => _loading = true);
+
+    try {
+      await ref.read(sessionControllerProvider.notifier).loginWithApple();
+      await ref.read(reportBrandingProvider.notifier).refreshRemote();
+    } on AppleSignInCanceled {
+      // Pessoa fechou a folha da Apple.
+    } catch (e) {
+      if (mounted) {
+        final message = e.toString().replaceAll('Exception: ', '');
+        _showErrorMessage(
+          message.isEmpty
+              ? 'Não foi possível entrar com a Apple. Tente de novo.'
+              : message,
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -619,6 +645,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                             : _handleLogin,
                                         isLoading: _loading,
                                         height: 50,
+                                      ),
+                                      AppleSignInButton(
+                                        onPressed:
+                                            _loading || _remainingCooldown > 0
+                                            ? null
+                                            : _handleAppleLogin,
+                                        isLoading: _loading,
                                       ),
                                       const SizedBox(height: 4),
 
