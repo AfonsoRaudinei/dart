@@ -11,6 +11,7 @@ import '../services/auth_service.dart';
 import '../utils/auth_validators.dart';
 import '../widgets/confirm_email_code_form.dart';
 import '../widgets/profile_avatar_picker.dart';
+import '../widgets/register_role_selector.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -285,29 +286,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Role
-                      DropdownButtonFormField<String>(
-                        key: const Key('register_role_field'),
-                        initialValue: _role,
-                        decoration: const InputDecoration(
-                          labelText: 'Tipo de Usuário',
-                          prefixIcon: Icon(Icons.badge_outlined),
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'produtor',
-                            child: Text('Produtor'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'consultor',
-                            child: Text('Consultor'),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) setState(() => _role = value);
-                        },
-                        validator: (v) =>
-                            v == null ? 'Selecione um tipo' : null,
+                      RegisterRoleSelector(
+                        value: _role,
+                        onChanged: (role) => setState(() => _role = role),
                       ),
                       const SizedBox(height: 16),
 

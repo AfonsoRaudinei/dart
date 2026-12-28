@@ -26,6 +26,7 @@ import '../widgets/theme_typography_preview.dart';
 import 'report_branding_screen.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/constants/external_links.dart';
+import 'package:soloforte_app/core/release/app_store_review_push_sync.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
 
@@ -188,7 +189,10 @@ class SettingsScreen extends ConsumerWidget {
                     context,
                     title: 'Avaliar o SoloForte',
                     icon: SFIcons.starOutline,
-                    onTap: () => _openUrl(ExternalLinks.appStoreWriteReview),
+                    onTap: () {
+                      markStoreListingOpened();
+                      _openUrl(ExternalLinks.appStoreWriteReview);
+                    },
                   ),
               ]),
 

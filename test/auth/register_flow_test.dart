@@ -139,9 +139,12 @@ void main() {
 
     final roleField = find.byKey(const Key('register_role_field'));
     await tester.ensureVisible(roleField);
-    await tester.tap(roleField);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Consultor').last);
+    await tester.tap(
+      find.descendant(
+        of: roleField,
+        matching: find.text('Consultor'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(

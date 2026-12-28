@@ -44,8 +44,10 @@ import 'core/database/database_schema_downgrade_exception.dart';
 import 'core/database/database_schema_downgrade_screen.dart';
 import 'core/infra/preferences_service.dart';
 import 'core/release/app_release_gate.dart';
+import 'core/release/review_store_tap.dart';
 import 'core/router/app_router.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/push_device_registrar.dart';
 import 'core/services/sync_orchestrator.dart';
 import 'modules/visitas/domain/visit_route_notification.dart';
 import 'core/utils/app_logger.dart';
@@ -485,13 +487,19 @@ class SoloForteApp extends ConsumerStatefulWidget {
   ConsumerState<SoloForteApp> createState() => _SoloForteAppState();
 }
 
-class _SoloForteAppState extends ConsumerState<SoloForteApp> {
+class _SoloForteAppState extends ConsumerState<SoloForteApp>
+    with WidgetsBindingObserver {
   bool get _useDevicePreview =>
       !const bool.fromEnvironment('dart.vm.product') && _kEnableDevicePreview;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    setReviewStoreTapHandler(() {
+      unawaited(consumeReviewStoreTap());
+    });
+    unawaited(consumeReviewStoreTap());
     // Registrar módulos cedo: SessionController.build() pode pedir hydrate
     // antes do primeiro frame. Sem isto o primeiro triggerSync roda vazio.
     // Sync só após JWT (SessionAuthenticated). Sem triggerSync no first-frame.
@@ -521,6 +529,20 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
         ref.read(visitCompletionObserverProvider);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    setReviewStoreTapHandler(null);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(consumeReviewStoreTap());
+    }
   }
 
   @override

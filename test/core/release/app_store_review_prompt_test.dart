@@ -46,6 +46,7 @@ void main() {
     expect(reviews, 0);
     expect(preferences.getInt(appStoreReviewCompletedVisitsKey), isNull);
     expect(preferences.getString(appStoreReviewRequestedVersionKey), isNull);
+    expect(preferences.getString(appStoreReviewLastAttemptAtKey), isNull);
   });
 
   test('1 visita no iOS não chama requestReview', () async {
@@ -65,6 +66,7 @@ void main() {
     expect(delays, 0);
     expect(preferences.getInt(appStoreReviewCompletedVisitsKey), 1);
     expect(preferences.getString(appStoreReviewRequestedVersionKey), isNull);
+    expect(preferences.getString(appStoreReviewLastAttemptAtKey), isNull);
   });
 
   test(
@@ -95,6 +97,9 @@ void main() {
         preferences.getString(appStoreReviewRequestedVersionKey),
         '1.41.0',
       );
+      final attempted = preferences.getString(appStoreReviewLastAttemptAtKey);
+      expect(attempted, isNotNull);
+      expect(DateTime.parse(attempted!).isUtc, isTrue);
     },
   );
 
@@ -116,6 +121,7 @@ void main() {
       expect(reviews, 1);
       expect(preferences.getInt(appStoreReviewCompletedVisitsKey), 2);
       expect(preferences.getString(appStoreReviewRequestedVersionKey), isNull);
+      expect(preferences.getString(appStoreReviewLastAttemptAtKey), isNotNull);
 
       await store.noteVisitCompleted();
 
@@ -152,13 +158,27 @@ void main() {
   );
 
   test(
+    'isAvailable false na 2ª visita grava a data da tentativa e não a versão',
+    () async {
+      final store = prompt(isIos: true, isAvailable: () async => false);
+
+      await store.noteVisitCompleted();
+      expect(preferences.getString(appStoreReviewLastAttemptAtKey), isNull);
+
+      await store.noteVisitCompleted();
+
+      final attempted = preferences.getString(appStoreReviewLastAttemptAtKey);
+      expect(attempted, isNotNull);
+      expect(DateTime.parse(attempted!).isUtc, isTrue);
+      expect(preferences.getString(appStoreReviewRequestedVersionKey), isNull);
+    },
+  );
+
+  test(
     'versão de marketing já gravada incrementa o contador e não pede de novo',
     () async {
       await preferences.setInt(appStoreReviewCompletedVisitsKey, 2);
-      await preferences.setString(
-        appStoreReviewRequestedVersionKey,
-        '1.41.0',
-      );
+      await preferences.setString(appStoreReviewRequestedVersionKey, '1.41.0');
 
       var reviews = 0;
       final store = prompt(
@@ -176,6 +196,7 @@ void main() {
         preferences.getString(appStoreReviewRequestedVersionKey),
         '1.41.0',
       );
+      expect(preferences.getString(appStoreReviewLastAttemptAtKey), isNull);
     },
   );
 }
