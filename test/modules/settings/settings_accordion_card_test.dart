@@ -10,12 +10,16 @@ Widget _host() => const ProviderScope(
         children: [
           SettingsAccordionCard(
             id: 'a',
+            icon: Icons.circle,
+            accent: Colors.blue,
             title: 'Aparência',
             summary: 'Azul',
             children: [Text('conteudo-a')],
           ),
           SettingsAccordionCard(
             id: 'b',
+            icon: Icons.circle,
+            accent: Colors.blue,
             title: 'Mapa',
             summary: 'Pinos',
             children: [Text('conteudo-b')],
