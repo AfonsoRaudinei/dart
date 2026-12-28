@@ -19,6 +19,7 @@ import 'user_role.dart';
 import 'session_models.dart';
 import 'apple_sign_in.dart';
 import 'apple_role_choice.dart';
+import 'apple_role_profile_cache.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 
 part 'session_controller.g.dart';
@@ -148,7 +149,7 @@ class SessionController extends _$SessionController {
       final currentUser = Supabase.instance.client.auth.currentUser;
       if (currentUser != null) {
         LocalSessionIdentity.remember(currentUser.id);
-        _armAppleRoleChoiceIfNeeded(currentUser);
+        _startAppleRoleChoicePersist(_armAppleRoleChoiceIfNeeded(currentUser));
         requestHydrateAfterAuth(currentUser.id);
         return SessionAuthenticated(currentUser);
       }
@@ -186,7 +187,7 @@ class SessionController extends _$SessionController {
         final user = sessionUser;
         if (user != null) {
           LocalSessionIdentity.remember(user.id);
-          _armAppleRoleChoiceIfNeeded(user);
+          _startAppleRoleChoicePersist(_armAppleRoleChoiceIfNeeded(user));
           state = SessionAuthenticated(user);
           requestHydrateAfterAuth(user.id);
           unawaited(() async {
@@ -374,7 +375,8 @@ class SessionController extends _$SessionController {
 
       final appleUser = Supabase.instance.client.auth.currentUser;
       if (appleUser != null) {
-        _armAppleRoleChoiceIfNeeded(appleUser);
+        final persist = _armAppleRoleChoiceIfNeeded(appleUser);
+        if (persist != null) await persist;
       }
 
       final userId = appleUser?.id ?? '';
@@ -414,19 +416,34 @@ class SessionController extends _$SessionController {
       throw Exception('Entre na sua conta para continuar.');
     }
 
-    await NetworkPolicy.withTimeout(
+    final updatedAt = DateTime.now().toUtc().toIso8601String();
+    final updatedRows = await NetworkPolicy.withTimeout(
       () => client
           .from('perfis')
-          .update({
-            'role': chosen.value,
-            'updated_at': DateTime.now().toUtc().toIso8601String(),
-          })
-          .eq('id', user.id),
+          .update({'role': chosen.value, 'updated_at': updatedAt})
+          .eq('id', user.id)
+          .select('id'),
     );
+    if (updatedRows.isEmpty) {
+      await NetworkPolicy.withTimeout(
+        () => client.from('perfis').upsert({
+          'id': user.id,
+          'name': (user.userMetadata?['full_name'] as String?) ?? '',
+          'role': chosen.value,
+          'updated_at': updatedAt,
+        }),
+      );
+    }
     await NetworkPolicy.withTimeout(
       () =>
           client.auth.updateUser(UserAttributes(data: {'role': chosen.value})),
     );
+
+    try {
+      await invalidateUserProfileCacheForAppleRoleChoice(userId: user.id);
+    } catch (_) {
+      throw Exception(kAppleRoleChoiceSaveError);
+    }
 
     try {
       await _pendingAppleRoleStore()?.clear(user.id);
@@ -574,20 +591,37 @@ class SessionController extends _$SessionController {
     );
   }
 
-  /// Memória + disco, síncrono, antes de [SessionAuthenticated].
-  void _armAppleRoleChoiceIfNeeded(User user) {
+  /// Memória + UI síncronos, antes de [SessionAuthenticated].
+  /// Disco começa na hora; o Future completa quando gravou.
+  Future<void>? _armAppleRoleChoiceIfNeeded(User user) {
     try {
       final store = _pendingAppleRoleStore();
-      if (store == null) return;
+      if (store == null) return null;
       if (!_isAppleRoleChoicePending(user)) {
         _setAppleRoleChoicePendingUi(false);
-        return;
+        return null;
       }
-      store.markPending(user.id);
+      final persist = store.markPending(user.id);
       _setAppleRoleChoicePendingUi(true);
+      return persist;
     } catch (_) {
       // Sem prefs o login segue; o bootstrap ainda recusa gravar o papel.
+      return null;
     }
+  }
+
+  void _startAppleRoleChoicePersist(Future<void>? persist) {
+    if (persist == null) return;
+    unawaited(
+      persist.catchError((Object e, StackTrace st) {
+        AppLogger.error(
+          'persist pending apple role falhou',
+          tag: 'SessionController',
+          error: e,
+          stackTrace: st,
+        );
+      }),
+    );
   }
 
   void _setAppleRoleChoicePendingUi(bool pending) {
