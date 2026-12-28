@@ -40,58 +40,65 @@ class SettingsAccordionCard extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
-            InkWell(
-              key: Key('settings_accordion_header_$id'),
-              onTap: () {
-                HapticFeedback.lightImpact();
-                ref.read(settingsOpenSectionProvider.notifier).state = isOpen
-                    ? null
-                    : id;
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: (theme.textTheme.bodyLarge ??
-                                    const TextStyle())
-                                .copyWith(
-                                  color: context.premiumTextPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          if (!isOpen && summary.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+            Semantics(
+              button: true,
+              expanded: isOpen,
+              label: title,
+              excludeSemantics: true,
+              child: InkWell(
+                key: Key('settings_accordion_header_$id'),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  ref.read(settingsOpenSectionProvider.notifier).state = isOpen
+                      ? null
+                      : id;
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              summary,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: labelStyle.copyWith(
-                                color: context.premiumTextSecondary,
-                              ),
+                              title,
+                              style:
+                                  (theme.textTheme.bodyLarge ??
+                                          const TextStyle())
+                                      .copyWith(
+                                        color: context.premiumTextPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                             ),
+                            if (!isOpen && summary.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                summary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: labelStyle.copyWith(
+                                  color: context.premiumTextSecondary,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    AnimatedRotation(
-                      turns: isOpen ? 0.25 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        // icone-acao: indica abrir/fechar a seção
-                        SFIcons.chevronRight,
-                        color: context.premiumTextTertiary,
+                      AnimatedRotation(
+                        turns: isOpen ? 0.25 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(
+                          // icone-acao: indica abrir/fechar a seção
+                          SFIcons.chevronRight,
+                          color: context.premiumTextTertiary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -102,10 +109,7 @@ class SettingsAccordionCard extends ConsumerWidget {
               child: isOpen
                   ? Column(
                       key: Key('settings_accordion_body_$id'),
-                      children: [
-                        const Divider(height: 1),
-                        ...children,
-                      ],
+                      children: [const Divider(height: 1), ...children],
                     )
                   : const SizedBox(width: double.infinity),
             ),
