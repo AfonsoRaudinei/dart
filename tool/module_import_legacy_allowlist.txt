@@ -1,0 +1,43 @@
+# REGRA-MODULE-IMPORT-1 — imports entre módulos já existentes (ratchet; só diminui).
+# Formato: <arquivo> -> <alvo>, os dois a partir da raiz do repo. Ao remover um
+# import, apague a linha. Nunca adicionar: cruzar fronteira é contrato em
+# core/contracts/ + ADR. Fonte: tool/module_import_ratchet_check.sh
+lib/modules/agenda/presentation/widgets/visit_form_dialog.dart -> lib/modules/dashboard/domain/location_settings.dart
+lib/modules/consultoria/clients/presentation/providers/field_providers.dart -> lib/modules/settings/presentation/providers/user_profile_provider.dart
+lib/modules/consultoria/clients/presentation/widgets/producer_invite_dialog.dart -> lib/modules/planos/domain/plano_occurrence_share.dart
+lib/modules/consultoria/clients/presentation/widgets/producer_invite_dialog.dart -> lib/modules/planos/presentation/providers/plano_providers.dart
+lib/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet.dart -> lib/modules/settings/presentation/providers/user_profile_provider.dart
+lib/modules/consultoria/relatorios/infra/relatorio_visit_html_builder.dart -> lib/modules/settings/domain/entities/user_profile.dart
+lib/modules/consultoria/relatorios/infra/relatorio_visit_html_builder.dart -> lib/modules/settings/presentation/providers/settings_providers.dart
+lib/modules/consultoria/relatorios/infra/relatorio_visit_html_builder.dart -> lib/modules/settings/presentation/providers/user_profile_provider.dart
+lib/modules/consultoria/relatorios/presentation/relatorios_page.dart -> lib/modules/settings/domain/entities/user_profile.dart
+lib/modules/consultoria/relatorios/presentation/relatorios_page.dart -> lib/modules/settings/presentation/providers/settings_providers.dart
+lib/modules/consultoria/relatorios/presentation/relatorios_page.dart -> lib/modules/settings/presentation/providers/user_profile_provider.dart
+lib/modules/drawing/domain/services/gps_tracking_service.dart -> lib/modules/dashboard/domain/location_settings.dart
+lib/modules/drawing/domain/services/gps_walk_fix_filter.dart -> lib/modules/dashboard/domain/location_settings.dart
+lib/modules/drawing/domain/services/gps_walk_fix_filter.dart -> lib/modules/dashboard/domain/user_location_fix.dart
+lib/modules/drawing/presentation/controllers/drawing_gps_orchestrator.dart -> lib/modules/dashboard/domain/user_location_fix.dart
+lib/modules/drawing/presentation/controllers/drawing_gps_orchestrator.dart -> lib/modules/dashboard/services/location_service.dart
+lib/modules/drawing/presentation/controllers/gps_walk_controller.dart -> lib/modules/dashboard/services/location_service.dart
+lib/modules/map/domain/field_map_adapter.dart -> lib/modules/consultoria/clients/domain/agronomic_models.dart
+lib/modules/map/domain/field_map_adapter.dart -> lib/modules/drawing/domain/models/drawing_models.dart
+lib/modules/map/presentation/widgets/visit_active_card.dart -> lib/modules/visitas/presentation/controllers/visit_controller.dart
+lib/modules/marketing/domain/marketing_visibility_policy.dart -> lib/modules/planos/domain/entities/user_plan.dart
+lib/modules/marketing/domain/marketing_visibility_policy.dart -> lib/modules/planos/domain/enums/plano_tipo.dart
+lib/modules/marketing/infra/marketing_case_reports_lookup_adapter.dart -> lib/modules/planos/domain/entities/user_plan.dart
+lib/modules/marketing/infra/marketing_case_reports_lookup_adapter.dart -> lib/modules/planos/presentation/providers/plano_providers.dart
+lib/modules/marketing/infra/marketing_case_reports_lookup_adapter.dart -> lib/modules/settings/presentation/providers/user_profile_provider.dart
+lib/modules/marketing/presentation/marketing_case_report_sheet_actions.dart -> lib/modules/settings/domain/entities/user_profile.dart
+lib/modules/marketing/presentation/marketing_case_report_sheet_actions.dart -> lib/modules/settings/presentation/providers/settings_providers.dart
+lib/modules/marketing/presentation/marketing_case_report_sheet_actions.dart -> lib/modules/settings/presentation/providers/user_profile_provider.dart
+lib/modules/marketing/presentation/providers/marketing_providers.dart -> lib/modules/planos/domain/entities/user_plan.dart
+lib/modules/marketing/presentation/providers/marketing_providers.dart -> lib/modules/planos/presentation/providers/plano_providers.dart
+lib/modules/marketing/presentation/screens/novo_case_sheet.dart -> lib/modules/planos/domain/entities/user_plan.dart
+lib/modules/marketing/presentation/screens/novo_case_sheet.dart -> lib/modules/planos/presentation/providers/plano_providers.dart
+lib/modules/marketing/presentation/widgets/edit_case_sheet.dart -> lib/modules/planos/domain/entities/user_plan.dart
+lib/modules/marketing/presentation/widgets/edit_case_sheet.dart -> lib/modules/planos/presentation/providers/plano_providers.dart
+lib/modules/marketing/presentation/widgets/novo_case_antes_depois_section.dart -> lib/modules/dashboard/domain/location_settings.dart
+lib/modules/produtor/data/producer_link_repository.dart -> lib/modules/planos/domain/entities/user_plan.dart
+lib/modules/public/providers/public_location_provider.dart -> lib/modules/dashboard/services/location_service.dart
+lib/modules/visitas/presentation/controllers/geofence_controller.dart -> lib/modules/dashboard/domain/user_location_fix.dart
+lib/modules/visitas/presentation/controllers/geofence_controller.dart -> lib/modules/dashboard/providers/location_providers.dart
