@@ -47,6 +47,7 @@ import 'core/release/app_release_gate.dart';
 import 'core/release/review_store_tap.dart';
 import 'core/router/app_router.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/push_device_registrar.dart';
 import 'core/services/sync_orchestrator.dart';
 import 'modules/visitas/domain/visit_route_notification.dart';
 import 'core/utils/app_logger.dart';
@@ -495,6 +496,9 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    setReviewStoreTapHandler(() {
+      unawaited(consumeReviewStoreTap());
+    });
     unawaited(consumeReviewStoreTap());
     // Registrar módulos cedo: SessionController.build() pode pedir hydrate
     // antes do primeiro frame. Sem isto o primeiro triggerSync roda vazio.
@@ -529,6 +533,7 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp>
 
   @override
   void dispose() {
+    setReviewStoreTapHandler(null);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
