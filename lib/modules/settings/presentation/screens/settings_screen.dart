@@ -80,14 +80,6 @@ class SettingsScreen extends ConsumerWidget {
                     userProfile,
                     userProfileAsync,
                   ),
-                  _buildSwitchTile(
-                    context,
-                    title: 'Usar como ícone do app',
-                    value: userProfile.useAsAppIcon,
-                    onChanged: (val) => ref
-                        .read(profileProvider.notifier)
-                        .toggleUseAsAppIcon(val),
-                  ),
                   _buildSubHeader(context, 'Dados cadastrais'),
                   _buildAccountProfileTile(context, userProfileAsync),
                   _buildSubHeader(context, 'Histórico de alterações'),
@@ -650,51 +642,6 @@ class SettingsScreen extends ConsumerWidget {
               .copyWith(color: context.premiumTextSecondary),
         ),
       ],
-    );
-  }
-
-  Widget _buildSwitchTile(
-    BuildContext context, {
-    required String title,
-    String? subtitle,
-    required bool value,
-    required Function(bool)? onChanged,
-    IconData? icon,
-  }) {
-    final accent = Theme.of(context).colorScheme.primary;
-
-    return SwitchListTile(
-      value: value,
-      onChanged: onChanged == null
-          ? null
-          : (val) {
-              HapticFeedback.lightImpact();
-              onChanged(val);
-            },
-      title: Text(
-        title,
-        style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
-            .copyWith(color: context.premiumTextPrimary),
-      ),
-      subtitle: subtitle != null
-          ? Text(
-              subtitle,
-              style:
-                  (Theme.of(context).textTheme.labelMedium ?? const TextStyle())
-                      .copyWith(color: context.premiumTextSecondary),
-            )
-          : null,
-      secondary: icon != null
-          ? Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Icon(icon, color: accent, size: 20),
-            )
-          : null,
-      activeTrackColor: accent,
     );
   }
 
