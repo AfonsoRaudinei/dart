@@ -7,6 +7,8 @@ import '../../../core/config/app_config.dart';
 import '../../../core/infra/preferences_service.dart';
 import '../../../core/session/pending_signup_avatar_store.dart';
 import '../../../core/session/pending_signup_role_store.dart';
+import '../../../core/session/pending_apple_role_store.dart';
+import '../../../core/session/apple_role_choice.dart';
 import '../../../core/session/profile_role_resolver.dart';
 import '../../../core/session/apple_sign_in.dart';
 import '../../../core/session/session_controller.dart'
@@ -70,6 +72,7 @@ class AuthService extends _$AuthService {
     try {
       AppConfig.validate();
       await signInWithAppleNative();
+      _armAppleRoleChoiceIfNeeded(assumeAppleIdentity: true);
       await ensureProfileComplete();
     } on AppleSignInCanceled {
       rethrow;
@@ -355,6 +358,7 @@ class AuthService extends _$AuthService {
       final metadataPhone = (user.userMetadata?['phone'] as String?)?.trim();
       final metadataRole = user.userMetadata?['role'] as String?;
       final pendingSignupRole = await _readPendingSignupRole(user.email);
+      final appleRolePending = _isAppleRoleChoicePending(user);
       final resolvedRole = ProfileRoleResolver.resolve(
         pendingSignupRole: pendingSignupRole,
         metadataRole: metadataRole,
@@ -367,6 +371,16 @@ class AuthService extends _$AuthService {
           'Perfil não encontrado. Criando...',
           tag: 'AuthService',
         );
+        if (appleRolePending) {
+          await NetworkPolicy.withTimeout(
+            () => _client.from('perfis').upsert({
+              'id': user.id,
+              'name': metadataName ?? '',
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            }),
+          );
+          return;
+        }
         await NetworkPolicy.withTimeout(
           () => _client.from('perfis').upsert({
             'id': user.id,
@@ -393,29 +407,36 @@ class AuthService extends _$AuthService {
           metadataPhone.isNotEmpty) {
         updates['phone'] = metadataPhone;
       }
-      if (ProfileRoleResolver.shouldUpdateProfileRole(
-        pendingSignupRole: pendingSignupRole,
-        metadataRole: metadataRole,
-        profileRole: currentRole,
-      )) {
+      if (!appleRolePending &&
+          ProfileRoleResolver.shouldUpdateProfileRole(
+            pendingSignupRole: pendingSignupRole,
+            metadataRole: metadataRole,
+            profileRole: currentRole,
+          )) {
         updates['role'] = resolvedRole;
       }
 
       if (updates.isEmpty) {
-        if (metadataRole.toUserRole() != resolvedRole.toUserRole()) {
+        if (!appleRolePending &&
+            metadataRole.toUserRole() != resolvedRole.toUserRole()) {
           await _syncAuthRole(resolvedRole);
         }
-        await _pendingSignupRoleStore().clear(user.email);
+        if (!appleRolePending) {
+          await _pendingSignupRoleStore().clear(user.email);
+        }
         return; // Perfil já completo — noop
       }
 
       await NetworkPolicy.withTimeout(
         () => _client.from('perfis').update(updates).eq('id', user.id),
       );
-      if (metadataRole.toUserRole() != resolvedRole.toUserRole()) {
+      if (!appleRolePending &&
+          metadataRole.toUserRole() != resolvedRole.toUserRole()) {
         await _syncAuthRole(resolvedRole);
       }
-      await _pendingSignupRoleStore().clear(user.email);
+      if (!appleRolePending) {
+        await _pendingSignupRoleStore().clear(user.email);
+      }
       AppLogger.debug('Perfil completado: ${updates.keys}', tag: 'AuthService');
     } on PostgrestException catch (e) {
       // Não bloquear login por falha no perfil
@@ -511,6 +532,44 @@ class AuthService extends _$AuthService {
 
   PendingSignupRoleStore _pendingSignupRoleStore() {
     return PendingSignupRoleStore(ref.read(preferencesServiceProvider));
+  }
+
+  PendingAppleRoleStore? _pendingAppleRoleStore() {
+    try {
+      return PendingAppleRoleStore(ref.read(preferencesServiceProvider));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _isAppleRoleChoicePending(
+    User user, {
+    bool assumeAppleIdentity = false,
+  }) {
+    final store = _pendingAppleRoleStore();
+    return isAppleRoleChoicePending(
+      hasLocalPendingFlag: store?.isPending(user.id) ?? false,
+      hasAppleIdentity: assumeAppleIdentity || userHasAppleIdentity(user),
+      metadataRole: user.userMetadata?['role'] as String?,
+      createdAt: DateTime.tryParse(user.createdAt),
+    );
+  }
+
+  void _armAppleRoleChoiceIfNeeded({bool assumeAppleIdentity = false}) {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return;
+      final store = _pendingAppleRoleStore();
+      if (store == null) return;
+      if (!_isAppleRoleChoicePending(
+        user,
+        assumeAppleIdentity: assumeAppleIdentity,
+      )) {
+        return;
+      }
+      store.markPending(user.id);
+      ref.read(appleRoleChoicePendingProvider.notifier).setPending(true);
+    } catch (_) {}
   }
 
   PendingSignupAvatarStore _pendingSignupAvatarStore() {
