@@ -205,8 +205,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     } catch (e) {
       if (mounted) {
         final message = e.toString().replaceAll('Exception: ', '');
+        final leakedPluginText =
+            message.contains('SignInWithApple') ||
+            message.contains('PlatformException');
         _showErrorMessage(
-          message.isEmpty
+          message.isEmpty || leakedPluginText
               ? 'Não foi possível entrar com a Apple. Tente de novo.'
               : message,
         );
