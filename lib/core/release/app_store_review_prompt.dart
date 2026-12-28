@@ -14,6 +14,9 @@ const appStoreReviewCompletedVisitsKey = 'app_store_review_completed_visits';
 /// Versão de marketing em que o pedido já foi enviado neste aparelho.
 const appStoreReviewRequestedVersionKey = 'app_store_review_requested_version';
 
+/// Última tentativa nativa de avaliação, ISO-8601 UTC.
+const appStoreReviewLastAttemptAtKey = 'app_store_review_last_attempt_at';
+
 /// Pede avaliação na App Store no iOS depois de duas visitas concluídas.
 class AppStoreReviewPrompt {
   AppStoreReviewPrompt({
@@ -53,6 +56,11 @@ class AppStoreReviewPrompt {
     )) {
       return;
     }
+
+    await _preferences.setString(
+      appStoreReviewLastAttemptAtKey,
+      DateTime.now().toUtc().toIso8601String(),
+    );
 
     try {
       await _delay(const Duration(seconds: 2));
