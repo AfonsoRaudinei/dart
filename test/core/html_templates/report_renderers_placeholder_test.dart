@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:soloforte_app/core/html_templates/combinado_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/marketing_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/ocorrencia_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/planejamento_html_renderer.dart';
@@ -297,7 +298,18 @@ void main() {
         consultantRole: 'Consultoria',
       );
 
-      expect(html, isNot(contains('Agro Forte Consultoria')));
+      expect(
+        _between(html, '<header class="sf-letterhead">', '</header>'),
+        contains(
+          '<div class="sf-issuer">'
+          '<span class="sf-issuer-name">Agro Forte Consultoria</span></div>',
+        ),
+      );
+      expect('Agro Forte Consultoria'.allMatches(html).length, 1);
+      expect(
+        _between(html, '<footer class="sf-footer">', '</footer>'),
+        isNot(contains('Agro Forte Consultoria')),
+      );
       expect(html, contains('SoloForte'));
       expect(html, isNot(contains('logo-img')));
       expect(html, contains('sf-footer-art'));
@@ -369,6 +381,121 @@ void main() {
       expect(footer, contains('Baixe o SoloForte'));
     },
   );
+
+  group('identidade do usuário no timbre', () {
+    late Directory dir;
+    late File logo;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('issuer_header_');
+      logo = File('${dir.path}/logo.png');
+      await logo.writeAsBytes(img.encodePng(img.Image(width: 8, height: 8)));
+    });
+
+    tearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    Future<String> signature({String? name, String? logoPath}) async {
+      final branding = await RelatorioHtmlRenderer.brandingPlaceholders(
+        customBrandName: name,
+        customLogoPath: logoPath,
+      );
+      return branding['report_header_signature']!;
+    }
+
+    test('logo com o nome ao lado, com escape HTML', () async {
+      final html = await signature(
+        name: '  Agro <Forte> & "Cia" ',
+        logoPath: logo.path,
+      );
+
+      expect(html, startsWith('<div class="sf-issuer"><img'));
+      expect(
+        html,
+        endsWith(
+          '<span class="sf-issuer-name">'
+          'Agro &lt;Forte&gt; &amp; &quot;Cia&quot;</span></div>',
+        ),
+      );
+    });
+
+    test('só o nome, só o logo ou nada', () async {
+      final onlyName = await signature(name: 'Agro Forte');
+      expect(onlyName, contains('sf-issuer-name'));
+      expect(onlyName, isNot(contains('<img')));
+
+      final onlyLogo = await signature(name: ' ', logoPath: logo.path);
+      expect(onlyLogo, startsWith('<img class="sf-issuer-logo"'));
+      expect(onlyLogo, isNot(contains('sf-issuer-name')));
+
+      expect(await signature(), isEmpty);
+    });
+
+    test('todos os renderers com reportBrandName mostram o nome', () async {
+      await initializeDateFormatting('pt_BR');
+      const name = 'Agro Forte Consultoria';
+      final documents = <String, String>{
+        'ocorrencia': await OcorrenciaHtmlRenderer.renderDetalhe({
+          'id': 'occ-name',
+          'type': 'Alta',
+          'category': 'insetos',
+          'created_at': now.toIso8601String(),
+        }, reportBrandName: name),
+        'lista': await OcorrenciaHtmlRenderer.renderLista(
+          clienteNome: 'Cliente',
+          ocorrencias: const [],
+          reportBrandName: name,
+        ),
+        'resumo': await PropriedadeHtmlRenderer.renderPropriedade(
+          farmId: 'farm-1',
+          farmNome: 'Fazenda',
+          clienteNome: 'Cliente',
+          areaTotal: 1,
+          municipio: 'Palmas',
+          uf: 'TO',
+          createdAt: now,
+          updatedAt: now,
+          fields: const [],
+          reportBrandName: name,
+        ),
+        'historico': await PropriedadeHtmlRenderer.renderHistorico(
+          clienteNome: 'Cliente',
+          farmName: 'Fazenda',
+          agronomistNomes: const {},
+          relatorios: const [],
+          reportBrandName: name,
+        ),
+        'planejamento': await PlanejamentoHtmlRenderer.render(
+          weekStart: now,
+          weekEnd: now.add(const Duration(days: 6)),
+          days: const [],
+          totalEventos: 0,
+          concluidos: 0,
+          clientesUnicos: 0,
+          reportBrandName: name,
+        ),
+        'combinado': await CombinadoHtmlRenderer.render(
+          clienteNome: 'Cliente',
+          chapters: const [],
+          reportBrandName: name,
+        ),
+        'marketing': await MarketingHtmlRenderer.render({
+          ..._marketingBase('resultado'),
+          'report_brand_name': name,
+        }),
+      };
+
+      for (final entry in documents.entries) {
+        expect(
+          _between(entry.value, '<header class="sf-letterhead">', '</header>'),
+          contains('<span class="sf-issuer-name">$name</span>'),
+          reason: entry.key,
+        );
+        expect(entry.value, contains('.sf-issuer-name'), reason: entry.key);
+      }
+    });
+  });
 
   test(
     'ocorrencia detalhada: sem logo no timbre, localizacao inline, sem meta rodape',
