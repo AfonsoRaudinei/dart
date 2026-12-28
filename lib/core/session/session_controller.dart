@@ -8,6 +8,7 @@ import '../infra/preferences_service.dart';
 import '../../core/network/network_policy.dart';
 import '../../core/state/map_state.dart';
 import '../database/database_helper.dart';
+import '../release/app_store_review_push_sync.dart';
 import '../services/push_device_registrar.dart';
 import '../services/sync_orchestrator.dart';
 import 'local_session_identity.dart';
@@ -517,6 +518,7 @@ class SessionController extends _$SessionController {
       );
     }
     unawaited(registerPushDeviceIfPermitted());
+    unawaited(syncAppStoreReviewPrompt());
   }
 
   @visibleForTesting
