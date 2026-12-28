@@ -71,7 +71,7 @@ class SettingsScreen extends ConsumerWidget {
               SettingsAccordionCard(
                 id: 'conta',
                 title: 'Conta',
-                summary: _accountSummary(userProfile, userProfileAsync),
+                summary: _accountSummary(userProfileAsync),
                 children: [
                   _buildProfileTile(
                     context,
@@ -225,10 +225,7 @@ class SettingsScreen extends ConsumerWidget {
     ).push(MaterialPageRoute(builder: (_) => const ReportBrandingScreen()));
   }
 
-  String _accountSummary(
-    ProfileState profile,
-    AsyncValue<UserProfile?> async,
-  ) {
+  String _accountSummary(AsyncValue<UserProfile?> async) {
     final name = async.asData?.value?.fullName?.trim() ?? '';
     return name.isNotEmpty ? name : 'Foto, dados e histórico';
   }
