@@ -138,6 +138,17 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ]),
 
+              _buildSectionHeader('PERSONALIZAÇÃO'),
+              _buildSection(context, [
+                _buildTile(
+                  context,
+                  title: 'Meu Logo',
+                  // icone-acao: abre a tela de Meu Logo
+                  icon: SFIcons.image,
+                  onTap: () => _openReportBranding(context),
+                ),
+              ]),
+
               // Preferências
               _buildSectionHeader('PREFERÊNCIAS'),
               _buildSection(context, [
@@ -158,14 +169,7 @@ class SettingsScreen extends ConsumerWidget {
                   context,
                   title: 'Relatórios & Exportação',
                   icon: SFIcons.share,
-                  onTap: () {
-                    SoloforteKeyboardDismiss.dismiss();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ReportBrandingScreen(),
-                      ),
-                    );
-                  },
+                  onTap: () => _openReportBranding(context),
                 ),
                 _buildTile(
                   context,
@@ -225,6 +229,13 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  void _openReportBranding(BuildContext context) {
+    SoloforteKeyboardDismiss.dismiss();
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const ReportBrandingScreen()));
   }
 
   Widget _buildSectionHeader(String title) {

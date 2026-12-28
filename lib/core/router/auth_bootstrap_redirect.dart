@@ -5,6 +5,7 @@ import 'app_routes.dart';
 ///
 /// Regras:
 /// - Sessão já autenticada (sync `currentUser`) → `/map` (nunca hop por `/public-map`)
+/// - Autenticado com escolha Apple pendente → `/login` (papel ainda não escolhido)
 /// - Recovery → `/reset-password`
 /// - Ainda desconhecido → `null` (permanece na rota atual; UI mostra hold, não o mapa público pesado)
 ///
@@ -13,6 +14,7 @@ String? authBootstrapRedirect({
   required bool isInitializing,
   required SessionState session,
   required String currentPath,
+  bool appleRoleChoicePending = false,
 }) {
   if (!isInitializing) return null;
 
@@ -23,6 +25,9 @@ String? authBootstrapRedirect({
   }
 
   if (session is SessionAuthenticated) {
+    if (appleRoleChoicePending) {
+      return currentPath == AppRoutes.login ? null : AppRoutes.login;
+    }
     return currentPath == AppRoutes.map ? null : AppRoutes.map;
   }
 

@@ -15,11 +15,13 @@ class PlanejamentoHtmlRenderer {
     required int clientesUnicos,
     String? consultantName,
     String? consultantRole,
+    String? reportLogoPath,
   }) async {
     var tpl = await RelatorioHtmlRenderer.loadTemplate(
       'planejamento_semanal.html',
     );
     final branding = await RelatorioHtmlRenderer.brandingPlaceholders(
+      customLogoPath: reportLogoPath,
       consultantName: consultantName,
       consultantRole: consultantRole,
     );

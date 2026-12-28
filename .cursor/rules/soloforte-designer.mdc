@@ -23,13 +23,14 @@ alwaysApply: false
 - `--sf-gray: #F5F5F7`
 - `--sf-text: #1D1D1F`
 
-Header (modelo de 25/12/2026): faixa laranja em **imagem** no topo, **de borda a borda** (sem branco em cima e dos lados; `assets/images/relatorio_cabecalho_faixa.jpg`, `.sf-banner`, fora do `<header>`) + timbre branco abaixo: tipo do documento, filete laranja curto, título azul-marinho em serifa e linha de contexto azul-marinho. **Sem logo.** Degradê só vem da imagem — proibido degradê/brilho radial em CSS.
+Header (modelo de 25/12/2026): faixa laranja em **imagem** no topo, **de borda a borda** (sem branco em cima e dos lados; `assets/images/relatorio_cabecalho_faixa.jpg`, `.sf-banner`, fora do `<header>`) + timbre branco abaixo: tipo do documento, filete laranja curto, título azul-marinho em serifa e linha de contexto azul-marinho. Sem logo SoloForte. O logo do usuário entra só se houver upload. Degradê só vem da imagem — proibido degradê/brilho radial em CSS.
 
 ## Header (timbre) — OBRIGATÓRIO
 
-- **SEM** logo / nome "SoloForte" no timbre — a marca aparece uma única vez, no rodapé
+- **SEM** logo / nome "SoloForte" no timbre — a marca SoloForte aparece uma única vez, no rodapé
+- Logo do usuário (`customLogoPath` / arquivo local) pode aparecer no timbre via `{{report_header_signature}}` (`img.sf-issuer-logo`). Sem upload, o slot fica vazio
 - Faixa laranja: `RelatorioHtmlRenderer.loadTemplate` põe `<div class="sf-banner"><img class="sf-banner-img" alt="">` logo antes de `<header class="sf-letterhead">` — uma por documento (capítulos do combinado não repetem). Cores: `--sf-brand-orange: #FD7300` (filete) e `--sf-brand-navy: #002F6C` (título e contexto)
-- Templates **não** usam `{{report_header_signature}}`; `brandingPlaceholders()` devolve esse valor vazio (inofensivo para quem ainda referencia)
+- Templates usam `{{report_header_signature}}`; `brandingPlaceholders()` preenche com o logo do usuário ou string vazia
 - Tipo do documento em texto secundário pequeno (não pill); título + linha de contexto (`Cliente · Fazenda · Talhão · data`)
 - Linha de status (`.sf-status-line`) só com o que **não** se repete na ficha (ocorrência: só `Urgência <nível>`, sem "Rascunho"/"Confirmada")
 - Linha de contexto **não** leva o nome do consultor (ele fica só na assinatura)
@@ -93,7 +94,7 @@ Regra dura — aplicar em HTML **e** Flutter (sheets, cards, pins):
 ## Branding customizado (Settings)
 
 - Logo/nome do consultor em Settings **não** substitui o logo SoloForte no rodapé HTML
-- `brandingPlaceholders()` ignora `customBrandName` / `customLogoPath` de propósito
+- `brandingPlaceholders()` ignora `customBrandName`; `customLogoPath` entra só no timbre
 - Consultor aparece só no bloco de assinatura (nome, cargo, "Emitido em")
 
 ## Export (iPad)
@@ -103,7 +104,7 @@ Regra dura — aplicar em HTML **e** Flutter (sheets, cards, pins):
 
 ## Checklist rápido (validar sempre)
 
-- [ ] Faixa laranja (imagem) antes do timbre; timbre **sem logo** (tipo + filete laranja + título azul-marinho + contexto), sem degradê/brilho radial em CSS
+- [ ] Faixa laranja (imagem) antes do timbre; timbre sem marca SoloForte (tipo + filete laranja + título azul-marinho + contexto); logo do usuário só se houver upload; sem degradê/brilho radial em CSS
 - [ ] Nenhum status/urgência/plano/consultor repetido entre header, ficha, assinatura e rodapé
 - [ ] Fotos com `data-sf-photo="N"` sequencial; no app abrem no visualizador nativo
 - [ ] Base `_sf_document_base.css` via `{{sf_base_css}}`, sem Google Fonts
