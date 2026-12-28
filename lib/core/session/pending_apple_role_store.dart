@@ -13,11 +13,22 @@ class PendingAppleRoleStore {
 
   final PreferencesService _preferences;
 
-  void markPending(String userId) {
+  /// Marca pendente em memória na hora e devolve o Future da gravação em disco.
+  ///
+  /// O listener de auth chama isto sem await: a memória já vale para o
+  /// redirect. Quem puder esperar (login Apple) deve awaitar o Future.
+  Future<void> markPending(String userId) {
     final id = userId.trim();
-    if (id.isEmpty) return;
+    if (id.isEmpty) return Future<void>.value();
     _memory.add(id);
-    _preferences.setString(_keyFor(id), '1');
+    return _persist(id);
+  }
+
+  Future<void> _persist(String id) async {
+    final written = await _preferences.setString(_keyFor(id), '1');
+    if (!written) {
+      throw StateError('pending apple role persist failed');
+    }
   }
 
   bool isPending(String? userId) {
