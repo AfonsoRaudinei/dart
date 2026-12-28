@@ -11,10 +11,11 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final store = PendingAppleRoleStore(PreferencesService(prefs));
 
-    store.markPending('user-1');
+    final persist = store.markPending('user-1');
 
     expect(store.isPending('user-1'), isTrue);
     expect(store.isPending('user-2'), isFalse);
+    await persist;
   });
 
   test('restaura do disco depois de perder a memória', () async {
@@ -22,8 +23,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final store = PendingAppleRoleStore(PreferencesService(prefs));
 
-    store.markPending('user-1');
-    await Future<void>.delayed(Duration.zero);
+    await store.markPending('user-1');
     PendingAppleRoleStore.resetMemoryForTest();
 
     expect(
@@ -37,7 +37,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final store = PendingAppleRoleStore(PreferencesService(prefs));
 
-    store.markPending('user-1');
+    await store.markPending('user-1');
     expect(store.isPending('user-1'), isTrue);
 
     await store.clear('user-1');
