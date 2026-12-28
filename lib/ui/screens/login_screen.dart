@@ -7,6 +7,7 @@ import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/session/apple_sign_in.dart';
+import '../../core/session/apple_role_choice.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/router/app_routes.dart';
 import '../../modules/auth/services/auth_service.dart';
@@ -20,6 +21,7 @@ import '../components/login/demo_mode_checkbox.dart';
 import '../components/login/login_sheet_drag.dart';
 import '../components/login/login_sheet_keyboard_layout.dart';
 import '../components/login/apple_sign_in_button.dart';
+import '../components/login/apple_role_choice_panel.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -41,6 +43,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   bool _loading = false;
   bool _isDemoMode = false;
+  String _appleRole = 'produtor';
 
   final _formScrollController = ScrollController();
 
@@ -219,6 +222,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
+  Future<void> _confirmAppleRole() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      await ref
+          .read(sessionControllerProvider.notifier)
+          .confirmAppleRoleChoice(_appleRole);
+      await ref.read(reportBrandingProvider.notifier).refreshRemote();
+    } catch (e) {
+      if (mounted) {
+        _showErrorMessage(
+          'Não deu para salvar o tipo de usuário. Tente de novo.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _resendConfirmation(String email) async {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
@@ -369,6 +391,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final accent = theme.brightness == Brightness.dark
         ? PremiumTokens.brandGreenAccessible
         : theme.colorScheme.primary;
+    final appleRolePending = ref.watch(appleRoleChoicePendingProvider);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -587,126 +610,141 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                       ),
                                       const SizedBox(height: 24),
 
-                                      // Email Input
-                                      LoginInputField(
-                                        controller: _emailCtrl,
-                                        focusNode: _emailFocusNode,
-                                        label: 'Email',
-                                        hintText: 'seu@email.com',
-                                        icon: Icons.email_outlined,
-                                        keyboardType:
-                                            TextInputType.emailAddress,
-                                        textInputAction: TextInputAction.next,
-                                        validator: AuthValidators.validateEmail,
-                                        onSubmitted: (_) =>
-                                            _passFocusNode.requestFocus(),
-                                      ),
-                                      const SizedBox(height: 12),
-
-                                      // Password Input
-                                      LoginInputField(
-                                        controller: _passCtrl,
-                                        focusNode: _passFocusNode,
-                                        label: 'Senha',
-                                        hintText: 'Digite sua senha',
-                                        icon: Icons.lock_outline,
-                                        isPassword: true,
-                                        textInputAction: TextInputAction.done,
-                                        validator: _validatePassword,
-                                        onSubmitted: (_) => _handleLogin(),
-                                      ),
-                                      const SizedBox(height: 12),
-
-                                      // Esqueceu a senha (sem Lembrar-me)
-                                      Align(
-                                        alignment: Alignment.centerRight,
-                                        child: TextButton(
-                                          onPressed: _handleForgotPassword,
-                                          style: TextButton.styleFrom(
-                                            padding: EdgeInsets.zero,
-                                          ),
-                                          child: Text(
-                                            'Esqueceu a senha?',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: accent,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
+                                      if (appleRolePending)
+                                        AppleRoleChoicePanel(
+                                          role: _appleRole,
+                                          isLoading: _loading,
+                                          onRoleChanged: (role) {
+                                            setState(() => _appleRole = role);
+                                          },
+                                          onContinue: _confirmAppleRole,
+                                        )
+                                      else ...[
+                                        // Email Input
+                                        LoginInputField(
+                                          controller: _emailCtrl,
+                                          focusNode: _emailFocusNode,
+                                          label: 'Email',
+                                          hintText: 'seu@email.com',
+                                          icon: Icons.email_outlined,
+                                          keyboardType:
+                                              TextInputType.emailAddress,
+                                          textInputAction: TextInputAction.next,
+                                          validator:
+                                              AuthValidators.validateEmail,
+                                          onSubmitted: (_) =>
+                                              _passFocusNode.requestFocus(),
                                         ),
-                                      ),
-                                      const SizedBox(height: 20),
+                                        const SizedBox(height: 12),
 
-                                      // Botão Entrar
-                                      GradientButton(
-                                        text: _remainingCooldown > 0
-                                            ? 'Aguarde ${_remainingCooldown}s'
-                                            : 'Entrar',
-                                        onPressed:
-                                            _loading || _remainingCooldown > 0
-                                            ? null
-                                            : _handleLogin,
-                                        isLoading: _loading,
-                                        height: 50,
-                                      ),
-                                      AppleSignInButton(
-                                        onPressed:
-                                            _loading || _remainingCooldown > 0
-                                            ? null
-                                            : _handleAppleLogin,
-                                        isLoading: _loading,
-                                      ),
-                                      const SizedBox(height: 4),
+                                        // Password Input
+                                        LoginInputField(
+                                          controller: _passCtrl,
+                                          focusNode: _passFocusNode,
+                                          label: 'Senha',
+                                          hintText: 'Digite sua senha',
+                                          icon: Icons.lock_outline,
+                                          isPassword: true,
+                                          textInputAction: TextInputAction.done,
+                                          validator: _validatePassword,
+                                          onSubmitted: (_) => _handleLogin(),
+                                        ),
+                                        const SizedBox(height: 12),
 
-                                      // Cadastrar
-                                      Center(
-                                        child: TextButton(
-                                          onPressed: () =>
-                                              context.push(AppRoutes.register),
-                                          child: RichText(
-                                            text: TextSpan(
-                                              text: 'Não tem conta? ',
+                                        // Esqueceu a senha (sem Lembrar-me)
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: TextButton(
+                                            onPressed: _handleForgotPassword,
+                                            style: TextButton.styleFrom(
+                                              padding: EdgeInsets.zero,
+                                            ),
+                                            child: Text(
+                                              'Esqueceu a senha?',
                                               style: TextStyle(
-                                                color: Colors.grey.shade600,
                                                 fontSize: 13,
+                                                color: accent,
+                                                fontWeight: FontWeight.w600,
                                               ),
-                                              children: [
-                                                TextSpan(
-                                                  text: 'Cadastrar',
-                                                  style: TextStyle(
-                                                    color: accent,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ],
                                             ),
                                           ),
                                         ),
-                                      ),
+                                        const SizedBox(height: 20),
 
-                                      // Modo Demo — visível apenas em debug builds
-                                      if (kDebugMode &&
-                                          _demoEmail.isNotEmpty &&
-                                          _demoPassword.isNotEmpty)
+                                        // Botão Entrar
+                                        GradientButton(
+                                          text: _remainingCooldown > 0
+                                              ? 'Aguarde ${_remainingCooldown}s'
+                                              : 'Entrar',
+                                          onPressed:
+                                              _loading || _remainingCooldown > 0
+                                              ? null
+                                              : _handleLogin,
+                                          isLoading: _loading,
+                                          height: 50,
+                                        ),
+                                        AppleSignInButton(
+                                          onPressed:
+                                              _loading || _remainingCooldown > 0
+                                              ? null
+                                              : _handleAppleLogin,
+                                          isLoading: _loading,
+                                        ),
+                                        const SizedBox(height: 4),
+
+                                        // Cadastrar
                                         Center(
-                                          child: DemoModeCheckbox(
-                                            value: _isDemoMode,
-                                            onChanged: (value) {
-                                              setState(() {
-                                                _isDemoMode = value ?? false;
-                                                if (_isDemoMode) {
-                                                  _emailCtrl.text = _demoEmail;
-                                                  _passCtrl.text =
-                                                      _demoPassword;
-                                                } else {
-                                                  _emailCtrl.clear();
-                                                  _passCtrl.clear();
-                                                }
-                                              });
-                                            },
+                                          child: TextButton(
+                                            onPressed: () => context.push(
+                                              AppRoutes.register,
+                                            ),
+                                            child: RichText(
+                                              text: TextSpan(
+                                                text: 'Não tem conta? ',
+                                                style: TextStyle(
+                                                  color: Colors.grey.shade600,
+                                                  fontSize: 13,
+                                                ),
+                                                children: [
+                                                  TextSpan(
+                                                    text: 'Cadastrar',
+                                                    style: TextStyle(
+                                                      color: accent,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      const SizedBox(height: 8),
+
+                                        // Modo Demo — visível apenas em debug builds
+                                        if (kDebugMode &&
+                                            _demoEmail.isNotEmpty &&
+                                            _demoPassword.isNotEmpty)
+                                          Center(
+                                            child: DemoModeCheckbox(
+                                              value: _isDemoMode,
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _isDemoMode = value ?? false;
+                                                  if (_isDemoMode) {
+                                                    _emailCtrl.text =
+                                                        _demoEmail;
+                                                    _passCtrl.text =
+                                                        _demoPassword;
+                                                  } else {
+                                                    _emailCtrl.clear();
+                                                    _passCtrl.clear();
+                                                  }
+                                                });
+                                              },
+                                            ),
+                                          ),
+                                        const SizedBox(height: 8),
+                                      ],
                                     ],
                                   ),
                                 ),
