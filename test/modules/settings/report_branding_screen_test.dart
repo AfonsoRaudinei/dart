@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
@@ -38,6 +39,15 @@ class _FakeRemote implements ReportBrandingRemote {
   @override
   Future<String> uploadLogo(String localPath, String userId) async =>
       'https://cdn.example.com/${localPath.split('/').last}';
+}
+
+class _DocumentsAt extends PathProviderPlatform {
+  _DocumentsAt(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => path;
 }
 
 class _SpyRepository extends SettingsRepository {
@@ -120,6 +130,27 @@ void main() {
   }
 
   const unsaved = 'Você tem alterações não salvas.';
+
+  testWidgets('depois de atualizar o app a tela acha o logo salvo', (
+    tester,
+  ) async {
+    final originalPlatform = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _DocumentsAt(dir.path);
+    addTearDown(() => PathProviderPlatform.instance = originalPlatform);
+    await prefs.setString(
+      'report_logo_path',
+      '${dir.path}/container-antigo/salvo.png',
+    );
+    repo = _SpyRepository(prefs, remote: remote);
+
+    await pumpScreen(tester);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ReportBrandingScreen)),
+    );
+    expect(container.read(reportBrandingProvider).logoPath, savedLogo.path);
+    expect(saveEnabled(tester), isFalse);
+  });
 
   testWidgets('digitar não grava; Salvar grava uma vez e confirma', (
     tester,
