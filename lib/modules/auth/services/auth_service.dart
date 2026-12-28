@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,6 +8,7 @@ import '../../../core/infra/preferences_service.dart';
 import '../../../core/session/pending_signup_avatar_store.dart';
 import '../../../core/session/pending_signup_role_store.dart';
 import '../../../core/session/profile_role_resolver.dart';
+import '../../../core/session/apple_sign_in.dart';
 import '../../../core/session/session_controller.dart'
     show kAuthEmailRedirectUrl, traduzirAuthException;
 import '../../../core/session/user_role.dart';
@@ -67,18 +69,22 @@ class AuthService extends _$AuthService {
   Future<void> loginWithApple() async {
     try {
       AppConfig.validate();
-      await NetworkPolicy.withTimeout(
-        () => _client.auth.signInWithOAuth(
-          OAuthProvider.apple,
-          redirectTo: _oauthRedirectUrl,
-        ),
-      );
+      await signInWithAppleNative();
+      await ensureProfileComplete();
+    } on AppleSignInCanceled {
+      rethrow;
     } on AuthException catch (e) {
       throw Exception(_traduzirAuthException(e));
     } on StateError {
       throw Exception(
         'Configuração inválida do aplicativo. Reinstale a versão mais recente ou contate o suporte.',
       );
+    } on TimeoutException {
+      throw Exception(
+        'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
+      );
+    } on Exception {
+      rethrow;
     } catch (e) {
       throw Exception(_traduzirErroDesconhecido(e));
     }
@@ -91,11 +97,7 @@ class AuthService extends _$AuthService {
         () => _client.auth.signUp(
           email: dto.email,
           password: dto.password,
-          data: {
-            'full_name': dto.name,
-            'role': dto.role,
-            'phone': dto.phone,
-          },
+          data: {'full_name': dto.name, 'role': dto.role, 'phone': dto.phone},
           emailRedirectTo: kAuthEmailRedirectUrl,
         ),
       );
@@ -103,7 +105,11 @@ class AuthService extends _$AuthService {
       try {
         await _pendingSignupRoleStore().save(email: dto.email, role: dto.role);
       } catch (e) {
-        AppLogger.error('cache local do papel falhou', tag: 'AuthService', error: e);
+        AppLogger.error(
+          'cache local do papel falhou',
+          tag: 'AuthService',
+          error: e,
+        );
       }
 
       // Se sessão ativa (email-confirm desativado), completar perfil agora
@@ -113,7 +119,11 @@ class AuthService extends _$AuthService {
           await _completeProfile(userId: userId, dto: dto);
           await _pendingSignupRoleStore().clear(dto.email);
         } catch (e) {
-          AppLogger.error('_completeProfile falhou', tag: 'AuthService', error: e);
+          AppLogger.error(
+            '_completeProfile falhou',
+            tag: 'AuthService',
+            error: e,
+          );
           // Não bloquear cadastro por falha no perfil
         }
       } else if (dto.photo != null) {
@@ -311,7 +321,8 @@ class AuthService extends _$AuthService {
       await NetworkPolicy.withTimeout(
         () => _client
             .from('perfis')
-            .update({'photo_url': photoUrl}).eq('id', user.id),
+            .update({'photo_url': photoUrl})
+            .eq('id', user.id),
       );
       await store.clear(user.email);
     } catch (e) {
@@ -352,7 +363,10 @@ class AuthService extends _$AuthService {
 
       if (profile == null) {
         // Perfil não existe (edge case — trigger falhou?) — criar via upsert
-        AppLogger.debug('Perfil não encontrado. Criando...', tag: 'AuthService');
+        AppLogger.debug(
+          'Perfil não encontrado. Criando...',
+          tag: 'AuthService',
+        );
         await NetworkPolicy.withTimeout(
           () => _client.from('perfis').upsert({
             'id': user.id,
@@ -407,7 +421,11 @@ class AuthService extends _$AuthService {
       // Não bloquear login por falha no perfil
       AppLogger.error('Erro ao completar perfil', tag: 'AuthService', error: e);
     } catch (e) {
-      AppLogger.error('Erro inesperado no perfil', tag: 'AuthService', error: e);
+      AppLogger.error(
+        'Erro inesperado no perfil',
+        tag: 'AuthService',
+        error: e,
+      );
     }
   }
 
@@ -459,7 +477,10 @@ class AuthService extends _$AuthService {
             .upload(
               filePath,
               file,
-              fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
+              fileOptions: const FileOptions(
+                cacheControl: '3600',
+                upsert: true,
+              ),
             ),
       );
       return _client.storage.from('avatars').getPublicUrl(filePath);
@@ -480,7 +501,11 @@ class AuthService extends _$AuthService {
         ),
       );
     } catch (e) {
-      AppLogger.error('Falha ao sincronizar role na sessão', tag: 'AuthService', error: e);
+      AppLogger.error(
+        'Falha ao sincronizar role na sessão',
+        tag: 'AuthService',
+        error: e,
+      );
     }
   }
 
