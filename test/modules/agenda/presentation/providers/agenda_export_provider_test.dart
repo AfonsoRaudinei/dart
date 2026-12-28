@@ -64,10 +64,11 @@ class _Repository extends SettingsRepository {
 
   bool failRefresh = false;
   String? nameFromRefresh;
+  Duration refreshDelay = const Duration(milliseconds: 20);
 
   @override
   Future<ReportBrandingState> restoreLocalLogoIfNeeded() async {
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await Future<void>.delayed(refreshDelay);
     if (failRefresh) throw StateError('sem rede');
     final local = loadReportBranding();
     return local.copyWith(brandName: nameFromRefresh ?? local.brandName);
@@ -109,23 +110,24 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
+  List<Event> dayEvents() => [
+    Event(
+      id: 'e1',
+      tipo: EventType.visitaTecnica,
+      clienteId: 'c1',
+      titulo: 'Visita tecnica',
+      dataInicioPlanejada: DateTime(2026, 7, 7, 8),
+      dataFimPlanejada: DateTime(2026, 7, 7, 10),
+      status: EventStatus.agendado,
+      createdAt: DateTime(2026, 7, 1),
+      updatedAt: DateTime(2026, 7, 1),
+      syncStatus: 'pending',
+    ),
+  ];
+
   // Mesma chamada da tela do dia: lê o future sem deixar ouvinte.
-  Future<String> export() => container.read(
-    agendaExportProvider([
-      Event(
-        id: 'e1',
-        tipo: EventType.visitaTecnica,
-        clienteId: 'c1',
-        titulo: 'Visita tecnica',
-        dataInicioPlanejada: DateTime(2026, 7, 7, 8),
-        dataFimPlanejada: DateTime(2026, 7, 7, 10),
-        status: EventStatus.agendado,
-        createdAt: DateTime(2026, 7, 1),
-        updatedAt: DateTime(2026, 7, 1),
-        syncStatus: 'pending',
-      ),
-    ]).future,
-  );
+  Future<String> export() =>
+      container.read(agendaExportProvider(dayEvents()).future);
 
   test('export leva o logo e a marca lida depois do refresh', () async {
     repository.nameFromRefresh = 'Nome atualizado';
@@ -137,6 +139,27 @@ void main() {
       contains('<span class="sf-issuer-name">Nome atualizado</span>'),
     );
     expect(html, contains('src="data:image/png;base64,AQID"'));
+  });
+
+  test('export termina mesmo com o provider descartado no refresh', () async {
+    repository.nameFromRefresh = 'Nome atualizado';
+    repository.refreshDelay = const Duration(milliseconds: 200);
+    final provider = agendaExportProvider(dayEvents());
+
+    var finished = false;
+    final pending = container.read(provider.future).whenComplete(() {
+      finished = true;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(finished, isFalse);
+    expect(container.exists(provider), isFalse);
+
+    expect(
+      await pending,
+      contains('<span class="sf-issuer-name">Nome atualizado</span>'),
+    );
+    expect(container.exists(provider), isFalse);
   });
 
   test('falha no refresh não impede o export', () async {
