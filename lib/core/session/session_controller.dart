@@ -19,6 +19,7 @@ import 'user_role.dart';
 import 'session_models.dart';
 import 'apple_sign_in.dart';
 import 'apple_role_choice.dart';
+import 'apple_role_choice_confirm.dart';
 import 'apple_role_profile_cache.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 
@@ -405,53 +406,69 @@ class SessionController extends _$SessionController {
 
   /// Grava Produtor ou Consultor depois do primeiro login Apple.
   Future<void> confirmAppleRoleChoice(String role) async {
-    final chosen = role.toUserRole();
-    if (chosen.isUnknown) {
+    // Recusa papel desconhecido antes de tocar no Supabase.
+    if (role.toUserRole().isUnknown) {
       throw Exception('Escolha Produtor ou Consultor para continuar.');
     }
 
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
-    if (user == null) {
-      throw Exception('Entre na sua conta para continuar.');
-    }
 
-    final updatedAt = DateTime.now().toUtc().toIso8601String();
-    final updatedRows = await NetworkPolicy.withTimeout(
-      () => client
-          .from('perfis')
-          .update({'role': chosen.value, 'updated_at': updatedAt})
-          .eq('id', user.id)
-          .select('id'),
+    await confirmAppleRoleChoiceSequence(
+      role: role,
+      userId: user?.id,
+      displayName: (user?.userMetadata?['full_name'] as String?) ?? '',
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+      updateProfileRole:
+          ({
+            required String userId,
+            required String role,
+            required String updatedAt,
+          }) async {
+            final updatedRows = await NetworkPolicy.withTimeout(
+              () => client
+                  .from('perfis')
+                  .update({'role': role, 'updated_at': updatedAt})
+                  .eq('id', userId)
+                  .select('id'),
+            );
+            return updatedRows.length;
+          },
+      upsertProfile:
+          ({
+            required String userId,
+            required String name,
+            required String role,
+            required String updatedAt,
+          }) async {
+            await NetworkPolicy.withTimeout(
+              () => client.from('perfis').upsert({
+                'id': userId,
+                'name': name,
+                'role': role,
+                'updated_at': updatedAt,
+              }),
+            );
+          },
+      updateUserMetadataRole: (roleValue) async {
+        await NetworkPolicy.withTimeout(
+          () =>
+              client.auth.updateUser(UserAttributes(data: {'role': roleValue})),
+        );
+      },
+      invalidateProfileCache: (userId) =>
+          invalidateUserProfileCacheForAppleRoleChoice(userId: userId),
+      clearPendingAppleRole: (userId) async {
+        await _pendingAppleRoleStore()?.clear(userId);
+      },
     );
-    if (updatedRows.isEmpty) {
-      await NetworkPolicy.withTimeout(
-        () => client.from('perfis').upsert({
-          'id': user.id,
-          'name': (user.userMetadata?['full_name'] as String?) ?? '',
-          'role': chosen.value,
-          'updated_at': updatedAt,
-        }),
-      );
-    }
-    await NetworkPolicy.withTimeout(
-      () =>
-          client.auth.updateUser(UserAttributes(data: {'role': chosen.value})),
-    );
 
-    try {
-      await invalidateUserProfileCacheForAppleRoleChoice(userId: user.id);
-    } catch (_) {
-      throw Exception(kAppleRoleChoiceSaveError);
-    }
-
-    try {
-      await _pendingAppleRoleStore()?.clear(user.id);
-    } catch (_) {}
     _setAppleRoleChoicePendingUi(false);
 
     final refreshed = client.auth.currentUser ?? user;
-    state = SessionAuthenticated(refreshed);
+    if (refreshed != null) {
+      state = SessionAuthenticated(refreshed);
+    }
   }
 
   /// Preenche perfil vazio (criado pelo trigger) com dados do user_metadata.
