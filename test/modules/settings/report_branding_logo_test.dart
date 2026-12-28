@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
 import 'package:soloforte_app/modules/settings/domain/settings_models.dart';
+import 'package:soloforte_app/modules/settings/presentation/providers/settings_providers.dart';
 
 import '../../support/path_provider_test_bindings.dart';
 
@@ -14,6 +16,50 @@ Uint8List _pngBytes({required int size}) {
   final image = img.Image(width: size, height: size);
   img.fill(image, color: img.ColorRgb8(20, 40, 160));
   return Uint8List.fromList(img.encodePng(image));
+}
+
+class _FakeRemote implements ReportBrandingRemote {
+  @override
+  String? userId = 'user-a';
+
+  bool offline = false;
+  String? name;
+  String? logoUrl;
+  final updates = <Map<String, dynamic>>[];
+
+  Completer<void>? fetchGate;
+  Completer<void>? updateGate;
+  final updateStarted = Completer<void>();
+
+  @override
+  Future<Map<String, dynamic>?> fetch(String userId) async {
+    if (offline) throw const SocketException('sem rede');
+    final row = {'report_brand_name': name, 'report_logo_url': logoUrl};
+    await fetchGate?.future;
+    return row;
+  }
+
+  @override
+  Future<void> update(String userId, Map<String, dynamic> values) async {
+    if (offline) throw const SocketException('sem rede');
+    final gate = updateGate;
+    updateGate = null;
+    if (gate != null) {
+      updateStarted.complete();
+      await gate.future;
+    }
+    updates.add(values);
+    name = values['report_brand_name'] as String?;
+    if (values.containsKey('report_logo_url')) {
+      logoUrl = values['report_logo_url'] as String?;
+    }
+  }
+
+  @override
+  Future<String> uploadLogo(String localPath, String userId) async {
+    if (offline) throw const SocketException('sem rede');
+    return 'https://cdn.example.com/${localPath.split('/').last}';
+  }
 }
 
 void main() {
@@ -182,4 +228,184 @@ void main() {
       expect(prefs.getString('report_logo_path'), local.path);
     },
   );
+
+  group('marca salva não se perde', () {
+    const oldUrl = 'https://cdn.example.com/antigo.png';
+    late SharedPreferences prefs;
+    late _FakeRemote remote;
+    late SettingsRepository repo;
+
+    setUp(() async {
+      LocalSessionIdentity.remember('user-a');
+      prefs = await SharedPreferences.getInstance();
+      remote = _FakeRemote();
+      repo = SettingsRepository(
+        prefs,
+        remote: remote,
+        downloadBytes: (_) async => _pngBytes(size: 128),
+      );
+    });
+
+    Future<File> logoFile(String name) async {
+      final file = File('${tempDir.path}/$name');
+      await file.writeAsBytes(_pngBytes(size: 128));
+      return file;
+    }
+
+    Future<void> save({
+      String? name,
+      File? logo,
+      String? remoteUrl,
+      String syncStatus = 'pending_sync',
+    }) {
+      return repo.saveReportBranding(
+        ReportBrandingState(
+          brandName: name,
+          logoPath: logo?.path,
+          localPath: logo?.path,
+          remoteUrl: remoteUrl,
+          syncStatus: syncStatus,
+        ),
+      );
+    }
+
+    test('pendente vence a nuvem no refresh e é reenviado depois', () async {
+      remote
+        ..name = 'Antigo'
+        ..offline = true;
+      await save(name: 'Novo');
+      await repo.syncReportBrandingRemote();
+      expect(repo.loadReportBranding().syncStatus, 'pending_sync');
+
+      remote.offline = false;
+      final refreshed = await repo.loadRemoteReportBranding();
+      expect(refreshed!.brandName, 'Novo');
+
+      final synced = await repo.syncReportBrandingRemote();
+      expect(remote.name, 'Novo');
+      expect(synced.syncStatus, 'synced');
+    });
+
+    test('notifier reenvia a pendência ao atualizar', () async {
+      remote.name = 'Antigo';
+      await save(name: 'Novo');
+
+      final notifier = ReportBrandingNotifier(repo);
+      addTearDown(notifier.dispose);
+      late ReportBrandingState seen;
+      notifier.addListener((state) => seen = state);
+      await pumpEventQueue();
+
+      expect(remote.name, 'Novo');
+      expect(seen.brandName, 'Novo');
+      expect(seen.syncStatus, 'synced');
+    });
+
+    test('logo removido sem internet não volta', () async {
+      remote
+        ..logoUrl = oldUrl
+        ..offline = true;
+      await save(name: 'Agro');
+      await repo.syncReportBrandingRemote();
+
+      remote.offline = false;
+      await repo.restoreLocalLogoIfNeeded();
+      await repo.loadRemoteReportBranding();
+      expect(repo.loadReportBranding().logoPath, isNull);
+      expect(repo.loadReportBranding().remoteUrl, isNull);
+
+      await repo.syncReportBrandingRemote();
+      expect(remote.logoUrl, isNull);
+      final refreshed = await repo.loadRemoteReportBranding();
+      expect(refreshed!.logoPath, isNull);
+      expect(refreshed.remoteUrl, isNull);
+    });
+
+    test('salvar só o nome sem arquivo local mantém a URL do logo', () async {
+      remote.logoUrl = oldUrl;
+      await save(name: 'Só o nome', remoteUrl: oldUrl);
+
+      final synced = await repo.syncReportBrandingRemote();
+
+      expect(remote.name, 'Só o nome');
+      expect(remote.logoUrl, oldUrl);
+      expect(synced.remoteUrl, oldUrl);
+      expect(synced.syncStatus, 'synced');
+    });
+
+    test(
+      'envio antigo que termina depois não vence o salvamento novo',
+      () async {
+        final gate = Completer<void>();
+        remote.updateGate = gate;
+        await save(name: 'Primeiro', logo: await logoFile('a.png'));
+        final first = repo.syncReportBrandingRemote();
+        await remote.updateStarted.future;
+
+        await save(name: 'Segundo');
+        final second = repo.syncReportBrandingRemote();
+        await pumpEventQueue();
+        expect(remote.updates, isEmpty, reason: 'o novo espera o antigo');
+        gate.complete();
+
+        final afterFirst = await first;
+        expect(afterFirst.brandName, 'Segundo');
+        expect(afterFirst.logoPath, isNull);
+        await second;
+
+        expect(remote.name, 'Segundo');
+        expect(remote.logoUrl, isNull);
+        final local = repo.loadReportBranding();
+        expect(local.brandName, 'Segundo');
+        expect(local.logoPath, isNull);
+        expect(local.remoteUrl, isNull);
+        expect(local.syncStatus, 'synced');
+      },
+    );
+
+    test('resposta da nuvem que chega depois de salvar é descartada', () async {
+      remote
+        ..name = 'Antigo'
+        ..fetchGate = Completer<void>();
+      await save(name: 'Antigo', syncStatus: 'synced');
+      final refresh = repo.loadRemoteReportBranding();
+
+      await save(name: 'Novo');
+      await repo.syncReportBrandingRemote();
+      remote.fetchGate!.complete();
+      await refresh;
+
+      expect(repo.loadReportBranding().brandName, 'Novo');
+    });
+
+    test('sem sessão o envio continua pendente', () async {
+      remote.userId = null;
+      await save(name: 'Agro', remoteUrl: oldUrl);
+
+      final result = await repo.syncReportBrandingRemote();
+
+      expect(remote.updates, isEmpty);
+      expect(result.syncStatus, 'pending_sync');
+      expect(result.remoteUrl, oldUrl);
+    });
+
+    test('pendência de uma conta não sobe para outra', () async {
+      await save(name: 'Consultoria A');
+
+      LocalSessionIdentity.remember('user-b');
+      remote.userId = 'user-b';
+      await repo.syncReportBrandingRemote();
+
+      expect(remote.updates, isEmpty);
+    });
+
+    test('restore baixa o logo sem apagar a pendência', () async {
+      await save(name: 'Agro', remoteUrl: oldUrl);
+
+      final restored = await repo.restoreLocalLogoIfNeeded();
+
+      expect(restored.logoPath, isNotNull);
+      expect(restored.syncStatus, 'pending_sync');
+    });
+  });
 }
