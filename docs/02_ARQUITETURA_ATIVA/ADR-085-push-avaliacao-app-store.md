@@ -20,6 +20,9 @@ três vezes em 365 dias. Quem não avalia nesse momento some do radar.
 - Tabela remota `user_review_prompts`. O app nunca grava `last_push_sent_at`.
 - Edge `review-push` autentica com `x-review-push-secret`. Sem FCM, OneSignal
   ou push remoto Android.
+- `review-push` deve ser publicada com `--no-verify-jwt`, porque o cron não
+  tem JWT de usuário. A própria função confere `x-review-push-secret`. Sem
+  essa flag o gateway devolve 401 e nenhum push sai.
 - Reusa `user_push_devices` (ADR-071). Sem `ReviewService` novo.
 
 ## Fora
