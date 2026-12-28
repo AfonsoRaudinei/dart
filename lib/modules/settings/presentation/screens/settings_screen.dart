@@ -14,21 +14,19 @@ import '../../../../core/router/app_routes.dart';
 import 'package:soloforte_app/core/design/sf_icons.dart';
 import 'package:soloforte_app/core/ui/sheets/soloforte_sheet.dart';
 import 'dart:ui' as ui;
-import '../../../../core/session/local_session_identity.dart';
 import '../../../../core/session/session_controller.dart';
-import 'package:soloforte_app/core/database/database_helper.dart';
 import '../providers/settings_providers.dart';
 import '../providers/user_profile_provider.dart';
 import '../../domain/settings_models.dart';
 import '../../domain/entities/user_profile.dart';
 import '../widgets/audit_trail_widget.dart';
 import '../widgets/settings_accordion_card.dart';
+import '../widgets/settings_confirm_dialogs.dart';
 import '../widgets/theme_typography_preview.dart';
 import 'report_branding_screen.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
 import 'package:soloforte_app/core/constants/external_links.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
-import 'package:soloforte_app/core/utils/user_facing_error.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -70,6 +68,9 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               SettingsAccordionCard(
                 id: 'conta',
+                icon: SFIcons.person,
+                accent: const Color(0xFF3B7CF2),
+                index: 0,
                 title: 'Conta',
                 summary: _accountSummary(userProfileAsync),
                 children: [
@@ -108,12 +109,15 @@ class SettingsScreen extends ConsumerWidget {
                     title: 'Excluir minha conta',
                     icon: SFIcons.delete,
                     isDestructive: true,
-                    onTap: () => _showDeleteAccountConfirmation(context, ref),
+                    onTap: () => showDeleteAccountConfirmation(context, ref),
                   ),
                 ],
               ),
               SettingsAccordionCard(
                 id: 'aparencia',
+                icon: SFIcons.waterDrop,
+                accent: const Color(0xFF9B5DE5),
+                index: 1,
                 title: 'Aparência',
                 summary: _themeLabel(currentThemeMode),
                 children: [
@@ -123,12 +127,18 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SettingsAccordionCard(
                 id: 'mapa',
+                icon: SFIcons.mapPin,
+                accent: Color(0xFF1FA463),
+                index: 2,
                 title: 'Mapa e ocorrências',
                 summary: 'Pinos, categorias, camadas e cases',
                 children: [MapLayerPreferencesSection()],
               ),
               SettingsAccordionCard(
                 id: 'relatorios',
+                icon: SFIcons.article,
+                accent: const Color(0xFFF28C28),
+                index: 3,
                 title: 'Relatórios e marca',
                 summary: 'Seu logo nos relatórios',
                 children: [
@@ -143,6 +153,9 @@ class SettingsScreen extends ConsumerWidget {
               ),
               SettingsAccordionCard(
                 id: 'offline',
+                icon: SFIcons.syncAlt,
+                accent: const Color(0xFF14A3B8),
+                index: 4,
                 title: 'Dados offline',
                 summary: 'Armazenamento e dados locais',
                 children: [
@@ -152,12 +165,15 @@ class SettingsScreen extends ConsumerWidget {
                     title: 'Limpar dados locais',
                     icon: SFIcons.delete,
                     isDestructive: true,
-                    onTap: () => _showClearConfirmation(context, ref),
+                    onTap: () => showClearLocalDataConfirmation(context, ref),
                   ),
                 ],
               ),
               SettingsAccordionCard(
                 id: 'plano',
+                icon: SFIcons.plan,
+                accent: const Color(0xFFE5A100),
+                index: 5,
                 title: 'Plano e sobre',
                 summary: 'Meu plano, termos e privacidade',
                 children: [
@@ -757,126 +773,6 @@ class SettingsScreen extends ConsumerWidget {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
-  }
-
-  void _showDeleteAccountConfirmation(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Excluir Conta'),
-        content: const Text(
-          'Esta ação é permanente e irreversível.\n\n'
-          'Todos os seus dados serão removidos:\n'
-          '• Perfil e configurações\n'
-          '• Fazendas, talhões e visitas\n'
-          '• Ocorrências e relatórios\n'
-          '• Publicações e planos\n\n'
-          'Deseja realmente excluir sua conta?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              _executeDeleteAccount(context, ref);
-            },
-            child: const Text(
-              'Excluir Permanentemente',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _executeDeleteAccount(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    // Mostrar loading
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
-
-    try {
-      await ref.read(sessionControllerProvider.notifier).deleteAccount();
-      // Dialog de loading será descartado automaticamente ao navegar para login
-    } catch (e) {
-      // Fechar loading
-      if (context.mounted) Navigator.of(context).pop();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(userFacingError(e, action: 'Erro ao excluir conta')),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  void _showClearConfirmation(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Limpar Dados Locais?'),
-        content: const Text(
-          'Isso removerá todos os dados baixados e mapas offline. Essa ação não pode ser desfeita.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              final userId = LocalSessionIdentity.resolveUserId().trim();
-              if (userId.isEmpty) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Faça login novamente para limpar dados locais.',
-                      ),
-                    ),
-                  );
-                }
-                return;
-              }
-              try {
-                await DatabaseHelper.instance.clearUserLocalData(userId);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Dados locais removidos com sucesso.'),
-                    ),
-                  );
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        userFacingError(e, action: 'Erro ao limpar dados'),
-                      ),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Limpar', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
   }
 }
 
