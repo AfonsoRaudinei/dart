@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
 import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
@@ -16,6 +17,15 @@ Uint8List _pngBytes({required int size}) {
   final image = img.Image(width: size, height: size);
   img.fill(image, color: img.ColorRgb8(20, 40, 160));
   return Uint8List.fromList(img.encodePng(image));
+}
+
+class _DocumentsAt extends PathProviderPlatform {
+  _DocumentsAt(this.path);
+
+  String path;
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => path;
 }
 
 class _FakeRemote implements ReportBrandingRemote {
@@ -228,6 +238,102 @@ void main() {
       expect(prefs.getString('report_logo_path'), local.path);
     },
   );
+
+  group('atualização do app troca a pasta de documentos', () {
+    late PathProviderPlatform originalPlatform;
+    late _DocumentsAt documents;
+    late SharedPreferences prefs;
+    late _FakeRemote remote;
+    late String oldPath;
+    late String newPath;
+
+    SettingsRepository openApp() => SettingsRepository(
+      prefs,
+      remote: remote,
+      downloadBytes: (_) async => null,
+    );
+
+    setUp(() async {
+      originalPlatform = PathProviderPlatform.instance;
+      final before = await Directory('${tempDir.path}/antes').create();
+      documents = _DocumentsAt(before.path);
+      PathProviderPlatform.instance = documents;
+
+      LocalSessionIdentity.remember('user-a');
+      prefs = await SharedPreferences.getInstance();
+      remote = _FakeRemote()..offline = true;
+
+      oldPath = '${before.path}/report_logo_1.png';
+      await File(oldPath).writeAsBytes(_pngBytes(size: 128));
+      final repo = openApp();
+      await repo.saveReportBranding(
+        ReportBrandingState(
+          brandName: 'Agro',
+          logoPath: oldPath,
+          localPath: oldPath,
+          syncStatus: 'pending_sync',
+        ),
+      );
+      await repo.syncReportBrandingRemote();
+
+      final after = await before.rename('${tempDir.path}/depois');
+      documents.path = after.path;
+      newPath = '${after.path}/report_logo_1.png';
+    });
+
+    tearDown(() => PathProviderPlatform.instance = originalPlatform);
+
+    test('sem internet o logo salvo continua aparecendo', () async {
+      final repo = openApp();
+
+      final restored = await repo.restoreLocalLogoIfNeeded();
+
+      expect(restored.logoPath, newPath);
+      expect(restored.localPath, newPath);
+      expect(restored.syncStatus, 'pending_sync');
+      expect(repo.loadReportBranding().logoPath, newPath);
+    });
+
+    test('notifier entrega o caminho da pasta atual', () async {
+      final notifier = ReportBrandingNotifier(openApp());
+      addTearDown(notifier.dispose);
+      late ReportBrandingState seen;
+      notifier.addListener((state) => seen = state);
+      await pumpEventQueue();
+
+      expect(seen.logoPath, newPath);
+      expect(seen.syncStatus, 'pending_sync');
+    });
+
+    test('logo pendente é enviado mesmo sem ler a marca antes', () async {
+      remote.offline = false;
+
+      final synced = await openApp().syncReportBrandingRemote();
+
+      expect(remote.logoUrl, 'https://cdn.example.com/report_logo_1.png');
+      expect(synced.syncStatus, 'synced');
+      expect(synced.logoPath, newPath);
+      expect(prefs.getString('report_logo_path'), newPath);
+    });
+
+    test('outra conta continua sem ver o logo', () async {
+      LocalSessionIdentity.remember('user-b');
+
+      final restored = await openApp().restoreLocalLogoIfNeeded();
+
+      expect(restored.logoPath, isNull);
+      expect(prefs.getString('report_logo_path'), oldPath);
+    });
+
+    test('arquivo que não existe mais mantém a pref', () async {
+      await File(newPath).delete();
+
+      final restored = await openApp().restoreLocalLogoIfNeeded();
+
+      expect(restored.logoPath, oldPath);
+      expect(prefs.getString('report_logo_path'), oldPath);
+    });
+  });
 
   group('marca salva não se perde', () {
     const oldUrl = 'https://cdn.example.com/antigo.png';
