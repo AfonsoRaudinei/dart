@@ -10,112 +10,255 @@ final settingsOpenSectionProvider = StateProvider.autoDispose<String?>(
   (ref) => null,
 );
 
-/// Cartão recolhível das Configurações: título + resumo de uma linha quando
-/// fechado; ao tocar, abre o conteúdo e fecha a sanfona que estava aberta.
+/// Cartão recolhível das Configurações.
+///
+/// Cada seção tem a sua cor e um emblema que "sai" do cartão pelo canto
+/// superior esquerdo: inclinado quando fechado, endireita e cresce quando
+/// abre. A sombra ganha a cor da seção e aprofunda ao abrir. Ao tocar, abre o
+/// conteúdo e fecha a sanfona que estava aberta.
 class SettingsAccordionCard extends ConsumerWidget {
   const SettingsAccordionCard({
     super.key,
     required this.id,
     required this.title,
     required this.summary,
+    required this.icon,
+    required this.accent,
     required this.children,
+    this.index = 0,
   });
 
   final String id;
   final String title;
   final String summary;
+  final IconData icon;
+  final Color accent;
+
+  /// Posição na lista: escalona a entrada animada dos cartões.
+  final int index;
   final List<Widget> children;
+
+  static const double _badgeSize = 54;
+  static const double _badgeOverflow = 16;
+  static const Duration _anim = Duration(milliseconds: 320);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isOpen = ref.watch(settingsOpenSectionProvider) == id;
     final theme = Theme.of(context);
     final labelStyle = theme.textTheme.labelMedium ?? const TextStyle();
+    final light = Color.lerp(accent, Colors.white, 0.35)!;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Material(
-        color: context.premiumSurface,
-        borderRadius: BorderRadius.circular(10),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Semantics(
-              button: true,
-              expanded: isOpen,
-              label: title,
-              excludeSemantics: true,
-              child: InkWell(
-                key: Key('settings_accordion_header_$id'),
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  ref.read(settingsOpenSectionProvider.notifier).state = isOpen
-                      ? null
-                      : id;
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style:
-                                  (theme.textTheme.bodyLarge ??
-                                          const TextStyle())
-                                      .copyWith(
-                                        color: context.premiumTextPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                            ),
-                            if (!isOpen && summary.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                summary,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: labelStyle.copyWith(
-                                  color: context.premiumTextSecondary,
+    final card = Padding(
+      padding: const EdgeInsets.fromLTRB(16, _badgeOverflow + 6, 16, 6),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: _anim,
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: context.premiumSurface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: accent.withValues(alpha: isOpen ? 0.40 : 0.0),
+                width: 1.4,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: isOpen ? 0.26 : 0.12),
+                  blurRadius: isOpen ? 30 : 16,
+                  offset: Offset(0, isOpen ? 14 : 7),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(19),
+              child: Material(
+                color: Colors.transparent,
+                child: Column(
+                  children: [
+                    Semantics(
+                      button: true,
+                      expanded: isOpen,
+                      label: title,
+                      excludeSemantics: true,
+                      child: InkWell(
+                        key: Key('settings_accordion_header_$id'),
+                        splashColor: accent.withValues(alpha: 0.10),
+                        highlightColor: accent.withValues(alpha: 0.05),
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          ref.read(settingsOpenSectionProvider.notifier).state =
+                              isOpen ? null : id;
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            _badgeSize + 30,
+                            20,
+                            14,
+                            20,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style:
+                                          (theme.textTheme.bodyLarge ??
+                                                  const TextStyle())
+                                              .copyWith(
+                                                color:
+                                                    context.premiumTextPrimary,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 17,
+                                              ),
+                                    ),
+                                    AnimatedSize(
+                                      duration: _anim,
+                                      curve: Curves.easeOutCubic,
+                                      alignment: Alignment.topLeft,
+                                      child: (!isOpen && summary.isNotEmpty)
+                                          ? Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 3,
+                                              ),
+                                              child: Text(
+                                                summary,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: labelStyle.copyWith(
+                                                  color: context
+                                                      .premiumTextSecondary,
+                                                ),
+                                              ),
+                                            )
+                                          : const SizedBox(
+                                              width: double.infinity,
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              AnimatedContainer(
+                                duration: _anim,
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: accent.withValues(
+                                    alpha: isOpen ? 0.20 : 0.10,
+                                  ),
+                                ),
+                                child: AnimatedRotation(
+                                  turns: isOpen ? 0.25 : 0,
+                                  duration: _anim,
+                                  curve: Curves.easeOutBack,
+                                  child: Icon(
+                                    // icone-acao: indica abrir/fechar a seção
+                                    SFIcons.chevronRight,
+                                    size: 18,
+                                    color: accent,
+                                  ),
                                 ),
                               ),
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                      AnimatedRotation(
-                        turns: isOpen ? 0.25 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Icon(
-                          // icone-acao: indica abrir/fechar a seção
-                          SFIcons.chevronRight,
-                          color: context.premiumTextTertiary,
-                        ),
+                    ),
+                    AnimatedSize(
+                      duration: _anim,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: isOpen
+                          ? TweenAnimationBuilder<double>(
+                              key: Key('settings_accordion_body_$id'),
+                              tween: Tween(begin: 0, end: 1),
+                              duration: const Duration(milliseconds: 420),
+                              curve: Curves.easeOut,
+                              builder: (_, v, child) =>
+                                  Opacity(opacity: v, child: child),
+                              child: Column(
+                                children: [
+                                  Divider(
+                                    height: 1,
+                                    color: accent.withValues(alpha: 0.18),
+                                  ),
+                                  ...children,
+                                ],
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Emblema que sai do cartão.
+          Positioned(
+            left: 14,
+            top: -_badgeOverflow,
+            child: IgnorePointer(
+              child: AnimatedScale(
+                scale: isOpen ? 1.12 : 1.0,
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                child: AnimatedRotation(
+                  turns: isOpen ? 0 : -0.025,
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  child: Container(
+                    key: Key('settings_accordion_badge_$id'),
+                    width: _badgeSize,
+                    height: _badgeSize,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [light, accent],
                       ),
-                    ],
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: 0.50),
+                          blurRadius: isOpen ? 22 : 14,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 27),
                   ),
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              alignment: Alignment.topCenter,
-              child: isOpen
-                  ? Column(
-                      key: Key('settings_accordion_body_$id'),
-                      children: [const Divider(height: 1), ...children],
-                    )
-                  : const SizedBox(width: double.infinity),
-            ),
-          ],
+          ),
+        ],
+      ),
+    );
+
+    // Entrada: sobe e aparece, escalonada pela posição na lista.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 420 + index * 80),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, child) => Opacity(
+        opacity: v.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, 26 * (1 - v)),
+          child: child,
         ),
       ),
+      child: card,
     );
   }
 }
