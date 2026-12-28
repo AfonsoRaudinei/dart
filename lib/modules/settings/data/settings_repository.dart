@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -12,21 +13,87 @@ import '../../../core/session/local_session_identity.dart';
 import '../../../core/utils/app_logger.dart';
 import '../domain/settings_models.dart';
 
+/// Chamadas de nuvem da marca do relatório, separadas para os testes
+/// controlarem falha de rede e ordem de chegada.
+class ReportBrandingRemote {
+  const ReportBrandingRemote();
+
+  static const _bucket = 'report-branding';
+
+  SupabaseClient get _client => Supabase.instance.client;
+
+  String? get userId => _client.auth.currentUser?.id;
+
+  Future<Map<String, dynamic>?> fetch(String userId) => _client
+      .from('perfis')
+      .select('report_brand_name, report_logo_url')
+      .eq('id', userId)
+      .maybeSingle();
+
+  Future<void> update(String userId, Map<String, dynamic> values) async {
+    await _client
+        .from('perfis')
+        .update({
+          ...values,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', userId);
+  }
+
+  Future<String> uploadLogo(String localPath, String userId) async {
+    final isPng = localPath.toLowerCase().endsWith('.png');
+    final fileName =
+        '${DateTime.now().millisecondsSinceEpoch}.${isPng ? 'png' : 'jpg'}';
+    final storagePath = '$userId/$fileName';
+
+    await _client.storage
+        .from(_bucket)
+        .upload(
+          storagePath,
+          File(localPath),
+          fileOptions: FileOptions(
+            cacheControl: '3600',
+            upsert: true,
+            contentType: isPng ? 'image/png' : 'image/jpeg',
+          ),
+        );
+
+    return _client.storage.from(_bucket).getPublicUrl(storagePath);
+  }
+}
+
 class SettingsRepository {
   final SharedPreferences _prefs;
   final Future<Uint8List?> Function(String url)? downloadBytes;
+  final ReportBrandingRemote _remote;
 
-  SettingsRepository(this._prefs, {this.downloadBytes});
+  /// Sobe a cada salvamento do usuário. Uma operação de rede que começou antes
+  /// compara o valor e desiste de gravar o que ficou velho.
+  int _brandingRevision = 0;
+  Future<ReportBrandingState>? _lastPush;
+
+  /// Pasta de documentos atual. Só é consultada quando o logo salvo não está
+  /// mais no caminho gravado.
+  String? _documentsDir;
+
+  SettingsRepository(
+    this._prefs, {
+    this.downloadBytes,
+    ReportBrandingRemote remote = const ReportBrandingRemote(),
+  }) : _remote = remote {
+    // Adianta a busca para a primeira leitura síncrona já achar o arquivo.
+    if (_logoMayHaveMoved) unawaited(_loadDocumentsDir());
+  }
 
   static const _keyProfileImage = 'profile_image_path';
-  static const _keyUseAsAppIcon = 'profile_use_as_icon';
   static const _keyReportBrandName = 'report_brand_name';
   static const _keyReportLogoPath = 'report_logo_path';
   static const _keyReportLogoRemoteUrl = 'report_logo_remote_url';
   static const _keyReportLogoUploadedAt = 'report_logo_uploaded_at';
   static const _keyReportLogoSyncStatus = 'report_logo_sync_status';
   static const _keyReportLogoUserId = 'report_logo_user_id';
-  static const _reportBrandingBucket = 'report-branding';
+  static const _pendingSync = 'pending_sync';
+  static const _synced = 'synced';
   static const reportLogoMaxBytes = 2 * 1024 * 1024;
   static const reportLogoMinSideRecommended = 128;
   // Theme keys
@@ -34,8 +101,7 @@ class SettingsRepository {
 
   ProfileState loadProfile() {
     final path = _prefs.getString(_keyProfileImage);
-    final useAsIcon = _prefs.getBool(_keyUseAsAppIcon) ?? false;
-    return ProfileState(imagePath: path, useAsAppIcon: useAsIcon);
+    return ProfileState(imagePath: path);
   }
 
   Future<void> saveProfile(ProfileState profile) async {
@@ -44,7 +110,6 @@ class SettingsRepository {
     } else {
       await _prefs.remove(_keyProfileImage);
     }
-    await _prefs.setBool(_keyUseAsAppIcon, profile.useAsAppIcon);
   }
 
   ReportBrandingState loadReportBranding() {
@@ -60,7 +125,7 @@ class SettingsRepository {
     final isRemotePath = storedPath != null && storedPath.startsWith('http');
     final localPath =
         (!isRemotePath && storedPath != null && storedPath.isNotEmpty)
-        ? storedPath
+        ? _anchorLogoPath(storedPath)
         : null;
     final remoteUrl = (storedRemote != null && storedRemote.isNotEmpty)
         ? storedRemote
@@ -81,140 +146,150 @@ class SettingsRepository {
 
   /// Grava a marca no aparelho. Não espera a rede e não troca o path local
   /// pela URL pública.
-  Future<ReportBrandingState> saveReportBranding(
+  Future<ReportBrandingState> saveReportBranding(ReportBrandingState branding) {
+    _brandingRevision++;
+    return _writeReportBranding(branding);
+  }
+
+  Future<ReportBrandingState> _writeReportBranding(
     ReportBrandingState branding,
   ) async {
-    final brandName = branding.brandName?.trim();
-    if (brandName != null && brandName.isNotEmpty) {
-      await _prefs.setString(_keyReportBrandName, brandName);
-    } else {
-      await _prefs.remove(_keyReportBrandName);
+    // Sem `await` entre as chaves: outra gravação não se intercala.
+    final writes = <Future<bool>>[];
+    void put(String key, String? value) {
+      writes.add(
+        value != null && value.isNotEmpty
+            ? _prefs.setString(key, value)
+            : _prefs.remove(key),
+      );
     }
+
+    put(_keyReportBrandName, branding.brandName?.trim());
 
     final localPath = _localLogoPath(branding);
-    if (localPath != null) {
-      await _prefs.setString(_keyReportLogoPath, localPath);
-    } else {
-      await _prefs.remove(_keyReportLogoPath);
-    }
+    put(_keyReportLogoPath, localPath);
 
     final remoteUrl = branding.remoteUrl?.trim();
-    if (remoteUrl != null && remoteUrl.isNotEmpty) {
-      await _prefs.setString(_keyReportLogoRemoteUrl, remoteUrl);
-    } else if (localPath == null) {
-      await _prefs.remove(_keyReportLogoRemoteUrl);
+    if ((remoteUrl != null && remoteUrl.isNotEmpty) || localPath == null) {
+      put(_keyReportLogoRemoteUrl, remoteUrl);
     }
 
-    if (localPath != null) {
-      final uploadedAt = branding.uploadedAt ?? DateTime.now();
-      await _prefs.setString(
-        _keyReportLogoUploadedAt,
-        uploadedAt.toUtc().toIso8601String(),
-      );
-    } else {
-      await _prefs.remove(_keyReportLogoUploadedAt);
-    }
+    put(
+      _keyReportLogoUploadedAt,
+      localPath == null
+          ? null
+          : (branding.uploadedAt ?? DateTime.now()).toUtc().toIso8601String(),
+    );
 
     final activeUserId = LocalSessionIdentity.resolveUserId().trim();
     final incomingUserId = branding.userId?.trim() ?? '';
     final userId = activeUserId.isNotEmpty ? activeUserId : incomingUserId;
-    if (userId.isNotEmpty) {
-      await _prefs.setString(_keyReportLogoUserId, userId);
-    }
+    if (userId.isNotEmpty) put(_keyReportLogoUserId, userId);
 
-    final syncStatus =
-        branding.syncStatus ??
-        (localPath == null && (remoteUrl == null || remoteUrl.isEmpty)
-            ? null
-            : 'pending_sync');
-    if (syncStatus != null && syncStatus.isNotEmpty) {
-      await _prefs.setString(_keyReportLogoSyncStatus, syncStatus);
-    } else {
-      await _prefs.remove(_keyReportLogoSyncStatus);
-    }
+    put(
+      _keyReportLogoSyncStatus,
+      branding.syncStatus ??
+          (localPath == null && (remoteUrl == null || remoteUrl.isEmpty)
+              ? null
+              : _pendingSync),
+    );
 
+    await Future.wait(writes);
     return loadReportBranding();
   }
 
-  Future<ReportBrandingState> syncReportBrandingRemote(
-    ReportBrandingState branding,
-  ) async {
+  /// Envia o que está pendente no aparelho. Os envios entram em fila, então um
+  /// envio antigo nunca chega à nuvem depois de um mais novo.
+  Future<ReportBrandingState> syncReportBrandingRemote() {
+    final previous = _lastPush;
+    final next = previous == null
+        ? _pushPendingBranding()
+        : previous.then((_) => _pushPendingBranding());
+    _lastPush = next;
+    return next;
+  }
+
+  Future<ReportBrandingState> _pushPendingBranding() async {
     try {
-      final remoteUrl = await _syncReportBrandingRemote(branding);
-      final localPath = _localLogoPath(branding);
-      if (localPath == null) {
-        await _prefs.remove(_keyReportLogoRemoteUrl);
-        await _prefs.remove(_keyReportLogoPath);
-        await _prefs.setString(_keyReportLogoSyncStatus, 'synced');
+      if (_logoMayHaveMoved) await _loadDocumentsDir();
+      final userId = _remote.userId;
+      if (userId == null || !_hasPendingBranding(userId)) {
         return loadReportBranding();
       }
 
-      await saveReportBranding(
-        branding.copyWith(
-          logoPath: localPath,
-          localPath: localPath,
-          remoteUrl: remoteUrl,
-          syncStatus: (remoteUrl == null || remoteUrl.isEmpty)
-              ? 'pending_sync'
-              : 'synced',
-        ),
+      final revision = _brandingRevision;
+      bool superseded() =>
+          revision != _brandingRevision || _remote.userId != userId;
+
+      final branding = loadReportBranding();
+      final localPath = _localLogoPath(branding);
+      final localFile = _existingLocalFile(localPath);
+      var logoUrl = branding.remoteUrl?.trim();
+      if (localFile != null) {
+        logoUrl = await _remote.uploadLogo(localFile, userId);
+        if (superseded()) return loadReportBranding();
+      }
+      final hasUrl = logoUrl != null && logoUrl.isNotEmpty;
+      // Arquivo sumiu e não há URL: não dá para saber o que a nuvem guarda.
+      final lostLocalFile = localPath != null && localFile == null && !hasUrl;
+
+      await _remote.update(userId, {
+        'report_brand_name': branding.brandName?.trim(),
+        if (!lostLocalFile) 'report_logo_url': hasUrl ? logoUrl : null,
+      });
+      if (superseded()) return loadReportBranding();
+
+      // Relê: o restore pode ter baixado o arquivo durante o envio.
+      return await _writeReportBranding(
+        loadReportBranding().copyWith(remoteUrl: logoUrl, syncStatus: _synced),
       );
-      return loadReportBranding();
     } catch (e) {
       AppLogger.warning(
         'Marca de relatório salva localmente. Sync pendente.',
         tag: 'Settings',
         error: e,
       );
-      await _prefs.setString(_keyReportLogoSyncStatus, 'pending_sync');
       return loadReportBranding();
     }
   }
 
   Future<ReportBrandingState?> loadRemoteReportBranding() async {
     try {
-      final client = Supabase.instance.client;
-      final user = client.auth.currentUser;
-      if (user == null) return null;
+      if (_logoMayHaveMoved) await _loadDocumentsDir();
+      final userId = _remote.userId;
+      if (userId == null) return null;
+      // O que ainda não subiu vale mais que a nuvem.
+      if (_hasPendingBranding(userId)) return loadReportBranding();
 
-      final row = await client
-          .from('perfis')
-          .select('report_brand_name, report_logo_url')
-          .eq('id', user.id)
-          .maybeSingle();
+      final revision = _brandingRevision;
+      bool superseded() =>
+          revision != _brandingRevision || _remote.userId != userId;
+
+      final row = await _remote.fetch(userId);
       if (row == null) return null;
+      if (superseded()) return loadReportBranding();
 
       final remoteUrl = (row['report_logo_url'] as String?)?.trim();
       final brandName = (row['report_brand_name'] as String?)?.trim();
       final current = loadReportBranding();
       final storedUserId = current.userId?.trim() ?? '';
       if (_belongsToAnotherUser(storedUserId) || storedUserId.isEmpty) {
+        String? downloaded;
         if (remoteUrl != null && remoteUrl.isNotEmpty) {
-          final downloaded = await downloadReportLogo(remoteUrl, user.id);
-          if (downloaded != null) {
-            await saveReportBranding(
-              ReportBrandingState(
-                brandName: brandName,
-                logoPath: downloaded,
-                localPath: downloaded,
-                remoteUrl: remoteUrl,
-                uploadedAt: DateTime.now(),
-                syncStatus: 'synced',
-                userId: user.id,
-              ),
-            );
-            return loadReportBranding();
-          }
+          downloaded = await downloadReportLogo(remoteUrl, userId);
+          if (superseded()) return loadReportBranding();
         }
-        await saveReportBranding(
+        return await _writeReportBranding(
           ReportBrandingState(
             brandName: brandName,
+            logoPath: downloaded,
+            localPath: downloaded,
             remoteUrl: remoteUrl,
-            syncStatus: 'synced',
-            userId: user.id,
+            uploadedAt: downloaded == null ? null : DateTime.now(),
+            syncStatus: _synced,
+            userId: userId,
           ),
         );
-        return loadReportBranding();
       }
       final localFile = _existingLocalFile(current.logoPath);
 
@@ -226,14 +301,14 @@ class SettingsRepository {
           remoteUrl: (remoteUrl != null && remoteUrl.isNotEmpty)
               ? remoteUrl
               : current.remoteUrl,
-          userId: user.id,
+          userId: userId,
         );
-        await saveReportBranding(kept);
-        return loadReportBranding();
+        return await _writeReportBranding(kept);
       }
 
       if (remoteUrl != null && remoteUrl.isNotEmpty) {
-        final downloaded = await downloadReportLogo(remoteUrl, user.id);
+        final downloaded = await downloadReportLogo(remoteUrl, userId);
+        if (superseded()) return loadReportBranding();
         if (downloaded != null) {
           final restored = ReportBrandingState(
             brandName: brandName,
@@ -241,21 +316,20 @@ class SettingsRepository {
             localPath: downloaded,
             remoteUrl: remoteUrl,
             uploadedAt: DateTime.now(),
-            syncStatus: 'synced',
-            userId: user.id,
+            syncStatus: _synced,
+            userId: userId,
           );
-          await saveReportBranding(restored);
-          return loadReportBranding();
+          return await _writeReportBranding(restored);
         }
       }
 
-      final fallback = current.copyWith(
+      final fallback = loadReportBranding().copyWith(
         brandName: brandName,
         remoteUrl: remoteUrl,
-        userId: user.id,
+        syncStatus: _synced,
+        userId: userId,
       );
-      await saveReportBranding(fallback);
-      return loadReportBranding();
+      return await _writeReportBranding(fallback);
     } catch (e) {
       AppLogger.warning(
         'Falha ao carregar marca remota de relatório',
@@ -299,6 +373,7 @@ class SettingsRepository {
       return loadReportBranding();
     }
 
+    if (_logoMayHaveMoved) await _loadDocumentsDir();
     final current = loadReportBranding();
     if (_existingLocalFile(current.logoPath) != null) return current;
 
@@ -307,18 +382,24 @@ class SettingsRepository {
 
     final userId = (current.userId ?? LocalSessionIdentity.resolveUserId())
         .trim();
+    final revision = _brandingRevision;
     final downloaded = await downloadReportLogo(
       remoteUrl,
       userId.isEmpty ? 'local' : userId,
     );
-    if (downloaded == null) return current;
+    final latest = loadReportBranding();
+    if (downloaded == null ||
+        revision != _brandingRevision ||
+        latest.remoteUrl?.trim() != remoteUrl) {
+      return latest;
+    }
 
-    return saveReportBranding(
-      current.copyWith(
+    return _writeReportBranding(
+      latest.copyWith(
         logoPath: downloaded,
         localPath: downloaded,
-        uploadedAt: current.uploadedAt ?? DateTime.now(),
-        syncStatus: 'synced',
+        uploadedAt: latest.uploadedAt ?? DateTime.now(),
+        syncStatus: latest.syncStatus == _pendingSync ? _pendingSync : _synced,
       ),
     );
   }
@@ -402,57 +483,6 @@ class SettingsRepository {
     return const ReportLogoPickResult();
   }
 
-  Future<String?> _syncReportBrandingRemote(
-    ReportBrandingState branding,
-  ) async {
-    final client = Supabase.instance.client;
-    final user = client.auth.currentUser;
-    if (user == null) return branding.remoteUrl;
-
-    final localPath = _localLogoPath(branding);
-    String? logoUrl = branding.remoteUrl?.trim();
-    if (localPath != null && File(localPath).existsSync()) {
-      logoUrl = await _uploadReportLogo(localPath, user.id);
-    } else if (localPath == null) {
-      logoUrl = null;
-    }
-
-    await client
-        .from('perfis')
-        .update({
-          'report_brand_name': branding.brandName?.trim(),
-          'report_logo_url': logoUrl,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('id', user.id);
-
-    return logoUrl;
-  }
-
-  Future<String> _uploadReportLogo(String localPath, String userId) async {
-    final ext = _fileExtension(localPath);
-    final safeExt = (ext == 'png') ? 'png' : 'jpg';
-    final fileName = '${DateTime.now().millisecondsSinceEpoch}.$safeExt';
-    final storagePath = '$userId/$fileName';
-    final contentType = safeExt == 'png' ? 'image/png' : 'image/jpeg';
-
-    await Supabase.instance.client.storage
-        .from(_reportBrandingBucket)
-        .upload(
-          storagePath,
-          File(localPath),
-          fileOptions: FileOptions(
-            cacheControl: '3600',
-            upsert: true,
-            contentType: contentType,
-          ),
-        );
-
-    return Supabase.instance.client.storage
-        .from(_reportBrandingBucket)
-        .getPublicUrl(storagePath);
-  }
-
   Future<XFile?> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     return picker.pickImage(source: source);
@@ -521,6 +551,11 @@ class SettingsRepository {
     return response.bodyBytes;
   }
 
+  bool _hasPendingBranding(String userId) {
+    final current = loadReportBranding();
+    return current.syncStatus == _pendingSync && current.userId == userId;
+  }
+
   String? _localLogoPath(ReportBrandingState branding) {
     final path = (branding.localPath ?? branding.logoPath)?.trim();
     if (path == null || path.isEmpty || path.startsWith('http')) return null;
@@ -551,6 +586,35 @@ class SettingsRepository {
     final local = path?.trim();
     if (local == null || local.isEmpty || local.startsWith('http')) return null;
     return File(local).existsSync() ? local : null;
+  }
+
+  /// O iOS troca o UUID do contêiner na atualização: o caminho absoluto salvo
+  /// deixa de existir, mas o arquivo segue na pasta de documentos atual.
+  bool get _logoMayHaveMoved {
+    if (_documentsDir != null) return false;
+    final stored = _prefs.getString(_keyReportLogoPath)?.trim() ?? '';
+    return stored.isNotEmpty &&
+        !stored.startsWith('http') &&
+        !File(stored).existsSync();
+  }
+
+  Future<void> _loadDocumentsDir() async {
+    try {
+      _documentsDir = (await getApplicationDocumentsDirectory()).path;
+    } catch (e) {
+      AppLogger.warning(
+        'Não deu para abrir a pasta do logo salvo.',
+        tag: 'Settings',
+        error: e,
+      );
+    }
+  }
+
+  String _anchorLogoPath(String stored) {
+    final dir = _documentsDir;
+    if (dir == null || File(stored).existsSync()) return stored;
+    final moved = File('$dir/${stored.split('/').last}');
+    return moved.existsSync() ? moved.path : stored;
   }
 
   static String _fileExtension(String path) {

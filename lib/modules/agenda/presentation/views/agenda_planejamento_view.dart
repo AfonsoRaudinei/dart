@@ -171,11 +171,13 @@ class _AgendaPlanejamentoViewState
         farmLookup,
       );
       await ref.read(reportBrandingProvider.notifier).refreshRemote();
+      final branding = ref.read(reportBrandingProvider);
       final html = await htmlService.renderWeekHtml(
         events: filteredEvents,
         weekStart: _currentWeekStart,
         consultantName: consultantName,
-        reportLogoPath: ref.read(reportBrandingProvider).logoPath,
+        reportBrandName: branding.brandName,
+        reportLogoPath: branding.logoPath,
       );
 
       final fmt = DateFormat('yyyy-MM-dd');

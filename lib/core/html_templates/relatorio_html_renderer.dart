@@ -368,11 +368,11 @@ abstract class RelatorioHtmlRenderer {
   ///
   /// A marca aparece uma única vez, no rodapé: a arte azul com o logo e
   /// "Baixe o SoloForte" ([reportFooterArtAsset]), que leva à App Store.
-  /// `report_header_signature` traz o logo do usuário quando há arquivo local
-  /// (ou URL https se o arquivo ainda não existir). Sem logo, fica vazio.
-  /// `customBrandName` continua fora do HTML. O consultor aparece só no
-  /// bloco de assinatura — [consultantName] / [consultantRole] não entram
-  /// no rodapé. A marca SoloForte permanece só no rodapé.
+  /// `report_header_signature` traz o que o usuário salvou em Meu Logo: o logo
+  /// (arquivo local ou URL https) com o nome ao lado, só um deles ou nada.
+  /// O consultor aparece só no bloco de assinatura — [consultantName] /
+  /// [consultantRole] não entram no rodapé. A marca SoloForte permanece só no
+  /// rodapé.
   static Future<Map<String, String>> brandingPlaceholders({
     String? customBrandName,
     String? customLogoPath,
@@ -380,15 +380,26 @@ abstract class RelatorioHtmlRenderer {
     String? consultantRole,
   }) async {
     final artSrc = await assetImageToBase64(reportFooterArtAsset);
-    final headerLogo = await _issuerLogoHtml(customLogoPath);
+    final issuer = await _issuerHtml(customLogoPath, customBrandName);
 
     return {
-      'report_header_signature': headerLogo,
+      'report_header_signature': issuer,
       'report_footer_signature':
           '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
           '<img class="sf-footer-art" src="$artSrc" '
           'alt="$reportFooterArtAlt" width="1076" height="297"></a>',
     };
+  }
+
+  static Future<String> _issuerHtml(
+    String? customLogoPath,
+    String? customBrandName,
+  ) async {
+    final logo = await _issuerLogoHtml(customLogoPath);
+    final name = customBrandName?.trim() ?? '';
+    if (name.isEmpty) return logo;
+    return '<div class="sf-issuer">$logo'
+        '<span class="sf-issuer-name">${escapeHtml(name)}</span></div>';
   }
 
   static Future<String> _issuerLogoHtml(String? customLogoPath) async {

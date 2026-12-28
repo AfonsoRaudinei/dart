@@ -15,9 +15,13 @@ class AgendaHtmlExportService {
     Map<String, String> fazendas = const {},
     String? periodoLabel,
     String? consultantName,
+    String? reportLogoPath,
+    String? reportBrandName,
   }) async {
     try {
       final branding = await RelatorioHtmlRenderer.brandingPlaceholders(
+        customLogoPath: reportLogoPath,
+        customBrandName: reportBrandName,
         consultantName: consultantName,
       );
       final ordered = [
@@ -49,6 +53,9 @@ class AgendaHtmlExportService {
           .join();
 
       final footerSig = branding['report_footer_signature'] ?? '';
+      final issuer = branding['report_header_signature'] ?? '';
+      final issuerCss = issuer.isEmpty ? '' : _issuerCss;
+      final issuerHtml = issuer.isEmpty ? '' : '  $issuer\n';
 
       return '''
 <!DOCTYPE html>
@@ -121,12 +128,12 @@ class AgendaHtmlExportService {
   .ftr{margin:16px 0 -56px;display:flex;justify-content:center;break-inside:avoid;page-break-inside:avoid;}
   .sf-footer-qr{display:block;width:100%;text-decoration:none;break-inside:avoid;page-break-inside:avoid;}
   .sf-footer-art{display:block;width:100%;height:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-</style>
+$issuerCss</style>
 </head>
 <body>
 
 <div class="hdr">
-  <div class="hdr-title">Agenda de Visitas</div>
+$issuerHtml  <div class="hdr-title">Agenda de Visitas</div>
   <div class="hdr-meta"><b>$total eventos</b>$periodoHtml</div>
 </div>
 
@@ -159,6 +166,15 @@ $cards</div>
 ''';
     }
   }
+
+  // O logo do usuário pode ser escuro: a base branca o mantém legível no
+  // gradiente azul.
+  static const _issuerCss = '''
+  .hdr .sf-issuer{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .hdr .sf-issuer-logo{display:block;height:48px;width:auto;max-width:160px;object-fit:contain;background:#fff!important;border-radius:8px;padding:4px 6px;margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .hdr .sf-issuer .sf-issuer-logo{flex-shrink:0;margin-bottom:0;}
+  .hdr .sf-issuer-name{min-width:0;font-size:15px;font-weight:600;line-height:1.3;color:#fff!important;overflow-wrap:anywhere;}
+''';
 
   String _buildEventCard({
     required Event event,

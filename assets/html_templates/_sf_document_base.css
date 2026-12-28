@@ -107,7 +107,7 @@ body {
   print-color-adjust: exact;
 }
 
-/* Marca SoloForte só no rodapé. O timbre pode mostrar o logo do usuário. */
+/* Marca SoloForte só no rodapé. O timbre pode mostrar o logo e o nome do usuário. */
 .sf-issuer-logo {
   display: block;
   height: 40px;
@@ -115,6 +115,27 @@ body {
   max-width: 160px;
   object-fit: contain;
   margin-bottom: var(--sf-space-3);
+}
+
+.sf-issuer {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-3);
+  margin-bottom: var(--sf-space-3);
+}
+
+.sf-issuer .sf-issuer-logo {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
+.sf-issuer-name {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sf-brand-navy);
+  overflow-wrap: anywhere;
 }
 
 .sf-letterhead-row {

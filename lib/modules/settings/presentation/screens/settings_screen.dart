@@ -71,14 +71,6 @@ class SettingsScreen extends ConsumerWidget {
               _buildSectionHeader('PERFIL'),
               _buildSection(context, [
                 _buildProfileTile(context, ref, userProfile, userProfileAsync),
-                _buildSwitchTile(
-                  context,
-                  title: 'Usar como ícone do app',
-                  value: userProfile.useAsAppIcon,
-                  onChanged: (val) => ref
-                      .read(profileProvider.notifier)
-                      .toggleUseAsAppIcon(val),
-                ),
               ]),
 
               // Dados cadastrais
@@ -169,7 +161,7 @@ class SettingsScreen extends ConsumerWidget {
                   context,
                   title: 'Relatórios & Exportação',
                   icon: SFIcons.share,
-                  onTap: () => _openReportBranding(context),
+                  onTap: () => context.go(AppRoutes.reports),
                 ),
                 _buildTile(
                   context,
