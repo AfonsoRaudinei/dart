@@ -22,6 +22,7 @@ import '../providers/user_profile_provider.dart';
 import '../../domain/settings_models.dart';
 import '../../domain/entities/user_profile.dart';
 import '../widgets/audit_trail_widget.dart';
+import '../widgets/settings_accordion_card.dart';
 import '../widgets/theme_typography_preview.dart';
 import 'report_branding_screen.dart';
 import 'package:soloforte_app/core/constants/layout_constants.dart';
@@ -67,133 +68,126 @@ class SettingsScreen extends ConsumerWidget {
           SliverList(
             delegate: SliverChildListDelegate([
               const SizedBox(height: 16),
-              // Perfil
-              _buildSectionHeader('PERFIL'),
-              _buildSection(context, [
-                _buildProfileTile(context, ref, userProfile, userProfileAsync),
-                _buildSwitchTile(
-                  context,
-                  title: 'Usar como ícone do app',
-                  value: userProfile.useAsAppIcon,
-                  onChanged: (val) => ref
-                      .read(profileProvider.notifier)
-                      .toggleUseAsAppIcon(val),
-                ),
-              ]),
-
-              // Dados cadastrais
-              _buildSectionHeader('DADOS CADASTRAIS'),
-              _buildSection(context, [
-                _buildAccountProfileTile(context, userProfileAsync),
-              ]),
-
-              // Aparência
-              _buildSectionHeader('APARÊNCIA'),
-              _buildSection(context, [
-                _buildThemeSelector(context, ref, currentThemeMode),
-                const ThemeTypographyPreview(),
-              ]),
-
-              // Histórico de alterações do perfil
-              _buildSectionHeader('HISTÓRICO DE ALTERAÇÕES'),
-              _buildSection(context, [
-                Consumer(
-                  builder: (ctx, r, _) {
-                    final auditAsync = r.watch(profileAuditTrailProvider);
-                    return auditAsync.when(
-                      loading: () => const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: LinearProgressIndicator(minHeight: 2),
-                      ),
-                      error: (_, __) => const SizedBox.shrink(),
-                      data: (entries) => AuditTrailWidget(entries: entries),
-                    );
-                  },
-                ),
-              ]),
-
-              // Mapa — ajustes que se fazem uma vez
-              _buildSectionHeader('MAPA'),
-              _buildSection(context, const [MapLayerPreferencesSection()]),
-
-              // Dados Offline
-              _buildSectionHeader('DADOS OFFLINE'),
-              _buildSection(context, [
-                // Storage Usage
-                _buildStorageUsageTile(context, ref),
-                _buildActionTile(
-                  context,
-                  title: 'Limpar cache',
-                  icon: SFIcons.syncAlt,
-                  onTap: () async {
-                    // Placeholder action
-                  },
-                ),
-                _buildActionTile(
-                  context,
-                  title: 'Limpar dados locais',
-                  icon: SFIcons.delete,
-                  isDestructive: true,
-                  onTap: () => _showClearConfirmation(context, ref),
-                ),
-              ]),
-
-              _buildSectionHeader('PERSONALIZAÇÃO'),
-              _buildSection(context, [
-                _buildTile(
-                  context,
-                  title: 'Meu Logo',
-                  // icone-acao: abre a tela de Meu Logo
-                  icon: SFIcons.image,
-                  onTap: () => _openReportBranding(context),
-                ),
-              ]),
-
-              // Preferências
-              _buildSectionHeader('PREFERÊNCIAS'),
-              _buildSection(context, [
-                _buildTile(
-                  context,
-                  title: 'Meu Plano',
-                  icon: SFIcons.plan,
-                  onTap: () => context.go(AppRoutes.meuPlano),
-                ),
-                _buildSwitchTile(
-                  context,
-                  title: 'Notificações',
-                  value: true,
-                  onChanged: (val) {},
-                  icon: SFIcons.bell,
-                ),
-                _buildTile(
-                  context,
-                  title: 'Relatórios & Exportação',
-                  icon: SFIcons.share,
-                  onTap: () => _openReportBranding(context),
-                ),
-                _buildTile(
-                  context,
-                  title: 'Termos de Serviço',
-                  icon: SFIcons.terms,
-                  onTap: () => _openUrl(ExternalLinks.termsOfUse),
-                ),
-                _buildTile(
-                  context,
-                  title: 'Política de Privacidade',
-                  icon: SFIcons.privacy,
-                  onTap: () => _openUrl(ExternalLinks.privacyPolicy),
-                ),
-                if (Platform.isIOS)
+              SettingsAccordionCard(
+                id: 'conta',
+                title: 'Conta',
+                summary: _accountSummary(userProfile, userProfileAsync),
+                children: [
+                  _buildProfileTile(
+                    context,
+                    ref,
+                    userProfile,
+                    userProfileAsync,
+                  ),
+                  _buildSwitchTile(
+                    context,
+                    title: 'Usar como ícone do app',
+                    value: userProfile.useAsAppIcon,
+                    onChanged: (val) => ref
+                        .read(profileProvider.notifier)
+                        .toggleUseAsAppIcon(val),
+                  ),
+                  _buildSubHeader(context, 'Dados cadastrais'),
+                  _buildAccountProfileTile(context, userProfileAsync),
+                  _buildSubHeader(context, 'Histórico de alterações'),
+                  Consumer(
+                    builder: (ctx, r, _) {
+                      final auditAsync = r.watch(profileAuditTrailProvider);
+                      return auditAsync.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: LinearProgressIndicator(minHeight: 2),
+                        ),
+                        error: (_, __) => const SizedBox.shrink(),
+                        data: (entries) => AuditTrailWidget(entries: entries),
+                      );
+                    },
+                  ),
+                  _buildActionTile(
+                    context,
+                    title: 'Excluir minha conta',
+                    icon: SFIcons.delete,
+                    isDestructive: true,
+                    onTap: () => _showDeleteAccountConfirmation(context, ref),
+                  ),
+                ],
+              ),
+              SettingsAccordionCard(
+                id: 'aparencia',
+                title: 'Aparência',
+                summary: _themeLabel(currentThemeMode),
+                children: [
+                  _buildThemeSelector(context, ref, currentThemeMode),
+                  const ThemeTypographyPreview(),
+                ],
+              ),
+              const SettingsAccordionCard(
+                id: 'mapa',
+                title: 'Mapa e ocorrências',
+                summary: 'Pinos, categorias, camadas e cases',
+                children: [MapLayerPreferencesSection()],
+              ),
+              SettingsAccordionCard(
+                id: 'relatorios',
+                title: 'Relatórios e marca',
+                summary: 'Seu logo nos relatórios',
+                children: [
                   _buildTile(
                     context,
-                    title: 'Avaliar o SoloForte',
-                    icon: SFIcons.starOutline,
-                    onTap: () => _openUrl(ExternalLinks.appStoreWriteReview),
+                    title: 'Meu logo e relatórios',
+                    // icone-acao: abre a tela de Meu Logo
+                    icon: SFIcons.image,
+                    onTap: () => _openReportBranding(context),
                   ),
-              ]),
-
-              // Sessão
-              _buildSectionHeader('SESSÃO'),
+                ],
+              ),
+              SettingsAccordionCard(
+                id: 'offline',
+                title: 'Dados offline',
+                summary: 'Armazenamento e dados locais',
+                children: [
+                  _buildStorageUsageTile(context, ref),
+                  _buildActionTile(
+                    context,
+                    title: 'Limpar dados locais',
+                    icon: SFIcons.delete,
+                    isDestructive: true,
+                    onTap: () => _showClearConfirmation(context, ref),
+                  ),
+                ],
+              ),
+              SettingsAccordionCard(
+                id: 'plano',
+                title: 'Plano e sobre',
+                summary: 'Meu plano, termos e privacidade',
+                children: [
+                  _buildTile(
+                    context,
+                    title: 'Meu Plano',
+                    icon: SFIcons.plan,
+                    onTap: () => context.go(AppRoutes.meuPlano),
+                  ),
+                  _buildTile(
+                    context,
+                    title: 'Termos de Serviço',
+                    icon: SFIcons.terms,
+                    onTap: () => _openUrl(ExternalLinks.termsOfUse),
+                  ),
+                  _buildTile(
+                    context,
+                    title: 'Política de Privacidade',
+                    icon: SFIcons.privacy,
+                    onTap: () => _openUrl(ExternalLinks.privacyPolicy),
+                  ),
+                  if (Platform.isIOS)
+                    _buildTile(
+                      context,
+                      title: 'Avaliar o SoloForte',
+                      icon: SFIcons.starOutline,
+                      onTap: () => _openUrl(ExternalLinks.appStoreWriteReview),
+                    ),
+                ],
+              ),
               _buildSection(context, [
                 _buildActionTile(
                   context,
@@ -203,13 +197,6 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () {
                     ref.read(sessionControllerProvider.notifier).logout();
                   },
-                ),
-                _buildActionTile(
-                  context,
-                  title: 'Excluir minha conta',
-                  icon: SFIcons.delete,
-                  isDestructive: true,
-                  onTap: () => _showDeleteAccountConfirmation(context, ref),
                 ),
               ]),
 
@@ -238,14 +225,30 @@ class SettingsScreen extends ConsumerWidget {
     ).push(MaterialPageRoute(builder: (_) => const ReportBrandingScreen()));
   }
 
-  Widget _buildSectionHeader(String title) {
+  String _accountSummary(
+    ProfileState profile,
+    AsyncValue<UserProfile?> async,
+  ) {
+    final name = async.asData?.value?.fullName?.trim() ?? '';
+    return name.isNotEmpty ? name : 'Foto, dados e histórico';
+  }
+
+  String _themeLabel(String id) => switch (id) {
+    'green' => 'Verde',
+    'blue' => 'Azul',
+    'black' => 'Preto',
+    _ => 'Tema do app',
+  };
+
+  Widget _buildSubHeader(BuildContext context, String title) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Builder(
-        builder: (ctx) => Text(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
           title,
-          style: (Theme.of(ctx).textTheme.labelMedium ?? const TextStyle())
-              .copyWith(color: ctx.premiumTextSecondary),
+          style: (Theme.of(context).textTheme.labelMedium ?? const TextStyle())
+              .copyWith(color: context.premiumTextSecondary),
         ),
       ),
     );
