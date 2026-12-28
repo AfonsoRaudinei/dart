@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -71,11 +72,18 @@ class SettingsRepository {
   int _brandingRevision = 0;
   Future<ReportBrandingState>? _lastPush;
 
+  /// Pasta de documentos atual. Só é consultada quando o logo salvo não está
+  /// mais no caminho gravado.
+  String? _documentsDir;
+
   SettingsRepository(
     this._prefs, {
     this.downloadBytes,
     ReportBrandingRemote remote = const ReportBrandingRemote(),
-  }) : _remote = remote;
+  }) : _remote = remote {
+    // Adianta a busca para a primeira leitura síncrona já achar o arquivo.
+    if (_logoMayHaveMoved) unawaited(_loadDocumentsDir());
+  }
 
   static const _keyProfileImage = 'profile_image_path';
   static const _keyUseAsAppIcon = 'profile_use_as_icon';
@@ -120,7 +128,7 @@ class SettingsRepository {
     final isRemotePath = storedPath != null && storedPath.startsWith('http');
     final localPath =
         (!isRemotePath && storedPath != null && storedPath.isNotEmpty)
-        ? storedPath
+        ? _anchorLogoPath(storedPath)
         : null;
     final remoteUrl = (storedRemote != null && storedRemote.isNotEmpty)
         ? storedRemote
@@ -206,6 +214,7 @@ class SettingsRepository {
 
   Future<ReportBrandingState> _pushPendingBranding() async {
     try {
+      if (_logoMayHaveMoved) await _loadDocumentsDir();
       final userId = _remote.userId;
       if (userId == null || !_hasPendingBranding(userId)) {
         return loadReportBranding();
@@ -249,6 +258,7 @@ class SettingsRepository {
 
   Future<ReportBrandingState?> loadRemoteReportBranding() async {
     try {
+      if (_logoMayHaveMoved) await _loadDocumentsDir();
       final userId = _remote.userId;
       if (userId == null) return null;
       // O que ainda não subiu vale mais que a nuvem.
@@ -366,6 +376,7 @@ class SettingsRepository {
       return loadReportBranding();
     }
 
+    if (_logoMayHaveMoved) await _loadDocumentsDir();
     final current = loadReportBranding();
     if (_existingLocalFile(current.logoPath) != null) return current;
 
@@ -578,6 +589,35 @@ class SettingsRepository {
     final local = path?.trim();
     if (local == null || local.isEmpty || local.startsWith('http')) return null;
     return File(local).existsSync() ? local : null;
+  }
+
+  /// O iOS troca o UUID do contêiner na atualização: o caminho absoluto salvo
+  /// deixa de existir, mas o arquivo segue na pasta de documentos atual.
+  bool get _logoMayHaveMoved {
+    if (_documentsDir != null) return false;
+    final stored = _prefs.getString(_keyReportLogoPath)?.trim() ?? '';
+    return stored.isNotEmpty &&
+        !stored.startsWith('http') &&
+        !File(stored).existsSync();
+  }
+
+  Future<void> _loadDocumentsDir() async {
+    try {
+      _documentsDir = (await getApplicationDocumentsDirectory()).path;
+    } catch (e) {
+      AppLogger.warning(
+        'Não deu para abrir a pasta do logo salvo.',
+        tag: 'Settings',
+        error: e,
+      );
+    }
+  }
+
+  String _anchorLogoPath(String stored) {
+    final dir = _documentsDir;
+    if (dir == null || File(stored).existsSync()) return stored;
+    final moved = File('$dir/${stored.split('/').last}');
+    return moved.existsSync() ? moved.path : stored;
   }
 
   static String _fileExtension(String path) {
