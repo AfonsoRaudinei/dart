@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -129,11 +127,6 @@ import 'modules/settings/data/settings_repository.dart';
 import 'modules/settings/presentation/providers/settings_providers.dart';
 import 'ui/theme/premium/premium_app_theme.dart';
 
-const bool _kEnableDevicePreview = bool.fromEnvironment(
-  'ENABLE_DEVICE_PREVIEW',
-  defaultValue: false,
-);
-
 Future<void> main() async {
   // ✅ ensureInitialized() dentro do runZonedGuarded resolve zone mismatch.
   // runZonedGuarded é iniciado ANTES do ensureInitialized para que
@@ -142,12 +135,6 @@ Future<void> main() async {
     () async {
       // 🔒 Binding inicializado dentro da zona — resolve zone mismatch
       WidgetsFlutterBinding.ensureInitialized();
-
-      // 🛡 IPA-124: desabilitar download HTTP de fontes GoogleFonts.
-      // Sem isso, o app tentava baixar a fonte Inter da internet no primeiro
-      // frame — em rede lenta ou offline causava freeze de UI.
-      // As fontes do sistema (San Francisco no iOS) são usadas como fallback.
-      GoogleFonts.config.allowRuntimeFetching = false;
 
       // 🛡 Erros do framework Flutter exibidos em vez de tela preta
       FlutterError.onError = FlutterError.presentError;
@@ -486,9 +473,6 @@ class SoloForteApp extends ConsumerStatefulWidget {
 }
 
 class _SoloForteAppState extends ConsumerState<SoloForteApp> {
-  bool get _useDevicePreview =>
-      !const bool.fromEnvironment('dart.vm.product') && _kEnableDevicePreview;
-
   @override
   void initState() {
     super.initState();
@@ -534,9 +518,7 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
       darkTheme: PremiumAppTheme.darkTheme,
       themeMode: PremiumAppTheme.themeModeFor(themeMode),
       routerConfig: router,
-      locale: _useDevicePreview
-          ? DevicePreview.locale(context)
-          : const Locale('pt', 'BR'),
+      locale: const Locale('pt', 'BR'),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -559,7 +541,7 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
               ),
             );
         // Aparência dos pinos para todo o app, inclusive sheets e diálogos.
-        final gated = Consumer(
+        return Consumer(
           builder: (context, ref, child) => MapPinAppearance(
             style: ref.watch(mapPinIconStylePreferenceProvider),
             animate: true,
@@ -567,10 +549,6 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
           ),
           child: AppReleaseGate(child: appChild),
         );
-        if (_useDevicePreview) {
-          return DevicePreview.appBuilder(context, gated);
-        }
-        return gated;
       },
     );
   }

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 
-import 'package:google_fonts/google_fonts.dart';
-
 class GradientButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -86,7 +84,7 @@ class GradientButton extends StatelessWidget {
                   )
                 : Text(
                     text,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
                       fontSize: 15.0,
                       fontWeight: FontWeight.w700,
                       color: textColor,

@@ -19,8 +19,7 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  // Não monta o ThemeData (GoogleFonts tenta baixar fontes em teste): valida
-  // as cores primárias de cada tema direto dos tokens.
+  // Valida as cores primárias de cada tema direto dos tokens.
   final primaries = {
     'verde': PremiumTokens.brandGreenAccessible,
     'azul': const Color(0xFF1B6EE0),

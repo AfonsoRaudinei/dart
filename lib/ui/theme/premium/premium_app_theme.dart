@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:soloforte_app/core/ui/sheets/sheet_tokens.dart';
 import 'design_tokens.dart';
 
@@ -8,6 +7,12 @@ import 'design_tokens.dart';
 class PremiumAppTheme {
   static const Color _greenAccent = PremiumTokens.brandGreenAccessible;
   static const Color _blueAccent = Color(0xFF1B6EE0);
+
+  /// Fonte do sistema em todos os estilos. Sem `fontFamily`, o iOS aplica
+  /// CupertinoSystemDisplay da tipografia Material nos títulos grandes, que
+  /// desenha diferente; `CupertinoSystemText` cai na fonte padrão da engine
+  /// (no Android também).
+  static const String _systemFontFamily = 'CupertinoSystemText';
 
   static ThemeData themeFor(String mode) {
     final themeId = switch (mode) {
@@ -33,18 +38,18 @@ class PremiumAppTheme {
   }
 
   // ============================================
-  // TEXT THEMES: Inter — cor primária (títulos/corpo) vs secundária (metadados)
+  // TEXT THEMES: fonte do sistema — cor primária (títulos/corpo) vs secundária (metadados)
   // Verde/Azul: PremiumTokens text*Light · Black: text*Dark
   // ============================================
 
-  static TextStyle _interText({
+  static TextStyle _text({
     required double fontSize,
     required FontWeight fontWeight,
     required Color color,
     double letterSpacing = 0,
     double? height,
   }) {
-    return GoogleFonts.inter(
+    return TextStyle(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -62,7 +67,7 @@ class PremiumAppTheme {
       required FontWeight weight,
       double letterSpacing = 0,
     }) =>
-        _interText(
+        _text(
           fontSize: size,
           fontWeight: weight,
           color: primaryTextColor,
@@ -74,7 +79,7 @@ class PremiumAppTheme {
       required FontWeight weight,
       double letterSpacing = 0,
     }) =>
-        _interText(
+        _text(
           fontSize: size,
           fontWeight: weight,
           color: secondaryTextColor,
@@ -164,13 +169,13 @@ class PremiumAppTheme {
         borderRadius: BorderRadius.circular(PremiumTokens.borderRadiusMd),
         borderSide: const BorderSide(color: PremiumTokens.alertError, width: 2),
       ),
-      labelStyle: GoogleFonts.inter(
+      labelStyle: TextStyle(
         color: isDark
             ? PremiumTokens.textSecondaryDark
             : PremiumTokens.textSecondaryLight,
         fontSize: 12.0,
       ),
-      hintStyle: GoogleFonts.inter(
+      hintStyle: TextStyle(
         color: isDark
             ? PremiumTokens.textTertiaryDark
             : PremiumTokens.textTertiaryLight,
@@ -190,7 +195,7 @@ class PremiumAppTheme {
         ),
         elevation:
             0, // Design flat/premium por default, sombras via BoxShadow nas views se precisar
-        textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -207,7 +212,7 @@ class PremiumAppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: GoogleFonts.inter().fontFamily,
+      fontFamily: _systemFontFamily,
 
       // DESLIGAMENTO DAS FÍSICAS DO ANDROID (Sem círculos de água)
       splashColor: Colors.transparent,
@@ -275,7 +280,7 @@ class PremiumAppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: GoogleFonts.inter().fontFamily,
+      fontFamily: _systemFontFamily,
 
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
