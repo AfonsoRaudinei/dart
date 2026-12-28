@@ -8,6 +8,7 @@ import 'router_notifier.dart';
 import '../access/app_access.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/session/session_models.dart';
+import '../../core/session/apple_role_choice.dart';
 import '../../ui/components/app_shell.dart';
 import '../../ui/screens/public_map_entry_screen.dart';
 import '../../ui/screens/private_map_bootstrap_screen.dart';
@@ -67,6 +68,9 @@ GoRouter router(Ref ref) {
   ref.listen(currentUserProfileProvider, (_, __) {
     notifier.refreshRedirect();
   });
+  ref.listen(appleRoleChoicePendingProvider, (_, __) {
+    notifier.refreshRedirect();
+  });
 
   return GoRouter(
     initialLocation: AppRoutes.publicMap,
@@ -78,10 +82,12 @@ GoRouter router(Ref ref) {
       // 🛡 IPA-109 + BUG-010: janela de bootstrap.
       // Autenticado síncrono → /map (sem hop pelo mapa público).
       // SessionUnknown → null (PublicMapEntryScreen mostra hold estável).
+      final appleRolePending = ref.read(appleRoleChoicePendingProvider);
       final bootRedirect = authBootstrapRedirect(
         isInitializing: notifier.isInitializing,
         session: session,
         currentPath: path,
+        appleRoleChoicePending: appleRolePending,
       );
       if (bootRedirect != null) return bootRedirect;
       if (notifier.isInitializing) return null;
@@ -105,6 +111,12 @@ GoRouter router(Ref ref) {
       }
 
       if (isAuth && !isRecovery) {
+        // Primeiro login Apple: escolher Produtor/Consultor em /login
+        // antes de qualquer hop para o mapa.
+        if (appleRolePending) {
+          return path == AppRoutes.login ? null : AppRoutes.login;
+        }
+
         // Autenticado nunca permanece em rota pública (evita CTA duplicado
         // AccessSoloForte + SmartButton.extended enquanto o perfil carrega).
         if (isPublicRoute) {
