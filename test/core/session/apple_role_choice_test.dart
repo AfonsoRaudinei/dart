@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soloforte_app/core/session/apple_role_choice.dart';
+import 'package:soloforte_app/core/session/apple_role_profile_cache.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -117,6 +118,28 @@ void main() {
           user: user,
           hasLocalPendingFlag: false,
           now: now,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('cache local depois de confirmar Consultor', () {
+    test('cache produtor mais novo que o remoto venceria sem invalidar', () {
+      expect(
+        localProfileCacheWinsOverRemote(
+          cachedUpdatedAt: DateTime.utc(2026, 12, 28, 18, 5),
+          remoteUpdatedAt: DateTime.utc(2026, 12, 28, 18, 0),
+        ),
+        isTrue,
+      );
+    });
+
+    test('sem linha de cache o papel remoto Consultor pode prevalecer', () {
+      expect(
+        localProfileCacheWinsOverRemote(
+          cachedUpdatedAt: null,
+          remoteUpdatedAt: DateTime.utc(2026, 12, 28, 18, 0),
         ),
         isFalse,
       );
