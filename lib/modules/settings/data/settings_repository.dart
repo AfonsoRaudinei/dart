@@ -86,7 +86,6 @@ class SettingsRepository {
   }
 
   static const _keyProfileImage = 'profile_image_path';
-  static const _keyUseAsAppIcon = 'profile_use_as_icon';
   static const _keyReportBrandName = 'report_brand_name';
   static const _keyReportLogoPath = 'report_logo_path';
   static const _keyReportLogoRemoteUrl = 'report_logo_remote_url';
@@ -102,8 +101,7 @@ class SettingsRepository {
 
   ProfileState loadProfile() {
     final path = _prefs.getString(_keyProfileImage);
-    final useAsIcon = _prefs.getBool(_keyUseAsAppIcon) ?? false;
-    return ProfileState(imagePath: path, useAsAppIcon: useAsIcon);
+    return ProfileState(imagePath: path);
   }
 
   Future<void> saveProfile(ProfileState profile) async {
@@ -112,7 +110,6 @@ class SettingsRepository {
     } else {
       await _prefs.remove(_keyProfileImage);
     }
-    await _prefs.setBool(_keyUseAsAppIcon, profile.useAsAppIcon);
   }
 
   ReportBrandingState loadReportBranding() {
