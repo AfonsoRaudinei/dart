@@ -61,3 +61,5 @@ Papel `authenticated` simulado no banco, sem ler valores:
   só para pin novo. O aparelho grava o token em `user_push_devices` depois que
   a permissão de notificação já existe. Sem a chave APNs no servidor, o envio
   não sai e o aviso local continua. Android segue só no aviso local.
+  A mesma tabela `user_push_devices` também serve o push de avaliação
+  (`review-push`, ADR-085).
