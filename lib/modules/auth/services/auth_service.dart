@@ -72,7 +72,7 @@ class AuthService extends _$AuthService {
     try {
       AppConfig.validate();
       await signInWithAppleNative();
-      _armAppleRoleChoiceIfNeeded(assumeAppleIdentity: true);
+      await _armAppleRoleChoiceIfNeeded(assumeAppleIdentity: true);
       await ensureProfileComplete();
     } on AppleSignInCanceled {
       rethrow;
@@ -555,7 +555,9 @@ class AuthService extends _$AuthService {
     );
   }
 
-  void _armAppleRoleChoiceIfNeeded({bool assumeAppleIdentity = false}) {
+  Future<void> _armAppleRoleChoiceIfNeeded({
+    bool assumeAppleIdentity = false,
+  }) async {
     try {
       final user = _client.auth.currentUser;
       if (user == null) return;
@@ -567,8 +569,9 @@ class AuthService extends _$AuthService {
       )) {
         return;
       }
-      store.markPending(user.id);
+      final persist = store.markPending(user.id);
       ref.read(appleRoleChoicePendingProvider.notifier).setPending(true);
+      await persist;
     } catch (_) {}
   }
 
