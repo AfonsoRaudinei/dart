@@ -49,7 +49,7 @@ Future<AuthResponse> signInWithAppleNative() async {
       throw const AppleSignInCanceled();
     }
     throw Exception('Não foi possível entrar com a Apple. Tente de novo.');
-  } on SignInWithAppleNotSupportedException {
+  } on SignInWithAppleException {
     throw Exception('Não foi possível entrar com a Apple. Tente de novo.');
   }
 
