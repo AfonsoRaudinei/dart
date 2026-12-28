@@ -76,6 +76,17 @@ Future<void> forgetPushDevice() async {
 }
 
 /// Ids que a Apple já mostrou. O aviso local não repete esses pins.
+/// Toque no push de avaliação. Devolve true uma vez e limpa o pendente.
+Future<bool> takeReviewStoreTap() async {
+  if (!Platform.isIOS) return false;
+  try {
+    final raw = await _channel.invokeMethod<bool>('takeReviewStoreTap');
+    return raw == true;
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<List<String>> takeRemoteSharedPinIds() async {
   if (!Platform.isIOS) return const [];
   try {
