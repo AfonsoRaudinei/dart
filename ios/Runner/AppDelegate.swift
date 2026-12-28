@@ -11,6 +11,7 @@ import webview_flutter_wkwebview
   private var apnsToken: String?
   private var apnsTokenResult: FlutterResult?
   private var remotePinIds = Set<String>()
+  private var pendingReviewStoreTap = false
 
   override func application(
     _ application: UIApplication,
@@ -20,6 +21,9 @@ import webview_flutter_wkwebview
       self, selector: #selector(adoptSceneWindow(_:)),
       name: UIScene.didActivateNotification, object: nil)
     let ok = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    if let remote = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
+      rememberReviewStore(remote)
+    }
     syncKeyWindowToAppDelegate()
     return ok
   }
@@ -211,6 +215,12 @@ import webview_flutter_wkwebview
         }
         return
       }
+      if call.method == "takeReviewStoreTap" {
+        let pending = self.pendingReviewStoreTap
+        self.pendingReviewStoreTap = false
+        result(pending)
+        return
+      }
       result(FlutterMethodNotImplemented)
     }
   }
@@ -245,6 +255,10 @@ import webview_flutter_wkwebview
       completionHandler([.banner, .list, .sound])
       return
     }
+    if isReviewStore(notification.request.content.userInfo) {
+      completionHandler([.banner, .list, .sound])
+      return
+    }
     super.userNotificationCenter(center, willPresent: notification, withCompletionHandler: completionHandler)
   }
 
@@ -253,8 +267,29 @@ import webview_flutter_wkwebview
     didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
-    rememberPin(response.notification.request.content.userInfo)
+    let userInfo = response.notification.request.content.userInfo
+    if isReviewStore(userInfo) {
+      rememberReviewStore(userInfo)
+    } else {
+      rememberPin(userInfo)
+    }
     super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+  }
+
+  private func isReviewStore(_ userInfo: [AnyHashable: Any]) -> Bool {
+    if let value = userInfo["review_store"] as? String {
+      return value.trimmingCharacters(in: .whitespacesAndNewlines) == "1"
+    }
+    if let value = userInfo["review_store"] as? NSNumber {
+      return value.stringValue == "1" || value.intValue == 1
+    }
+    return false
+  }
+
+  private func rememberReviewStore(_ userInfo: [AnyHashable: Any]) {
+    if isReviewStore(userInfo) {
+      pendingReviewStoreTap = true
+    }
   }
 
   private func rememberPin(_ userInfo: [AnyHashable: Any]) {
