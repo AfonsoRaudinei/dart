@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -40,8 +41,13 @@ class FieldNdviOverlayLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final controller = ref.watch(drawingControllerProvider);
-    final rings = ndviOverlayRingsForField(controller.features, fieldId);
+    // `features` é lista nova a cada getter; o select usa o recorte de
+    // id+geometria, que é o que [ndviOverlayRingsForField] lê.
+    ref.watch(drawingControllerProvider.select(ndviOverlayFeaturesSelectKey));
+    final rings = ndviOverlayRingsForField(
+      ref.read(drawingControllerProvider).features,
+      fieldId,
+    );
     final image = ndviOverlayImageProvider(summary!);
     if (rings.isEmpty || image == null) {
       return const SizedBox.shrink();
@@ -74,8 +80,11 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final controller = ref.watch(drawingControllerProvider);
-    final rings = ndviOverlayRingsForField(controller.features, fieldId);
+    ref.watch(drawingControllerProvider.select(ndviOverlayFeaturesSelectKey));
+    final rings = ndviOverlayRingsForField(
+      ref.read(drawingControllerProvider).features,
+      fieldId,
+    );
     final image = ndviOverlayImageProvider(summary!);
     if (rings.isEmpty || image == null) {
       return const SizedBox.shrink();
@@ -107,6 +116,22 @@ class FieldNdviColorLegendLayer extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Recorte estável das features ativas para o overlay NDVI.
+///
+/// O getter [DrawingController.features] aloca lista nova; select nela
+/// rebuildaria a cada notify. Id e geometria são o que o anel lê.
+String ndviOverlayFeaturesSelectKey(DrawingController controller) {
+  final buf = StringBuffer();
+  for (final feature in controller.features) {
+    buf
+      ..write(feature.id)
+      ..write('|')
+      ..write(jsonEncode(feature.geometry.toJson()))
+      ..write(';');
+  }
+  return buf.toString();
 }
 
 /// Anel externo de cada parte do talhão. A imagem cobre todas elas: usar só a

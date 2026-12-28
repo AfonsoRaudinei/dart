@@ -32,6 +32,25 @@ final linkedConsultantMapClientsProvider =
 
 String _ownedSharedReloadKey = '';
 
+/// Bitmap de [DrawingController.linkedMirrorCovers] para os talhões visíveis.
+///
+/// Inclui cópia inativa ainda em memória. Não usa [DrawingController.features]:
+/// essa lista só traz ativos e nasce nova a cada leitura.
+String linkedMirrorCoverSelectKey(
+  DrawingController controller,
+  List<ProducerLinkedClient> clients,
+) {
+  final buf = StringBuffer();
+  for (final client in clients) {
+    for (final farm in client.farms) {
+      for (final field in farm.fields) {
+        buf.write(controller.linkedMirrorCovers(field.id) ? '1' : '0');
+      }
+    }
+  }
+  return buf.toString();
+}
+
 /// Contorno dos talhões do consultor vinculado.
 ///
 /// Quem recebeu o vínculo, produtor ou outro consultor, ganha a cópia `vinc_`
@@ -56,7 +75,15 @@ class LinkedConsultantFieldLayer extends ConsumerWidget {
     final focusedId = ref.watch(linkedConsultantFocusFieldIdProvider);
     final areaUnit = ref.watch(areaDisplayUnitProvider);
     final labelPrefs = ref.watch(talhaoMapLabelPrefsProvider);
-    final drawing = ref.watch(drawingControllerProvider);
+    // [linkedMirrorCovers] lê todos os ids em memória, inclusive inativos.
+    // `features` só expõe ativos e ainda aloca lista nova; o select compara
+    // o bitmap de cobertura dos talhões desta camada.
+    ref.watch(
+      drawingControllerProvider.select(
+        (controller) => linkedMirrorCoverSelectKey(controller, clients),
+      ),
+    );
+    final drawing = ref.read(drawingControllerProvider);
     ref.listen(linkedConsultantMapClientsProvider, (previous, next) {
       final before = previous?.valueOrNull;
       final after = next.valueOrNull;
