@@ -16,6 +16,7 @@ import 'session_auth_decision.dart';
 import 'profile_role_resolver.dart';
 import 'user_role.dart';
 import 'session_models.dart';
+import 'apple_sign_in.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 
 part 'session_controller.g.dart';
@@ -344,12 +345,9 @@ class SessionController extends _$SessionController {
   Future<void> loginWithApple() async {
     try {
       AppConfig.validate();
-      await NetworkPolicy.withTimeout(
-        () => Supabase.instance.client.auth.signInWithOAuth(
-          OAuthProvider.apple,
-          redirectTo: '${AppConfig.supabaseUrl}/auth/v1/callback',
-        ),
-      );
+      await signInWithAppleNative();
+    } on AppleSignInCanceled {
+      rethrow;
     } on AuthException catch (e) {
       throw Exception(_traduzirAuthException(e));
     } on StateError {
@@ -360,8 +358,32 @@ class SessionController extends _$SessionController {
       throw Exception(
         'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
       );
+    } on Exception {
+      rethrow;
     } catch (e) {
       throw Exception(_traduzirErroDesconhecido(e));
+    }
+
+    final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
+    if (userId.isNotEmpty) {
+      try {
+        await DatabaseHelper.instance.repairOrphanUserIds(userId);
+      } catch (e, st) {
+        AppLogger.error(
+          'repairOrphanUserIds falhou',
+          tag: 'SessionController',
+          error: e,
+          stackTrace: st,
+        );
+      }
+    }
+
+    try {
+      await _ensureProfileComplete(
+        loginEmail: Supabase.instance.client.auth.currentUser?.email,
+      );
+    } catch (_) {
+      // Não bloquear login por falha no perfil
     }
   }
 
