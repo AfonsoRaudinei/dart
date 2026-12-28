@@ -48,12 +48,6 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       }
     }
   }
-
-  Future<void> toggleUseAsAppIcon(bool value) async {
-    final newState = state.copyWith(useAsAppIcon: value);
-    state = newState;
-    await _repository.saveProfile(newState);
-  }
 }
 
 final profileProvider = StateNotifierProvider<ProfileNotifier, ProfileState>((
