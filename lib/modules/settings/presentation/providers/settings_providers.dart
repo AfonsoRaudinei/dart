@@ -80,56 +80,55 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
     _load();
   }
 
-  Future<void> updateBrandName(String? value) async {
-    final normalized = value?.trim();
-    final next = state.copyWith(
-      brandName: normalized != null && normalized.isNotEmpty ? normalized : '',
-      syncStatus: 'pending_sync',
+  /// Só valida e copia a imagem. Ela entra na marca quando o usuário salva.
+  Future<ReportLogoPickResult> pickLogo(ImageSource source) {
+    return _repository.pickAndSaveReportLogo(source);
+  }
+
+  /// Grava o rascunho da tela de uma vez e envia em segundo plano.
+  Future<void> save({
+    required String brandName,
+    String? newLogoPath,
+    bool removeLogo = false,
+  }) async {
+    final current = _repository.loadReportBranding();
+    final replaced = newLogoPath != null;
+    final removed = removeLogo && !replaced;
+    final saved = await _repository.saveReportBranding(
+      ReportBrandingState(
+        brandName: brandName.trim(),
+        logoPath: replaced || removed ? newLogoPath : current.logoPath,
+        localPath: replaced || removed ? newLogoPath : current.localPath,
+        remoteUrl: removed ? null : current.remoteUrl,
+        uploadedAt: replaced
+            ? DateTime.now()
+            : (removed ? null : current.uploadedAt),
+        userId: current.userId,
+        syncStatus: 'pending_sync',
+      ),
     );
-    state = next;
-    state = await _repository.saveReportBranding(next);
-    unawaited(_syncInBackground());
-  }
-
-  Future<ReportLogoPickResult> updateLogo(ImageSource source) async {
-    final picked = await _repository.pickAndSaveReportLogo(source);
-    if (picked.path == null) return picked;
-    final next = state.copyWith(
-      logoPath: picked.path,
-      localPath: picked.path,
-      uploadedAt: DateTime.now(),
-      syncStatus: 'pending_sync',
-    );
-    state = next;
-    state = await _repository.saveReportBranding(next);
-    unawaited(_syncInBackground());
-    return picked;
-  }
-
-  Future<void> clearLogo() async {
-    final next = state.copyWith(clearLogo: true, syncStatus: 'pending_sync');
-    state = next;
-    state = await _repository.saveReportBranding(next);
-    unawaited(_syncInBackground());
-  }
-
-  Future<void> reset() async {
-    state = const ReportBrandingState(syncStatus: 'pending_sync');
-    state = await _repository.saveReportBranding(state);
+    if (!mounted) return;
+    state = saved;
     unawaited(_syncInBackground());
   }
 
   Future<void> refreshRemote() async {
     _load();
     final restored = await _repository.restoreLocalLogoIfNeeded();
+    if (!mounted) return;
     state = restored;
+    if (restored.syncStatus == 'pending_sync') {
+      unawaited(_syncInBackground());
+      return;
+    }
     final remote = await _repository.loadRemoteReportBranding();
-    if (remote == null) return;
+    if (remote == null || !mounted) return;
     state = remote;
   }
 
   Future<void> _syncInBackground() async {
-    state = await _repository.syncReportBrandingRemote(state);
+    final synced = await _repository.syncReportBrandingRemote();
+    if (mounted) state = synced;
   }
 }
 
