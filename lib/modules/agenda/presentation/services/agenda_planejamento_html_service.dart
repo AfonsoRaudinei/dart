@@ -20,6 +20,7 @@ class AgendaPlanejamentoHtmlService {
     required DateTime weekStart,
     String? consultantName,
     String? consultantRole,
+    String? reportBrandName,
     String? reportLogoPath,
   }) async {
     final weekEnd = weekStart.add(const Duration(days: 6));
@@ -113,6 +114,7 @@ class AgendaPlanejamentoHtmlService {
       clientesUnicos: clientIds.length,
       consultantName: consultantName,
       consultantRole: consultantRole,
+      reportBrandName: reportBrandName,
       reportLogoPath: reportLogoPath,
     );
   }
