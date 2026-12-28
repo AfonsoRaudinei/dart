@@ -12,11 +12,13 @@ import '../services/push_device_registrar.dart';
 import '../services/sync_orchestrator.dart';
 import 'local_session_identity.dart';
 import 'pending_signup_role_store.dart';
+import 'pending_apple_role_store.dart';
 import 'session_auth_decision.dart';
 import 'profile_role_resolver.dart';
 import 'user_role.dart';
 import 'session_models.dart';
 import 'apple_sign_in.dart';
+import 'apple_role_choice.dart';
 import 'package:soloforte_app/core/utils/app_logger.dart';
 
 part 'session_controller.g.dart';
@@ -124,6 +126,7 @@ class SessionController extends _$SessionController {
 
   StreamSubscription<AuthState>? _authSubscription;
   String? _lastHydrateUserId;
+  bool _appleSignInInFlight = false;
 
   @override
   SessionState build() {
@@ -145,6 +148,7 @@ class SessionController extends _$SessionController {
       final currentUser = Supabase.instance.client.auth.currentUser;
       if (currentUser != null) {
         LocalSessionIdentity.remember(currentUser.id);
+        _armAppleRoleChoiceIfNeeded(currentUser);
         requestHydrateAfterAuth(currentUser.id);
         return SessionAuthenticated(currentUser);
       }
@@ -182,6 +186,7 @@ class SessionController extends _$SessionController {
         final user = sessionUser;
         if (user != null) {
           LocalSessionIdentity.remember(user.id);
+          _armAppleRoleChoiceIfNeeded(user);
           state = SessionAuthenticated(user);
           requestHydrateAfterAuth(user.id);
           unawaited(() async {
@@ -214,6 +219,7 @@ class SessionController extends _$SessionController {
         if (data.event == AuthChangeEvent.signedOut) {
           resetHydrateAfterAuth();
           LocalSessionIdentity.clear();
+          _setAppleRoleChoicePendingUi(false);
           state = const SessionPublic();
           return;
         }
@@ -343,48 +349,92 @@ class SessionController extends _$SessionController {
   }
 
   Future<void> loginWithApple() async {
+    _appleSignInInFlight = true;
     try {
-      AppConfig.validate();
-      await signInWithAppleNative();
-    } on AppleSignInCanceled {
-      rethrow;
-    } on AuthException catch (e) {
-      throw Exception(_traduzirAuthException(e));
-    } on StateError {
-      throw Exception(
-        'Configuração inválida do aplicativo. Reinstale a versão mais recente ou contate o suporte.',
-      );
-    } on TimeoutException {
-      throw Exception(
-        'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
-      );
-    } on Exception {
-      rethrow;
-    } catch (e) {
-      throw Exception(_traduzirErroDesconhecido(e));
-    }
-
-    final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
-    if (userId.isNotEmpty) {
       try {
-        await DatabaseHelper.instance.repairOrphanUserIds(userId);
-      } catch (e, st) {
-        AppLogger.error(
-          'repairOrphanUserIds falhou',
-          tag: 'SessionController',
-          error: e,
-          stackTrace: st,
+        AppConfig.validate();
+        await signInWithAppleNative();
+      } on AppleSignInCanceled {
+        rethrow;
+      } on AuthException catch (e) {
+        throw Exception(_traduzirAuthException(e));
+      } on StateError {
+        throw Exception(
+          'Configuração inválida do aplicativo. Reinstale a versão mais recente ou contate o suporte.',
         );
+      } on TimeoutException {
+        throw Exception(
+          'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
+        );
+      } on Exception {
+        rethrow;
+      } catch (e) {
+        throw Exception(_traduzirErroDesconhecido(e));
       }
+
+      final appleUser = Supabase.instance.client.auth.currentUser;
+      if (appleUser != null) {
+        _armAppleRoleChoiceIfNeeded(appleUser);
+      }
+
+      final userId = appleUser?.id ?? '';
+      if (userId.isNotEmpty) {
+        try {
+          await DatabaseHelper.instance.repairOrphanUserIds(userId);
+        } catch (e, st) {
+          AppLogger.error(
+            'repairOrphanUserIds falhou',
+            tag: 'SessionController',
+            error: e,
+            stackTrace: st,
+          );
+        }
+      }
+
+      try {
+        await _ensureProfileComplete(loginEmail: appleUser?.email);
+      } catch (_) {
+        // Não bloquear login por falha no perfil
+      }
+    } finally {
+      _appleSignInInFlight = false;
+    }
+  }
+
+  /// Grava Produtor ou Consultor depois do primeiro login Apple.
+  Future<void> confirmAppleRoleChoice(String role) async {
+    final chosen = role.toUserRole();
+    if (chosen.isUnknown) {
+      throw Exception('Escolha Produtor ou Consultor para continuar.');
     }
 
-    try {
-      await _ensureProfileComplete(
-        loginEmail: Supabase.instance.client.auth.currentUser?.email,
-      );
-    } catch (_) {
-      // Não bloquear login por falha no perfil
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) {
+      throw Exception('Entre na sua conta para continuar.');
     }
+
+    await NetworkPolicy.withTimeout(
+      () => client
+          .from('perfis')
+          .update({
+            'role': chosen.value,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', user.id),
+    );
+    await NetworkPolicy.withTimeout(
+      () =>
+          client.auth.updateUser(UserAttributes(data: {'role': chosen.value})),
+    );
+
+    try {
+      await _pendingAppleRoleStore()?.clear(user.id);
+    } catch (_) {}
+    _setAppleRoleChoicePendingUi(false);
+
+    final refreshed = client.auth.currentUser ?? user;
+    state = SessionAuthenticated(refreshed);
   }
 
   /// Preenche perfil vazio (criado pelo trigger) com dados do user_metadata.
@@ -407,8 +457,19 @@ class SessionController extends _$SessionController {
     final metadataRole = user.userMetadata?['role'] as String?;
     final roleEmail = loginEmail ?? user.email;
     final pendingSignupRole = await _readPendingSignupRole(roleEmail);
+    final appleRolePending = _isAppleRoleChoicePending(user);
 
     if (profile == null) {
+      if (appleRolePending) {
+        await NetworkPolicy.withTimeout(
+          () => client.from('perfis').upsert({
+            'id': user.id,
+            'name': metadataName ?? '',
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          }),
+        );
+        return;
+      }
       final resolvedRole = ProfileRoleResolver.resolve(
         pendingSignupRole: pendingSignupRole,
         metadataRole: metadataRole,
@@ -443,19 +504,23 @@ class SessionController extends _$SessionController {
     if (currentName == null || currentName.isEmpty) {
       updates['name'] = metadataName ?? '';
     }
-    if (ProfileRoleResolver.shouldUpdateProfileRole(
-      pendingSignupRole: pendingSignupRole,
-      metadataRole: metadataRole,
-      profileRole: currentRole,
-    )) {
+    if (!appleRolePending &&
+        ProfileRoleResolver.shouldUpdateProfileRole(
+          pendingSignupRole: pendingSignupRole,
+          metadataRole: metadataRole,
+          profileRole: currentRole,
+        )) {
       updates['role'] = resolvedRole;
     }
 
     if (updates.isEmpty) {
-      if (metadataRole.toUserRole() != resolvedRole.toUserRole()) {
+      if (!appleRolePending &&
+          metadataRole.toUserRole() != resolvedRole.toUserRole()) {
         await _syncAuthRole(client, resolvedRole);
       }
-      await _pendingSignupRoleStore().clear(roleEmail);
+      if (!appleRolePending) {
+        await _pendingSignupRoleStore().clear(roleEmail);
+      }
       return; // Perfil já completo — noop
     }
 
@@ -463,10 +528,13 @@ class SessionController extends _$SessionController {
       () => client.from('perfis').update(updates).eq('id', user.id),
     );
 
-    if (metadataRole.toUserRole() != resolvedRole.toUserRole()) {
+    if (!appleRolePending &&
+        metadataRole.toUserRole() != resolvedRole.toUserRole()) {
       await _syncAuthRole(client, resolvedRole);
     }
-    await _pendingSignupRoleStore().clear(roleEmail);
+    if (!appleRolePending) {
+      await _pendingSignupRoleStore().clear(roleEmail);
+    }
   }
 
   Future<void> _syncAuthRole(SupabaseClient client, String role) async {
@@ -486,6 +554,46 @@ class SessionController extends _$SessionController {
 
   PendingSignupRoleStore _pendingSignupRoleStore() {
     return PendingSignupRoleStore(ref.read(preferencesServiceProvider));
+  }
+
+  PendingAppleRoleStore? _pendingAppleRoleStore() {
+    try {
+      return PendingAppleRoleStore(ref.read(preferencesServiceProvider));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _isAppleRoleChoicePending(User user) {
+    final store = _pendingAppleRoleStore();
+    return isAppleRoleChoicePending(
+      hasLocalPendingFlag: store?.isPending(user.id) ?? false,
+      hasAppleIdentity: _appleSignInInFlight || userHasAppleIdentity(user),
+      metadataRole: user.userMetadata?['role'] as String?,
+      createdAt: DateTime.tryParse(user.createdAt),
+    );
+  }
+
+  /// Memória + disco, síncrono, antes de [SessionAuthenticated].
+  void _armAppleRoleChoiceIfNeeded(User user) {
+    try {
+      final store = _pendingAppleRoleStore();
+      if (store == null) return;
+      if (!_isAppleRoleChoicePending(user)) {
+        _setAppleRoleChoicePendingUi(false);
+        return;
+      }
+      store.markPending(user.id);
+      _setAppleRoleChoicePendingUi(true);
+    } catch (_) {
+      // Sem prefs o login segue; o bootstrap ainda recusa gravar o papel.
+    }
+  }
+
+  void _setAppleRoleChoicePendingUi(bool pending) {
+    try {
+      ref.read(appleRoleChoicePendingProvider.notifier).setPending(pending);
+    } catch (_) {}
   }
 
   Future<String?> _readPendingSignupRole(String? email) async {
@@ -556,6 +664,7 @@ class SessionController extends _$SessionController {
     _invalidateUserScopedProviders();
     await forgetPushDevice();
     LocalSessionIdentity.clear();
+    _setAppleRoleChoicePendingUi(false);
 
     await Supabase.instance.client.auth.signOut();
     // O stream onAuthStateChange seta state = SessionPublic() automaticamente.
@@ -605,6 +714,10 @@ class SessionController extends _$SessionController {
     _invalidateUserScopedProviders();
     await forgetPushDevice();
     LocalSessionIdentity.clear();
+    try {
+      await _pendingAppleRoleStore()?.clear(userId);
+    } catch (_) {}
+    _setAppleRoleChoicePendingUi(false);
 
     // 4. SignOut (sessão já invalidada no servidor)
     try {
