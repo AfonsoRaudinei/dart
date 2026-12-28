@@ -161,7 +161,7 @@ class SettingsScreen extends ConsumerWidget {
                   context,
                   title: 'Relatórios & Exportação',
                   icon: SFIcons.share,
-                  onTap: () => _openReportBranding(context),
+                  onTap: () => context.go(AppRoutes.reports),
                 ),
                 _buildTile(
                   context,
