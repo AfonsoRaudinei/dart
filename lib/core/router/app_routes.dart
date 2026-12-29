@@ -14,6 +14,9 @@ class AppRoutes {
   static const String recoverPassword = '/recover-password';
   static const String resetPassword = '/reset-password';
 
+  /// Autenticado — escolha de papel após OAuth (não é rota pública).
+  static const String chooseRole = '/choose-role';
+
   // ════════════════════════════════════════════════════════════════════
   // DECISÃO ARQUITETURAL: MAP-FIRST (09/02/2026)
   // /map substitui definitivamente /dashboard como namespace central
