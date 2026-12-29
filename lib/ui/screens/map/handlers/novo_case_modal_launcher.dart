@@ -11,11 +11,14 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/access/producer_create_context_resolver.dart';
 import '../../../../core/contracts/i_active_visit_context_lookup.dart';
 import '../../../../core/contracts/i_active_visit_context_lookup_provider.dart';
+import '../../../../core/contracts/i_client_lookup_provider.dart';
+import '../../../../core/contracts/i_farm_lookup_provider.dart';
 import '../../../../core/contracts/i_producer_property_gateway_provider.dart';
 import '../../../../core/services/connectivity_service.dart';
 import '../../../../core/session/user_role.dart';
 import '../../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../modules/drawing/presentation/providers/drawing_provider.dart';
 import '../../../../modules/marketing/domain/entities/marketing_case.dart';
 import '../../../../modules/marketing/domain/enums/case_tipo.dart';
 import '../../../../modules/marketing/domain/enums/marketing_case_status.dart';
@@ -42,7 +45,10 @@ class NovoCaseModalLauncher {
   }) async {
     final v = SoloForteSheetVisuals.of(context);
     if (!context.mounted) return;
-    final activeVisitContext = await _loadActiveVisitContext(ref);
+    final activeVisitContext = await _loadActiveVisitContext(
+      ref,
+      position: position,
+    );
     if (!context.mounted) return;
 
     Future<void> handlePublicar(MarketingCase newCase) async {
@@ -305,13 +311,50 @@ class NovoCaseModalLauncher {
     return ref.read(planoAtivoProvider.future);
   }
 
-  static Future<ActiveVisitContext?> loadActiveVisitContext(WidgetRef ref) {
-    return _loadActiveVisitContext(ref);
+  static Future<ActiveVisitContext?> loadActiveVisitContext(
+    WidgetRef ref, {
+    LatLng? position,
+  }) {
+    return _loadActiveVisitContext(ref, position: position);
+  }
+
+  /// Sem visita ativa, quem marca dentro de um talhão já cadastrado não
+  /// precisa digitar produtor, fazenda, cidade, talhão nem área.
+  static Future<ActiveVisitContext?> _contextoDoTalhao(
+    WidgetRef ref,
+    LatLng position,
+  ) async {
+    try {
+      final talhao = ref.read(drawingControllerProvider).findTalhaoAt(position);
+      final clienteId = talhao?.properties.clienteId?.trim();
+      if (talhao == null || clienteId == null || clienteId.isEmpty) {
+        return null;
+      }
+      final cliente = await ref.read(clientLookupProvider).findById(clienteId);
+      final fazendaId = talhao.properties.fazendaId?.trim();
+      final fazenda = fazendaId == null || fazendaId.isEmpty
+          ? null
+          : await ref.read(iFarmLookupProvider).findById(fazendaId);
+      return ActiveVisitContext(
+        sessionId: 'talhao:${talhao.id}',
+        clientId: clienteId,
+        clientName: cliente?.name,
+        farmId: fazenda?.id,
+        farmName: fazenda?.name,
+        fieldId: talhao.id,
+        fieldName: talhao.properties.nome,
+        fieldAreaHa: talhao.properties.areaHa,
+        city: cliente?.city,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<ActiveVisitContext?> _loadActiveVisitContext(
-    WidgetRef ref,
-  ) async {
+    WidgetRef ref, {
+    LatLng? position,
+  }) async {
     try {
       final visit = await ref
           .read(activeVisitContextLookupProvider)
@@ -322,7 +365,9 @@ class NovoCaseModalLauncher {
     }
 
     final role = ref.read(currentUserRoleProvider);
-    if (!role.isProdutor) return null;
+    if (!role.isProdutor) {
+      return position == null ? null : _contextoDoTalhao(ref, position);
+    }
 
     try {
       return await ProducerCreateContextResolver.asVisitContext(

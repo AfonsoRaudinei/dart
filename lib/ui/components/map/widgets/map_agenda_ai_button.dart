@@ -97,10 +97,9 @@ class MapAgendaAiButton extends ConsumerWidget {
     final launchContext = await _resolveLaunchContext(ref);
 
     if (!context.mounted) return;
-    await ref.read(agendaAiLauncherProvider).showSheet(
-          context,
-          launchContext: launchContext,
-        );
+    await ref
+        .read(agendaAiLauncherProvider)
+        .showSheet(context, launchContext: launchContext);
   }
 
   Future<AgendaAiLaunchContext?> _resolveLaunchContext(WidgetRef ref) async {

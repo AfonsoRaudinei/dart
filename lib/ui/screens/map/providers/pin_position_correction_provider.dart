@@ -91,27 +91,29 @@ void pinCorrectionStartSession(
     );
   }
 
-  ref.read(pinPositionCorrectionProvider.notifier).state =
-      PinPositionCorrectionSession(
-        kind: kind,
-        entityId: entityId,
-        original: position,
-        current: position,
-        onConfirm: onConfirm,
-      );
+  ref
+      .read(pinPositionCorrectionProvider.notifier)
+      .state = PinPositionCorrectionSession(
+    kind: kind,
+    entityId: entityId,
+    original: position,
+    current: position,
+    onConfirm: onConfirm,
+  );
 }
 
 void pinCorrectionUpdateCurrent(dynamic ref, LatLng position) {
   final session = ref.read(pinPositionCorrectionProvider);
   if (session == null) return;
-  ref.read(pinPositionCorrectionProvider.notifier).state =
-      PinPositionCorrectionSession(
-        kind: session.kind,
-        entityId: session.entityId,
-        original: session.original,
-        current: position,
-        onConfirm: session.onConfirm,
-      );
+  ref
+      .read(pinPositionCorrectionProvider.notifier)
+      .state = PinPositionCorrectionSession(
+    kind: session.kind,
+    entityId: session.entityId,
+    original: session.original,
+    current: position,
+    onConfirm: session.onConfirm,
+  );
 }
 
 void pinCorrectionCancel(dynamic ref) {

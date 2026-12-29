@@ -60,9 +60,7 @@ class LocationExportBottomSheet extends StatelessWidget {
     if (!await canLaunchUrl(uri)) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível abrir o app de mapas.'),
-        ),
+        const SnackBar(content: Text('Não foi possível abrir o app de mapas.')),
       );
       return;
     }
@@ -75,19 +73,15 @@ class LocationExportBottomSheet extends StatelessWidget {
     final text = MapLocationExport.formatDecimalLatLng(latitude, longitude);
     await Clipboard.setData(ClipboardData(text: text));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Coordenadas copiadas')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Coordenadas copiadas')));
   }
 
   Future<void> _shareLocation(BuildContext context) async {
     HapticFeedback.lightImpact();
     Navigator.of(context).pop();
-    final text = MapLocationExport.shareText(
-      latitude,
-      longitude,
-      label: label,
-    );
+    final text = MapLocationExport.shareText(latitude, longitude, label: label);
     await Share.share(
       text,
       sharePositionOrigin: resolveSharePositionOrigin(context),
@@ -115,8 +109,7 @@ class LocationExportBottomSheet extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   color: v.cardBackground,
-                  borderRadius:
-                      BorderRadius.circular(v.cardRadius),
+                  borderRadius: BorderRadius.circular(v.cardRadius),
                   border: Border.all(color: v.cardBorder),
                 ),
                 child: Column(
@@ -217,10 +210,7 @@ class LocationExportBottomSheet extends StatelessWidget {
             color: v.sheetBackground.withValues(alpha: 0.98),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
-              top: BorderSide(
-                color: v.onSheetDivider,
-                width: 0.5,
-              ),
+              top: BorderSide(color: v.onSheetDivider, width: 0.5),
             ),
           ),
           child: SingleChildScrollView(
@@ -251,10 +241,7 @@ class LocationExportBottomSheet extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         coordsPreview,
-                        style: TextStyle(
-                          color: v.subtitleColor,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: v.subtitleColor, fontSize: 13),
                       ),
                     ],
                   ),

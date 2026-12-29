@@ -162,6 +162,30 @@ void main() {
     });
   });
 
+  test(
+    'findTalhaoAt devolve o talhão e ignora o teste por cima dele',
+    () async {
+      final teste = _feature(
+        id: 'teste',
+        tipo: DrawingType.teste,
+        ring: _inner,
+      );
+      final talhao = _feature(
+        id: 'talhao',
+        tipo: DrawingType.talhao,
+        ring: _outer,
+      );
+      final controller = DrawingController(
+        repository: _RepoComFeatures([talhao, teste]),
+      );
+      addTearDown(controller.dispose);
+      await controller.loadFeatures();
+
+      expect(controller.findTalhaoAt(const LatLng(0.8, 0.8))?.id, 'talhao');
+      expect(controller.findTalhaoAt(const LatLng(5, 5)), isNull);
+    },
+  );
+
   group('estilo do teste', () {
     test(
       'interior 100% transparente, contorno vermelho e não o verde de Bom',

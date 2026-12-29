@@ -46,7 +46,7 @@ class _MapCoordinateSearchSheetState extends State<MapCoordinateSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     final bottom = sheetFormKeyboardBottomPadding(
       safeBottom: MediaQuery.paddingOf(context).bottom,
@@ -84,8 +84,7 @@ class _MapCoordinateSearchSheetState extends State<MapCoordinateSearchSheet> {
             const SizedBox(height: 16),
             SheetInputField(
               controller: _controller,
-              hintText:
-                  'Ex: -10.1823,-48.3331 | https://maps.app.goo.gl/…',
+              hintText: 'Ex: -10.1823,-48.3331 | https://maps.app.goo.gl/…',
             ),
             const SizedBox(height: 20),
             Row(
@@ -97,9 +96,7 @@ class _MapCoordinateSearchSheetState extends State<MapCoordinateSearchSheet> {
                       side: BorderSide(color: ghostBorder),
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          v.ghostRadius,
-                        ),
+                        borderRadius: BorderRadius.circular(v.ghostRadius),
                       ),
                     ),
                     onPressed: () => Navigator.of(context).pop(),
@@ -115,9 +112,7 @@ class _MapCoordinateSearchSheetState extends State<MapCoordinateSearchSheet> {
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
-                          isIos
-                              ? v.ctaRadius
-                              : v.chipRadius,
+                          isIos ? v.ctaRadius : v.chipRadius,
                         ),
                       ),
                     ),

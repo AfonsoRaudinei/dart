@@ -52,17 +52,18 @@ void queueCampoTesteCaseReopen(
   final saved = feature!;
   ref.read(campoTesteCaseResumeProvider.notifier).state = null;
   final geo = resolveCampoTestSketchGeo(saved.geometry);
-  ref.read(campoTesteCaseOpenRequestProvider.notifier).state =
-      CampoTesteCaseOpenRequest(
-        kind: resume.kind,
-        position: geo ?? resume.fallbackPosition,
-        seed: CampoTesteCaseSeed(
-          drawingId: saved.id,
-          nome: saved.properties.nome,
-          areaHa: saved.properties.areaHa,
-          clienteId: saved.properties.clienteId,
-          fazendaNome: saved.properties.grupo,
-          photoPath: campoTestPhoto?.localPath,
-        ),
-      );
+  ref
+      .read(campoTesteCaseOpenRequestProvider.notifier)
+      .state = CampoTesteCaseOpenRequest(
+    kind: resume.kind,
+    position: geo ?? resume.fallbackPosition,
+    seed: CampoTesteCaseSeed(
+      drawingId: saved.id,
+      nome: saved.properties.nome,
+      areaHa: saved.properties.areaHa,
+      clienteId: saved.properties.clienteId,
+      fazendaNome: saved.properties.grupo,
+      photoPath: campoTestPhoto?.localPath,
+    ),
+  );
 }
