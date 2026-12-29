@@ -11,6 +11,14 @@ import 'package:soloforte_app/modules/drawing/domain/models/drawing_models.dart'
 import 'package:soloforte_app/modules/drawing/domain/models/drawing_visual_style.dart';
 import 'package:soloforte_app/modules/drawing/presentation/controllers/drawing_controller.dart';
 
+class _RepoComFeatures extends _MockRepository {
+  _RepoComFeatures(this.features);
+  final List<DrawingFeature> features;
+
+  @override
+  Future<List<DrawingFeature>> getAllFeatures() async => features;
+}
+
 class _MockRepository extends DrawingRepository {
   @override
   Future<List<DrawingFeature>> getAllFeatures() async => [];
@@ -125,35 +133,67 @@ void main() {
     });
   });
 
-  group('estilo do teste', () {
-    test('interior 100% transparente, contorno vermelho e não o verde de Bom', () {
+  group('toque no teste', () {
+    test('findTesteAt prefere o teste ao talhão que ele cobre', () async {
+      // O talhão vem por último na lista: findFeatureAt devolveria ele.
       final teste = _feature(
         id: 'teste',
         tipo: DrawingType.teste,
+        ring: _inner,
+      );
+      final talhao = _feature(
+        id: 'talhao',
+        tipo: DrawingType.talhao,
         ring: _outer,
-        cor: TalhaoCondicao.bom.argb,
       );
-
-      expect(teste.style.fillColor, FieldStyle.testeFillColor);
-      expect(teste.style.borderColor, const Color(0xFFE11D48));
-      expect(teste.style.fillColor, isNot(Color(TalhaoCondicao.bom.argb)));
-      expect(teste.style.fillOpacity, 0.0);
-
-      final sincronizando = _feature(
-        id: 'teste-sync',
-        tipo: DrawingType.teste,
-        ring: _outer,
-        cor: TalhaoCondicao.ruim.argb,
-        syncStatus: SyncStatus.pending_sync,
+      final controller = DrawingController(
+        repository: _RepoComFeatures([teste, talhao]),
       );
+      addTearDown(controller.dispose);
+      await controller.loadFeatures();
 
-      expect(sincronizando.style.fillColor, FieldStyle.testeFillColor);
-      expect(
-        sincronizando.style.fillColor,
-        isNot(Color(TalhaoCondicao.ruim.argb)),
-      );
-      expect(sincronizando.style.isDashed, isTrue);
+      const dentroDoTeste = LatLng(0.8, 0.8);
+      const foraDoTeste = LatLng(1.8, 1.8);
+
+      expect(controller.findFeatureAt(dentroDoTeste)?.id, 'talhao');
+      expect(controller.findTesteAt(dentroDoTeste)?.id, 'teste');
+      expect(controller.findTesteAt(foraDoTeste), isNull);
+      expect(controller.findFeatureAt(foraDoTeste)?.id, 'talhao');
     });
+  });
+
+  group('estilo do teste', () {
+    test(
+      'interior 100% transparente, contorno vermelho e não o verde de Bom',
+      () {
+        final teste = _feature(
+          id: 'teste',
+          tipo: DrawingType.teste,
+          ring: _outer,
+          cor: TalhaoCondicao.bom.argb,
+        );
+
+        expect(teste.style.fillColor, FieldStyle.testeFillColor);
+        expect(teste.style.borderColor, const Color(0xFFE11D48));
+        expect(teste.style.fillColor, isNot(Color(TalhaoCondicao.bom.argb)));
+        expect(teste.style.fillOpacity, 0.0);
+
+        final sincronizando = _feature(
+          id: 'teste-sync',
+          tipo: DrawingType.teste,
+          ring: _outer,
+          cor: TalhaoCondicao.ruim.argb,
+          syncStatus: SyncStatus.pending_sync,
+        );
+
+        expect(sincronizando.style.fillColor, FieldStyle.testeFillColor);
+        expect(
+          sincronizando.style.fillColor,
+          isNot(Color(TalhaoCondicao.ruim.argb)),
+        );
+        expect(sincronizando.style.isDashed, isTrue);
+      },
+    );
   });
 }
 

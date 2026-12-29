@@ -1,0 +1,398 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
+import '../../../core/ui/sheets/soloforte_sheet.dart';
+import '../../../core/utils/area_display_format.dart';
+import '../../../modules/drawing/data/data_sources/drawing_local_store.dart';
+import '../../../modules/drawing/domain/models/drawing_models.dart';
+import '../../../modules/drawing/domain/models/teste_execucao.dart';
+import '../../../modules/marketing/domain/entities/marketing_case.dart';
+import '../../../modules/marketing/presentation/providers/marketing_providers.dart';
+import '../../../modules/marketing/presentation/widgets/marketing_case_sheet.dart';
+import '../../theme/premium/design_tokens.dart';
+
+/// Toque no contorno vermelho do teste: dados do teste e as avaliações
+/// ligadas a ele, em sequência. As ferramentas de desenho ficam atrás de
+/// "Editar contorno".
+Future<void> showCampoTesteSheet({
+  required BuildContext context,
+  required DrawingFeature feature,
+  required VoidCallback onEditContour,
+}) {
+  return showSoloForteSheet<void>(
+    context: context,
+    maxHeightFraction: 0.85,
+    builder: (sheetContext) => CampoTesteSheet(
+      feature: feature,
+      onEditContour: () {
+        Navigator.of(sheetContext).maybePop();
+        onEditContour();
+      },
+    ),
+  );
+}
+
+/// Avaliações ligadas ao teste, da mais antiga para a mais nova.
+@visibleForTesting
+List<MarketingCase> avaliacoesDoTeste(
+  Iterable<MarketingCase> cases,
+  String drawingId,
+) {
+  final lista = [
+    for (final c in cases)
+      if (c.drawingId == drawingId && c.ativo && c.deletadoEm == null) c,
+  ];
+  lista.sort(
+    (a, b) => (a.dataCase ?? a.criadoEm).compareTo(b.dataCase ?? b.criadoEm),
+  );
+  return lista;
+}
+
+class CampoTesteSheet extends ConsumerWidget {
+  const CampoTesteSheet({
+    super.key,
+    required this.feature,
+    required this.onEditContour,
+  });
+
+  final DrawingFeature feature;
+  final VoidCallback onEditContour;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = SoloForteSheetVisuals.of(context);
+    final casos = ref.watch(marketingCasesProvider);
+    final nome = feature.properties.nome.trim();
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFFE11D48),
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nome.isEmpty ? 'Campo de teste' : nome,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: v.titleColor,
+                          fontSize: v.titleFontSize,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        formatHectares(feature.properties.areaHa),
+                        style: TextStyle(color: v.subtitleColor, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _DadosDoTeste(drawingId: feature.id),
+            const SizedBox(height: 18),
+            casos.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (_, _) => _Vazio(
+                texto: 'Não foi possível carregar as avaliações.',
+                cor: v.subtitleColor,
+              ),
+              data: (todos) {
+                final lista = avaliacoesDoTeste(todos, feature.id);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      lista.isEmpty
+                          ? 'AVALIAÇÕES'
+                          : 'AVALIAÇÕES · ${lista.length}',
+                      style: TextStyle(
+                        color: v.sectionLabelColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (lista.isEmpty)
+                      _Vazio(
+                        texto: 'Nenhuma avaliação ligada a este teste ainda.',
+                        cor: v.subtitleColor,
+                      )
+                    else
+                      for (var i = 0; i < lista.length; i++)
+                        _AvaliacaoLinha(ordem: i + 1, caso: lista[i]),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: onEditContour,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: v.ghostText,
+                side: BorderSide(color: v.ghostBorder.withValues(alpha: 0.6)),
+                minimumSize: const Size.fromHeight(44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(v.ghostRadius),
+                ),
+              ),
+              child: const Text('Editar contorno'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Talhão e implementação do teste, quando existem.
+class _DadosDoTeste extends StatelessWidget {
+  const _DadosDoTeste({required this.drawingId});
+
+  final String drawingId;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    return FutureBuilder<List<TesteExecucao>>(
+      future: TesteExecucaoLocalStore().findByDrawingId(drawingId),
+      builder: (context, snap) {
+        final execucoes = snap.data ?? const <TesteExecucao>[];
+        final linhas = <(String, String)>[
+          for (final e in execucoes) ...[
+            if (e.talhao?.trim().isNotEmpty == true)
+              ('Talhão', e.talhao!.trim()),
+            if (e.implementacao?.trim().isNotEmpty == true)
+              ('Implementação', e.implementacao!.trim()),
+          ],
+        ];
+        if (linhas.isEmpty) return const SizedBox.shrink();
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: v.cardBackground,
+            borderRadius: BorderRadius.circular(v.cardRadius),
+            border: Border.all(color: v.cardBorder),
+          ),
+          child: Column(
+            children: [
+              for (final (rotulo, valor) in linhas)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(
+                          rotulo,
+                          style: TextStyle(
+                            color: v.subtitleColor,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          valor,
+                          style: TextStyle(
+                            color: v.titleColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Vazio extends StatelessWidget {
+  const _Vazio({required this.texto, required this.cor});
+
+  final String texto;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Text(texto, style: TextStyle(color: cor, fontSize: 14)),
+    );
+  }
+}
+
+class _AvaliacaoLinha extends StatelessWidget {
+  const _AvaliacaoLinha({required this.ordem, required this.caso});
+
+  final int ordem;
+  final MarketingCase caso;
+
+  static String? _foto(MarketingCase c) {
+    for (final item in c.avaliacoesLivres) {
+      for (final foto in item.fotos) {
+        if (foto.url.isNotEmpty) return foto.url;
+      }
+    }
+    for (final url in [c.fotoPrincipalUrl, c.fotoAntesUrl]) {
+      if (url != null && url.trim().isNotEmpty) return url.trim();
+    }
+    return null;
+  }
+
+  static double? _ganho(MarketingCase c) {
+    final comParametros = [
+      for (final item in c.avaliacoesLivres)
+        if (item.parametros.isNotEmpty) item,
+    ];
+    if (comParametros.isNotEmpty) {
+      final soma = comParametros.fold<double>(
+        0,
+        (s, item) => s + item.mediaGanhoPercent,
+      );
+      return soma / comParametros.length;
+    }
+    return c.parametros.isEmpty ? null : c.mediaGanhoPercent;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    final foto = _foto(caso);
+    final ganho = _ganho(caso);
+    final data = DateFormat(
+      'dd/MM/yyyy',
+    ).format(caso.dataCase ?? caso.criadoEm);
+    final positivo = ganho != null && ganho >= 0;
+    final corGanho = positivo
+        ? (v.isDark
+              ? PremiumTokens.brandGreenDark
+              : PremiumTokens.brandGreenAccessible)
+        : PremiumTokens.alertError;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: v.cardBackground,
+        borderRadius: BorderRadius.circular(v.cardRadius),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(v.cardRadius),
+          onTap: () => MarketingCaseSheet.show(context, caso),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(v.cardRadius),
+              border: Border.all(color: v.cardBorder),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: v.iconStroke.withValues(alpha: 0.14),
+                  ),
+                  child: Text(
+                    '$ordem',
+                    style: TextStyle(
+                      color: v.iconStroke,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: foto == null
+                        ? ColoredBox(color: v.inputFill)
+                        : Image.network(
+                            foto,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                ColoredBox(color: v.inputFill),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        caso.produtoUtilizado,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: v.titleColor,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${caso.produtorFazenda} · $data',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: v.subtitleColor, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                if (ganho != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '${positivo ? '+' : ''}${ganho.toStringAsFixed(1).replaceAll('.', ',')}%',
+                    style: TextStyle(
+                      color: corGanho,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
