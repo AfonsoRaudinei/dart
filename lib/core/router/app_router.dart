@@ -6,6 +6,7 @@ import 'auth_bootstrap_redirect.dart';
 import 'guest_story_redirect.dart';
 import 'router_notifier.dart';
 import '../access/app_access.dart';
+import '../../core/session/oauth_role_selection_gate.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/session/session_models.dart';
 import '../../ui/components/app_shell.dart';
@@ -13,6 +14,7 @@ import '../../ui/screens/public_map_entry_screen.dart';
 import '../../ui/screens/private_map_bootstrap_screen.dart';
 import '../../ui/screens/login_screen.dart';
 import '../../ui/screens/estadios_screen.dart';
+import '../../modules/auth/pages/choose_role_page.dart';
 import '../../modules/auth/pages/register_page.dart';
 import '../../modules/auth/pages/recover_password_page.dart';
 import '../../modules/auth/pages/reset_password_page.dart';
@@ -105,6 +107,19 @@ GoRouter router(Ref ref) {
       }
 
       if (isAuth && !isRecovery) {
+        if (session is SessionAuthenticated) {
+          final needsRoleSelection = userNeedsRoleSelection(session.user);
+          if (needsRoleSelection) {
+            if (path != AppRoutes.chooseRole) {
+              return AppRoutes.chooseRole;
+            }
+            return null;
+          }
+          if (path == AppRoutes.chooseRole) {
+            return AppRoutes.map;
+          }
+        }
+
         // Autenticado nunca permanece em rota pública (evita CTA duplicado
         // AccessSoloForte + SmartButton.extended enquanto o perfil carrega).
         if (isPublicRoute) {
@@ -147,6 +162,10 @@ GoRouter router(Ref ref) {
           GoRoute(
             path: AppRoutes.resetPassword,
             builder: (_, __) => const ResetPasswordPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.chooseRole,
+            builder: (_, __) => const ChooseRolePage(),
           ),
           GoRoute(
             path: AppRoutes.map,
