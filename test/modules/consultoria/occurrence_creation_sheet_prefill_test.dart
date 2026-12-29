@@ -215,6 +215,13 @@ void main() {
     );
     await tester.tap(find.text('Salvar'));
     await tester.pump();
+    // O botão fica no fim da ficha e o banner no topo: a lista é preguiçosa,
+    // então o banner só existe depois de rolar de volta.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('occurrence_submit_error_banner')),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(
       find.byKey(const Key('occurrence_submit_error_banner')),

@@ -231,7 +231,15 @@ void main() {
     await _pumpActionFrame(tester);
 
     expect(find.text('Talhão 3'), findsOneWidget);
-    await tester.tap(find.text('Salvar alterações'));
+    // Salvar fica no fim da ficha (lista preguiçosa): rola até ele existir.
+    final salvar = find.text('Salvar alterações');
+    for (var i = 0; i < 20 && salvar.evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+      await tester.pump();
+    }
+    await tester.ensureVisible(salvar);
+    await tester.pump();
+    await tester.tap(salvar);
     await _pumpActionFrame(tester);
 
     final saved = occurrenceRepository.get('occ-field')!;
