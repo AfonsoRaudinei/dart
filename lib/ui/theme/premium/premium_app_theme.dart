@@ -61,68 +61,42 @@ class PremiumAppTheme {
       required double size,
       required FontWeight weight,
       double letterSpacing = 0,
-    }) => _interText(
-      fontSize: size,
-      fontWeight: weight,
-      color: primaryTextColor,
-      letterSpacing: letterSpacing,
-    );
+    }) =>
+        _interText(
+          fontSize: size,
+          fontWeight: weight,
+          color: primaryTextColor,
+          letterSpacing: letterSpacing,
+        );
 
     TextStyle secondary({
       required double size,
       required FontWeight weight,
       double letterSpacing = 0,
-    }) => _interText(
-      fontSize: size,
-      fontWeight: weight,
-      color: secondaryTextColor,
-      letterSpacing: letterSpacing,
-    );
+    }) =>
+        _interText(
+          fontSize: size,
+          fontWeight: weight,
+          color: secondaryTextColor,
+          letterSpacing: letterSpacing,
+        );
 
     return TextTheme(
-      displayLarge: primary(
-        size: 34,
-        weight: FontWeight.w700,
-        letterSpacing: 0.37,
-      ),
-      displayMedium: primary(
-        size: 28,
-        weight: FontWeight.w700,
-        letterSpacing: 0.36,
-      ),
-      displaySmall: primary(
-        size: 22,
-        weight: FontWeight.w700,
-        letterSpacing: 0.35,
-      ),
+      displayLarge: primary(size: 34, weight: FontWeight.w700, letterSpacing: 0.37),
+      displayMedium: primary(size: 28, weight: FontWeight.w700, letterSpacing: 0.36),
+      displaySmall: primary(size: 22, weight: FontWeight.w700, letterSpacing: 0.35),
       headlineLarge: primary(size: 28, weight: FontWeight.w700),
       headlineMedium: primary(size: 24, weight: FontWeight.w600),
       headlineSmall: primary(size: 20, weight: FontWeight.w600),
-      titleLarge: primary(
-        size: 20,
-        weight: FontWeight.w600,
-        letterSpacing: -0.4,
-      ),
-      titleMedium: primary(
-        size: 17,
-        weight: FontWeight.w600,
-        letterSpacing: -0.4,
-      ),
+      titleLarge: primary(size: 20, weight: FontWeight.w600, letterSpacing: -0.4),
+      titleMedium: primary(size: 17, weight: FontWeight.w600, letterSpacing: -0.4),
       titleSmall: primary(size: 15, weight: FontWeight.w600),
-      bodyLarge: primary(
-        size: 17,
-        weight: FontWeight.w400,
-        letterSpacing: -0.4,
-      ),
+      bodyLarge: primary(size: 17, weight: FontWeight.w400, letterSpacing: -0.4),
       bodyMedium: secondary(size: 15, weight: FontWeight.w500),
       bodySmall: secondary(size: 13, weight: FontWeight.w400),
       labelLarge: primary(size: 15, weight: FontWeight.w600),
       labelMedium: secondary(size: 13, weight: FontWeight.w500),
-      labelSmall: secondary(
-        size: 11,
-        weight: FontWeight.w500,
-        letterSpacing: 0.07,
-      ),
+      labelSmall: secondary(size: 11, weight: FontWeight.w500, letterSpacing: 0.07),
     );
   }
 
@@ -144,7 +118,8 @@ class PremiumAppTheme {
     return SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? accent : offTrack,
+        (states) =>
+            states.contains(WidgetState.selected) ? accent : offTrack,
       ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     );
@@ -252,9 +227,7 @@ class PremiumAppTheme {
         onPrimary: Colors.white,
         onSurface: PremiumTokens.textPrimaryLight,
         onSurfaceVariant: PremiumTokens.textSecondaryLight,
-        outline: const Color(
-          0xFF6C6C70,
-        ), // subtítulos legíveis (≥4.5:1 no claro)
+        outline: const Color(0xFF6C6C70), // subtítulos legíveis (≥4.5:1 no claro)
         outlineVariant: const Color(0xFFC6C6C8),
       ),
 

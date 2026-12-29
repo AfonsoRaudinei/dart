@@ -43,9 +43,7 @@ Future<void> confirmVisitCheckIn({
     return;
   }
 
-  await ref
-      .read(visitControllerProvider.notifier)
-      .startSession(
+  await ref.read(visitControllerProvider.notifier).startSession(
         clientId,
         areaId,
         activityType,

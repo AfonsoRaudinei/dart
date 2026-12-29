@@ -38,15 +38,17 @@ class SocialAuthButton extends StatelessWidget {
             width: 1,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           backgroundColor: Colors.white,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: iconColor ?? primary, size: 20),
+            Icon(
+              icon,
+              color: iconColor ?? primary,
+              size: 20,
+            ),
             const SizedBox(width: 12),
             Flexible(
               child: Column(

@@ -31,7 +31,10 @@ class DemoModeCheckbox extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(4),
                 ),
-                side: BorderSide(color: context.premiumHairline, width: 1.5),
+                side: BorderSide(
+                  color: context.premiumHairline,
+                  width: 1.5,
+                ),
               ),
             ),
             const SizedBox(width: 10),

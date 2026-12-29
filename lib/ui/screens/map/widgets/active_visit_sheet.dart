@@ -44,7 +44,9 @@ class ActiveVisitSheet extends ConsumerWidget {
           Icon(
             SFIcons.checkCircle,
             size: 64,
-            color: isIos ? v.ctaBackground : PremiumTokens.brandGreen,
+            color: isIos
+                ? v.ctaBackground
+                : PremiumTokens.brandGreen,
           ),
           const SizedBox(height: 16),
           Text(

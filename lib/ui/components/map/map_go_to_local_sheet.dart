@@ -76,7 +76,10 @@ class MapGoToLocalSheet extends StatelessWidget {
                 ],
               ),
             ),
-            Divider(height: 1, color: v.dividerColor),
+            Divider(
+              height: 1,
+              color: v.dividerColor,
+            ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               leading: Icon(
@@ -85,7 +88,9 @@ class MapGoToLocalSheet extends StatelessWidget {
               ),
               title: Text(
                 'Ir para município',
-                style: TextStyle(color: v.titleColor),
+                style: TextStyle(
+                  color: v.titleColor,
+                ),
               ),
               onTap: () async {
                 Navigator.of(context, rootNavigator: false).pop();
@@ -100,7 +105,9 @@ class MapGoToLocalSheet extends StatelessWidget {
               ),
               title: Text(
                 'Ir para coordenada',
-                style: TextStyle(color: v.titleColor),
+                style: TextStyle(
+                  color: v.titleColor,
+                ),
               ),
               onTap: () async {
                 Navigator.of(context, rootNavigator: false).pop();

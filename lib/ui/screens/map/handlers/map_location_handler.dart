@@ -82,12 +82,18 @@ class MapLocationHandler {
     } else if (permission == LocationPermission.deniedForever) {
       await ref.read(locationStateProvider.notifier).init();
       if (context.mounted) {
-        showLocationPermissionBlockedMessage(context: context, forever: true);
+        showLocationPermissionBlockedMessage(
+          context: context,
+          forever: true,
+        );
       }
     } else if (permission == LocationPermission.denied) {
       await ref.read(locationStateProvider.notifier).init();
       if (context.mounted) {
-        showLocationPermissionBlockedMessage(context: context, forever: false);
+        showLocationPermissionBlockedMessage(
+          context: context,
+          forever: false,
+        );
       }
     }
   }

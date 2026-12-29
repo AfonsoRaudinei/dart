@@ -11,7 +11,11 @@ class LayersSheet extends ConsumerWidget {
   final VoidCallback? onClose;
   final Future<void> Function()? onDownloadOfflineArea;
 
-  const LayersSheet({super.key, this.onClose, this.onDownloadOfflineArea});
+  const LayersSheet({
+    super.key,
+    this.onClose,
+    this.onDownloadOfflineArea,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,7 +72,10 @@ class LayersSheet extends ConsumerWidget {
               ],
             ),
           ),
-          Divider(height: 1, color: v.dividerColor),
+          Divider(
+            height: 1,
+            color: v.dividerColor,
+          ),
           Flexible(
             child: ListView(
               shrinkWrap: true,

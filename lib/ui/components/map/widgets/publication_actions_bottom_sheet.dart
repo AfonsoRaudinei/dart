@@ -57,7 +57,7 @@ class PublicationActionsBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final v = SoloForteSheetVisuals.of(context);
+        final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
 
     if (isIos) {
@@ -68,7 +68,8 @@ class PublicationActionsBottomSheet extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: v.cardBackground,
-              borderRadius: BorderRadius.circular(v.cardRadius),
+              borderRadius:
+                  BorderRadius.circular(v.cardRadius),
               border: Border.all(color: v.cardBorder),
             ),
             child: Column(
@@ -122,7 +123,10 @@ class PublicationActionsBottomSheet extends StatelessWidget {
             color: v.sheetBackground.withValues(alpha: 0.98),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
-              top: BorderSide(color: v.onSheetDivider, width: 0.5),
+              top: BorderSide(
+                color: v.onSheetDivider,
+                width: 0.5,
+              ),
             ),
           ),
           child: SingleChildScrollView(

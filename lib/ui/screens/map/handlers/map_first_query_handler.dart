@@ -38,8 +38,9 @@ class MapFirstQueryHandler {
     final ferramentasCompleto =
         uri.queryParameters['ferramentas'] == 'completo';
     final showNdvi = uri.queryParameters['ndvi'] == '1';
-    final ndviOverlayFieldId =
-        showNdvi && drawingId != null && drawingId.isNotEmpty
+    final ndviOverlayFieldId = showNdvi &&
+            drawingId != null &&
+            drawingId.isNotEmpty
         ? _ndviOverlayId(modo, drawingId)
         : null;
     ref.read(mapNdviOverlayFieldIdProvider.notifier).state = ndviOverlayFieldId;

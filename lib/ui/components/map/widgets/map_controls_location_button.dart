@@ -55,8 +55,8 @@ class _LocationButtonState extends ConsumerState<_LocationButton> {
             icon: _iconForMode(locationMode),
             iconColor: isAvailable
                 ? isActive
-                      ? widget.activeColor
-                      : Colors.grey.shade600
+                    ? widget.activeColor
+                    : Colors.grey.shade600
                 : Colors.grey.shade500,
             isOn: isActive,
             onTap: () {

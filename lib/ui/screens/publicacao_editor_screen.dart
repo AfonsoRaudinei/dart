@@ -167,13 +167,10 @@ class _PublicacaoEditorScreenState
                       color: context.themeAccent,
                     ),
                   )
-                : Text(
-                    'Salvar',
-                    style: TextStyle(
+                : Text('Salvar', style: TextStyle(
                       color: context.themeAccent,
                       fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                    )),
           ),
         ],
       ),
@@ -227,11 +224,16 @@ class _PublicacaoEditorScreenState
                 hintText: 'Título da publicação',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10.0),
-                  borderSide: BorderSide(color: context.premiumHairline),
+                  borderSide: BorderSide(
+                    color: context.premiumHairline,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10.0),
-                  borderSide: BorderSide(color: context.themeAccent, width: 2),
+                  borderSide: BorderSide(
+                    color: context.themeAccent,
+                    width: 2,
+                  ),
                 ),
               ),
             ),
@@ -254,11 +256,16 @@ class _PublicacaoEditorScreenState
                 hintText: 'Descrição da publicação',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10.0),
-                  borderSide: BorderSide(color: context.premiumHairline),
+                  borderSide: BorderSide(
+                    color: context.premiumHairline,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10.0),
-                  borderSide: BorderSide(color: context.themeAccent, width: 2),
+                  borderSide: BorderSide(
+                    color: context.themeAccent,
+                    width: 2,
+                  ),
                 ),
               ),
             ),

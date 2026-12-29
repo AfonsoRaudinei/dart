@@ -11,8 +11,7 @@ enum MapSheetType {
 class MapSheetState {
   final MapSheetType type;
   final bool isCreatingOccurrence;
-  final String?
-  preSelectedClienteId; // P5: pré-seleção de cliente em modo=visita
+  final String? preSelectedClienteId; // P5: pré-seleção de cliente em modo=visita
   /// Categoria pré-selecionada ao abrir criação (ex.: `area_visitada`).
   final String? initialOccurrenceCategory;
 
