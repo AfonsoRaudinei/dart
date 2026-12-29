@@ -396,10 +396,7 @@ class DrawingUtils {
   ///
   /// [ringIndex] deve ser maior que 0 (0 = anel externo). Retorna null se o
   /// índice é inválido ou se [base] não é [DrawingPolygon].
-  static DrawingGeometry? removeHoleRing(
-    DrawingGeometry base,
-    int ringIndex,
-  ) {
+  static DrawingGeometry? removeHoleRing(DrawingGeometry base, int ringIndex) {
     if (ringIndex <= 0) return null;
     if (base is! DrawingPolygon) return null;
     if (ringIndex >= base.coordinates.length) return null;
@@ -1111,7 +1108,12 @@ class DrawingUtils {
 
     for (var i = 0; i < nA; i++) {
       for (var j = 0; j < nB; j++) {
-        if (_segmentsIntersect(ringA[i], ringA[i + 1], ringB[j], ringB[j + 1])) {
+        if (_segmentsIntersect(
+          ringA[i],
+          ringA[i + 1],
+          ringB[j],
+          ringB[j + 1],
+        )) {
           return true;
         }
       }
@@ -1449,6 +1451,126 @@ class DrawingUtils {
     double dy = y - yy;
 
     return math.sqrt(dx * dx + dy * dy);
+  }
+
+  /// Simplifica só o polígono Livre: RDP fechado em metros, teto 48 vértices.
+  static DrawingPolygon simplifyFreehandPolygon(DrawingPolygon polygon) {
+    if (polygon.coordinates.isEmpty) return polygon;
+    const startTol = 8.0;
+    const maxTol = 40.0;
+    const cap = 48;
+    final rings = <List<List<double>>>[];
+    for (final ring in polygon.coordinates) {
+      rings.add(_simplifyFreehandRing(ring, startTol, maxTol, cap));
+    }
+    final simplified = DrawingPolygon(coordinates: rings);
+    final normalized = normalizeGeometry(simplified);
+    if (normalized is! DrawingPolygon) return polygon;
+    final outer = normalized.coordinates.isEmpty
+        ? const <List<double>>[]
+        : normalized.coordinates.first;
+    if (outer.length < 4) {
+      final fallback = normalizeGeometry(polygon);
+      return fallback is DrawingPolygon ? fallback : polygon;
+    }
+    return normalized;
+  }
+
+  static List<List<double>> _simplifyFreehandRing(
+    List<List<double>> ring,
+    double startTol,
+    double maxTol,
+    int cap,
+  ) {
+    if (ring.length < 4) return ring;
+    var open = ring;
+    if (ring.length > 1 && _sameCoord(ring.first, ring.last)) {
+      open = ring.sublist(0, ring.length - 1);
+    }
+    if (open.length < 3) return ring;
+
+    var sumLat = 0.0;
+    for (final p in open) {
+      sumLat += p[1];
+    }
+    final cLat = sumLat / open.length;
+    const mLat = 111320.0;
+    final mLng = mLat * math.cos(cLat * math.pi / 180);
+
+    var farIdx = 1;
+    var farDist = -1.0;
+    for (var i = 1; i < open.length; i++) {
+      final dLng = (open[i][0] - open[0][0]) * mLng;
+      final dLat = (open[i][1] - open[0][1]) * mLat;
+      final d = math.sqrt(dLng * dLng + dLat * dLat);
+      if (d > farDist) {
+        farDist = d;
+        farIdx = i;
+      }
+    }
+
+    List<List<double>> simplifyAt(double tol) {
+      final arc1 = open.sublist(0, farIdx + 1);
+      final arc2 = <List<double>>[...open.sublist(farIdx), open.first];
+      final s1 = _rdpMeters(arc1, tol, mLng, mLat);
+      final s2 = _rdpMeters(arc2, tol, mLng, mLat);
+      final assembled = <List<double>>[
+        ...s1.take(s1.length - 1),
+        ...s2.take(s2.length - 1),
+      ];
+      if (assembled.length < 3) {
+        return [...open, open.first];
+      }
+      assembled.add(assembled.first);
+      return assembled;
+    }
+
+    var tol = startTol;
+    var result = simplifyAt(tol);
+    while (result.length - 1 > cap && tol < maxTol) {
+      tol = math.min(maxTol, tol + 4.0);
+      result = simplifyAt(tol);
+    }
+    return result.length >= 4 ? result : [...open, open.first];
+  }
+
+  static List<List<double>> _rdpMeters(
+    List<List<double>> points,
+    double epsilon,
+    double mLng,
+    double mLat,
+  ) {
+    if (points.length < 3) return points;
+    var dmax = 0.0;
+    var index = 0;
+    final end = points.length - 1;
+    for (var i = 1; i < end; i++) {
+      final d = _perpendicularDistance(
+        [points[i][0] * mLng, points[i][1] * mLat],
+        [points[0][0] * mLng, points[0][1] * mLat],
+        [points[end][0] * mLng, points[end][1] * mLat],
+      );
+      if (d > dmax) {
+        index = i;
+        dmax = d;
+      }
+    }
+    if (dmax > epsilon) {
+      final res1 = _rdpMeters(
+        points.sublist(0, index + 1),
+        epsilon,
+        mLng,
+        mLat,
+      );
+      final res2 = _rdpMeters(
+        points.sublist(index, end + 1),
+        epsilon,
+        mLng,
+        mLat,
+      );
+      return [...res1.take(res1.length - 1), ...res2];
+    }
+    return [points[0], points[end]];
   }
 
   /// Explode any geometry into individual [DrawingPolygon] parts.
