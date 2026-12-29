@@ -38,8 +38,8 @@ class SettingsAccordionCard extends ConsumerWidget {
   final int index;
   final List<Widget> children;
 
-  static const double _badgeSize = 54;
-  static const double _badgeOverflow = 16;
+  static const double _badgeSize = 64;
+  static const double _badgeOverflow = 18;
   static const Duration _anim = Duration(milliseconds: 320);
 
   @override
@@ -47,7 +47,9 @@ class SettingsAccordionCard extends ConsumerWidget {
     final isOpen = ref.watch(settingsOpenSectionProvider) == id;
     final theme = Theme.of(context);
     final labelStyle = theme.textTheme.labelMedium ?? const TextStyle();
-    final light = Color.lerp(accent, Colors.white, 0.35)!;
+    final dark = theme.brightness == Brightness.dark;
+    final light = Color.lerp(accent, Colors.white, 0.45)!;
+    final deep = Color.lerp(accent, Colors.black, 0.25)!;
 
     final card = Padding(
       padding: const EdgeInsets.fromLTRB(16, _badgeOverflow + 6, 16, 6),
@@ -204,39 +206,123 @@ class SettingsAccordionCard extends ConsumerWidget {
               ),
             ),
           ),
-          // Emblema que sai do cartão.
+          // Emblema que sai do cartão: placa em relevo dentro de um anel.
+          // Fechado = em relevo; aberto = "apertado", com o ícone aceso.
           Positioned(
-            left: 14,
+            left: 12,
             top: -_badgeOverflow,
             child: IgnorePointer(
               child: AnimatedScale(
-                scale: isOpen ? 1.12 : 1.0,
+                scale: isOpen ? 1.06 : 1.0,
                 duration: const Duration(milliseconds: 420),
                 curve: Curves.easeOutBack,
                 child: AnimatedRotation(
-                  turns: isOpen ? 0 : -0.025,
+                  turns: isOpen ? 0 : -0.02,
                   duration: const Duration(milliseconds: 420),
                   curve: Curves.easeOutBack,
                   child: Container(
                     key: Key('settings_accordion_badge_$id'),
                     width: _badgeSize,
                     height: _badgeSize,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(22),
                       gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [light, accent],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: dark
+                            ? [
+                                Color.lerp(
+                                  const Color(0xFF3A3F47),
+                                  accent,
+                                  0.18,
+                                )!,
+                                const Color(0xFF23262C),
+                              ]
+                            : [
+                                Color.lerp(
+                                  const Color(0xFFF3F6FB),
+                                  accent,
+                                  0.14,
+                                )!,
+                                Color.lerp(
+                                  const Color(0xFFE1E8F3),
+                                  accent,
+                                  0.12,
+                                )!,
+                              ],
+                      ),
+                      border: Border.all(
+                        color: Colors.white.withValues(
+                          alpha: dark ? 0.08 : 0.85,
+                        ),
+                        width: 1,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: accent.withValues(alpha: 0.50),
-                          blurRadius: isOpen ? 22 : 14,
-                          offset: const Offset(0, 8),
+                          color: accent.withValues(alpha: 0.35),
+                          blurRadius: isOpen ? 22 : 16,
+                          offset: const Offset(0, 9),
                         ),
                       ],
                     ),
-                    child: Icon(icon, color: Colors.white, size: 27),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOut,
+                      width: _badgeSize - 18,
+                      height: _badgeSize - 18,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: dark
+                              ? (isOpen
+                                    ? [
+                                        const Color(0xFF1E2126),
+                                        const Color(0xFF2E333A),
+                                      ]
+                                    : [
+                                        const Color(0xFF3F454E),
+                                        const Color(0xFF2A2E35),
+                                      ])
+                              : (isOpen
+                                    ? [
+                                        const Color(0xFFDCE3EF),
+                                        const Color(0xFFF7F9FD),
+                                      ]
+                                    : [Colors.white, const Color(0xFFE4EAF4)]),
+                        ),
+                        boxShadow: isOpen
+                            ? const []
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: dark ? 0.45 : 0.18,
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 5),
+                                ),
+                                BoxShadow(
+                                  color: Colors.white.withValues(
+                                    alpha: dark ? 0.05 : 0.9,
+                                  ),
+                                  blurRadius: 3,
+                                  offset: const Offset(0, -1),
+                                ),
+                              ],
+                      ),
+                      child: ShaderMask(
+                        blendMode: BlendMode.srcIn,
+                        shaderCallback: (rect) => LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: isOpen ? [light, accent] : [accent, deep],
+                        ).createShader(rect),
+                        child: Icon(icon, size: 26, color: Colors.white),
+                      ),
+                    ),
                   ),
                 ),
               ),
