@@ -450,12 +450,16 @@ class SessionController extends _$SessionController {
               }),
             );
           },
-      updateUserMetadataRole: (roleValue) async {
-        await NetworkPolicy.withTimeout(
-          () =>
-              client.auth.updateUser(UserAttributes(data: {'role': roleValue})),
-        );
-      },
+      updateUserMetadataRole:
+          ({required String role, required bool roleConfirmed}) async {
+            await NetworkPolicy.withTimeout(
+              () => client.auth.updateUser(
+                UserAttributes(
+                  data: {'role': role, 'role_confirmed': roleConfirmed},
+                ),
+              ),
+            );
+          },
       invalidateProfileCache: (userId) =>
           invalidateUserProfileCacheForAppleRoleChoice(userId: userId),
       clearPendingAppleRole: (userId) async {
@@ -603,8 +607,7 @@ class SessionController extends _$SessionController {
     return isAppleRoleChoicePending(
       hasLocalPendingFlag: store?.isPending(user.id) ?? false,
       hasAppleIdentity: _appleSignInInFlight || userHasAppleIdentity(user),
-      metadataRole: user.userMetadata?['role'] as String?,
-      createdAt: DateTime.tryParse(user.createdAt),
+      roleConfirmed: isAppleRoleConfirmed(user.userMetadata?['role_confirmed']),
     );
   }
 
