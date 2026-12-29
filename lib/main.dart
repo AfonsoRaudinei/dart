@@ -58,6 +58,8 @@ import 'core/contracts/i_ndvi_field_refresh_provider.dart';
 import 'core/contracts/i_ndvi_latest_lookup_provider.dart';
 import 'core/contracts/i_ndvi_series_lookup_provider.dart';
 import 'core/contracts/i_ndvi_refined_entitlement_provider.dart';
+import 'core/contracts/i_report_branding_entitlement_provider.dart';
+import 'core/html_templates/report_branding_access.dart';
 import 'core/contracts/i_drawing_sync_quota_provider.dart';
 import 'core/contracts/i_user_location_lookup_provider.dart';
 import 'modules/drawing/presentation/providers/drawing_sync_quota_feedback_provider.dart';
@@ -118,6 +120,7 @@ import 'modules/drawing/infra/teste_execucao_lookup_adapter.dart';
 import 'modules/drawing/presentation/providers/drawing_provider.dart';
 import 'modules/ndvi/infra/chained_field_lookup.dart';
 import 'modules/planos/infra/ndvi_refined_entitlement_adapter.dart';
+import 'modules/planos/infra/report_branding_entitlement_adapter.dart';
 import 'modules/planos/infra/drawing_sync_quota_adapter.dart';
 import 'modules/planos/presentation/providers/plano_providers.dart';
 import 'modules/produtor/data/producer_link_repository.dart';
@@ -249,6 +252,12 @@ Future<void> main() async {
                   ndviRefinedEntitlementForPlan(
                     ref.watch(planoAtivoProvider).valueOrNull,
                   ),
+                );
+              }),
+              // ADR-012 Adendo 3: marca própria nos relatórios só no pago.
+              reportBrandingEntitlementProvider.overrideWith((ref) {
+                return reportBrandingEntitlementForPlan(
+                  ref.watch(planoAtivoProvider).valueOrNull,
                 );
               }),
               drawingSyncQuotaProvider.overrideWith((ref) {
@@ -503,6 +512,12 @@ class _SoloForteAppState extends ConsumerState<SoloForteApp> {
         ref.read(drawingSyncQuotaOmittedProvider.notifier).state = count;
       },
     );
+
+    // Renderers de relatório leem o direito à marca própria (ADR-012 Ad. 3).
+    // Nulo (plano ainda não lido) mantém o último valor conhecido.
+    ref.listenManual<bool?>(reportBrandingEntitlementProvider, (_, allowed) {
+      if (allowed != null) ReportBrandingAccess.configure(allowed: allowed);
+    }, fireImmediately: true);
 
     final notifications = NotificationService();
     notifications.onNotificationResponse = (payload) {
