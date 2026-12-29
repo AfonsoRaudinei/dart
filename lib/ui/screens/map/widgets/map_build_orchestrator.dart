@@ -54,6 +54,7 @@ import '../../../components/map/widgets/draggable_pin_layer.dart';
 import '../../../components/map/widgets/pin_position_correction_overlay.dart';
 import '../../map/providers/pin_position_correction_provider.dart';
 import '../../../components/map/widgets/map_long_press_hint.dart';
+import '../../../components/map/campo_teste_sheet.dart';
 import '../../../components/map/map_talhao_selection_toolbar.dart';
 import '../../../components/map/widgets/map_state_boundaries_layer.dart';
 import '../../../components/map/widgets/map_cardinal_flash_overlay.dart';
@@ -330,6 +331,23 @@ class MapBuildOrchestrator extends ConsumerWidget {
                 if (drawCtrl.isMultiSelectEnabled ||
                     drawCtrl.currentState == DrawingState.idle ||
                     drawCtrl.currentState == DrawingState.selected) {
+                  // Teste fica por cima do talhão: o toque abre os dados dele
+                  // e as avaliações ligadas, em vez de cair no talhão de baixo.
+                  final teste = drawCtrl.isMultiSelectEnabled
+                      ? null
+                      : drawCtrl.findTesteAt(point);
+                  if (teste != null) {
+                    HapticFeedback.selectionClick();
+                    showCampoTesteSheet(
+                      context: context,
+                      feature: teste,
+                      onEditContour: () => drawCtrl.selectFeature(
+                        teste,
+                        actionsMode: DrawingFeatureActionsMode.compact,
+                      ),
+                    );
+                    return;
+                  }
                   final drawingFeature = drawCtrl.findFeatureAt(point);
                   if (drawingFeature != null) {
                     if (drawCtrl.isMultiSelectEnabled) {
