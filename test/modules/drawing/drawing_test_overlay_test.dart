@@ -126,7 +126,7 @@ void main() {
   });
 
   group('estilo do teste', () {
-    test('preenchimento é azul claro e não o verde de Bom', () {
+    test('interior 100% transparente, contorno vermelho e não o verde de Bom', () {
       final teste = _feature(
         id: 'teste',
         tipo: DrawingType.teste,
@@ -134,10 +134,10 @@ void main() {
         cor: TalhaoCondicao.bom.argb,
       );
 
-      expect(teste.style.fillColor, const Color(0xFF8EBEFF));
-      expect(teste.style.borderColor, const Color(0xFF2F6FCB));
+      expect(teste.style.fillColor, FieldStyle.testeFillColor);
+      expect(teste.style.borderColor, const Color(0xFFE11D48));
       expect(teste.style.fillColor, isNot(Color(TalhaoCondicao.bom.argb)));
-      expect(teste.style.fillOpacity, 0.35);
+      expect(teste.style.fillOpacity, 0.0);
 
       final sincronizando = _feature(
         id: 'teste-sync',
@@ -147,7 +147,7 @@ void main() {
         syncStatus: SyncStatus.pending_sync,
       );
 
-      expect(sincronizando.style.fillColor, const Color(0xFF8EBEFF));
+      expect(sincronizando.style.fillColor, FieldStyle.testeFillColor);
       expect(
         sincronizando.style.fillColor,
         isNot(Color(TalhaoCondicao.ruim.argb)),
