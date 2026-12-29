@@ -98,7 +98,7 @@ class _Fields implements IFieldLookup {
 class _OrphanFarmFields implements IFieldLookup {
   @override
   Future<List<FieldSummary>> listAll() async => [
-    FieldSummary(
+    const FieldSummary(
       id: 'orfao',
       name: 'Talhão órfão',
       farmId: 'farm-missing',

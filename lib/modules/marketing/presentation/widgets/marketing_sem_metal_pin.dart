@@ -3,17 +3,18 @@ import '../../domain/enums/case_tipo.dart';
 
 /// Pin do case publicado sem metal, só no mapa do autor.
 ///
-/// Resultado usa o troféu dourado. Avaliação (e o lado a lado da sessão
+/// Resultado usa o logo dourado (PNG transparente) sobre círculo branco. Avaliação (e o lado a lado da sessão
 /// Avaliação) usa o megafone vermelho. Mesmo envelope das ocorrências:
 /// 40 px, borda branca 2,5 px e sombra. Com metal, o pin de foto permanece.
 class MarketingSemMetalPin extends StatelessWidget {
   static const String resultadoAssetPath =
-      'assets/images/marketing_pin_resultado.png';
+      'assets/images/marketing_pin_resultado_logo.png';
   static const String avaliacaoAssetPath =
       'assets/images/marketing_pin_avaliacao.png';
 
   static const double size = 40;
   static const double _borderWidth = 2.5;
+  static const double _logoPadding = 6;
 
   final CaseTipo tipo;
   final VoidCallback? onTap;
@@ -33,7 +34,7 @@ class MarketingSemMetalPin extends StatelessWidget {
   static String semanticsLabelFor(CaseTipo tipo) {
     switch (tipo) {
       case CaseTipo.resultado:
-        return 'Case de resultado com troféu no seu mapa';
+        return 'Case de resultado com logo dourado no seu mapa';
       case CaseTipo.antesDepois:
       case CaseTipo.avaliacao:
         return 'Case de avaliação com ícone vermelho no seu mapa';
@@ -58,6 +59,8 @@ class MarketingSemMetalPin extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
+              // O logo é transparente: o fundo branco faz o dourado aparecer.
+              color: recorteCircular ? Colors.white : null,
               border: recorteCircular
                   ? Border.all(color: Colors.white, width: _borderWidth)
                   : null,
@@ -70,12 +73,13 @@ class MarketingSemMetalPin extends StatelessWidget {
               ],
             ),
             child: recorteCircular
-                ? ClipOval(
+                ? Padding(
+                    padding: const EdgeInsets.all(_logoPadding),
                     child: Image.asset(
                       assetPath,
                       width: size,
                       height: size,
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
                     ),
                   )
