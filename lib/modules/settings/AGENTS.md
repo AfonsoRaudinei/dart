@@ -8,6 +8,7 @@
 
 - Pode usar servicos neutros de `core/`.
 - Nao deve depender de modulos de dominio.
+- Tela Meu Logo (marca dos relatorios) so edita em plano pago: le `reportBrandingEntitlementProvider` de `core/contracts/` (ADR-012, Adendo 3).
 
 ## Proibido
 
