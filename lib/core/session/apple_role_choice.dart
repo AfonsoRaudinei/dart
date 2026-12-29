@@ -1,11 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'user_role.dart';
-
-/// Janela em que um cadastro Apple ainda conta como "acabou de criar a conta".
-const Duration kAppleSignupRoleChoiceWindow = Duration(minutes: 15);
-
 /// Conta Apple com identidade `apple` no Auth.
 bool userHasAppleIdentity(User user) {
   final identities = user.identities;
@@ -27,30 +22,31 @@ bool userHasAppleIdentity(User user) {
   return false;
 }
 
+/// `user_metadata.role_confirmed` só vale como escolha explícita quando é true.
+bool isAppleRoleConfirmed(Object? value) {
+  if (value == true) return true;
+  if (value is String && value.trim().toLowerCase() == 'true') return true;
+  return false;
+}
+
 /// Escolha de papel pendente depois do Sign in with Apple.
 ///
-/// Não usa `perfis.role`: o trigger grava `produtor` quando o metadata
-/// vem sem papel. O sinal é o flag local, ou Apple + metadata ainda
-/// sem produtor/consultor + conta recém-criada.
+/// Não usa `perfis.role` nem `metadata.role`: o trigger grava `produtor`.
+/// O sinal é o flag local, ou identidade Apple sem `role_confirmed`.
+///
+/// [metadataRole], [createdAt] e [now] permanecem na assinatura para
+/// chamadas antigas; a decisão ignora esses valores.
 bool isAppleRoleChoicePending({
   required bool hasLocalPendingFlag,
   required bool hasAppleIdentity,
-  required String? metadataRole,
-  required DateTime? createdAt,
+  bool roleConfirmed = false,
+  String? metadataRole,
+  DateTime? createdAt,
   DateTime? now,
 }) {
   if (hasLocalPendingFlag) return true;
   if (!hasAppleIdentity) return false;
-  if (!metadataRole.toUserRole().isUnknown) return false;
-  if (createdAt == null) return false;
-
-  final clock = (now ?? DateTime.now()).toUtc();
-  final created = createdAt.toUtc();
-  final age = clock.difference(created);
-  if (age.isNegative) {
-    return created.difference(clock) <= kAppleSignupRoleChoiceWindow;
-  }
-  return age <= kAppleSignupRoleChoiceWindow;
+  return !roleConfirmed;
 }
 
 bool isAppleRoleChoicePendingForUser({
@@ -61,6 +57,7 @@ bool isAppleRoleChoicePendingForUser({
   return isAppleRoleChoicePending(
     hasLocalPendingFlag: hasLocalPendingFlag,
     hasAppleIdentity: userHasAppleIdentity(user),
+    roleConfirmed: isAppleRoleConfirmed(user.userMetadata?['role_confirmed']),
     metadataRole: user.userMetadata?['role'] as String?,
     createdAt: DateTime.tryParse(user.createdAt),
     now: now,
