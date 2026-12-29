@@ -144,7 +144,14 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       }
       _localizacaoCtrl.text = initialContext.locationLabel ?? '';
       _nomeTalhaoCtrl.text = initialContext.fieldName ?? '';
-      _tamanhoHaCtrl.text = initialContext.fieldAreaHa?.toString() ?? '';
+      final areaHa = initialContext.fieldAreaHa;
+      // Duas casas, ponto decimal (aceito por double.tryParse) e sem zeros à direita.
+      _tamanhoHaCtrl.text = areaHa == null
+          ? ''
+          : areaHa
+                .toStringAsFixed(2)
+                .replaceFirst(RegExp(r'0+$'), '')
+                .replaceFirst(RegExp(r'\.$'), '');
       _culturaCtrl.text = initialContext.crop ?? '';
     }
     _applyCampoTesteSeed(widget.campoTeste);
