@@ -9,6 +9,7 @@ import 'package:soloforte_app/core/html_templates/ocorrencia_html_renderer.dart'
 import 'package:soloforte_app/core/html_templates/planejamento_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/propriedade_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/relatorio_html_renderer.dart';
+import 'package:soloforte_app/core/html_templates/report_branding_access.dart';
 import 'package:soloforte_app/core/html_templates/report_header_band.dart';
 import 'package:soloforte_app/core/html_templates/visita_html_renderer.dart';
 
@@ -326,10 +327,10 @@ void main() {
     'selo desligado: logo do usuario entra no timbre e o rodape SoloForte permanece',
     () async {
       await initializeDateFormatting('pt_BR');
+      ReportBrandingAccess.configure(allowed: true);
+      addTearDown(() => ReportBrandingAccess.configure(allowed: false));
       ReportHeaderBand.configure(const ReportHeaderBand(logoOnBand: false));
-      addTearDown(
-        () => ReportHeaderBand.configure(const ReportHeaderBand()),
-      );
+      addTearDown(() => ReportHeaderBand.configure(const ReportHeaderBand()));
       final dir = await Directory.systemTemp.createTemp('issuer_logo_');
       final logo = File('${dir.path}/logo.png');
       final image = img.Image(width: 128, height: 128);
