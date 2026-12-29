@@ -45,12 +45,20 @@ class ReportPptxShellSlide {
     required this.title,
     this.paragraphs = const [],
     this.images = const [],
+    this.band,
+    this.bandLogo,
   });
 
   final ReportPptxSlideKind kind;
   final String title;
   final List<String> paragraphs;
   final List<ReportPptxShellImage> images;
+
+  /// Só na capa: faixa do topo, de ponta a ponta, igual à do PDF.
+  final ReportPptxShellImage? band;
+
+  /// Só na capa: logo do emissor num selo branco sobre a faixa.
+  final ReportPptxShellImage? bandLogo;
 }
 
 /// Monta `.pptx` a partir do shell em asset + slides tipados.
@@ -81,6 +89,12 @@ class ReportPptxShellPacker {
   static const _emuPerPixel = 12700;
   static const _pairGap = 182880;
   static const _pairCaptionH = 274320;
+
+  /// Largura do slide do shell (`p:sldSz cx`). A faixa da capa ocupa toda a
+  /// largura na proporção 1400 × 183 e termina antes do filete do título
+  /// (y = 2 032 000 no `slideLayout1.xml`).
+  static const _slideCx = 12188825;
+  static const _bandCy = _slideCx * 183 ~/ 1400;
 
   /// Degradê cinza do shell Humanizado. O slide exportado fica branco.
   static const _grayShellBg =
@@ -128,19 +142,35 @@ class ReportPptxShellPacker {
       final slide = slides[i];
       final slideNum = i + 1;
       final mediaNames = <String>[];
-      for (final image in slide.images) {
-        if (image.bytes.isEmpty) continue;
+      String? addMedia(ReportPptxShellImage? image) {
+        if (image == null || image.bytes.isEmpty) return null;
         final mediaName = 'image$mediaIndex.${image.ext}';
         archive.addFile(ArchiveFile.bytes('ppt/media/$mediaName', image.bytes));
         mediaNames.add(mediaName);
         mediaIndex++;
+        // `_slideRelsXml` numera a mídia N como rId(N + 2).
+        return 'rId${mediaNames.length + 1}';
+      }
+
+      for (final image in slide.images) {
+        addMedia(image);
       }
       final layout = _layoutByKind[slide.kind]!;
       final hasImage = mediaNames.isNotEmpty;
+      final isCover = slide.kind == ReportPptxSlideKind.cover;
+      final bandRId = isCover ? addMedia(slide.band) : null;
+      final bandLogoRId = bandRId != null ? addMedia(slide.bandLogo) : null;
       archive.addFile(
         ArchiveFile.bytes(
           'ppt/slides/slide$slideNum.xml',
-          utf8.encode(_slideXml(slide, hasImage: hasImage)),
+          utf8.encode(
+            _slideXml(
+              slide,
+              hasImage: hasImage,
+              bandRId: bandRId,
+              bandLogoRId: bandLogoRId,
+            ),
+          ),
         ),
       );
       archive.addFile(
@@ -340,7 +370,12 @@ class ReportPptxShellPacker {
 $b</Relationships>''';
   }
 
-  String _slideXml(ReportPptxShellSlide slide, {required bool hasImage}) {
+  String _slideXml(
+    ReportPptxShellSlide slide, {
+    required bool hasImage,
+    String? bandRId,
+    String? bandLogoRId,
+  }) {
     final shapes = StringBuffer()
       ..writeln(
         '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>',
@@ -350,6 +385,13 @@ $b</Relationships>''';
       );
 
     if (slide.kind == ReportPptxSlideKind.cover) {
+      if (bandRId != null) {
+        shapes.writeln(_coverBand(bandRId));
+        final logo = slide.bandLogo;
+        if (bandLogoRId != null && logo != null) {
+          shapes.writeln(_coverBandLogo(bandLogoRId, logo));
+        }
+      }
       shapes.writeln(
         _titlePlaceholder(id: 2, type: 'ctrTitle', text: slide.title),
       );
@@ -412,6 +454,48 @@ $shapes
 </p:spTree></p:cSld>
 <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
 </p:sld>''';
+  }
+
+  /// Faixa do topo da capa, de ponta a ponta. Imagem solta (não placeholder):
+  /// o usuário troca ou move no PowerPoint como qualquer figura.
+  String _coverBand(String rId) {
+    return '<p:pic><p:nvPicPr><p:cNvPr id="30" name="Faixa do topo"/>'
+        '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+        '<p:blipFill><a:blip r:embed="$rId"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+        '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$_slideCx" cy="$_bandCy"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln><a:noFill/></a:ln></p:spPr></p:pic>';
+  }
+
+  /// Selo branco arredondado com o logo do emissor, à esquerda da faixa —
+  /// mesmas medidas (% da faixa) do `.sf-banner-badge` do HTML.
+  String _coverBandLogo(String rId, ReportPptxShellImage logo) {
+    final badgeX = (_slideCx * 0.04).round();
+    final badgeY = (_bandCy * 0.19).round();
+    final badgeH = (_bandCy * 0.62).round();
+    final padX = (_slideCx * 0.015).round();
+    final padY = (_bandCy * 0.08).round();
+    final maxLogoW = (_slideCx * 0.30).round() - 2 * padX;
+    var logoH = badgeH - 2 * padY;
+    var logoW = logo.width > 0 && logo.height > 0
+        ? (logoH * logo.width / logo.height).round()
+        : logoH;
+    if (logoW > maxLogoW) {
+      logoH = (logoH * maxLogoW / logoW).round();
+      logoW = maxLogoW;
+    }
+    final badgeW = logoW + 2 * padX;
+    final logoX = badgeX + padX;
+    final logoY = badgeY + (badgeH - logoH) ~/ 2;
+    return '<p:sp><p:nvSpPr><p:cNvPr id="31" name="Selo do logo"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+        '<p:spPr><a:xfrm><a:off x="$badgeX" y="$badgeY"/><a:ext cx="$badgeW" cy="$badgeH"/></a:xfrm>'
+        '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 12000"/></a:avLst></a:prstGeom>'
+        '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>'
+        '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="pt-BR"/></a:p></p:txBody></p:sp>\n'
+        '<p:pic><p:nvPicPr><p:cNvPr id="32" name="Logo do emissor"/>'
+        '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+        '<p:blipFill><a:blip r:embed="$rId"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+        '<p:spPr><a:xfrm><a:off x="$logoX" y="$logoY"/><a:ext cx="$logoW" cy="$logoH"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln><a:noFill/></a:ln></p:spPr></p:pic>';
   }
 
   /// Duas fotos da mesma grade, cada uma na sua metade, com a legenda embaixo.
