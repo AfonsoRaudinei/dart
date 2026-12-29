@@ -320,6 +320,11 @@ class NovoCaseModalLauncher {
 
   /// Sem visita ativa, quem marca dentro de um talhão já cadastrado não
   /// precisa digitar produtor, fazenda, cidade, talhão nem área.
+  static String? _naoVazio(String? v) {
+    final t = v?.trim();
+    return t == null || t.isEmpty ? null : t;
+  }
+
   static Future<ActiveVisitContext?> _contextoDoTalhao(
     WidgetRef ref,
     LatLng position,
@@ -344,7 +349,9 @@ class NovoCaseModalLauncher {
         fieldId: talhao.id,
         fieldName: talhao.properties.nome,
         fieldAreaHa: talhao.properties.areaHa,
-        city: cliente?.city,
+        city: _naoVazio(fazenda?.city) ?? _naoVazio(cliente?.city),
+        state: _naoVazio(fazenda?.state),
+        crop: _naoVazio(talhao.properties.cultura),
       );
     } catch (_) {
       return null;

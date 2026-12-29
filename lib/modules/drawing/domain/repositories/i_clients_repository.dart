@@ -28,19 +28,23 @@ class Client extends ClientSummary {
 /// Extende FarmSummary para manter compatibilidade com pontos que ainda
 /// inicializam city/state/fields no fluxo de criação.
 class Farm extends FarmSummary {
-  final String city;
-  final String state;
   final List<Object> fields;
 
   const Farm({
     required super.id,
     super.clientId = '',
     required super.name,
-    required this.city,
-    required this.state,
+    required String super.city,
+    required String super.state,
     double totalAreaHa = 0.0,
     this.fields = const [],
   }) : super(areaHa: totalAreaHa);
+
+  @override
+  String get city => super.city ?? '';
+
+  @override
+  String get state => super.state ?? '';
 
   double get totalAreaHa => areaHa ?? 0.0;
 }

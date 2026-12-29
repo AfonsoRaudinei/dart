@@ -20,6 +20,8 @@ class FarmLookupAdapter implements IFarmLookup {
             clientId: clientId,
             name: f.name,
             areaHa: f.totalAreaHa,
+            city: f.city,
+            state: f.state,
           ),
         )
         .toList();
@@ -39,6 +41,8 @@ class FarmLookupAdapter implements IFarmLookup {
             clientId: client.id,
             name: farm.name,
             areaHa: farm.totalAreaHa,
+            city: farm.city,
+            state: farm.state,
           );
         }
       }
