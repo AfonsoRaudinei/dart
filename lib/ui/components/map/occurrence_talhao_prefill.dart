@@ -17,7 +17,10 @@ OccurrenceTalhaoPrefill? occurrenceTalhaoPrefillFor(
   DrawingController controller,
   LatLng point,
 ) {
-  final feature = controller.findFeatureAt(point);
+  // O teste fica por cima do talhão (interior transparente): o pré-preenchimento
+  // vem do talhão, como nos formulários de Resultado e Avaliação.
+  final feature =
+      controller.findTalhaoAt(point) ?? controller.findFeatureAt(point);
   if (feature == null) return null;
   final properties = feature.properties;
   return occurrenceTalhaoPrefillIfEligible(
