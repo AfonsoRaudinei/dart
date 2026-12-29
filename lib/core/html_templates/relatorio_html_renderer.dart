@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../utils/local_media_path_resolver.dart';
 import 'report_export_gallery.dart';
+import 'report_branding_access.dart';
 import 'report_header_band.dart';
 import 'report_map_links.dart';
 import 'report_photo_links.dart';
@@ -66,7 +67,7 @@ abstract class RelatorioHtmlRenderer {
     final band = ReportHeaderBand.current;
     var src = '';
     var custom = false;
-    if (band.hasCustomArt) {
+    if (band.hasCustomArt && ReportBrandingAccess.allowed) {
       src = sanitizePhotoSrc(await photoPathToBase64(band.artPath!.trim()));
       custom = src.isNotEmpty;
     }
@@ -401,7 +402,10 @@ abstract class RelatorioHtmlRenderer {
     String? consultantRole,
   }) async {
     final artSrc = await assetImageToBase64(reportFooterArtAsset);
-    final logoSrc = await _issuerLogoSrc(customLogoPath);
+    // Marca própria só em plano pago (ADR-012, Adendo 3).
+    final logoSrc = ReportBrandingAccess.allowed
+        ? await _issuerLogoSrc(customLogoPath)
+        : '';
     final onBand = logoSrc.isNotEmpty && ReportHeaderBand.current.logoOnBand;
 
     return {
