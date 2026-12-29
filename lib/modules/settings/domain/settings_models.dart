@@ -23,6 +23,24 @@ class ReportLogoPickResult {
   bool get cancelled => path == null && error == null;
 }
 
+/// Resultado do envio da arte da faixa: arquivo cortado, original guardado
+/// para reajustar o corte, erro para a tela ou aviso de nitidez.
+class ReportBannerPickResult {
+  final String? path;
+  final String? sourcePath;
+  final String? error;
+  final String? warning;
+
+  const ReportBannerPickResult({
+    this.path,
+    this.sourcePath,
+    this.error,
+    this.warning,
+  });
+
+  bool get cancelled => path == null && error == null;
+}
+
 class ReportBrandingState {
   final String? brandName;
   final String? logoPath;
@@ -32,6 +50,18 @@ class ReportBrandingState {
   final String? remoteUrl;
   final String? syncStatus;
 
+  /// Arte da faixa do topo, já cortada (JPEG local). Nulo = faixa padrão.
+  final String? bannerPath;
+
+  /// Imagem original da faixa, para reajustar o corte sem perder qualidade.
+  final String? bannerSourcePath;
+
+  /// Posição vertical do corte na imagem original (0 = topo, 1 = base).
+  final double bannerFocusY;
+
+  /// Mostra o logo do emissor num selo branco sobre a faixa.
+  final bool logoOnBanner;
+
   const ReportBrandingState({
     this.brandName,
     this.logoPath,
@@ -40,11 +70,17 @@ class ReportBrandingState {
     this.uploadedAt,
     this.remoteUrl,
     this.syncStatus,
+    this.bannerPath,
+    this.bannerSourcePath,
+    this.bannerFocusY = 0.5,
+    this.logoOnBanner = true,
   });
 
   bool get hasCustomBrandName => (brandName ?? '').trim().isNotEmpty;
   bool get hasCustomLogo => (logoPath ?? '').trim().isNotEmpty;
-  bool get isCustomized => hasCustomBrandName || hasCustomLogo;
+  bool get hasCustomBanner => (bannerPath ?? '').trim().isNotEmpty;
+  bool get isCustomized =>
+      hasCustomBrandName || hasCustomLogo || hasCustomBanner || !logoOnBanner;
 
   ReportBrandingState copyWith({
     String? brandName,
@@ -54,13 +90,28 @@ class ReportBrandingState {
     DateTime? uploadedAt,
     String? remoteUrl,
     String? syncStatus,
+    String? bannerPath,
+    String? bannerSourcePath,
+    double? bannerFocusY,
+    bool? logoOnBanner,
     bool clearLogo = false,
+    bool clearBanner = false,
   }) {
+    final nextBannerPath = clearBanner ? null : (bannerPath ?? this.bannerPath);
+    final nextBannerSource = clearBanner
+        ? null
+        : (bannerSourcePath ?? this.bannerSourcePath);
+    final nextFocus = clearBanner ? 0.5 : (bannerFocusY ?? this.bannerFocusY);
+    final nextLogoOnBanner = logoOnBanner ?? this.logoOnBanner;
     if (clearLogo) {
       return ReportBrandingState(
         brandName: brandName ?? this.brandName,
         userId: userId ?? this.userId,
         syncStatus: syncStatus ?? this.syncStatus,
+        bannerPath: nextBannerPath,
+        bannerSourcePath: nextBannerSource,
+        bannerFocusY: nextFocus,
+        logoOnBanner: nextLogoOnBanner,
       );
     }
     return ReportBrandingState(
@@ -71,6 +122,10 @@ class ReportBrandingState {
       uploadedAt: uploadedAt ?? this.uploadedAt,
       remoteUrl: remoteUrl ?? this.remoteUrl,
       syncStatus: syncStatus ?? this.syncStatus,
+      bannerPath: nextBannerPath,
+      bannerSourcePath: nextBannerSource,
+      bannerFocusY: nextFocus,
+      logoOnBanner: nextLogoOnBanner,
     );
   }
 }
