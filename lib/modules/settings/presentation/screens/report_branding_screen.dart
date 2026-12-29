@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../ui/theme/premium/design_tokens.dart';
+import 'package:soloforte_app/core/contracts/i_report_branding_entitlement_provider.dart';
 import 'package:soloforte_app/core/html_templates/relatorio_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/report_header_band.dart';
 import 'package:soloforte_app/core/extensions/context_extensions.dart';
@@ -13,6 +14,7 @@ import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import '../../domain/settings_models.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
 import '../providers/settings_providers.dart';
+import '../widgets/report_branding_paid_gate.dart';
 
 class ReportBrandingScreen extends ConsumerStatefulWidget {
   const ReportBrandingScreen({super.key});
@@ -55,6 +57,8 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
   @override
   Widget build(BuildContext context) {
     final branding = ref.watch(reportBrandingProvider);
+    // ADR-012 Adendo 3: editar a marca dos relatórios é do plano pago.
+    final entitled = ref.watch(reportBrandingEntitlementProvider);
     final customLogoPath = branding.logoPath?.trim();
     final hasRemoteLogo = customLogoPath?.startsWith('http') ?? false;
     final hasLocalLogo =
@@ -83,95 +87,102 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
             16 + context.fabSafeBottomPadding,
           ),
           children: [
-            _PreviewCard(
-              displayName: displayName,
-              customLogoSource: hasCustomLogo ? customLogoPath : null,
-              customized: branding.isCustomized,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Nome exibido nos relatórios',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _brandNameController,
-              onTapOutside: (_) => SoloforteKeyboardDismiss.dismiss(),
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                hintText: 'Ex.: Agro Forte Consultoria',
-                filled: true,
-                fillColor: context.premiumSurface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
+            if (entitled != true)
+              ReportBrandingPaidGate(
+                checking: entitled == null,
+                hasSavedBranding: branding.isCustomized,
+              )
+            else ...[
+              _PreviewCard(
+                displayName: displayName,
+                customLogoSource: hasCustomLogo ? customLogoPath : null,
+                customized: branding.isCustomized,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Nome exibido nos relatórios',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _brandNameController,
+                onTapOutside: (_) => SoloforteKeyboardDismiss.dismiss(),
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  hintText: 'Ex.: Agro Forte Consultoria',
+                  filled: true,
+                  fillColor: context.premiumSurface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onChanged: (value) {
+                  ref
+                      .read(reportBrandingProvider.notifier)
+                      .updateBrandName(value);
+                },
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Meu Logo',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Use PNG ou JPG, até 2 MB. O logo aparece no login e no topo dos relatórios. O rodapé continua com a marca SoloForte.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: context.premiumTextSecondary,
                 ),
               ),
-              onChanged: (value) {
-                ref
-                    .read(reportBrandingProvider.notifier)
-                    .updateBrandName(value);
-              },
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Meu Logo',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Use PNG ou JPG, até 2 MB. O logo aparece no login e no topo dos relatórios. O rodapé continua com a marca SoloForte.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.premiumTextSecondary,
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => _pickLogo(ImageSource.gallery),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('Galeria'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _pickLogo(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: const Text('Câmera'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: branding.isCustomized
+                        ? () async {
+                            _brandNameController.clear();
+                            await ref
+                                .read(reportBrandingProvider.notifier)
+                                .reset();
+                          }
+                        : null,
+                    icon: const Icon(Icons.restart_alt_outlined),
+                    label: const Text('Padrão SoloForte'),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => _pickLogo(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Galeria'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _pickLogo(ImageSource.camera),
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Câmera'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: branding.isCustomized
-                      ? () async {
-                          _brandNameController.clear();
-                          await ref
-                              .read(reportBrandingProvider.notifier)
-                              .reset();
-                        }
-                      : null,
-                  icon: const Icon(Icons.restart_alt_outlined),
-                  label: const Text('Padrão SoloForte'),
+              if (hasCustomLogo) ...[
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: () =>
+                      ref.read(reportBrandingProvider.notifier).clearLogo(),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Remover logo'),
                 ),
               ],
-            ),
-            if (hasCustomLogo) ...[
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: () =>
-                    ref.read(reportBrandingProvider.notifier).clearLogo(),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Remover logo'),
+              const SizedBox(height: 24),
+              ReportBannerSection(
+                branding: branding,
+                logoSource: hasCustomLogo ? customLogoPath : null,
               ),
             ],
-            const SizedBox(height: 24),
-            ReportBannerSection(
-              branding: branding,
-              logoSource: hasCustomLogo ? customLogoPath : null,
-            ),
           ],
         ),
       ),
