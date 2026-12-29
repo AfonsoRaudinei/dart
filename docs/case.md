@@ -100,6 +100,14 @@ Janela pública já no banco, contada de `liberado_em` até `publico_ate`: Ouro 
 
 ---
 
+## Quem viu o case
+
+Abrir a ficha do case conta uma visualização; ver o pino no mapa não conta. Conta pessoas, não aberturas, e o autor não entra.
+
+Só o autor vê o número, o nome e a data de quem abriu. Nunca e-mail nem telefone. Quem abre sem login aparece somado em «Não identificados: N», contado por aparelho. Funciona só online e vale para qualquer plano. Detalhe em ADR-086.
+
+---
+
 ## O produtor publica de novo
 
 O produtor vinculado pode usar o case com o pin dele e publicar com outro metal, dentro da cota do plano dele.
