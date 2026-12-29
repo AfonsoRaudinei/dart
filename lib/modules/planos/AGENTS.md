@@ -9,6 +9,7 @@
 - Pode usar Supabase e servicos neutros de `core/`.
 - `marketing/` pode depender de `planos/` para verificar plano ativo.
 - `map/` pode depender de `planos/` para exibicao de badge.
+- `settings/` nao importa `planos/`: le `reportBrandingEntitlementProvider` (core), registrado em `main.dart` pelo adapter `report_branding_entitlement_adapter.dart`.
 
 ## Proibido
 
@@ -33,3 +34,6 @@ Compra in-app é só StoreKit ou Play Billing. Prazos: Bronze 3 meses, Prata 6 m
 - Dados remotos devem tratar falha e idempotencia.
 - Rodar `flutter analyze lib/modules/planos/` e `./tool/arch_check.sh`.
 
+## Marca nos relatorios (Adendo 3)
+
+Logo, nome e arte da faixa do topo no HTML, PDF e PPT so em plano pago (Bronze, Prata ou Ouro) ativo e nao vencido, ou admin. Gratuito ou vencido: tela Meu Logo bloqueada e relatorio com a marca SoloForte. A marca salva nao e apagada. Detalhe em `docs/02_ARQUITETURA_ATIVA/ADR-012-MODULO-PLANOS.md`, Adendo 3.
