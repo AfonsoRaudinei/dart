@@ -56,12 +56,14 @@ enum MeuPlanoMenu {
       'Crie ocorrências sempre que precisar.',
       'Convide um vínculo para ver fazenda, talhões, mapa e desenhos.',
       'Compartilhar ocorrências e cases com o vínculo é exclusivo dos planos pagos.',
+      'Relatórios saem com a marca SoloForte. Seu logo e sua arte no topo são dos planos pagos.',
     ],
     bronze => const [
       'Dê os primeiros passos com visibilidade.',
       '5 cases no metal Bronze.',
       'Pin visível para você e seu vínculo a partir do zoom 14.',
       'Compartilhe ocorrências diretamente com seu vínculo.',
+      'Seu logo e sua arte no topo dos relatórios (HTML, PDF e PowerPoint).',
       'A cada 5 indicações, você sobe para o Prata.',
     ],
     prata => const [
@@ -69,6 +71,7 @@ enum MeuPlanoMenu {
       '5 cases Bronze + 5 cases Prata.',
       'Pin visível para qualquer usuário logado, a partir do zoom 12.',
       'Compartilhe cases e ocorrências com seu vínculo.',
+      'Seu logo e sua arte no topo dos relatórios (HTML, PDF e PowerPoint).',
       'A cada 10 indicações, você sobe para o Ouro.',
     ],
     ouro => const [
@@ -78,6 +81,7 @@ enum MeuPlanoMenu {
       'Em caso de duplicidade com o produtor, seu pin aparece em destaque no mapa.',
       'NDVI com maior nível de detalhe.',
       'Compartilhe ocorrências com seu vínculo.',
+      'Seu logo e sua arte no topo dos relatórios (HTML, PDF e PowerPoint).',
     ],
   };
 
