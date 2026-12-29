@@ -75,11 +75,13 @@ body {
 }
 
 /* ═══ Timbre ═══ */
-/* Faixa laranja decorativa no topo; o timbre abaixo dela pode trazer o logo do usuário. */
+/* Faixa do topo: laranja padrão ou arte do emissor, com o selo do logo por cima. */
 .sf-banner {
   /* Borda a borda: anula o respiro de cima e dos lados do documento. */
   margin: calc(-1 * var(--sf-doc-pad-y)) calc(-1 * var(--sf-doc-pad-x))
     var(--sf-space-5);
+  /* Referência do selo do logo (.sf-banner-badge). */
+  position: relative;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -88,6 +90,33 @@ body {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Selo branco do logo do emissor sobre a faixa (padrão ou arte própria):
+   o fundo branco garante leitura em qualquer arte. Medidas em % da faixa
+   para ficar igual no celular, no PDF e na capa do PPT. */
+.sf-banner-badge {
+  position: absolute;
+  left: 4%;
+  top: 19%;
+  height: 62%;
+  max-width: 30%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0.8% 1.5%;
+  background: #FFFFFF;
+  border-radius: 10px;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sf-banner-logo {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .sf-letterhead {
