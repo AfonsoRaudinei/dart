@@ -98,7 +98,7 @@ lib/ui/components/public_map/location_button.dart 3
 lib/ui/components/public_map/public_publication_preview.dart 4
 lib/ui/components/shared_clients/shared_client_detail_sheet.dart 7
 lib/ui/components/shared_clients/shared_clients_section.dart 1
-lib/ui/components/side_menu_quick_access.dart 6
+lib/ui/components/side_menu_quick_access.dart 4
 lib/ui/components/smart_button.dart 7
 lib/ui/screens/map/handlers/novo_case_modal_launcher.dart 9
 lib/ui/screens/map/widgets/active_visit_sheet.dart 1

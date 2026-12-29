@@ -112,28 +112,20 @@ void main() {
 
     for (final testCase in [
       (
-        key: const Key('side_menu_quick_visitas'),
-        expectedUri: AppRoutes.agenda,
-      ),
-      (
-        key: const Key('side_menu_quick_clientes'),
-        expectedUri: AppRoutes.clients,
-      ),
-      (
-        key: const Key('side_menu_quick_carteira'),
-        expectedUri: AppRoutes.carteira,
-      ),
-      (
-        key: const Key('side_menu_quick_relatorios'),
-        expectedUri: AppRoutes.reports,
-      ),
-      (
         key: const Key('side_menu_quick_nova_visita'),
         expectedUri: '${AppRoutes.agenda}?novoEvento=true',
       ),
       (
         key: const Key('side_menu_quick_novo_cliente'),
         expectedUri: AppRoutes.clientNew,
+      ),
+      (
+        key: const Key('side_menu_quick_meu_plano'),
+        expectedUri: AppRoutes.meuPlano,
+      ),
+      (
+        key: const Key('side_menu_quick_indicacoes'),
+        expectedUri: AppRoutes.planosIndicacoes,
       ),
     ]) {
       testWidgets('${testCase.key} navega para ${testCase.expectedUri}', (
@@ -344,8 +336,13 @@ void main() {
       expect(decodeSideMenuQuickAccess(null), SideMenuQuickAction.values);
       expect(decodeSideMenuQuickAccess(const []), isEmpty);
       expect(
-        decodeSideMenuQuickAccess(const ['clientes', 'nope', 'clientes']),
-        [SideMenuQuickAction.clientes],
+        decodeSideMenuQuickAccess(const ['meu_plano', 'nope', 'meu_plano']),
+        [SideMenuQuickAction.meuPlano],
+      );
+      // Ids aposentados (já estão no Menu principal) não deixam o bloco vazio.
+      expect(
+        decodeSideMenuQuickAccess(const ['clientes', 'carteira']),
+        SideMenuQuickAction.values,
       );
     });
   });
