@@ -115,6 +115,7 @@ class _AvaliacaoLivreReadOnlyCardState
           if (avaliacao.parametros.isNotEmpty) ...[
             const SizedBox(height: 10),
             ComparativoChart(
+              individual: avaliacao.graficoIndividual,
               parametros: avaliacao.parametros,
               selecionadoId: _selectedParametroId,
               onSelect: (id) => setState(() => _selectedParametroId = id),

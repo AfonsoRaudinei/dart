@@ -53,6 +53,9 @@ class NovoCaseComparacao {
   final double? latitude;
   final double? longitude;
 
+  /// Gráfico por parâmetro (escala própria) em vez de um só com todos.
+  final bool graficoIndividual;
+
   NovoCaseComparacao({
     required this.id,
     List<NovoCaseFotoSlot>? fotos,
@@ -64,6 +67,7 @@ class NovoCaseComparacao {
     this.dataComparacao,
     this.latitude,
     this.longitude,
+    this.graficoIndividual = false,
   }) : fotos = List<NovoCaseFotoSlot>.unmodifiable(
          _fotosIniciais(fotos, fotoAntesUrl, fotoDepoisUrl),
        ),
@@ -97,6 +101,7 @@ class NovoCaseComparacao {
     DateTime? dataComparacao,
     double? latitude,
     double? longitude,
+    bool? graficoIndividual,
   }) {
     var nextFotos = fotos ?? this.fotos;
     final atualizaUrlLegada =
@@ -130,6 +135,7 @@ class NovoCaseComparacao {
       dataComparacao: dataComparacao ?? this.dataComparacao,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      graficoIndividual: graficoIndividual ?? this.graficoIndividual,
     );
   }
 

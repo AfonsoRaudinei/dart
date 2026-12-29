@@ -114,6 +114,7 @@ class LocalizacaoAtualBotao extends StatelessWidget {
 }
 
 /// Parâmetro: gráfico de barras, são números que se comparam.
+/// Botão cheio (cor do CTA do tema) para não se perder entre os cards.
 class NovoParametroBotao extends StatelessWidget {
   const NovoParametroBotao({super.key, required this.onTap});
 
@@ -121,11 +122,70 @@ class NovoParametroBotao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _AcaoRedonda(
-      icone: Icons.bar_chart_rounded,
-      nome: 'Parâmetro',
-      cor: SoloForteSheetVisuals.of(context).iconStroke,
-      onTap: onTap,
+    final v = SoloForteSheetVisuals.of(context);
+    return FilledButton.icon(
+      onPressed: onTap,
+      icon: const Icon(Icons.bar_chart_rounded, size: 20),
+      label: const Text('Adicionar parâmetro'),
+      style: FilledButton.styleFrom(
+        backgroundColor: v.ctaBackground,
+        foregroundColor: v.ctaText,
+        minimumSize: const Size.fromHeight(44),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(v.ctaRadius),
+        ),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+/// Escolha do gráfico da comparação: todos os parâmetros juntos ou um por
+/// parâmetro, cada um na sua escala.
+class GraficoModoSeletor extends StatelessWidget {
+  const GraficoModoSeletor({
+    super.key,
+    required this.individual,
+    required this.onChanged,
+  });
+
+  final bool individual;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    Widget opcao(String nome, bool valor) {
+      final ativo = individual == valor;
+      return Expanded(
+        child: OutlinedButton(
+          onPressed: () => onChanged(valor),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: ativo ? v.ctaText : v.titleColor,
+            backgroundColor: ativo ? v.ctaBackground : Colors.transparent,
+            side: BorderSide(
+              color: ativo ? v.ctaBackground : v.chipBorderInactive,
+            ),
+            minimumSize: const Size.fromHeight(40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(v.chipRadius),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          child: Text(nome),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        opcao('Completo', false),
+        const SizedBox(width: 8),
+        opcao('Individual', true),
+      ],
     );
   }
 }

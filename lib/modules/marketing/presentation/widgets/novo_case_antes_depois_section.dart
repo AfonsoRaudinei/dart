@@ -444,8 +444,23 @@ class _ComparacaoBlocoState extends State<_ComparacaoBloco> {
           ),
         ),
         NovoParametroBotao(onTap: widget.onAddParametroForBloco),
+        if (widget.parametros.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          novoCaseSectionLabel('Gráfico'),
+          const SizedBox(height: 8),
+          GraficoModoSeletor(
+            individual: comparacao.graficoIndividual,
+            onChanged: (individual) {
+              HapticFeedback.selectionClick();
+              widget.onChanged(
+                comparacao.copyWith(graficoIndividual: individual),
+              );
+            },
+          ),
+        ],
         const SizedBox(height: 12),
         ComparativoChart(
+          individual: comparacao.graficoIndividual,
           parametros: widget.parametros,
           selecionadoId: widget.parametroSelecionadoId,
           onSelect: widget.onSelectParametro,
@@ -674,6 +689,7 @@ AvaliacaoItem avaliacaoItemDaComparacao(
     dataComparacao: comparacao.dataComparacao,
     latitude: comparacao.latitude,
     longitude: comparacao.longitude,
+    graficoIndividual: comparacao.graficoIndividual,
   );
 }
 

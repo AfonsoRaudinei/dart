@@ -130,6 +130,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
         dataComparacao: primeiro?.dataComparacao,
         latitude: primeiro?.latitude,
         longitude: primeiro?.longitude,
+        graficoIndividual: primeiro?.graficoIndividual ?? false,
       ),
       for (final item in itens.skip(1)) _comparacaoDoItem(item),
     ];
@@ -162,6 +163,7 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
       dataComparacao: item.dataComparacao,
       latitude: item.latitude,
       longitude: item.longitude,
+      graficoIndividual: item.graficoIndividual,
     );
   }
 

@@ -1210,3 +1210,88 @@ body.sf-export-gallery-open { overflow: hidden; }
     margin-inline: auto;
   }
 }
+
+/* Gráfico do comparativo (marketing): barras em HTML/CSS, sem SVG. */
+.mk-chart {
+  margin-top: var(--sf-space-3);
+  padding: var(--sf-space-4);
+  border-radius: 12px;
+  background: var(--sf-grouped-bg);
+  break-inside: avoid;
+}
+.mk-chart-area {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: var(--sf-space-2);
+  height: 190px;
+}
+.mk-chart-grupo {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.mk-chart-barras {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+}
+.mk-chart-coluna {
+  flex: 0 1 18px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.mk-chart-barra {
+  display: block;
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+}
+.mk-chart-barra.testemunha, .mk-chart-barra-h.testemunha, .mk-chart-chave.testemunha::before { background: #E11D48; }
+.mk-chart-barra.produto, .mk-chart-barra-h.produto, .mk-chart-chave.produto::before { background: #2563EB; }
+.mk-chart-valor {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sf-text-secondary);
+  white-space: nowrap;
+}
+.mk-chart-titulo {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--sf-text);
+  overflow-wrap: anywhere;
+}
+.mk-chart-linha { margin-bottom: var(--sf-space-3); }
+.mk-chart-linha .mk-chart-titulo { text-align: left; margin: 0 0 4px; font-size: 12px; }
+.mk-chart-faixa { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+.mk-chart-faixa .mk-chart-barra-h { display: block; height: 12px; border-radius: 6px; flex: 0 0 auto; }
+.mk-chart-legenda {
+  display: flex;
+  justify-content: center;
+  gap: var(--sf-space-4);
+  margin-top: var(--sf-space-3);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sf-text);
+}
+.mk-chart-chave::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.mk-chart + .sf-note { margin-top: var(--sf-space-4); }

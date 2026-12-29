@@ -3,6 +3,7 @@ import 'package:soloforte_app/modules/marketing/domain/entities/avaliacao_item.d
 import 'package:soloforte_app/modules/marketing/domain/entities/parametro_comparativo.dart';
 
 void main() {
+  graficoModoTests();
   group('AvaliacaoItem', () {
     test('vazia calcula media zero', () {
       const item = AvaliacaoItem(id: 'av-1', titulo: 'Avaliação 1');
@@ -210,6 +211,27 @@ void main() {
       expect(stamped.dataComparacao, original.dataComparacao);
       expect(stamped.latitude, original.latitude);
       expect(stamped.longitude, original.longitude);
+    });
+  });
+}
+
+void graficoModoTests() {
+  group('grafico_modo', () {
+    test('ausente = completo e não grava a chave', () {
+      final item = AvaliacaoItem.fromJson({'id': 'x', 'titulo': 't'});
+      expect(item.graficoIndividual, isFalse);
+      expect(item.toJson().containsKey('grafico_modo'), isFalse);
+    });
+
+    test('individual faz ida e volta no JSON', () {
+      final item = AvaliacaoItem.fromJson({
+        'id': 'x',
+        'titulo': 't',
+        'grafico_modo': 'individual',
+      });
+      expect(item.graficoIndividual, isTrue);
+      expect(item.toJson()['grafico_modo'], 'individual');
+      expect(item.copyWith(titulo: 'u').graficoIndividual, isTrue);
     });
   });
 }

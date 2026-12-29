@@ -19,6 +19,9 @@ class ComparativoChart extends StatelessWidget {
   final String testemunhaLabel;
   final String testeLabel;
 
+  /// Um gráfico por parâmetro, cada um na sua escala.
+  final bool individual;
+
   const ComparativoChart({
     super.key,
     required this.parametros,
@@ -26,11 +29,13 @@ class ComparativoChart extends StatelessWidget {
     required this.onSelect,
     this.testemunhaLabel = 'Testemunha',
     this.testeLabel = 'Produto',
+    this.individual = false,
   });
 
   @override
   Widget build(BuildContext context) {
     if (parametros.isEmpty) return const SizedBox.shrink();
+    if (individual) return _buildIndividual(context);
     final primary = novoCasePrimaryTextColor(context);
     final maxY = _maxValor(parametros);
 
@@ -128,6 +133,103 @@ class ComparativoChart extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// Uma linha por parâmetro: duas barras horizontais na escala dele.
+  Widget _buildIndividual(BuildContext context) {
+    final primary = novoCasePrimaryTextColor(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: novoCaseInnerCardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final p in parametros) ...[
+            Text(
+              p.titulo,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: primary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            _BarraHorizontal(
+              valor: p.testemunha,
+              maximo: _maxValor([p]),
+              cor: _testemunhaColor,
+            ),
+            const SizedBox(height: 4),
+            _BarraHorizontal(
+              valor: p.teste,
+              maximo: _maxValor([p]),
+              cor: _produtoColor,
+            ),
+            const SizedBox(height: 14),
+          ],
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _LegendaItem(color: _testemunhaColor, label: testemunhaLabel),
+              const SizedBox(width: 16),
+              _LegendaItem(color: _produtoColor, label: testeLabel),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarraHorizontal extends StatelessWidget {
+  final double valor;
+  final double maximo;
+  final Color cor;
+
+  const _BarraHorizontal({
+    required this.valor,
+    required this.maximo,
+    required this.cor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fator = valor <= 0 ? 0.0 : (valor / maximo).clamp(0.03, 1.0);
+    final texto = valor == valor.roundToDouble()
+        ? valor.toStringAsFixed(0)
+        : valor.toStringAsFixed(1).replaceAll('.', ',');
+    return Row(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) => Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: c.maxWidth * fator,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: cor,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 52,
+          child: Text(
+            texto,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: novoCasePrimaryTextColor(context),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
