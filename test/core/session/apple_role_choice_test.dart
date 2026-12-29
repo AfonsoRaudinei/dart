@@ -14,6 +14,7 @@ void main() {
           isAppleRoleChoicePending(
             hasLocalPendingFlag: false,
             hasAppleIdentity: true,
+            roleConfirmed: false,
             metadataRole: null,
             createdAt: now,
             now: now,
@@ -23,53 +24,12 @@ void main() {
       },
     );
 
-    test('metadata.role já produtor → não pergunta', () {
+    test('metadata.role já produtor sem role_confirmed → pergunta', () {
       expect(
         isAppleRoleChoicePending(
           hasLocalPendingFlag: false,
           hasAppleIdentity: true,
-          metadataRole: 'produtor',
-          createdAt: now,
-          now: now,
-        ),
-        isFalse,
-      );
-    });
-
-    test('metadata.role já consultor → não pergunta', () {
-      expect(
-        isAppleRoleChoicePending(
-          hasLocalPendingFlag: false,
-          hasAppleIdentity: true,
-          metadataRole: 'consultor',
-          createdAt: now,
-          now: now,
-        ),
-        isFalse,
-      );
-    });
-
-    test(
-      'conta antiga vinculando Apple, metadata sem papel → não pergunta',
-      () {
-        expect(
-          isAppleRoleChoicePending(
-            hasLocalPendingFlag: false,
-            hasAppleIdentity: true,
-            metadataRole: null,
-            createdAt: DateTime.utc(2026, 6, 1),
-            now: now,
-          ),
-          isFalse,
-        );
-      },
-    );
-
-    test('flag local pede escolha mesmo se o bootstrap já rodou', () {
-      expect(
-        isAppleRoleChoicePending(
-          hasLocalPendingFlag: true,
-          hasAppleIdentity: true,
+          roleConfirmed: false,
           metadataRole: 'produtor',
           createdAt: now,
           now: now,
@@ -78,11 +38,71 @@ void main() {
       );
     });
 
-    test('sem identidade Apple não pergunta', () {
+    test('metadata.role já consultor sem role_confirmed → pergunta', () {
+      expect(
+        isAppleRoleChoicePending(
+          hasLocalPendingFlag: false,
+          hasAppleIdentity: true,
+          roleConfirmed: false,
+          metadataRole: 'consultor',
+          createdAt: now,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    test(
+      'conta antiga vinculando Apple, role_confirmed ausente → pergunta',
+      () {
+        expect(
+          isAppleRoleChoicePending(
+            hasLocalPendingFlag: false,
+            hasAppleIdentity: true,
+            roleConfirmed: false,
+            metadataRole: 'produtor',
+            createdAt: DateTime.utc(2026, 6, 1),
+            now: now,
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    test('role_confirmed true → não pergunta', () {
+      expect(
+        isAppleRoleChoicePending(
+          hasLocalPendingFlag: false,
+          hasAppleIdentity: true,
+          roleConfirmed: true,
+          metadataRole: 'produtor',
+          createdAt: now,
+          now: now,
+        ),
+        isFalse,
+      );
+    });
+
+    test('flag local pede escolha mesmo se o bootstrap já rodou', () {
+      expect(
+        isAppleRoleChoicePending(
+          hasLocalPendingFlag: true,
+          hasAppleIdentity: true,
+          roleConfirmed: true,
+          metadataRole: 'produtor',
+          createdAt: now,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('conta só e-mail → não pergunta', () {
       expect(
         isAppleRoleChoicePending(
           hasLocalPendingFlag: false,
           hasAppleIdentity: false,
+          roleConfirmed: false,
           metadataRole: null,
           createdAt: now,
           now: now,
@@ -108,10 +128,43 @@ void main() {
       );
     });
 
-    test('User antigo com Apple ligada não muda o critério de conta nova', () {
+    test('User antigo com Apple ligada e metadata produtor ainda pergunta', () {
       final user = _user(
         createdAt: '2026-03-01T12:00:00.000Z',
         identities: [_emailIdentity(), _appleIdentity()],
+        userMetadata: {'role': 'produtor'},
+      );
+      expect(
+        isAppleRoleChoicePendingForUser(
+          user: user,
+          hasLocalPendingFlag: false,
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('User Apple com role_confirmed true não pergunta', () {
+      final user = _user(
+        createdAt: '2026-03-01T12:00:00.000Z',
+        identities: [_appleIdentity()],
+        userMetadata: {'role': 'consultor', 'role_confirmed': true},
+      );
+      expect(
+        isAppleRoleChoicePendingForUser(
+          user: user,
+          hasLocalPendingFlag: false,
+          now: now,
+        ),
+        isFalse,
+      );
+    });
+
+    test('User só e-mail não pergunta', () {
+      final user = _user(
+        createdAt: '2026-03-01T12:00:00.000Z',
+        identities: [_emailIdentity()],
+        userMetadata: {'role': 'produtor'},
       );
       expect(
         isAppleRoleChoicePendingForUser(
