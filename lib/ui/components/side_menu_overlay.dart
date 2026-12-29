@@ -51,15 +51,26 @@ Color _menuIconColor(BuildContext context) =>
 
 class _MenuIcon extends StatelessWidget {
   final IconData icon;
+  final bool pressed;
 
-  const _MenuIcon(this.icon);
+  const _MenuIcon(this.icon, {this.pressed = false});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: 24,
       height: 24,
-      child: Icon(icon, size: 22, color: _menuIconColor(context)),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 120),
+        child: Icon(
+          icon,
+          key: ValueKey(pressed),
+          size: 22,
+          color: pressed
+              ? Theme.of(context).colorScheme.primary
+              : _menuIconColor(context),
+        ),
+      ),
     );
   }
 }
@@ -448,7 +459,7 @@ class _MenuPanel extends StatelessWidget {
   }
 }
 
-class _MenuItem extends ConsumerWidget {
+class _MenuItem extends ConsumerStatefulWidget {
   final IconData icon;
   final String label;
   final String? subtitle;
@@ -464,10 +475,22 @@ class _MenuItem extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_MenuItem> createState() => _MenuItemState();
+}
+
+class _MenuItemState extends ConsumerState<_MenuItem> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = widget.icon;
+    final label = widget.label;
+    final subtitle = widget.subtitle;
+    final showDivider = widget.showDivider;
     return InkWell(
       borderRadius: BorderRadius.circular(15),
-      onTap: () => _closeAndNavigate(context, ref, route),
+      onHighlightChanged: (v) => setState(() => _pressed = v),
+      onTap: () => _closeAndNavigate(context, ref, widget.route),
       child: Column(
         children: [
           SizedBox(
@@ -475,7 +498,7 @@ class _MenuItem extends ConsumerWidget {
             child: Row(
               children: [
                 const SizedBox(width: 16),
-                _MenuIcon(icon),
+                _MenuIcon(icon, pressed: _pressed),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -494,7 +517,7 @@ class _MenuItem extends ConsumerWidget {
                       ),
                       if (subtitle != null)
                         Text(
-                          subtitle!,
+                          subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
