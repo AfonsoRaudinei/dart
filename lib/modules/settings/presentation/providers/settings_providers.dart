@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soloforte_app/core/html_templates/report_header_band.dart';
 import '../../data/settings_repository.dart';
 import '../../domain/settings_models.dart';
 import 'user_profile_provider.dart';
@@ -68,8 +69,20 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
 
   ReportBrandingNotifier(this._repository)
     : super(const ReportBrandingState()) {
+    // Os renderers (core) leem a faixa e o selo do logo por aqui.
+    addListener(_publishHeaderBand);
     _load();
     refreshRemote();
+  }
+
+  static void _publishHeaderBand(ReportBrandingState branding) {
+    final path = branding.bannerPath?.trim();
+    ReportHeaderBand.configure(
+      ReportHeaderBand(
+        artPath: (path != null && path.isNotEmpty) ? path : null,
+        logoOnBand: branding.logoOnBanner,
+      ),
+    );
   }
 
   void _load() {
@@ -113,10 +126,81 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
     unawaited(_syncInBackground());
   }
 
+  /// Envia a arte da faixa. Devolve erro/aviso para a tela.
+  Future<ReportBannerPickResult> updateBanner(ImageSource source) async {
+    final picked = await _repository.pickAndSaveReportBanner(source);
+    if (picked.path == null) return picked;
+    final previous = state;
+    state = await _repository.saveReportBranding(
+      state.copyWith(
+        bannerPath: picked.path,
+        bannerSourcePath: picked.sourcePath,
+        bannerFocusY: 0.5,
+      ),
+    );
+    await _discardReplaced(previous, keepSource: false);
+    unawaited(_syncBannerInBackground());
+    return picked;
+  }
+
+  /// Refaz o corte a partir do original, na altura [focusY] (0 topo, 1 base).
+  Future<ReportBannerPickResult> adjustBannerFocus(double focusY) async {
+    final source = state.bannerSourcePath;
+    if (!state.hasCustomBanner || source == null) {
+      return const ReportBannerPickResult();
+    }
+    final result = await _repository.createReportBannerFromSource(
+      source,
+      focusY: focusY,
+    );
+    if (result.path == null) return result;
+    final previous = state;
+    state = await _repository.saveReportBranding(
+      state.copyWith(bannerPath: result.path, bannerFocusY: focusY),
+    );
+    await _discardReplaced(previous, keepSource: true);
+    unawaited(_syncBannerInBackground());
+    return result;
+  }
+
+  /// Volta à faixa laranja padrão.
+  Future<void> clearBanner() async {
+    final previous = state;
+    state = await _repository.saveReportBranding(
+      state.copyWith(clearBanner: true),
+    );
+    await _discardReplaced(previous, keepSource: false);
+    unawaited(_syncBannerInBackground());
+  }
+
+  Future<void> setLogoOnBanner(bool value) async {
+    state = await _repository.saveReportBranding(
+      state.copyWith(logoOnBanner: value),
+    );
+  }
+
+  Future<void> _discardReplaced(
+    ReportBrandingState previous, {
+    required bool keepSource,
+  }) async {
+    if (previous.bannerPath != state.bannerPath) {
+      await _repository.discardLocalFile(previous.bannerPath);
+    }
+    final oldSource = previous.bannerSourcePath;
+    if (!keepSource &&
+        oldSource != state.bannerSourcePath &&
+        oldSource != previous.bannerPath) {
+      await _repository.discardLocalFile(oldSource);
+    }
+  }
+
   Future<void> reset() async {
+    final previous = state;
     state = const ReportBrandingState(syncStatus: 'pending_sync');
     state = await _repository.saveReportBranding(state);
+    await _discardReplaced(previous, keepSource: false);
     unawaited(_syncInBackground());
+    if (previous.hasCustomBanner) unawaited(_syncBannerInBackground());
   }
 
   Future<void> refreshRemote() async {
@@ -124,8 +208,17 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
     final restored = await _repository.restoreLocalLogoIfNeeded();
     state = restored;
     final remote = await _repository.loadRemoteReportBranding();
-    if (remote == null) return;
-    state = remote;
+    if (remote != null) state = remote;
+    if (_repository.loadReportBannerSyncStatus() == 'pending_sync') {
+      await _repository.syncReportBannerRemote(state);
+    } else {
+      state = await _repository.restoreReportBannerIfNeeded();
+    }
+  }
+
+  Future<void> _syncBannerInBackground() async {
+    await _repository.markReportBannerPendingSync();
+    await _repository.syncReportBannerRemote(state);
   }
 
   Future<void> _syncInBackground() async {
