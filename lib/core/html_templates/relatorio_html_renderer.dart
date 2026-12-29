@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../utils/local_media_path_resolver.dart';
 import 'report_export_gallery.dart';
+import 'report_header_band.dart';
 import 'report_map_links.dart';
 import 'report_photo_links.dart';
 
@@ -25,7 +26,10 @@ abstract class RelatorioHtmlRenderer {
   );
 
   static String? _baseCssCache;
-  static String? _bannerHtmlCache;
+  static String? _defaultBannerSrcCache;
+
+  /// Onde entra o selo do logo do emissor, dentro da faixa.
+  static const bannerLogoToken = 'report_banner_logo';
 
   static const _letterheadTag = '<header class="sf-letterhead">';
 
@@ -33,9 +37,11 @@ abstract class RelatorioHtmlRenderer {
   ///
   /// Injeta a base de documento em `{{sf_base_css}}` e remove `<link>` de
   /// Google Fonts: o WebView abre o HTML offline e a fonte remota não carrega.
-  /// Põe a faixa laranja ([reportHeaderBannerAsset]) logo antes do timbre —
-  /// fora do `<header>`. O timbre pode trazer o logo do usuário; a marca
-  /// SoloForte continua só no rodapé.
+  /// Põe a faixa do topo logo antes do timbre — fora do `<header>`: a arte
+  /// do emissor ([ReportHeaderBand.current]) ou a faixa laranja padrão
+  /// ([reportHeaderBannerAsset]). O selo do logo entra em
+  /// `{{report_banner_logo}}` via [brandingPlaceholders]; a marca SoloForte
+  /// continua só no rodapé.
   static Future<String> loadTemplate(String filename) async {
     var template = await rootBundle.loadString(
       '$_assetsBase$filename',
@@ -54,12 +60,25 @@ abstract class RelatorioHtmlRenderer {
     return template;
   }
 
-  /// Faixa decorativa do topo do documento (sem texto: `alt` vazio).
+  /// Faixa do topo do documento (sem texto: `alt` vazio). A arte do emissor
+  /// é lida a cada relatório; se o arquivo sumiu, volta à faixa padrão.
   static Future<String> _bannerHtml() async {
-    return _bannerHtmlCache ??=
-        '<div class="sf-banner"><img class="sf-banner-img" '
-        'src="${await assetImageToBase64(reportHeaderBannerAsset)}" '
-        'alt="" width="1400" height="183"></div>';
+    final band = ReportHeaderBand.current;
+    var src = '';
+    var custom = false;
+    if (band.hasCustomArt) {
+      src = sanitizePhotoSrc(await photoPathToBase64(band.artPath!.trim()));
+      custom = src.isNotEmpty;
+    }
+    if (!custom) {
+      src = _defaultBannerSrcCache ??= await assetImageToBase64(
+        reportHeaderBannerAsset,
+      );
+    }
+    final kind = custom ? ' sf-banner--custom' : '';
+    return '<div class="sf-banner$kind"><img class="sf-banner-img" '
+        'src="$src" alt="" width="1400" height="183">'
+        '{{$bannerLogoToken}}</div>';
   }
 
   static Future<String> _loadBaseCss() async {
@@ -368,8 +387,10 @@ abstract class RelatorioHtmlRenderer {
   ///
   /// A marca aparece uma única vez, no rodapé: a arte azul com o logo e
   /// "Baixe o SoloForte" ([reportFooterArtAsset]), que leva à App Store.
-  /// `report_header_signature` traz o logo do usuário quando há arquivo local
-  /// (ou URL https se o arquivo ainda não existir). Sem logo, fica vazio.
+  /// O logo do usuário (arquivo local) vai num selo branco sobre a faixa
+  /// (`report_banner_logo`) quando [ReportHeaderBand.logoOnBand] está ligado;
+  /// desligado, vai no timbre (`report_header_signature`). Sem logo, ambos
+  /// ficam vazios.
   /// `customBrandName` continua fora do HTML. O consultor aparece só no
   /// bloco de assinatura — [consultantName] / [consultantRole] não entram
   /// no rodapé. A marca SoloForte permanece só no rodapé.
@@ -380,10 +401,17 @@ abstract class RelatorioHtmlRenderer {
     String? consultantRole,
   }) async {
     final artSrc = await assetImageToBase64(reportFooterArtAsset);
-    final headerLogo = await _issuerLogoHtml(customLogoPath);
+    final logoSrc = await _issuerLogoSrc(customLogoPath);
+    final onBand = logoSrc.isNotEmpty && ReportHeaderBand.current.logoOnBand;
 
     return {
-      'report_header_signature': headerLogo,
+      'report_header_signature': logoSrc.isEmpty || onBand
+          ? ''
+          : '<img class="sf-issuer-logo" src="$logoSrc" alt="">',
+      bannerLogoToken: onBand
+          ? '<span class="sf-banner-badge"><img class="sf-banner-logo" '
+                'src="$logoSrc" alt=""></span>'
+          : '',
       'report_footer_signature':
           '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
           '<img class="sf-footer-art" src="$artSrc" '
@@ -391,12 +419,10 @@ abstract class RelatorioHtmlRenderer {
     };
   }
 
-  static Future<String> _issuerLogoHtml(String? customLogoPath) async {
+  static Future<String> _issuerLogoSrc(String? customLogoPath) async {
     final path = customLogoPath?.trim() ?? '';
     if (path.isEmpty) return '';
-    final src = sanitizePhotoSrc(await photoPathToBase64(path));
-    if (src.isEmpty) return '';
-    return '<img class="sf-issuer-logo" src="$src" alt="">';
+    return sanitizePhotoSrc(await photoPathToBase64(path));
   }
 
   /// Toda foto do relatório começa com `<img data-sf-photo ` (atributo sem
