@@ -369,9 +369,14 @@ class _AvaliacaoLinha extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${caso.produtorFazenda} · $data',
+                        caso.produtorFazenda,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: v.subtitleColor, fontSize: 12),
+                      ),
+                      Text(
+                        data,
+                        maxLines: 1,
                         style: TextStyle(color: v.subtitleColor, fontSize: 12),
                       ),
                     ],
