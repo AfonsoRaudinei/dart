@@ -480,4 +480,32 @@ A taxa de venda in-app fica com a Apple ou com a Google. Mercado Pago não é o 
 
 ---
 
+## ADENDO 3 — Marca própria nos relatórios só no plano pago
+
+**Data:** 29/12/2026  
+**Status:** APROVADO  
+**Motivação:** personalizar o relatório com a marca do emissor (logo, nome e arte da faixa do topo) é vantagem de plano pago, igual aos cases de marketing e ao NDVI refinado.
+
+### Decisão
+
+| Conta | Tela **Meu Logo** | HTML, PDF e capa do PPT |
+|---|---|---|
+| Gratuito (`UserPlan.free`) | Bloqueada: aviso "planos pagos" e botão **Ver planos** (`/planos/meu-plano`) | Faixa laranja padrão, sem logo do emissor |
+| Bronze, Prata ou Ouro ativo e não vencido | Liberada: logo, nome, arte da faixa, corte e selo | Arte do emissor na faixa e logo no selo (ou no timbre) |
+| Plano vencido ou inativo | Bloqueada, com aviso de que a marca salva volta com o plano | Marca padrão SoloForte |
+| Admin | Liberada | Marca do emissor |
+| Plano ainda não lido | "Conferindo seu plano…", sem editar | Último valor conhecido; no primeiro boot, padrão |
+
+- A marca salva **não é apagada** quando o plano acaba. Fica no aparelho e no bucket `report-branding` e volta a sair quando o plano volta.
+- O rodapé com a marca SoloForte ("Baixe o SoloForte") sai sempre, em qualquer plano.
+- Fronteira: `settings/` não importa `planos/`. O contrato neutro é `reportBrandingEntitlementProvider` (`lib/core/contracts/i_report_branding_entitlement_provider.dart`, `bool?`). O adapter `reportBrandingEntitlementForPlan` (`lib/modules/planos/infra/report_branding_entitlement_adapter.dart`) é registrado em `main.dart`.
+- Os renderers de `core/html_templates/` leem `ReportBrandingAccess.allowed` (`report_branding_access.dart`), que o app atualiza a partir do contrato. Falso por padrão: sem plano lido, nada da marca do emissor entra no documento.
+- Testes: `test/modules/planos/report_branding_entitlement_adapter_test.dart`, `test/modules/settings/report_branding_paid_gate_test.dart`, `test/core/html_templates/report_header_band_html_test.dart`.
+
+### Consequência
+
+Conta gratuita gera relatório normalmente, com a marca SoloForte. O bloqueio vale para a edição e para a saída: mesmo uma marca salva antes não aparece no HTML, no PDF nem no PPT sem plano pago.
+
+---
+
 *Este ADR é o ponto de entrada obrigatório para qualquer agente implementando o módulo `planos/` no SoloForte App.*
