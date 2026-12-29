@@ -302,6 +302,43 @@ class SettingsRepository {
     }
   }
 
+  /// O iOS pode trocar a pasta do app numa atualização. O path gravado fica
+  /// velho, mas o arquivo continua em Documents com o mesmo nome. Aponta a
+  /// faixa e o original para a pasta atual, para não perder o original.
+  Future<ReportBrandingState> relocateReportBannerFiles() async {
+    final current = loadReportBranding();
+    if (!current.hasCustomBanner) return current;
+    if (_existingLocalFile(current.bannerPath) != null) return current;
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      String? relocate(String? path) {
+        if (path == null) return null;
+        final name = path.split('/').last;
+        if (name.isEmpty) return null;
+        final candidate = File('${appDir.path}/$name');
+        return candidate.existsSync() ? candidate.path : null;
+      }
+
+      final banner = relocate(current.bannerPath);
+      if (banner == null) return current;
+      final source = relocate(current.bannerSourcePath);
+      return saveReportBranding(
+        current.copyWith(
+          bannerPath: banner,
+          bannerSourcePath: source ?? banner,
+          bannerFocusY: source == null ? 0.5 : current.bannerFocusY,
+        ),
+      );
+    } catch (e) {
+      AppLogger.warning(
+        'Não deu para reencontrar a faixa no aparelho.',
+        tag: 'Settings',
+        error: e,
+      );
+      return current;
+    }
+  }
+
   /// Aparelho novo: baixa a faixa salva na nuvem quando não há uma local e
   /// nada local espera envio.
   Future<ReportBrandingState> restoreReportBannerIfNeeded() async {
