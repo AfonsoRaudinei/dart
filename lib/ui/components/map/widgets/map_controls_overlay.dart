@@ -26,6 +26,7 @@ import '../../../../modules/drawing/presentation/widgets/vertex_handle_drag_prev
 import '../../../../core/utils/app_logger.dart';
 import '../../../../modules/map/presentation/widgets/visit_active_card.dart';
 import 'map_button_3d.dart';
+import 'map_glyph.dart';
 import 'selected_talhao_card.dart';
 
 part 'map_controls_location_button.dart';
@@ -451,9 +452,8 @@ class _MapActionButtonState extends State<_MapActionButton> {
               decoration: map3dButtonDecoration(
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
+              child: MapGlyph(
                 widget.icon,
-                size: 22,
                 color: widget.isActive
                     ? widget.activeColor
                     : Colors.grey.shade600,
@@ -799,7 +799,7 @@ class _MapRoundToggleButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(icon, size: 22, color: iconColor),
+              MapGlyph(icon, color: iconColor),
               if (slash) const Positioned.fill(child: _IconOffSlash()),
               if (showPartialFilter)
                 const Positioned(
