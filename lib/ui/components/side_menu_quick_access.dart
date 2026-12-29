@@ -25,29 +25,17 @@ enum SideMenuQuickAction {
     icon: Icons.person_add_alt_1_outlined,
     route: AppRoutes.clientNew,
   ),
-  visitas(
-    id: 'visitas',
-    label: 'Visitas',
-    icon: Icons.calendar_today_outlined,
-    route: AppRoutes.agenda,
+  meuPlano(
+    id: 'meu_plano',
+    label: 'Meu Plano',
+    icon: Icons.workspace_premium_outlined,
+    route: AppRoutes.meuPlano,
   ),
-  clientes(
-    id: 'clientes',
-    label: 'Clientes',
-    icon: Icons.people_outline_rounded,
-    route: AppRoutes.clients,
-  ),
-  carteira(
-    id: 'carteira',
-    label: 'Carteira',
-    icon: Icons.account_balance_wallet_outlined,
-    route: AppRoutes.carteira,
-  ),
-  relatorios(
-    id: 'relatorios',
-    label: 'Relatórios',
-    icon: Icons.analytics_outlined,
-    route: AppRoutes.reports,
+  indicacoes(
+    id: 'indicacoes',
+    label: 'Indicações',
+    icon: Icons.card_giftcard_outlined,
+    route: AppRoutes.planosIndicacoes,
   );
 
   const SideMenuQuickAction({
@@ -76,8 +64,13 @@ const sideMenuQuickAccessStoragePrefix = 'side_menu_quick_access_ids_v1';
 String sideMenuQuickAccessStorageKey(String? userId) =>
     '$sideMenuQuickAccessStoragePrefix:${userId ?? 'device'}';
 
+/// O acesso rápido não repete o Menu principal: só ações (Nova Visita,
+/// Novo Cliente) e destinos que não estão nele (Meu Plano, Indicações).
+///
 /// `null` = ainda não escolheu: mostra o catálogo inteiro.
 /// Lista vazia = o consultor tirou todos.
+/// Lista só com ids aposentados (Visitas, Clientes, Carteira, Relatórios, que
+/// já estão no menu) volta ao catálogo, em vez de deixar o bloco vazio.
 List<SideMenuQuickAction> decodeSideMenuQuickAccess(List<String>? raw) {
   if (raw == null) {
     return List<SideMenuQuickAction>.of(SideMenuQuickAction.values);
@@ -88,6 +81,9 @@ List<SideMenuQuickAction> decodeSideMenuQuickAccess(List<String>? raw) {
     final action = SideMenuQuickAction.byId(id);
     if (action == null || !seen.add(action)) continue;
     selected.add(action);
+  }
+  if (selected.isEmpty && raw.isNotEmpty) {
+    return List<SideMenuQuickAction>.of(SideMenuQuickAction.values);
   }
   return selected;
 }
