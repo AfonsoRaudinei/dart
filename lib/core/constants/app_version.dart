@@ -2,5 +2,5 @@
 /// Manter em sincronia com `version:` do pubspec.yaml.
 const kAppVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.42.0+418',
+  defaultValue: '1.42.0+419',
 );
