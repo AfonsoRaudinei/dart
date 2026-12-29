@@ -209,6 +209,7 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
     state = restored;
     final remote = await _repository.loadRemoteReportBranding();
     if (remote != null) state = remote;
+    state = await _repository.relocateReportBannerFiles();
     if (_repository.loadReportBannerSyncStatus() == 'pending_sync') {
       await _repository.syncReportBannerRemote(state);
     } else {
