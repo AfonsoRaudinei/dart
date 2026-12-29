@@ -184,10 +184,14 @@ class _DrawingLayerWidgetState extends ConsumerState<DrawingLayerWidget> {
           final isSelected =
               feature.id == selectedId || selectedIds.contains(feature.id);
           final baseStyle = feature.style;
+          final isTeste = feature.properties.tipo == DrawingType.teste;
           final style = isSelected
               ? FieldStyle(
                   fillColor: baseStyle.fillColor,
-                  borderColor: FieldStyle.selected.borderColor,
+                  // Teste mantém o contorno vermelho mesmo selecionado.
+                  borderColor: isTeste
+                      ? baseStyle.borderColor
+                      : FieldStyle.selected.borderColor,
                   borderWidth: FieldStyle.selected.borderWidth,
                   isDashed: baseStyle.isDashed,
                   fillOpacity: baseStyle.fillOpacity,

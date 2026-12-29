@@ -44,10 +44,12 @@ class FieldStyle {
     this.fillOpacity = 0.3, // Opacidade padrão
   });
 
-  /// Azul claro só do polígono de teste. Não é o azul de marca.
-  static const Color testeFillColor = Color(0xFF8EBEFF);
-  static const Color testeBorderColor = Color(0xFF2F6FCB);
-  static const double testeFillOpacity = 0.35;
+  /// Teste: só o contorno vermelho. O interior é 100% transparente para não
+  /// esconder talhão, NDVI nem satélite por baixo.
+  /// [testeFillColor] só sobra como halo claro do traço enquanto desenha.
+  static const Color testeFillColor = Color(0xFFFFC2C2);
+  static const Color testeBorderColor = Color(0xFFE11D48);
+  static const double testeFillOpacity = 0.0;
 
   /// Estilo padrão para talhões consolidados (Verde SoloForte)
   static const standard = FieldStyle(
@@ -160,7 +162,7 @@ extension DrawingFeatureStyle on DrawingFeature {
     );
   }
 
-  /// Teste fica azul claro por cima do talhão. Nunca cai na paleta de condição.
+  /// Teste é só contorno vermelho por cima do talhão. Nunca cai na paleta de condição.
   FieldStyle _testeFill({required bool dashed, double borderWidth = 3.0}) {
     return FieldStyle(
       fillColor: FieldStyle.testeFillColor,
