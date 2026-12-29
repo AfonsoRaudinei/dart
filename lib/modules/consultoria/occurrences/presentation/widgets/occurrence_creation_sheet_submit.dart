@@ -21,8 +21,8 @@ extension _OccurrenceCreationSheetSubmit on _OccurrenceCreationSheetState {
   }
 
   void _scrollToSubmitError() {
-    final controller = widget.scrollController;
-    if (controller == null || !controller.hasClients) return;
+    final controller = _scrollController;
+    if (!controller.hasClients) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !controller.hasClients) return;
       controller.animateTo(

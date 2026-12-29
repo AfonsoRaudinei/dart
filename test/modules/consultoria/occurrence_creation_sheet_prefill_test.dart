@@ -214,7 +214,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Salvar'));
-    await tester.pump();
+    // A folha rola de volta ao topo para mostrar o aviso.
+    await tester.pumpAndSettle();
 
     expect(
       find.byKey(const Key('occurrence_submit_error_banner')),
