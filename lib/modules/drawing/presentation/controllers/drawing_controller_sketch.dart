@@ -357,7 +357,7 @@ extension DrawingControllerSketch on DrawingController {
         .map((p) => <double>[p.longitude, p.latitude])
         .toList();
     final raw = DrawingPolygon(coordinates: [ring]);
-    final simplified = DrawingUtils.simplifyGeometry(raw);
+    final DrawingGeometry simplified = DrawingUtils.simplifyFreehandPolygon(raw);
     if (simplified is DrawingPolygon) {
       return DrawingUtils.normalizeGeometry(simplified) as DrawingPolygon;
     }
