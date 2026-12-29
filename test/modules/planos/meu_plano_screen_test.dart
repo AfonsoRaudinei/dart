@@ -437,6 +437,12 @@ void main() {
       find.text('Compartilhe ocorrências com seu vínculo.'),
       findsOneWidget,
     );
+    expect(
+      find.text(
+        'Seu logo e sua arte no topo dos relatórios (HTML, PDF e PowerPoint).',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('card de vantagens tem bullets 3D e sombra leve', (tester) async {
@@ -447,8 +453,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Grátis: tagline sem bullet + 5 benefícios com bullet (incl. talhões na nuvem).
-    expect(find.byKey(const Key('meuPlanoVantagemBullet')), findsNWidgets(5));
+    // Grátis: tagline sem bullet + 6 benefícios com bullet (incl. talhões
+    // na nuvem e marca nos relatórios, ADR-012 Adendo 3).
+    expect(find.byKey(const Key('meuPlanoVantagemBullet')), findsNWidgets(6));
+    expect(
+      find.text(
+        'Relatórios saem com a marca SoloForte. Seu logo e sua arte no topo são dos planos pagos.',
+      ),
+      findsOneWidget,
+    );
     final card = tester.widget<Container>(
       find.byKey(const Key('meuPlanoVantagensCard')),
     );
@@ -458,8 +471,9 @@ void main() {
 
     await tester.tap(find.text('Ouro'));
     await tester.pumpAndSettle();
-    // Ouro: preço + tagline sem bullet + 6 benefícios com bullet (incl. talhões na nuvem).
-    expect(find.byKey(const Key('meuPlanoVantagemBullet')), findsNWidgets(6));
+    // Ouro: preço + tagline sem bullet + 7 benefícios com bullet (incl.
+    // talhões na nuvem e marca nos relatórios).
+    expect(find.byKey(const Key('meuPlanoVantagemBullet')), findsNWidgets(7));
   });
 
   testWidgets('conta prata começa em Prata e esconde os outros preços', (
