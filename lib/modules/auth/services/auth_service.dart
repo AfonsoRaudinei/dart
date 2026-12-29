@@ -95,6 +95,7 @@ class AuthService extends _$AuthService {
             'full_name': dto.name,
             'role': dto.role,
             'phone': dto.phone,
+            'role_confirmed': true,
           },
           emailRedirectTo: kAuthEmailRedirectUrl,
         ),
@@ -276,6 +277,44 @@ class AuthService extends _$AuthService {
   Future<void> ensureProfileComplete() async {
     await _ensureProfileFields();
     await _applyPendingAvatar();
+  }
+
+  /// Confirma produtor vs consultor após login OAuth (Apple/Google).
+  Future<void> confirmUserRole(String role) async {
+    try {
+      AppConfig.validate();
+      final user = _client.auth.currentUser;
+      if (user == null) {
+        throw Exception('Sessão expirada. Faça login novamente.');
+      }
+
+      final normalizedRole = role.toUserRole().isUnknown
+          ? UserRole.produtor.value
+          : role.toUserRole().value;
+
+      await NetworkPolicy.withTimeout(
+        () => _client.from('perfis').update({
+          'role': normalizedRole,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        }).eq('id', user.id),
+      );
+
+      await NetworkPolicy.withTimeout(
+        () => _client.auth.updateUser(
+          UserAttributes(
+            data: {'role': normalizedRole, 'role_confirmed': true},
+          ),
+        ),
+      );
+    } on AuthException catch (e) {
+      throw Exception(_traduzirAuthException(e));
+    } on StateError {
+      throw Exception(
+        'Configuração inválida do aplicativo. Reinstale a versão mais recente ou contate o suporte.',
+      );
+    } catch (e) {
+      throw Exception(_traduzirErroDesconhecido(e));
+    }
   }
 
   /// Envia a foto escolhida no cadastro (guardada localmente enquanto o
