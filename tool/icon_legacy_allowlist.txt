@@ -77,7 +77,7 @@ lib/modules/marketing/presentation/widgets/story_share_button.dart 1
 lib/modules/ndvi/presentation/widgets/ndvi_talhao_sheet.dart 16
 lib/modules/produtor/presentation/plantios/producer_planting_card.dart 1
 lib/modules/produtor/presentation/plantios/producer_plantios_section_card.dart 2
-lib/modules/settings/presentation/screens/settings_screen.dart 17
+lib/modules/settings/presentation/screens/settings_screen.dart 21
 lib/ui/components/consultant_share_accept_dialog.dart 2
 lib/ui/components/map/map_bottom_sheet.dart 1
 lib/ui/components/map/map_go_to_local_sheet.dart 2
@@ -98,7 +98,7 @@ lib/ui/components/public_map/location_button.dart 3
 lib/ui/components/public_map/public_publication_preview.dart 4
 lib/ui/components/shared_clients/shared_client_detail_sheet.dart 7
 lib/ui/components/shared_clients/shared_clients_section.dart 1
-lib/ui/components/side_menu_quick_access.dart 6
+lib/ui/components/side_menu_quick_access.dart 4
 lib/ui/components/smart_button.dart 7
 lib/ui/screens/map/handlers/novo_case_modal_launcher.dart 9
 lib/ui/screens/map/widgets/active_visit_sheet.dart 1

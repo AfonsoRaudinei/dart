@@ -21,6 +21,7 @@ import '../../domain/marketing_case_visibility.dart';
 import '../providers/marketing_providers.dart';
 import '../marketing_case_report_sheet_actions.dart';
 import 'comparativo_chart.dart';
+import 'marketing_case_audience_section.dart';
 import 'marketing_case_marker.dart';
 import 'marketing_case_resultado_read_only_section.dart';
 import 'marketing_case_story_entry_button.dart';
@@ -217,6 +218,7 @@ class MarketingCaseSheet extends ConsumerWidget {
                         ],
                       ),
                     ],
+                    MarketingCaseAudienceSection(marketingCase: marketingCase),
                     const SizedBox(height: 20),
 
                     // ── Foto principal ─────────────────────────

@@ -320,7 +320,7 @@ lib/
 
 -----
 
-## ADRs ATIVOS (008–082)
+## ADRs ATIVOS (008–086)
 
 | ADR | Decisão |
 |---|---|
@@ -389,6 +389,7 @@ lib/
 | 079 | Cadastro compartilhado vira cadastro do consultor que recebe (SQLite v63) |
 | 081 | Avaliação: fotos sem limite por comparação (`fotos_extras` em `avaliacoes_json`) |
 | 082 | NDVI: `spectral_index` em `ndvi_cache` (SQLite v65); downgrade v65→v64 mantém só NDVI |
+| 086 | Visualizações do case: só o autor vê nome e data; conta pessoas (Supabase, sem SQLite) |
 
 Detalhes: `docs/02_ARQUITETURA_ATIVA/ADR-*.md`
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/constants/layout_constants.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
@@ -21,23 +22,21 @@ class ReportBrandingScreen extends ConsumerStatefulWidget {
 class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
   late final TextEditingController _brandNameController;
 
+  // Rascunho: nada daqui é gravado antes de tocar em Salvar.
+  bool _nameEdited = false;
+  String? _pickedLogoPath;
+  bool _removeLogo = false;
+  bool _saving = false;
+
   @override
   void initState() {
     super.initState();
-    final initial = ref.read(reportBrandingProvider).brandName ?? '';
-    _brandNameController = TextEditingController(text: initial);
+    _brandNameController = TextEditingController(text: _savedName());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final notifier = ref.read(reportBrandingProvider.notifier);
       notifier.reloadLocal();
-      unawaited(() async {
-        await notifier.refreshRemote();
-        if (!mounted) return;
-        final name = ref.read(reportBrandingProvider).brandName ?? '';
-        if (_brandNameController.text == initial) {
-          _brandNameController.text = name;
-        }
-      }());
+      unawaited(notifier.refreshRemote());
     });
   }
 
@@ -48,19 +47,39 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
     super.dispose();
   }
 
+  String _savedName() =>
+      ref.read(reportBrandingProvider).brandName?.trim() ?? '';
+
   @override
   Widget build(BuildContext context) {
-    final branding = ref.watch(reportBrandingProvider);
-    final customLogoPath = branding.logoPath?.trim();
-    final hasRemoteLogo = customLogoPath?.startsWith('http') ?? false;
-    final hasLocalLogo =
-        customLogoPath != null &&
-        customLogoPath.isNotEmpty &&
-        File(customLogoPath).existsSync();
-    final hasCustomLogo = hasRemoteLogo || hasLocalLogo;
-    final displayName = branding.hasCustomBrandName
-        ? branding.brandName!.trim()
-        : 'SoloForte';
+    ref.listen(reportBrandingProvider, (_, next) {
+      if (_nameEdited) return;
+      final name = next.brandName?.trim() ?? '';
+      if (_brandNameController.text.trim() != name) {
+        _brandNameController.text = name;
+      }
+    });
+
+    final saved = ref.watch(reportBrandingProvider);
+    final savedName = saved.brandName?.trim() ?? '';
+    final savedHasLogo =
+        saved.hasCustomLogo || (saved.remoteUrl?.trim().isNotEmpty ?? false);
+    final keepsSavedLogo = !_removeLogo && savedHasLogo;
+    final draftName = _brandNameController.text.trim();
+    final draftLogoPath =
+        _pickedLogoPath ?? (_removeLogo ? null : saved.logoPath?.trim());
+    final previewLogoPath =
+        draftLogoPath != null &&
+            draftLogoPath.isNotEmpty &&
+            File(draftLogoPath).existsSync()
+        ? draftLogoPath
+        : null;
+    final hasDraftLogo = _pickedLogoPath != null || keepsSavedLogo;
+    final customized = draftName.isNotEmpty || hasDraftLogo;
+    final dirty =
+        draftName != savedName ||
+        _pickedLogoPath != null ||
+        (_removeLogo && savedHasLogo);
 
     return Scaffold(
       backgroundColor: context.premiumBackground,
@@ -71,12 +90,17 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
       ),
       body: SoloforteKeyboardDismiss(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            kFabSafeArea + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             _PreviewCard(
-              displayName: displayName,
-              customLogoSource: hasCustomLogo ? customLogoPath : null,
-              customized: branding.isCustomized,
+              displayName: customized ? draftName : 'SoloForte',
+              logoPath: previewLogoPath,
+              customized: customized,
             ),
             const SizedBox(height: 16),
             Text(
@@ -100,9 +124,7 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
                 ),
               ),
               onChanged: (value) {
-                ref
-                    .read(reportBrandingProvider.notifier)
-                    .updateBrandName(value);
+                setState(() => _nameEdited = value.trim() != _savedName());
               },
             ),
             const SizedBox(height: 16),
@@ -114,7 +136,7 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Use PNG ou JPG, até 2 MB. O logo aparece no login e no cabeçalho dos relatórios. O rodapé continua com a marca SoloForte.',
+              'Use PNG ou JPG, até 2 MB. Seu nome e seu logo aparecem no cabeçalho dos relatórios, e o logo também no login. O rodapé continua com a marca SoloForte.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: context.premiumTextSecondary,
               ),
@@ -135,78 +157,131 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
                   label: const Text('Câmera'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: branding.isCustomized
-                      ? () async {
-                          _brandNameController.clear();
-                          await ref
-                              .read(reportBrandingProvider.notifier)
-                              .reset();
-                        }
-                      : null,
+                  onPressed: customized ? _useDefaultBranding : null,
                   icon: const Icon(Icons.restart_alt_outlined),
                   label: const Text('Padrão SoloForte'),
                 ),
               ],
             ),
-            if (hasCustomLogo) ...[
+            if (hasDraftLogo) ...[
               const SizedBox(height: 12),
               TextButton.icon(
-                onPressed: () =>
-                    ref.read(reportBrandingProvider.notifier).clearLogo(),
+                onPressed: () => setState(() {
+                  _pickedLogoPath = null;
+                  _removeLogo = true;
+                }),
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Remover logo'),
               ),
             ],
+            const SizedBox(height: 24),
+            if (dirty) ...[
+              Text(
+                'Você tem alterações não salvas.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: context.premiumTextSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: dirty && !_saving ? _save : null,
+                child: const Text('Salvar'),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
+  void _useDefaultBranding() {
+    setState(() {
+      _brandNameController.clear();
+      _nameEdited = _savedName().isNotEmpty;
+      _pickedLogoPath = null;
+      _removeLogo = true;
+    });
+  }
+
+  Future<void> _save() async {
+    SoloforteKeyboardDismiss.dismiss();
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(reportBrandingProvider.notifier)
+          .save(
+            brandName: _brandNameController.text,
+            newLogoPath: _pickedLogoPath,
+            removeLogo: _removeLogo,
+          );
+      if (!mounted) return;
+      setState(() {
+        _nameEdited = false;
+        _pickedLogoPath = null;
+        _removeLogo = false;
+        _brandNameController.text = _savedName();
+      });
+      _showMessage('Salvo. Já vale para o login e os próximos relatórios.');
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(userFacingError(e, action: 'Não deu para salvar'));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _pickLogo(ImageSource source) async {
     try {
       final result = await ref
           .read(reportBrandingProvider.notifier)
-          .updateLogo(source);
+          .pickLogo(source);
       if (!mounted) return;
+      if (result.path != null) {
+        setState(() {
+          _pickedLogoPath = result.path;
+          _removeLogo = false;
+        });
+      }
       final message = result.error ?? result.warning;
-      if (message == null || message.isEmpty) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      if (message != null && message.isNotEmpty) _showMessage(message);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            userFacingError(e, action: 'Não deu para salvar o logo'),
-          ),
-        ),
-      );
+      _showMessage(userFacingError(e, action: 'Não deu para abrir o logo'));
     }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
 class _PreviewCard extends StatelessWidget {
   final String displayName;
-  final String? customLogoSource;
+  final String? logoPath;
   final bool customized;
 
   const _PreviewCard({
     required this.displayName,
-    required this.customLogoSource,
+    required this.logoPath,
     required this.customized,
   });
 
   @override
   Widget build(BuildContext context) {
-    final issuerImage = customLogoSource != null
+    // Como no relatório: só aparece o que o usuário preencheu.
+    final DecorationImage? issuerImage = logoPath != null
         ? DecorationImage(
-            image: customLogoSource!.startsWith('http')
-                ? NetworkImage(customLogoSource!)
-                : FileImage(File(customLogoSource!)),
+            image: FileImage(File(logoPath!)),
             fit: BoxFit.contain,
           )
+        : customized
+        ? null
         : const DecorationImage(
             image: AssetImage('assets/images/soloforte_logo.png'),
             fit: BoxFit.contain,
@@ -237,27 +312,30 @@ class _PreviewCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: context.premiumBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  image: issuerImage,
+              if (issuerImage != null) ...[
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: context.premiumBackground,
+                    borderRadius: BorderRadius.circular(12),
+                    image: issuerImage,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      displayName,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    if (displayName.isNotEmpty) ...[
+                      Text(
+                        displayName,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                    ),
-                    const SizedBox(height: 2),
+                      const SizedBox(height: 2),
+                    ],
                     Text(
                       customized
                           ? 'Cabeçalho com identidade personalizada'

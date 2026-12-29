@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,9 +11,7 @@ import 'package:soloforte_app/core/services/sync_orchestrator.dart';
 import 'package:soloforte_app/core/services/sync_service.dart';
 import 'package:soloforte_app/core/state/side_menu_state.dart';
 import 'package:soloforte_app/modules/planos/domain/entities/user_plan.dart';
-import 'package:soloforte_app/modules/planos/domain/plano_cache_unavailable_exception.dart';
 import 'package:soloforte_app/modules/planos/presentation/providers/plano_providers.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import 'package:soloforte_app/modules/settings/domain/entities/user_profile.dart';
 import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/settings_providers.dart';
@@ -34,7 +30,7 @@ void main() {
       expect(find.text('Clima'), findsNothing);
       expect(find.text('Configurações'), findsOneWidget);
       expect(find.text('Minha propriedade'), findsOneWidget);
-      expect(find.text('Meu Plano'), findsOneWidget);
+      expect(find.text('Meu Plano'), findsNothing);
       expect(find.text('Sincronizar agora'), findsNothing);
       expect(find.byKey(const Key('side_menu_sync_button')), findsOneWidget);
       expect(find.text('Agenda'), findsNothing);
@@ -116,28 +112,20 @@ void main() {
 
     for (final testCase in [
       (
-        key: const Key('side_menu_quick_visitas'),
-        expectedUri: AppRoutes.agenda,
-      ),
-      (
-        key: const Key('side_menu_quick_clientes'),
-        expectedUri: AppRoutes.clients,
-      ),
-      (
-        key: const Key('side_menu_quick_carteira'),
-        expectedUri: AppRoutes.carteira,
-      ),
-      (
-        key: const Key('side_menu_quick_relatorios'),
-        expectedUri: AppRoutes.reports,
-      ),
-      (
         key: const Key('side_menu_quick_nova_visita'),
         expectedUri: '${AppRoutes.agenda}?novoEvento=true',
       ),
       (
         key: const Key('side_menu_quick_novo_cliente'),
         expectedUri: AppRoutes.clientNew,
+      ),
+      (
+        key: const Key('side_menu_quick_meu_plano'),
+        expectedUri: AppRoutes.meuPlano,
+      ),
+      (
+        key: const Key('side_menu_quick_indicacoes'),
+        expectedUri: AppRoutes.planosIndicacoes,
       ),
     ]) {
       testWidgets('${testCase.key} navega para ${testCase.expectedUri}', (
@@ -257,57 +245,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final testCase in [
-      (
-        name: 'rede',
-        error: const SocketException('Failed host lookup'),
-        subtitle: 'Sem conexão',
-      ),
-      (
-        name: 'sessão',
-        error: const AuthException('JWT expired'),
-        subtitle: 'Sessão expirada — toque para abrir',
-      ),
-      (
-        name: 'genérico',
-        error: const PlanoCacheUnavailableException(expired: false),
-        subtitle: 'Toque para tentar de novo',
-      ),
-    ]) {
-      testWidgets(
-        'Meu Plano em erro (${testCase.name}) mostra subtítulo e abre o módulo',
-        (tester) async {
-          var loads = 0;
-          final router = await _pumpSideMenu(
-            tester,
-            profile: _profile(role: 'produtor'),
-            planoOverride: (ref) async {
-              loads++;
-              throw testCase.error;
-            },
-          );
-
-          expect(find.text('Meu Plano'), findsOneWidget);
-          expect(find.text(testCase.subtitle), findsOneWidget);
-          final loadsBefore = loads;
-
-          await _tapQuickAction(tester, find.text('Meu Plano'));
-
-          expect(find.text('meu-plano-destino'), findsOneWidget);
-          expect(
-            router
-                .routerDelegate
-                .currentConfiguration
-                .matches
-                .last
-                .matchedLocation,
-            AppRoutes.meuPlano,
-          );
-          expect(loads, greaterThan(loadsBefore));
-        },
-      );
-    }
-
     testWidgets('sincronizando mostra o progresso e esconde o ícone', (
       tester,
     ) async {
@@ -399,8 +336,13 @@ void main() {
       expect(decodeSideMenuQuickAccess(null), SideMenuQuickAction.values);
       expect(decodeSideMenuQuickAccess(const []), isEmpty);
       expect(
-        decodeSideMenuQuickAccess(const ['clientes', 'nope', 'clientes']),
-        [SideMenuQuickAction.clientes],
+        decodeSideMenuQuickAccess(const ['meu_plano', 'nope', 'meu_plano']),
+        [SideMenuQuickAction.meuPlano],
+      );
+      // Ids aposentados (já estão no Menu principal) não deixam o bloco vazio.
+      expect(
+        decodeSideMenuQuickAccess(const ['clientes', 'carteira']),
+        SideMenuQuickAction.values,
       );
     });
   });

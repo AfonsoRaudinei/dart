@@ -23,6 +23,7 @@ import 'package:soloforte_app/core/contracts/marketing_case_reports_list_provide
 import 'package:soloforte_app/modules/consultoria/occurrences/data/occurrence_repository.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/domain/occurrence.dart';
 import 'package:soloforte_app/modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
+import 'package:soloforte_app/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/models/relatorio_status.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/presentation/relatorios_page.dart';
 import 'package:soloforte_app/modules/consultoria/relatorios/providers/relatorio_combinado_providers.dart';
@@ -231,6 +232,17 @@ void main() {
     await _pumpActionFrame(tester);
 
     expect(find.text('Talhão 3'), findsOneWidget);
+    // Salvar fica no fim do formulário e rola junto com ele.
+    await tester.scrollUntilVisible(
+      find.text('Salvar alterações'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(OccurrenceCreationSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.text('Salvar alterações'));
     await _pumpActionFrame(tester);
 

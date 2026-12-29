@@ -284,6 +284,76 @@ void main() {
       expect(simplified.coordinates.first.length,
           greaterThanOrEqualTo(4)); // Triângulo + fechamento
     });
+
+    test('simplifyFreehandPolygon reduz anel denso com jitter a ≤ 48 vértices', () {
+      const corners = [
+        [-48.004, -10.004],
+        [-47.996, -10.004],
+        [-47.996, -9.996],
+        [-48.004, -9.996],
+      ];
+      final ring = <List<double>>[];
+      for (var e = 0; e < 4; e++) {
+        final a = corners[e];
+        final b = corners[(e + 1) % 4];
+        for (var i = 0; i < 50; i++) {
+          final t = i / 50;
+          final jitter = (i.isEven ? 1.0 : -1.0) * 0.000012;
+          ring.add([
+            a[0] + (b[0] - a[0]) * t + jitter,
+            a[1] + (b[1] - a[1]) * t + jitter,
+          ]);
+        }
+      }
+      ring.add(List<double>.from(ring.first));
+
+      final simplified = DrawingUtils.simplifyFreehandPolygon(
+        DrawingPolygon(coordinates: [ring]),
+      );
+      final out = simplified.coordinates.first;
+      expect(out.first[0], equals(out.last[0]));
+      expect(out.first[1], equals(out.last[1]));
+      expect(out.length - 1, lessThanOrEqualTo(48));
+      expect(out.length - 1, lessThan(ring.length - 1));
+    });
+
+    test('simplifyFreehandPolygon mantém quadrado simples com 4 cantos', () {
+      final polygon = DrawingPolygon(coordinates: [
+        [
+          [-48.002, -10.002],
+          [-47.998, -10.002],
+          [-47.998, -9.998],
+          [-48.002, -9.998],
+          [-48.002, -10.002],
+        ],
+      ]);
+
+      final simplified = DrawingUtils.simplifyFreehandPolygon(polygon);
+      final out = simplified.coordinates.first;
+      expect(out.first[0], equals(out.last[0]));
+      expect(out.first[1], equals(out.last[1]));
+      expect(out.length - 1, equals(4));
+    });
+
+    test('simplifyGeometry no quadrado simples continua como hoje', () {
+      final polygon = DrawingPolygon(coordinates: [
+        [
+          [-48.002, -10.002],
+          [-47.998, -10.002],
+          [-47.998, -9.998],
+          [-48.002, -9.998],
+          [-48.002, -10.002],
+        ],
+      ]);
+
+      final simplified =
+          DrawingUtils.simplifyGeometry(polygon) as DrawingPolygon;
+      expect(simplified.coordinates.first.length, greaterThanOrEqualTo(4));
+      expect(
+        simplified.coordinates.first.length,
+        equals(polygon.coordinates.first.length),
+      );
+    });
   });
 
   group('DrawingUtils - Geração de ID', () {

@@ -25,11 +25,7 @@ class _FakeFarmLookup implements IFarmLookup {
   @override
   Future<FarmSummary?> findById(String farmId) async {
     if (farmId == 'f1') {
-      return const FarmSummary(
-        id: 'f1',
-        clientId: 'c1',
-        name: 'Fazenda Norte',
-      );
+      return const FarmSummary(id: 'f1', clientId: 'c1', name: 'Fazenda Norte');
     }
     return null;
   }
@@ -73,13 +69,20 @@ void main() {
       endTime: const TimeOfDay(hour: 10, minute: 0),
     );
 
-    final html = await AgendaPlanejamentoHtmlService(
-      _FakeClientLookup(),
-      _FakeFarmLookup(),
-    ).renderWeekHtml(
-      events: [event],
-      weekStart: weekStart,
-      consultantName: 'Agronomo Teste',
+    final html =
+        await AgendaPlanejamentoHtmlService(
+          _FakeClientLookup(),
+          _FakeFarmLookup(),
+        ).renderWeekHtml(
+          events: [event],
+          weekStart: weekStart,
+          consultantName: 'Agronomo Teste',
+          reportBrandName: 'Agro Forte Consultoria',
+        );
+
+    expect(
+      html,
+      contains('<span class="sf-issuer-name">Agro Forte Consultoria</span>'),
     );
 
     expect(html, contains('Planejamento Semanal'));
