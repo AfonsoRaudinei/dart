@@ -14,6 +14,7 @@ class ActiveVisitContext {
     this.fieldAreaHa,
     this.city,
     this.state,
+    this.crop,
   });
 
   final String sessionId;
@@ -26,6 +27,9 @@ class ActiveVisitContext {
   final double? fieldAreaHa;
   final String? city;
   final String? state;
+
+  /// Cultura do talhão, quando conhecida (ex.: soja).
+  final String? crop;
 
   String? get producerFarmLabel {
     final parts = [

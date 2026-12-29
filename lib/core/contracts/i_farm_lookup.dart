@@ -5,12 +5,16 @@ class FarmSummary {
   final String clientId;
   final String name;
   final double? areaHa;
+  final String? city;
+  final String? state;
 
   const FarmSummary({
     required this.id,
     required this.clientId,
     required this.name,
     this.areaHa,
+    this.city,
+    this.state,
   });
 }
 

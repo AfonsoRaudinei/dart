@@ -145,6 +145,7 @@ class _NovoCaseSheetState extends ConsumerState<NovoCaseSheet> {
       _localizacaoCtrl.text = initialContext.locationLabel ?? '';
       _nomeTalhaoCtrl.text = initialContext.fieldName ?? '';
       _tamanhoHaCtrl.text = initialContext.fieldAreaHa?.toString() ?? '';
+      _culturaCtrl.text = initialContext.crop ?? '';
     }
     _applyCampoTesteSeed(widget.campoTeste);
   }
