@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../core/contracts/i_marketing_case_reports_lookup.dart';
 import '../../../core/contracts/marketing_case_report_snapshot.dart';
 import '../../../core/contracts/i_occurrence_access_reader_provider.dart';
 import '../../../core/html_templates/marketing_html_renderer.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/session/local_session_identity.dart';
 import '../../../core/session/user_role.dart';
 import '../../../core/ui/sheets/soloforte_sheet.dart';
@@ -16,6 +18,7 @@ import '../domain/entities/marketing_case.dart';
 import '../domain/enums/marketing_case_status.dart';
 import '../domain/marketing_case_visibility.dart';
 import '../domain/marketing_visibility_policy.dart';
+import '../presentation/providers/campo_teste_edicao_pedido.dart';
 import '../presentation/providers/marketing_providers.dart';
 import '../presentation/widgets/draft_saved_sheet.dart';
 import '../presentation/widgets/edit_case_sheet.dart';
@@ -254,6 +257,18 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
       builder: (sheetContext) => EditCaseSheet(
         caso: item,
         onClose: () => Navigator.of(sheetContext).pop(),
+        onDesenharCampoTeste: () {
+          _ref
+              .read(campoTesteEdicaoPedidoProvider.notifier)
+              .state = CampoTesteEdicaoPedido(
+            caseId: item.id,
+            tipo: item.tipo,
+            lat: item.lat,
+            lng: item.lng,
+          );
+          Navigator.of(sheetContext).pop();
+          if (context.mounted) GoRouter.of(context).go(AppRoutes.map);
+        },
         onSalvar: (updatedCase) async {
           await _ref
               .read(marketingCasesProvider.notifier)

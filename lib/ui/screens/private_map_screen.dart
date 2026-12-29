@@ -33,7 +33,10 @@ import '../../modules/dashboard/providers/location_providers.dart';
 import '../../modules/dashboard/services/location_service.dart';
 import '../../modules/consultoria/occurrences/domain/occurrence.dart' as occ;
 import '../../modules/consultoria/occurrences/presentation/controllers/occurrence_controller.dart';
+import '../../core/contracts/i_marketing_case_reports_lookup_provider.dart';
 import '../../modules/marketing/domain/entities/campo_teste_case_seed.dart';
+import '../../modules/marketing/domain/enums/case_tipo.dart';
+import '../../modules/marketing/presentation/providers/campo_teste_edicao_pedido.dart';
 import '../../modules/marketing/presentation/providers/marketing_providers.dart';
 import '../components/map/map_camera_ease.dart';
 import '../components/map/map_offline_download_sheet.dart';
@@ -111,6 +114,7 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
 
       ref.read(marketingCasesProvider.notifier).load();
       ref.read(locationStateProvider.notifier).init();
+      _consumeCampoTesteEdicaoPedido();
       // Volta da story: a câmera é do case, o GPS não pode passar por cima.
       if (ref.read(storyReturnPointProvider) == null) {
         _requestLocationPermission(centerOnUser: !_restoreSessionCameraOnBoot);
@@ -595,6 +599,44 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
       ref.read(preferencesServiceProvider),
     ).recordUsed(DateTime.now());
     _openMapMarkSheet(latLng);
+  }
+
+  /// Editar case pediu o desenho do campo de teste: arma o polígono e guarda
+  /// o case para vincular o desenho quando você salvar.
+  void _consumeCampoTesteEdicaoPedido() {
+    final pedido = ref.read(campoTesteEdicaoPedidoProvider);
+    if (pedido == null || !mounted) return;
+    ref.read(campoTesteEdicaoPedidoProvider.notifier).state = null;
+    final posicao = LatLng(pedido.lat, pedido.lng);
+    ref
+        .read(campoTesteCaseResumeProvider.notifier)
+        .state = CampoTesteCaseResume(
+      kind: pedido.tipo == CaseTipo.resultado
+          ? CampoTesteCaseKind.resultado
+          : CampoTesteCaseKind.avaliacao,
+      fallbackPosition: posicao,
+      editCaseId: pedido.caseId,
+    );
+    _mapController.move(posicao, 17);
+    unawaited(MapSheetController.armCampoTeste(context, ref, _setSheetState));
+  }
+
+  /// Desenho salvo para um case existente: vincula e reabre o Editar case.
+  Future<void> _vincularCampoTesteAoCase(CampoTesteCaseOpenRequest r) async {
+    final caseId = r.editCaseId!;
+    final vinculado = await ref
+        .read(marketingCasesProvider.notifier)
+        .vincularCampoTeste(caseId, r.seed);
+    if (!mounted) return;
+    if (!vinculado) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não encontrei o case para vincular.')),
+      );
+      return;
+    }
+    await ref
+        .read(marketingCaseReportsLookupProvider)
+        .showEditSheet(context, caseId);
   }
 
   void _openMapMarkSheet(
@@ -1131,6 +1173,13 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
     final pinCorrectionActive =
         ref.watch(pinPositionCorrectionProvider) != null;
 
+    ref.listen(campoTesteEdicaoPedidoProvider, (previous, next) {
+      if (next == null) return;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _consumeCampoTesteEdicaoPedido(),
+      );
+    });
+
     ref.listen(campoTesteCaseOpenRequestProvider, (previous, next) {
       if (next == null) return;
       final request = next;
@@ -1138,6 +1187,10 @@ class _PrivateMapScreenState extends ConsumerState<PrivateMapScreen> {
         if (!mounted) return;
         if (ref.read(campoTesteCaseOpenRequestProvider) != request) return;
         ref.read(campoTesteCaseOpenRequestProvider.notifier).state = null;
+        if (request.editCaseId != null) {
+          unawaited(_vincularCampoTesteAoCase(request));
+          return;
+        }
         _openMapMarkSheet(
           request.position,
           initialKind: request.kind == CampoTesteCaseKind.resultado

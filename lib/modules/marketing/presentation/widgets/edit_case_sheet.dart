@@ -27,6 +27,7 @@ import '../providers/marketing_providers.dart';
 import 'case_selectors_widget.dart';
 import 'edit_case_resultado_fields.dart';
 import 'edit_case_sanitize.dart';
+import 'edit_case_campo_teste_section.dart';
 import 'marketing_produtor_field.dart';
 import 'novo_case_antes_depois_section.dart';
 import 'novo_case_form_helpers.dart';
@@ -37,11 +38,16 @@ class EditCaseSheet extends ConsumerStatefulWidget {
   final VoidCallback onClose;
   final Future<void> Function(MarketingCase) onSalvar;
 
+  /// Leva ao mapa para desenhar o campo de teste de um case sem teste.
+  /// Nulo esconde o botão (host sem acesso ao mapa).
+  final VoidCallback? onDesenharCampoTeste;
+
   const EditCaseSheet({
     super.key,
     required this.caso,
     required this.onClose,
     required this.onSalvar,
+    this.onDesenharCampoTeste,
   });
 
   @override
@@ -682,18 +688,14 @@ class _EditCaseSheetState extends ConsumerState<EditCaseSheet> {
                     ).textTheme.bodySmall?.copyWith(color: v.subtitleColor),
                   ),
                   const SizedBox(height: 20),
-                  if (resultado && widget.caso.drawingId != null) ...[
-                    novoCaseSectionLabel('Campo de teste'),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${_nomeTalhaoCtrl.text.trim().isEmpty ? 'Teste' : _nomeTalhaoCtrl.text.trim()}'
-                      ' · ${_tamanhoHaCtrl.text.trim()} ha',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: titleColor),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+                  EditCaseCampoTesteSection(
+                    vinculado: widget.caso.drawingId != null,
+                    resumo:
+                        '${_nomeTalhaoCtrl.text.trim().isEmpty ? 'Teste' : _nomeTalhaoCtrl.text.trim()}'
+                        ' · ${_tamanhoHaCtrl.text.trim()} ha',
+                    titleColor: titleColor,
+                    onDesenhar: widget.onDesenharCampoTeste,
+                  ),
                   novoCaseSectionLabel(
                     resultado ? 'Identificação' : 'Dados principais',
                   ),
