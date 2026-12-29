@@ -92,11 +92,14 @@ void main() {
 
       expect(recorder.calls, [
         'updateProfileRole:consultor',
-        'updateUserMetadataRole:consultor',
+        'updateUserMetadataRole:consultor:role_confirmed=true',
         'invalidateProfileCache:$userId',
         'clearPendingAppleRole:$userId',
       ]);
       expect(recorder.upserts, isEmpty);
+      expect(recorder.metadataWrites, [
+        {'role': 'consultor', 'roleConfirmed': true},
+      ]);
       expect(pendingStore.isPending(userId), isFalse);
     },
   );
@@ -109,7 +112,7 @@ void main() {
     expect(recorder.calls, [
       'updateProfileRole:consultor',
       'upsertProfile:consultor',
-      'updateUserMetadataRole:consultor',
+      'updateUserMetadataRole:consultor:role_confirmed=true',
       'invalidateProfileCache:$userId',
       'clearPendingAppleRole:$userId',
     ]);
@@ -141,8 +144,23 @@ void main() {
 
       expect(recorder.calls, [
         'updateProfileRole:consultor',
-        'updateUserMetadataRole:consultor',
+        'updateUserMetadataRole:consultor:role_confirmed=true',
         'invalidateProfileCache:$userId',
+      ]);
+      expect(pendingStore.isPending(userId), isTrue);
+    },
+  );
+
+  test(
+    'se o metadata falhar, o pendente permanece e o cache não é limpo',
+    () async {
+      recorder.failMetadataUpdate = true;
+
+      await expectLater(confirm('consultor'), throwsA(isA<StateError>()));
+
+      expect(recorder.calls, [
+        'updateProfileRole:consultor',
+        'updateUserMetadataRole:consultor:role_confirmed=true',
       ]);
       expect(pendingStore.isPending(userId), isTrue);
     },
@@ -238,8 +256,10 @@ class _ConfirmRecorder {
   final PendingAppleRoleStore pendingStore;
   int updateRows;
   bool failCacheDelete = false;
+  bool failMetadataUpdate = false;
   final List<String> calls = <String>[];
   final List<Map<String, String>> upserts = <Map<String, String>>[];
+  final List<Map<String, Object>> metadataWrites = <Map<String, Object>>[];
 
   Future<int> updateProfileRole({
     required String userId,
@@ -265,8 +285,15 @@ class _ConfirmRecorder {
     });
   }
 
-  Future<void> updateUserMetadataRole(String role) async {
-    calls.add('updateUserMetadataRole:$role');
+  Future<void> updateUserMetadataRole({
+    required String role,
+    required bool roleConfirmed,
+  }) async {
+    calls.add('updateUserMetadataRole:$role:role_confirmed=$roleConfirmed');
+    metadataWrites.add({'role': role, 'roleConfirmed': roleConfirmed});
+    if (failMetadataUpdate) {
+      throw StateError('metadata update failed');
+    }
   }
 
   Future<void> invalidateProfileCache(String userId) async {
