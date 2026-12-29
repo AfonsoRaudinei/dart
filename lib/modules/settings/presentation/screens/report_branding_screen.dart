@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../ui/theme/premium/design_tokens.dart';
 import 'package:soloforte_app/core/html_templates/relatorio_html_renderer.dart';
 import 'package:soloforte_app/core/html_templates/report_header_band.dart';
+import 'package:soloforte_app/core/extensions/context_extensions.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
 import '../../domain/settings_models.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
@@ -74,7 +75,13 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
       ),
       body: SoloforteKeyboardDismiss(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          // Folga do SmartButton global: a chave da faixa fica no fim da lista.
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            16 + context.fabSafeBottomPadding,
+          ),
           children: [
             _PreviewCard(
               displayName: displayName,
@@ -165,7 +172,6 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
               branding: branding,
               logoSource: hasCustomLogo ? customLogoPath : null,
             ),
-            const SizedBox(height: 24),
           ],
         ),
       ),
