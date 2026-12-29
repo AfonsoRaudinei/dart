@@ -14,7 +14,7 @@ class MarketingSemMetalPin extends StatelessWidget {
 
   static const double size = 40;
   static const double _borderWidth = 2.5;
-  static const double _logoPadding = 6;
+  static const double _logoPadding = 3;
 
   final CaseTipo tipo;
   final VoidCallback? onTap;
