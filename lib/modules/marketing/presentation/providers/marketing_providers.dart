@@ -12,6 +12,7 @@ import '../../../planos/presentation/providers/plano_providers.dart';
 import '../../data/repositories/i_marketing_case_repository.dart';
 import '../../data/repositories/marketing_case_repository_impl.dart';
 import '../../data/services/marketing_sync_service.dart';
+import '../../domain/entities/campo_teste_case_seed.dart';
 import '../../domain/entities/marketing_case.dart';
 import '../../domain/enums/marketing_case_status.dart';
 import '../../domain/enums/plano_marketing.dart';
@@ -632,6 +633,26 @@ class MarketingCasesNotifier
         }
       }
     }
+  }
+
+  /// Vincula o polígono de teste recém-desenhado a um case que já existe.
+  /// Nome e área do talhão só entram quando o case ainda não os tem.
+  Future<bool> vincularCampoTeste(
+    String caseId,
+    CampoTesteCaseSeed seed,
+  ) async {
+    final cases = state.valueOrNull ?? [];
+    final atual = cases.where((c) => c.id == caseId).firstOrNull;
+    if (atual == null) return false;
+    final nome = atual.nomeTalhao?.trim() ?? '';
+    await updateCase(
+      atual.copyWith(
+        drawingId: seed.drawingId,
+        nomeTalhao: nome.isEmpty ? seed.nome : null,
+        tamanhoHa: atual.tamanhoHa ?? seed.areaHa,
+      ),
+    );
+    return true;
   }
 
   /// Atualiza um case existente mantendo o fluxo offline-first.
