@@ -18,7 +18,8 @@ typedef AppleRoleProfileUpsert =
       required String updatedAt,
     });
 
-typedef AppleRoleMetadataUpdate = Future<void> Function(String role);
+typedef AppleRoleMetadataUpdate =
+    Future<void> Function({required String role, required bool roleConfirmed});
 
 typedef AppleRoleCacheInvalidate = Future<void> Function(String userId);
 
@@ -27,8 +28,9 @@ typedef AppleRolePendingClear = Future<void> Function(String userId);
 /// Sequência de [SessionController.confirmAppleRoleChoice], com passos injetados.
 ///
 /// Ordem: recusa papel desconhecido → `perfis.role` (upsert se 0 linhas) →
-/// `user_metadata.role` → apaga `user_profile_cache` → só então limpa o
-/// flag pendente. Se o cache falhar, o pendente permanece.
+/// `user_metadata.role` + `role_confirmed` no mesmo update → apaga
+/// `user_profile_cache` → só então limpa o flag pendente. Se o metadata
+/// ou o cache falhar, o pendente permanece.
 Future<void> confirmAppleRoleChoiceSequence({
   required String role,
   required String? userId,
@@ -64,7 +66,7 @@ Future<void> confirmAppleRoleChoiceSequence({
     );
   }
 
-  await updateUserMetadataRole(chosen.value);
+  await updateUserMetadataRole(role: chosen.value, roleConfirmed: true);
 
   try {
     await invalidateProfileCache(id);

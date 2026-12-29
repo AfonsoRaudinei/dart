@@ -550,8 +550,7 @@ class AuthService extends _$AuthService {
     return isAppleRoleChoicePending(
       hasLocalPendingFlag: store?.isPending(user.id) ?? false,
       hasAppleIdentity: assumeAppleIdentity || userHasAppleIdentity(user),
-      metadataRole: user.userMetadata?['role'] as String?,
-      createdAt: DateTime.tryParse(user.createdAt),
+      roleConfirmed: isAppleRoleConfirmed(user.userMetadata?['role_confirmed']),
     );
   }
 
