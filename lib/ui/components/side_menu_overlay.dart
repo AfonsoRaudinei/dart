@@ -16,8 +16,6 @@ import 'package:soloforte_app/core/state/side_menu_state.dart';
 import 'package:soloforte_app/ui/components/side_menu_quick_access.dart';
 import 'package:soloforte_app/modules/planos/domain/entities/user_plan.dart';
 import 'package:soloforte_app/modules/planos/domain/enums/plano_tipo.dart';
-import 'package:soloforte_app/modules/planos/domain/plano_cache_unavailable_exception.dart';
-import 'package:soloforte_app/modules/planos/presentation/providers/plano_providers.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/settings_providers.dart';
 import 'package:soloforte_app/modules/settings/presentation/providers/user_profile_provider.dart';
 
@@ -53,16 +51,15 @@ Color _menuIconColor(BuildContext context) =>
 
 class _MenuIcon extends StatelessWidget {
   final IconData icon;
-  final Color? color;
 
-  const _MenuIcon(this.icon, {this.color});
+  const _MenuIcon(this.icon);
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: 24,
       height: 24,
-      child: Icon(icon, size: 22, color: color ?? _menuIconColor(context)),
+      child: Icon(icon, size: 22, color: _menuIconColor(context)),
     );
   }
 }
@@ -140,7 +137,13 @@ class SideMenuOverlay extends ConsumerWidget {
                     _buildHeader(context, ref),
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+                        key: const Key('side_menu_scroll'),
+                        padding: EdgeInsets.fromLTRB(
+                          14,
+                          14,
+                          14,
+                          28 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         child: _SideMenuContent(role: role),
                       ),
                     ),
@@ -521,164 +524,6 @@ String buildIndicacaoSubtitle(UserPlan plano, int indicacoesValidadas) {
       return '$indicacoesValidadas/10 para Ouro';
     case PlanoTipo.ouro:
       return '';
-  }
-}
-
-class _MenuPlanoBadgeItem extends ConsumerWidget {
-  const _MenuPlanoBadgeItem();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final planoAsync = ref.watch(planoAtivoProvider);
-
-    return planoAsync.when(
-      loading: () => const _AccountActionItem(
-        icon: Icons.workspace_premium_rounded,
-        label: 'Meu Plano',
-        subtitle: 'Carregando...',
-        showDivider: false,
-      ),
-      data: (plano) => _buildData(plano),
-      error: (error, _) => _buildError(context, ref, error),
-    );
-  }
-
-  Widget _buildData(UserPlan? plano) {
-    String subtitle;
-    String targetRoute = AppRoutes.meuPlano;
-
-    if (plano == null) {
-      subtitle = 'Sem plano';
-      targetRoute = AppRoutes.meuPlano;
-    } else if (plano.id == 'free') {
-      subtitle = 'Sem plano pago';
-    } else if (plano.expirado) {
-      subtitle = 'Plano expirado';
-      targetRoute = AppRoutes.meuPlano;
-    } else if (plano.expiraEmBreve) {
-      subtitle = '⚠️ Expira em ${plano.diasRestantes} dia(s)';
-    } else {
-      subtitle = '${plano.plano.label} · ${plano.diasRestantesLabel}';
-    }
-
-    return _MenuItem(
-      icon: Icons.workspace_premium_rounded,
-      label: 'Meu Plano',
-      subtitle: subtitle,
-      route: targetRoute,
-      showDivider: false,
-    );
-  }
-
-  Widget _buildError(BuildContext context, WidgetRef ref, Object error) {
-    final errorText = error.toString().toLowerCase();
-    final isNetwork =
-        errorText.contains('socketexception') ||
-        errorText.contains('failed host lookup') ||
-        errorText.contains('network is unreachable') ||
-        errorText.contains('connection refused') ||
-        errorText.contains('no address associated') ||
-        errorText.contains('networkrequestfailed');
-    final isSession = isPlanoSessionOrRlsError(error);
-
-    final subtitle = isNetwork
-        ? 'Sem conexão'
-        : isSession
-        ? 'Sessão expirada — toque para abrir'
-        : 'Toque para tentar de novo';
-
-    return _AccountActionItem(
-      icon: isNetwork ? Icons.wifi_off_outlined : Icons.error_outline,
-      label: 'Meu Plano',
-      subtitle: subtitle,
-      iconColor: Theme.of(context).colorScheme.error,
-      trailingIcon: Icons.refresh,
-      showDivider: false,
-      onTap: () {
-        ref.invalidate(planoAtivoProvider);
-        ref.read(sideMenuOpenProvider.notifier).state = false;
-        final router = GoRouter.of(context);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          router.push(AppRoutes.meuPlano);
-        });
-      },
-    );
-  }
-}
-
-class _AccountActionItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? subtitle;
-  final Color? iconColor;
-  final IconData? trailingIcon;
-  final VoidCallback? onTap;
-  final bool showDivider;
-
-  const _AccountActionItem({
-    required this.icon,
-    required this.label,
-    this.subtitle,
-    this.iconColor,
-    this.trailingIcon,
-    this.onTap,
-    this.showDivider = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final effectiveIconColor = iconColor ?? _menuAccent(context);
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(15),
-      onTap: onTap,
-      child: Column(
-        children: [
-          SizedBox(
-            height: 57,
-            child: Row(
-              children: [
-                const SizedBox(width: 16),
-                _MenuIcon(icon, color: iconColor),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.outline,
-                            fontSize: 10,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (trailingIcon != null)
-                  Icon(trailingIcon, color: effectiveIconColor, size: 19),
-                const SizedBox(width: 16),
-              ],
-            ),
-          ),
-          if (showDivider) const Divider(height: 1, thickness: 0.5, indent: 54),
-        ],
-      ),
-    );
   }
 }
 

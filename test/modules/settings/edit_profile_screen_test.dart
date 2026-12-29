@@ -289,6 +289,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      await tester.tap(
+        find.byKey(const Key('settings_accordion_header_conta')),
+      );
+      await tester.pumpAndSettle();
       final editButton = find.widgetWithText(OutlinedButton, 'Editar perfil');
       await tester.ensureVisible(editButton);
       await tester.pump(const Duration(milliseconds: 500));
@@ -315,6 +319,51 @@ void main() {
         AppRoutes.settings,
       );
       expect(find.text('Nome Atualizado'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen não mostra itens sem função e guarda Excluir conta em Conta',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final repo = _FakeUserProfileRepository(_profile(fullName: 'Raudyney'));
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            userProfileRepositoryProvider.overrideWith((ref) => repo),
+            settingsRepositoryProvider.overrideWith(
+              (ref) => SettingsRepository(prefs),
+            ),
+            preferencesServiceProvider.overrideWithValue(
+              PreferencesService(prefs),
+            ),
+            sessionControllerProvider.overrideWith(
+              _AuthenticatedSessionController.new,
+            ),
+          ],
+          child: const MaterialApp(home: SettingsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notificações'), findsNothing);
+      expect(find.text('Limpar cache'), findsNothing);
+      expect(find.text('Excluir minha conta'), findsNothing);
+      expect(find.text('Sair do aplicativo'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const Key('settings_accordion_header_conta')),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Excluir minha conta'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Excluir minha conta'), findsOneWidget);
     },
   );
 }

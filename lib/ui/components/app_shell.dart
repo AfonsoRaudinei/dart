@@ -27,7 +27,9 @@ REGRAS:
 ════════════════════════════════════════════════════════════════════
 */
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:app_links/app_links.dart';
@@ -37,13 +39,80 @@ import '../../core/session/auth_deep_link.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/session/session_models.dart';
 import '../../core/utils/app_logger.dart';
+import '../../core/state/map_ui_providers.dart';
 import '../../core/state/side_menu_state.dart';
 import '../../core/state/story_chrome_state.dart';
 import '../../modules/consultoria/clients/presentation/farm_map_download_controller.dart';
+import '../../modules/consultoria/occurrences/presentation/coordinators/occurrence_close_coordinator.dart';
+import '../../modules/consultoria/occurrences/presentation/providers/occurrence_draft_provider.dart';
+import '../../modules/drawing/presentation/coordinators/drawing_close_coordinator.dart';
+import '../../modules/drawing/presentation/providers/drawing_provider.dart';
+import 'map/map_sheet_state.dart';
+import '../screens/map/providers/occurrence_form_guard_provider.dart';
 import 'public_map/public_access_cta_policy.dart';
 import 'side_menu_overlay.dart';
 import 'smart_button.dart';
 import '../../modules/dashboard/services/location_service.dart';
+
+/// Passo do Voltar Android no shell. iOS não usa esta ordem.
+@visibleForTesting
+enum AndroidShellBackStep {
+  dismissKeyboard,
+  closeModal,
+  closeSideMenu,
+  goToMap,
+  exitApp,
+}
+
+/// Ordem Map-First do Voltar Android: teclado, overlay, menu, `/map`, sair.
+@visibleForTesting
+AndroidShellBackStep resolveAndroidShellBackStep({
+  required bool keyboardOpen,
+  required bool modalOpen,
+  required bool mapSheetOpen,
+  required bool sideMenuOpen,
+  required bool isOnMap,
+}) {
+  if (keyboardOpen) return AndroidShellBackStep.dismissKeyboard;
+  if (modalOpen || mapSheetOpen) return AndroidShellBackStep.closeModal;
+  if (sideMenuOpen) return AndroidShellBackStep.closeSideMenu;
+  if (!isOnMap) return AndroidShellBackStep.goToMap;
+  return AndroidShellBackStep.exitApp;
+}
+
+/// Navigator aninhado do [ShellRoute] — descendente do [AppShell].
+///
+/// O `builder` do shell recebe o `context` do navigator **pai**. Por isso
+/// [Navigator.of] no AppShell resolve o raiz, não o navigator do shell.
+/// O `child` do AppShell é esse navigator aninhado; esta busca desce a árvore
+/// e devolve o primeiro [NavigatorState] encontrado.
+@visibleForTesting
+NavigatorState? findDescendantNavigatorState(BuildContext context) {
+  NavigatorState? found;
+  void visitor(Element element) {
+    if (found != null) return;
+    if (element is StatefulElement && element.state is NavigatorState) {
+      found = element.state as NavigatorState;
+      return;
+    }
+    element.visitChildElements(visitor);
+  }
+
+  context.visitChildElements(visitor);
+  return found;
+}
+
+/// Inspeciona o topo do navigator do **shell**, nunca o raiz do PopScope.
+@visibleForTesting
+bool navigatorTopRouteIsModal(NavigatorState? navigator) {
+  if (navigator == null) return false;
+  Route<dynamic>? top;
+  navigator.popUntil((route) {
+    top ??= route;
+    return true;
+  });
+  return top is PopupRoute;
+}
 
 /// Host estável do FAB global.
 ///
@@ -64,11 +133,13 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
+class _AppShellState extends ConsumerState<AppShell>
+    with WidgetsBindingObserver {
   late final AppLinks _appLinks;
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<Uri>? _deepLinkSubscription;
   String? _pendingDeepLinkType;
+  bool _androidBackInFlight = false;
 
   @override
   void initState() {
@@ -332,7 +403,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // ═══════════════════════════════════════════════════════════════
     // 2. SCAFFOLD SIMPLES (SEM DRAWER)
     // ═══════════════════════════════════════════════════════════════
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
@@ -371,5 +442,121 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       // Mapas não redimensionam com teclado (mas forms sim)
       resizeToAvoidBottomInset: false,
     );
+
+    // Voltar/gesto Android: o menu usa `go`, então não há pilha. iOS intacto.
+    final interceptAndroidBack =
+        defaultTargetPlatform == TargetPlatform.android && showShellChrome;
+    if (!interceptAndroidBack) return scaffold;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        unawaited(_handleAndroidBack());
+      },
+      child: scaffold,
+    );
+  }
+
+  Future<void> _handleAndroidBack() async {
+    if (!mounted || _androidBackInFlight) return;
+    _androidBackInFlight = true;
+    try {
+      await _handleAndroidBackBody();
+    } finally {
+      _androidBackInFlight = false;
+    }
+  }
+
+  Future<void> _handleAndroidBackBody() async {
+    if (!mounted) return;
+
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // Nunca usar Navigator.of(context) aqui: o context do AppShell é o do
+    // navigator raiz (builder do ShellRoute). maybePop nesse navigator
+    // reentra no PopScope (canPop: false).
+    final shellNavigator = findDescendantNavigatorState(context);
+    final shellCanPop = shellNavigator?.canPop() ?? false;
+    final shellTopIsModal = navigatorTopRouteIsModal(shellNavigator);
+    var modalFlag = ref.read(isModalOpenProvider);
+    if (modalFlag && !shellCanPop) {
+      // Flag stale: o modal já fechou e o shell não tem rota para pop.
+      ref.read(isModalOpenProvider.notifier).state = false;
+      modalFlag = false;
+    }
+    final modalOpen = modalFlag || shellTopIsModal;
+    final mapSheet = ref.read(mapSheetStateProvider);
+    final mapSheetOpen =
+        mapSheet != null &&
+        (mapSheet.type == MapSheetType.draw ||
+            mapSheet.type == MapSheetType.occurrences);
+    final sideMenuOpen = ref.read(sideMenuOpenProvider);
+    final path = GoRouterState.of(context).uri.path;
+    final isOnMap =
+        path == AppRoutes.map || path.startsWith('${AppRoutes.map}/');
+
+    switch (resolveAndroidShellBackStep(
+      keyboardOpen: keyboardOpen,
+      modalOpen: modalOpen,
+      mapSheetOpen: mapSheetOpen,
+      sideMenuOpen: sideMenuOpen,
+      isOnMap: isOnMap,
+    )) {
+      case AndroidShellBackStep.dismissKeyboard:
+        FocusManager.instance.primaryFocus?.unfocus();
+        return;
+      case AndroidShellBackStep.closeModal:
+        if (modalOpen) {
+          // Modal/sheet: maybePop só no navigator do shell, nunca no raiz.
+          if (shellCanPop && shellNavigator != null) {
+            await shellNavigator.maybePop();
+          }
+          return;
+        }
+        await _closeMapStackSheet(mapSheet);
+        return;
+      case AndroidShellBackStep.closeSideMenu:
+        ref.read(sideMenuOpenProvider.notifier).state = false;
+        return;
+      case AndroidShellBackStep.goToMap:
+        context.go(AppRoutes.map);
+        return;
+      case AndroidShellBackStep.exitApp:
+        await SystemNavigator.pop();
+        return;
+    }
+  }
+
+  Future<void> _closeMapStackSheet(MapSheetState? mapSheet) async {
+    if (mapSheet == null || !mounted) return;
+
+    if (mapSheet.type == MapSheetType.draw) {
+      final decision = await DrawingCloseCoordinator.handle(
+        context,
+        controller: ref.read(drawingControllerProvider),
+        intent: DrawingCloseIntent.dismissSheet,
+      );
+      if (!mounted || !decision.shouldCloseSheet) return;
+      ref.read(mapSheetStateProvider.notifier).state = null;
+      return;
+    }
+
+    if (mapSheet.type == MapSheetType.occurrences) {
+      if (mapSheet.isCreatingOccurrence) {
+        final canClose = await OccurrenceCloseCoordinator.confirmDiscardIfDirty(
+          context,
+          guard: ref.read(occurrenceFormGuardProvider),
+        );
+        if (!canClose || !mounted) return;
+        // REGRA-OCC-5: limpeza explícita ao descartar. Ler o pin ANTES de zerar.
+        final location = ref.read(pendingOccurrenceLocationProvider);
+        if (location != null) {
+          clearOccurrenceDraft(ref, location.latitude, location.longitude);
+        }
+      }
+      ref.read(pendingOccurrenceLocationProvider.notifier).state = null;
+      ref.read(occurrenceFormGuardProvider.notifier).state = null;
+      ref.read(mapSheetStateProvider.notifier).state = null;
+    }
   }
 }
