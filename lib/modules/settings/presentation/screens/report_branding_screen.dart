@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../ui/theme/premium/design_tokens.dart';
+import 'package:soloforte_app/core/html_templates/relatorio_html_renderer.dart';
+import 'package:soloforte_app/core/html_templates/report_header_band.dart';
 import 'package:soloforte_app/core/ui/keyboard_dismiss.dart';
+import '../../domain/settings_models.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
 import '../providers/settings_providers.dart';
 
@@ -114,7 +117,7 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Use PNG ou JPG, até 2 MB. O logo aparece no login e no cabeçalho dos relatórios. O rodapé continua com a marca SoloForte.',
+              'Use PNG ou JPG, até 2 MB. O logo aparece no login e no topo dos relatórios. O rodapé continua com a marca SoloForte.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: context.premiumTextSecondary,
               ),
@@ -157,6 +160,12 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
                 label: const Text('Remover logo'),
               ),
             ],
+            const SizedBox(height: 24),
+            ReportBannerSection(
+              branding: branding,
+              logoSource: hasCustomLogo ? customLogoPath : null,
+            ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -361,6 +370,290 @@ class _FooterBrandPreview extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Faixa do topo dos relatórios: arte do emissor (ou laranja padrão), corte
+/// ajustável e selo do logo sobre a faixa.
+class ReportBannerSection extends ConsumerStatefulWidget {
+  final ReportBrandingState branding;
+  final String? logoSource;
+
+  const ReportBannerSection({
+    super.key,
+    required this.branding,
+    required this.logoSource,
+  });
+
+  @override
+  ConsumerState<ReportBannerSection> createState() =>
+      _ReportBannerSectionState();
+}
+
+class _ReportBannerSectionState extends ConsumerState<ReportBannerSection> {
+  bool _busy = false;
+  double? _dragFocus;
+  double? _sourceAspect;
+  String? _measuredSource;
+  ImageStream? _sourceStream;
+  ImageStreamListener? _sourceListener;
+
+  @override
+  void dispose() {
+    _stopMeasuring();
+    super.dispose();
+  }
+
+  void _stopMeasuring() {
+    final listener = _sourceListener;
+    if (listener != null) _sourceStream?.removeListener(listener);
+    _sourceStream = null;
+    _sourceListener = null;
+  }
+
+  /// Mede a imagem original: o ajuste de altura só faz sentido quando ela é
+  /// mais alta que a faixa.
+  void _measureSource(String? path) {
+    if (path == _measuredSource) return;
+    _measuredSource = path;
+    _sourceAspect = null;
+    _stopMeasuring();
+    if (path == null || !File(path).existsSync()) return;
+    final stream = FileImage(File(path)).resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener((info, _) {
+      if (!mounted || _measuredSource != path) return;
+      final image = info.image;
+      setState(() => _sourceAspect = image.width / image.height);
+    }, onError: (_, _) {});
+    stream.addListener(listener);
+    _sourceStream = stream;
+    _sourceListener = listener;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final branding = widget.branding;
+    final bannerPath = branding.bannerPath?.trim();
+    final hasBannerFile =
+        bannerPath != null &&
+        bannerPath.isNotEmpty &&
+        File(bannerPath).existsSync();
+    final sourcePath = branding.bannerSourcePath?.trim();
+    final hasSource =
+        hasBannerFile &&
+        sourcePath != null &&
+        sourcePath.isNotEmpty &&
+        File(sourcePath).existsSync();
+    _measureSource(hasSource ? sourcePath : null);
+    final canAdjust =
+        hasSource &&
+        _sourceAspect != null &&
+        _sourceAspect! < ReportHeaderBand.aspectRatio - 0.01;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Faixa do topo',
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Troque a faixa laranja pela arte da sua empresa ou campanha. '
+          'Use ${ReportHeaderBand.recommendedWidth} × '
+          '${ReportHeaderBand.recommendedHeight} px, sem texto pequeno. A '
+          'faixa aparece no topo do relatório (HTML e PDF) e na capa do '
+          'PowerPoint.',
+          style: textTheme.bodySmall?.copyWith(
+            color: context.premiumTextSecondary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ReportBannerPreview(
+          bannerPath: hasBannerFile ? bannerPath : null,
+          sourcePath: _dragFocus != null && hasSource ? sourcePath : null,
+          focusY: _dragFocus ?? branding.bannerFocusY,
+          logoSource: branding.logoOnBanner ? widget.logoSource : null,
+        ),
+        if (canAdjust) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.height, size: 18),
+              const SizedBox(width: 8),
+              Text('Altura do corte', style: textTheme.bodyMedium),
+              Expanded(
+                child: Slider(
+                  value: (_dragFocus ?? branding.bannerFocusY).clamp(0.0, 1.0),
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _dragFocus = value),
+                  onChangeEnd: _busy ? null : _applyFocus,
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            FilledButton.icon(
+              onPressed: _busy ? null : _pickBanner,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.wallpaper_outlined),
+              label: Text(hasBannerFile ? 'Trocar arte' : 'Enviar arte'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy || !branding.hasCustomBanner
+                  ? null
+                  : () => _run(
+                      () => ref
+                          .read(reportBrandingProvider.notifier)
+                          .clearBanner(),
+                    ),
+              icon: const Icon(Icons.restart_alt_outlined),
+              label: const Text('Faixa padrão'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Mostrar logo sobre a faixa'),
+          subtitle: Text(
+            widget.logoSource != null
+                ? 'O logo fica num selo branco à esquerda. Desligue se a sua '
+                      'arte já traz o logo.'
+                : 'Envie um logo acima para ele aparecer na faixa.',
+          ),
+          value: branding.logoOnBanner,
+          onChanged: (value) =>
+              ref.read(reportBrandingProvider.notifier).setLogoOnBanner(value),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickBanner() async {
+    await _run(() async {
+      final result = await ref
+          .read(reportBrandingProvider.notifier)
+          .updateBanner(ImageSource.gallery);
+      _show(result.error ?? result.warning);
+    });
+  }
+
+  Future<void> _applyFocus(double value) async {
+    await _run(() async {
+      final result = await ref
+          .read(reportBrandingProvider.notifier)
+          .adjustBannerFocus(value);
+      _show(result.error);
+    });
+    if (mounted) setState(() => _dragFocus = null);
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      _show(userFacingError(e, action: 'Não deu para salvar a faixa'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _show(String? message) {
+    if (!mounted || message == null || message.isEmpty) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Prévia da faixa como sai no relatório: arte (ou laranja padrão) com o
+/// selo branco do logo à esquerda. Com [sourcePath], mostra o original no
+/// corte [focusY] enquanto o usuário arrasta o ajuste.
+class ReportBannerPreview extends StatelessWidget {
+  final String? bannerPath;
+  final String? sourcePath;
+  final double focusY;
+  final String? logoSource;
+
+  const ReportBannerPreview({
+    super.key,
+    required this.bannerPath,
+    required this.logoSource,
+    this.sourcePath,
+    this.focusY = 0.5,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ImageProvider art = sourcePath != null
+        ? FileImage(File(sourcePath!))
+        : bannerPath != null
+        ? FileImage(File(bannerPath!))
+        : const AssetImage(RelatorioHtmlRenderer.reportHeaderBannerAsset);
+    final logo = logoSource;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: AspectRatio(
+        aspectRatio: ReportHeaderBand.aspectRatio,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final h = constraints.maxHeight;
+            final w = constraints.maxWidth;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Image(
+                  key: const ValueKey('report-banner-art'),
+                  image: art,
+                  fit: BoxFit.cover,
+                  alignment: Alignment(0, focusY.clamp(0.0, 1.0) * 2 - 1),
+                  gaplessPlayback: true,
+                ),
+                if (logo != null)
+                  Positioned(
+                    left: w * 0.04,
+                    top: h * 0.19,
+                    height: h * 0.62,
+                    child: Container(
+                      key: const ValueKey('report-banner-logo-badge'),
+                      constraints: BoxConstraints(maxWidth: w * 0.3),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: w * 0.015,
+                        vertical: h * 0.08,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(h * 0.12),
+                      ),
+                      child: Image(
+                        image: logo.startsWith('http')
+                            ? NetworkImage(logo)
+                            : FileImage(File(logo)),
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
