@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:soloforte_app/core/html_templates/relatorio_html_renderer.dart';
+import 'package:soloforte_app/core/html_templates/report_branding_access.dart';
 import 'package:soloforte_app/core/html_templates/report_header_band.dart';
 import 'package:soloforte_app/core/html_templates/visita_html_renderer.dart';
 
@@ -20,6 +21,8 @@ void main() {
   late File art;
 
   setUp(() async {
+    // Plano pago: marca própria liberada (ADR-012, Adendo 3).
+    ReportBrandingAccess.configure(allowed: true);
     await initializeDateFormatting('pt_BR');
     dir = await Directory.systemTemp.createTemp('header_band_');
     logo = File('${dir.path}/logo.png');
@@ -33,6 +36,7 @@ void main() {
   });
 
   tearDown(() async {
+    ReportBrandingAccess.configure(allowed: false);
     ReportHeaderBand.configure(const ReportHeaderBand());
     if (await dir.exists()) await dir.delete(recursive: true);
   });
@@ -141,6 +145,23 @@ void main() {
     expect(bandOf(html), isNot(contains('sf-banner-badge')));
     expect(letterheadOf(html), contains('class="sf-issuer-logo"'));
   });
+
+  test(
+    'plano gratuito: faixa laranja padrão e nenhum logo do emissor',
+    () async {
+      ReportBrandingAccess.configure(allowed: false);
+      ReportHeaderBand.configure(ReportHeaderBand(artPath: art.path));
+
+      final html = await renderVisit(logoPath: logo.path);
+
+      final band = bandOf(html);
+      expect(band, startsWith('<div class="sf-banner">'));
+      expect(band, contains(await defaultBannerSrc()));
+      expect(band, isNot(contains('sf-banner-badge')));
+      expect(letterheadOf(html), isNot(contains('sf-issuer-logo')));
+      expect(html, contains('class="sf-footer-art"'));
+    },
+  );
 
   test('arquivo da arte sumiu: volta para a faixa padrão', () async {
     ReportHeaderBand.configure(
