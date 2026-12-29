@@ -4,7 +4,7 @@ import 'package:soloforte_app/modules/marketing/domain/enums/case_tipo.dart';
 import 'package:soloforte_app/modules/marketing/presentation/widgets/marketing_sem_metal_pin.dart';
 
 void main() {
-  testWidgets('resultado mostra o troféu dourado no pin de 40 px', (
+  testWidgets('resultado mostra o logo dourado no pin de 40 px', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -21,10 +21,10 @@ void main() {
     );
     expect(
       MarketingSemMetalPin.assetPathFor(CaseTipo.resultado),
-      'assets/images/marketing_pin_resultado.png',
+      'assets/images/marketing_pin_resultado_logo.png',
     );
     expect(MarketingSemMetalPin.size, 40);
-    expect(image.fit, BoxFit.cover);
+    expect(image.fit, BoxFit.contain);
     expect(image.width, MarketingSemMetalPin.size);
     expect(image.height, MarketingSemMetalPin.size);
 
@@ -38,6 +38,7 @@ void main() {
     );
     final decoration = container.decoration! as BoxDecoration;
     expect(decoration.shape, BoxShape.circle);
+    expect(decoration.color, Colors.white);
     expect(decoration.border, isA<Border>());
     expect((decoration.border! as Border).top.width, closeTo(2.5, 0.01));
     expect(decoration.boxShadow, hasLength(1));
@@ -47,7 +48,7 @@ void main() {
       decoration.boxShadow!.first.color,
       Colors.black.withValues(alpha: 0.28),
     );
-    expect(find.byType(ClipOval), findsOneWidget);
+    expect(find.byType(ClipOval), findsNothing);
   });
 
   testWidgets('avaliação mostra o megafone vermelho no pin de 40 px', (
