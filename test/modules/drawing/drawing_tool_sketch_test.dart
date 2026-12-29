@@ -1,4 +1,4 @@
-import 'dart:math' show Point;
+import 'dart:math' show Point, cos, pi, sin;
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +60,43 @@ void main() {
       expect(controller.currentState, DrawingState.drawing);
       expect(controller.isFreehandStrokeActive, isFalse);
       expect(controller.liveGeometry, isNotNull);
+      expect(controller.canFinishDrawing, isTrue);
+    });
+
+    test('freehand: traço denso fecha com poucos vértices editáveis', () {
+      controller.selectTool('freehand');
+      const centerLat = -10.0;
+      const centerLng = -48.0;
+      const radiusM = 180.0;
+      const samples = 180;
+      const metersPerDegLat = 111320.0;
+      final metersPerDegLng = metersPerDegLat * cos(centerLat * pi / 180);
+
+      for (var i = 0; i < samples; i++) {
+        final angle = 2 * pi * i / samples;
+        final jitter = (i.isEven ? 1.2 : -1.2);
+        final lat =
+            centerLat + ((radiusM + jitter) * sin(angle)) / metersPerDegLat;
+        final lng =
+            centerLng + ((radiusM + jitter) * cos(angle)) / metersPerDegLng;
+        final point = LatLng(lat, lng);
+        if (i == 0) {
+          controller.beginFreehandStroke(point);
+        } else {
+          controller.extendFreehandStroke(point);
+        }
+      }
+      controller.endFreehandStroke();
+
+      expect(controller.freehandPointCount, greaterThan(50));
+      expect(controller.liveGeometry, isA<DrawingPolygon>());
+      final ring =
+          (controller.liveGeometry as DrawingPolygon).coordinates.first;
+      expect(ring.first[0], equals(ring.last[0]));
+      expect(ring.first[1], equals(ring.last[1]));
+      final logical = ring.length - 1;
+      expect(logical, lessThanOrEqualTo(48));
+      expect(logical, lessThan(controller.freehandPointCount ~/ 2));
       expect(controller.canFinishDrawing, isTrue);
     });
 
