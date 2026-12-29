@@ -221,6 +221,48 @@ void main() {
       expect(loaded.logoOnBanner, isTrue);
     });
 
+    test(
+      'pasta do app mudou (atualização no iOS): reencontra faixa e original',
+      () async {
+        final stamp = DateTime.now().microsecondsSinceEpoch;
+        final docs = Directory.systemTemp.path;
+        final banner = File('$docs/report_banner_$stamp.jpg');
+        final source = File('$docs/report_banner_src_$stamp.jpg');
+        banner.writeAsBytesSync(_stripedJpg(width: 2400, height: 314));
+        source.writeAsBytesSync(_stripedJpg(width: 900, height: 900));
+        addTearDown(() {
+          if (banner.existsSync()) banner.deleteSync();
+          if (source.existsSync()) source.deleteSync();
+        });
+        const oldDir = '/var/mobile/Containers/Data/Application/OLD/Documents';
+        SharedPreferences.setMockInitialValues({
+          'report_banner_path': '$oldDir/report_banner_$stamp.jpg',
+          'report_banner_source_path': '$oldDir/report_banner_src_$stamp.jpg',
+          'report_banner_focus_y': 0.2,
+        });
+        final repo = SettingsRepository(await SharedPreferences.getInstance());
+
+        final relocated = await repo.relocateReportBannerFiles();
+        expect(relocated.bannerPath, banner.path);
+        expect(relocated.bannerSourcePath, source.path);
+        expect(relocated.bannerFocusY, 0.2);
+        expect(repo.loadReportBranding().bannerPath, banner.path);
+      },
+    );
+
+    test('faixa sumida de vez fica como está (a nuvem restaura)', () async {
+      SharedPreferences.setMockInitialValues({
+        'report_banner_path': '/OLD/Documents/report_banner_nao_existe.jpg',
+      });
+      final repo = SettingsRepository(await SharedPreferences.getInstance());
+
+      final relocated = await repo.relocateReportBannerFiles();
+      expect(
+        relocated.bannerPath,
+        '/OLD/Documents/report_banner_nao_existe.jpg',
+      );
+    });
+
     test('caminho no bucket é fixo e fica na pasta do usuário', () {
       expect(
         SettingsRepository.reportBannerStoragePath('abc'),
