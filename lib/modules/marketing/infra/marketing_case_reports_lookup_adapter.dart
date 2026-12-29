@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/contracts/i_client_lookup_provider.dart';
 import '../../../core/contracts/i_marketing_case_reports_lookup.dart';
 import '../../../core/contracts/marketing_case_report_snapshot.dart';
 import '../../../core/contracts/i_occurrence_access_reader_provider.dart';
 import '../../../core/html_templates/marketing_html_renderer.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/local_session_identity.dart';
 import '../../../core/session/user_role.dart';
@@ -267,7 +267,8 @@ class MarketingCaseReportsLookupAdapter implements IMarketingCaseReportsLookup {
             lng: item.lng,
           );
           Navigator.of(sheetContext).pop();
-          if (context.mounted) GoRouter.of(context).go(AppRoutes.map);
+          // O contexto do visualizador já fechou; o router global não depende dele.
+          _ref.read(routerProvider).go(AppRoutes.map);
         },
         onSalvar: (updatedCase) async {
           await _ref
