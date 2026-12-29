@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -8,9 +9,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/html_templates/report_header_band.dart';
 import '../../../core/session/local_session_identity.dart';
 import '../../../core/utils/app_logger.dart';
 import '../domain/settings_models.dart';
+import 'report_banner_crop.dart';
 
 class SettingsRepository {
   final SharedPreferences _prefs;
@@ -26,7 +29,17 @@ class SettingsRepository {
   static const _keyReportLogoUploadedAt = 'report_logo_uploaded_at';
   static const _keyReportLogoSyncStatus = 'report_logo_sync_status';
   static const _keyReportLogoUserId = 'report_logo_user_id';
+  static const _keyReportBannerPath = 'report_banner_path';
+  static const _keyReportBannerSourcePath = 'report_banner_source_path';
+  static const _keyReportBannerFocusY = 'report_banner_focus_y';
+  static const _keyReportLogoOnBanner = 'report_logo_on_banner';
+  static const _keyReportBannerSyncStatus = 'report_banner_sync_status';
   static const _reportBrandingBucket = 'report-branding';
+
+  /// Caminho fixo da faixa no bucket: um arquivo por usuário, sem coluna nova
+  /// em `perfis`. As políticas do bucket já limitam à pasta `auth.uid()`.
+  static String reportBannerStoragePath(String userId) =>
+      '$userId/report_banner.jpg';
   static const reportLogoMaxBytes = 2 * 1024 * 1024;
   static const reportLogoMinSideRecommended = 128;
   // Theme keys
@@ -76,7 +89,27 @@ class SettingsRepository {
           : DateTime.tryParse(uploadedRaw)?.toLocal(),
       syncStatus: _prefs.getString(_keyReportLogoSyncStatus),
       userId: storedUserId,
+      bannerPath: _nonEmpty(_prefs.getString(_keyReportBannerPath)),
+      bannerSourcePath: _nonEmpty(
+        _prefs.getString(_keyReportBannerSourcePath),
+      ),
+      bannerFocusY: _prefs.getDouble(_keyReportBannerFocusY) ?? 0.5,
+      logoOnBanner: _prefs.getBool(_keyReportLogoOnBanner) ?? true,
     );
+  }
+
+  static String? _nonEmpty(String? value) {
+    final trimmed = value?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  Future<void> _setOrRemove(String key, String? value) async {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty || trimmed.startsWith('http')) {
+      await _prefs.remove(key);
+    } else {
+      await _prefs.setString(key, trimmed);
+    }
   }
 
   /// Grava a marca no aparelho. Não espera a rede e não troca o path local
@@ -133,7 +166,188 @@ class SettingsRepository {
       await _prefs.remove(_keyReportLogoSyncStatus);
     }
 
+    await _setOrRemove(_keyReportBannerPath, branding.bannerPath);
+    await _setOrRemove(
+      _keyReportBannerSourcePath,
+      branding.hasCustomBanner ? branding.bannerSourcePath : null,
+    );
+    if (branding.hasCustomBanner) {
+      await _prefs.setDouble(
+        _keyReportBannerFocusY,
+        branding.bannerFocusY.clamp(0.0, 1.0),
+      );
+    } else {
+      await _prefs.remove(_keyReportBannerFocusY);
+    }
+    if (branding.logoOnBanner) {
+      await _prefs.remove(_keyReportLogoOnBanner);
+    } else {
+      await _prefs.setBool(_keyReportLogoOnBanner, false);
+    }
+
     return loadReportBranding();
+  }
+
+  /// Situação do envio da faixa ao bucket: `pending_sync` ou `synced`.
+  String? loadReportBannerSyncStatus() =>
+      _prefs.getString(_keyReportBannerSyncStatus);
+
+  Future<void> markReportBannerPendingSync() =>
+      _prefs.setString(_keyReportBannerSyncStatus, 'pending_sync');
+
+  /// Escolhe a arte da faixa, guarda o original e grava o corte centrado.
+  Future<ReportBannerPickResult> pickAndSaveReportBanner(
+    ImageSource source,
+  ) async {
+    // `imageQuality` faz o picker entregar JPEG (HEIC do iPhone incluso) e
+    // `maxWidth` evita decodificar foto de 48 MP no aparelho.
+    final picked = await _pickImage(source, maxWidth: 4000, imageQuality: 95);
+    if (picked == null) return const ReportBannerPickResult();
+    final sourcePath = await _copyPickedImage(
+      picked,
+      prefix: 'report_banner_src',
+      forceJpg: false,
+    );
+    final result = await createReportBannerFromSource(sourcePath);
+    if (result.path == null) await discardLocalFile(sourcePath);
+    return result;
+  }
+
+  /// Corta [sourcePath] na proporção da faixa, na altura [focusY], e grava o
+  /// JPEG resultante em Documents. Não altera as preferências.
+  Future<ReportBannerPickResult> createReportBannerFromSource(
+    String sourcePath, {
+    double focusY = 0.5,
+  }) async {
+    const unreadable = ReportBannerPickResult(
+      error: 'Não deu para ler essa imagem. Escolha outro arquivo.',
+    );
+    final file = File(sourcePath);
+    if (!await file.exists()) return unreadable;
+    final ReportBannerCrop? crop;
+    try {
+      crop = await compute(
+        cropReportBanner,
+        ReportBannerCropRequest(await file.readAsBytes(), focusY: focusY),
+      );
+    } catch (_) {
+      return unreadable;
+    }
+    if (crop == null) return unreadable;
+    if (crop.jpeg.lengthInBytes > reportLogoMaxBytes) {
+      return const ReportBannerPickResult(
+        error: 'Essa arte ficou grande demais. Escolha outra imagem.',
+      );
+    }
+
+    final appDir = await getApplicationDocumentsDirectory();
+    final saved = File(
+      '${appDir.path}/report_banner_${DateTime.now().microsecondsSinceEpoch}.jpg',
+    );
+    await saved.writeAsBytes(crop.jpeg, flush: true);
+    return ReportBannerPickResult(
+      path: saved.path,
+      sourcePath: sourcePath,
+      warning: crop.sourceCropWidth < ReportHeaderBand.minSharpWidth
+          ? 'Essa arte é pequena e pode ficar sem nitidez. Prefira '
+                '${ReportHeaderBand.recommendedWidth} × '
+                '${ReportHeaderBand.recommendedHeight} px.'
+          : null,
+    );
+  }
+
+  /// Apaga um arquivo local que deixou de ser usado (arte trocada).
+  Future<void> discardLocalFile(String? path) async {
+    final local = path?.trim();
+    if (local == null || local.isEmpty || local.startsWith('http')) return;
+    try {
+      final file = File(local);
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // Arquivo órfão em Documents não quebra o relatório.
+    }
+  }
+
+  /// Envia a faixa ao bucket (ou a remove, se o usuário voltou ao padrão).
+  /// Falha de rede deixa `pending_sync` para a próxima abertura.
+  Future<void> syncReportBannerRemote(ReportBrandingState branding) async {
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) return;
+      final storage = client.storage.from(_reportBrandingBucket);
+      final storagePath = reportBannerStoragePath(user.id);
+      final local = _existingLocalFile(branding.bannerPath);
+      if (local != null) {
+        await storage.upload(
+          storagePath,
+          File(local),
+          fileOptions: const FileOptions(
+            cacheControl: '60',
+            upsert: true,
+            contentType: 'image/jpeg',
+          ),
+        );
+      } else if (!branding.hasCustomBanner) {
+        await storage.remove([storagePath]);
+      }
+      await _prefs.setString(_keyReportBannerSyncStatus, 'synced');
+    } catch (e) {
+      AppLogger.warning(
+        'Faixa do relatório salva no aparelho. Envio pendente.',
+        tag: 'Settings',
+        error: e,
+      );
+      await markReportBannerPendingSync();
+    }
+  }
+
+  /// Aparelho novo: baixa a faixa salva na nuvem quando não há uma local e
+  /// nada local espera envio.
+  Future<ReportBrandingState> restoreReportBannerIfNeeded() async {
+    final current = loadReportBranding();
+    if (_existingLocalFile(current.bannerPath) != null) return current;
+    if (loadReportBannerSyncStatus() == 'pending_sync') return current;
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) return current;
+      final storedUserId = current.userId?.trim() ?? '';
+      if (storedUserId.isNotEmpty && storedUserId != user.id) return current;
+      final publicUrl = client.storage
+          .from(_reportBrandingBucket)
+          .getPublicUrl(reportBannerStoragePath(user.id));
+      final url =
+          '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
+      final bytes = downloadBytes != null
+          ? await downloadBytes!(url)
+          : await _httpDownload(url);
+      if (bytes == null || bytes.isEmpty) return current;
+      if (bytes.lengthInBytes > reportLogoMaxBytes) return current;
+      if (img.decodeImage(bytes) == null) return current;
+
+      final appDir = await getApplicationDocumentsDirectory();
+      final file = File(
+        '${appDir.path}/report_banner_${user.id}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
+      await file.writeAsBytes(bytes, flush: true);
+      await _prefs.setString(_keyReportBannerSyncStatus, 'synced');
+      return saveReportBranding(
+        current.copyWith(
+          bannerPath: file.path,
+          bannerSourcePath: file.path,
+          bannerFocusY: 0.5,
+          userId: user.id,
+        ),
+      );
+    } catch (e) {
+      AppLogger.warning(
+        'Não deu para baixar a faixa salva na nuvem.',
+        tag: 'Settings',
+        error: e,
+      );
+      return current;
+    }
   }
 
   Future<ReportBrandingState> syncReportBrandingRemote(
@@ -243,6 +457,10 @@ class SettingsRepository {
             uploadedAt: DateTime.now(),
             syncStatus: 'synced',
             userId: user.id,
+            bannerPath: current.bannerPath,
+            bannerSourcePath: current.bannerSourcePath,
+            bannerFocusY: current.bannerFocusY,
+            logoOnBanner: current.logoOnBanner,
           );
           await saveReportBranding(restored);
           return loadReportBranding();
@@ -453,9 +671,17 @@ class SettingsRepository {
         .getPublicUrl(storagePath);
   }
 
-  Future<XFile?> _pickImage(ImageSource source) async {
+  Future<XFile?> _pickImage(
+    ImageSource source, {
+    double? maxWidth,
+    int? imageQuality,
+  }) async {
     final picker = ImagePicker();
-    return picker.pickImage(source: source);
+    return picker.pickImage(
+      source: source,
+      maxWidth: maxWidth,
+      imageQuality: imageQuality,
+    );
   }
 
   Future<String> _copyPickedImage(
