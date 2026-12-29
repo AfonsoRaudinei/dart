@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/ui/sheets/solo_forte_sheet_visuals.dart';
 import '../../../core/ui/sheets/soloforte_sheet.dart';
 import '../../../core/utils/area_display_format.dart';
 import '../../../modules/drawing/data/data_sources/drawing_local_store.dart';
+import '../../../modules/drawing/domain/drawing_utils.dart';
 import '../../../modules/drawing/domain/models/drawing_models.dart';
 import '../../../modules/drawing/domain/models/teste_execucao.dart';
 import '../../../modules/marketing/domain/entities/marketing_case.dart';
@@ -34,20 +36,43 @@ Future<void> showCampoTesteSheet({
   );
 }
 
-/// Avaliações ligadas ao teste, da mais antiga para a mais nova.
+/// Avaliações do teste, da mais antiga para a mais nova: as ligadas pelo
+/// `drawing_id` e, para casos antigos sem vínculo, as cujo pin cai dentro do
+/// contorno. Caso ligado a outro desenho nunca entra por posição.
 @visibleForTesting
 List<MarketingCase> avaliacoesDoTeste(
   Iterable<MarketingCase> cases,
-  String drawingId,
+  DrawingFeature teste,
 ) {
+  final aneis = _aneisExternos(teste.geometry);
+  bool dentro(MarketingCase c) {
+    final id = c.drawingId?.trim();
+    if (id != null && id.isNotEmpty) return id == teste.id;
+    final ponto = LatLng(c.lat, c.lng);
+    return aneis.any((anel) => DrawingUtils.isPointInPolygon(ponto, anel));
+  }
+
   final lista = [
     for (final c in cases)
-      if (c.drawingId == drawingId && c.ativo && c.deletadoEm == null) c,
+      if (c.ativo && c.deletadoEm == null && dentro(c)) c,
   ];
   lista.sort(
     (a, b) => (a.dataCase ?? a.criadoEm).compareTo(b.dataCase ?? b.criadoEm),
   );
   return lista;
+}
+
+List<List<List<double>>> _aneisExternos(DrawingGeometry g) {
+  if (g is DrawingPolygon) {
+    return g.coordinates.isEmpty ? const [] : [g.coordinates.first];
+  }
+  if (g is DrawingMultiPolygon) {
+    return [
+      for (final poligono in g.coordinates)
+        if (poligono.isNotEmpty) poligono.first,
+    ];
+  }
+  return const [];
 }
 
 class CampoTesteSheet extends ConsumerWidget {
@@ -124,7 +149,7 @@ class CampoTesteSheet extends ConsumerWidget {
                 cor: v.subtitleColor,
               ),
               data: (todos) {
-                final lista = avaliacoesDoTeste(todos, feature.id);
+                final lista = avaliacoesDoTeste(todos, feature);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
