@@ -75,6 +75,55 @@ List<List<List<double>>> _aneisExternos(DrawingGeometry g) {
   return const [];
 }
 
+/// Ganho médio (%) do caso: média das comparações com parâmetros.
+@visibleForTesting
+double? ganhoDoCaso(MarketingCase c) {
+  final comParametros = [
+    for (final item in c.avaliacoesLivres)
+      if (item.parametros.isNotEmpty) item,
+  ];
+  if (comParametros.isNotEmpty) {
+    final soma = comParametros.fold<double>(
+      0,
+      (s, item) => s + item.mediaGanhoPercent,
+    );
+    return soma / comParametros.length;
+  }
+  return c.parametros.isEmpty ? null : c.mediaGanhoPercent;
+}
+
+/// Média do ganho entre as avaliações que têm parâmetros; null se nenhuma.
+@visibleForTesting
+double? ganhoMedioDoTeste(Iterable<MarketingCase> casos) {
+  final ganhos = [
+    for (final c in casos)
+      if (ganhoDoCaso(c) != null) ganhoDoCaso(c)!,
+  ];
+  if (ganhos.isEmpty) return null;
+  return ganhos.fold<double>(0, (a, b) => a + b) / ganhos.length;
+}
+
+/// Título do sheet: o produto avaliado ("A", ou "A +N" se houver outros);
+/// sem avaliações, o nome do desenho ou "Campo de teste".
+@visibleForTesting
+String tituloDoTeste(List<MarketingCase> casos, String nomeDesenho) {
+  final produtos = <String>[];
+  for (final c in casos) {
+    final p = c.produtoUtilizado.trim();
+    if (p.isNotEmpty && !produtos.contains(p)) produtos.add(p);
+  }
+  if (produtos.isEmpty) {
+    final nome = nomeDesenho.trim();
+    return nome.isEmpty || nome == 'Teste' ? 'Campo de teste' : nome;
+  }
+  return produtos.length == 1
+      ? produtos.first
+      : '${produtos.first} +${produtos.length - 1}';
+}
+
+String formatGanho(double g) =>
+    '${g >= 0 ? '+' : ''}${g.toStringAsFixed(1).replaceAll('.', ',')}%';
+
 class CampoTesteSheet extends ConsumerWidget {
   const CampoTesteSheet({
     super.key,
@@ -89,12 +138,15 @@ class CampoTesteSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final v = SoloForteSheetVisuals.of(context);
     final casos = ref.watch(marketingCasesProvider);
-    final nome = feature.properties.nome.trim();
+    final lista = avaliacoesDoTeste(casos.valueOrNull ?? const [], feature);
+    final ganhoMedio = ganhoMedioDoTeste(lista);
+    final titulo = tituloDoTeste(lista, feature.properties.nome);
 
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        // Folga embaixo: o botão de menu flutuante fica à direita, sobre o sheet.
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -118,7 +170,7 @@ class CampoTesteSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        nome.isEmpty ? 'Campo de teste' : nome,
+                        titulo,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -128,7 +180,7 @@ class CampoTesteSheet extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        formatHectares(feature.properties.areaHa),
+                        'Campo de teste · ${formatHectares(feature.properties.areaHa)}',
                         style: TextStyle(color: v.subtitleColor, fontSize: 13),
                       ),
                     ],
@@ -136,6 +188,10 @@ class CampoTesteSheet extends ConsumerWidget {
                 ),
               ],
             ),
+            if (ganhoMedio != null) ...[
+              const SizedBox(height: 16),
+              _ResumoGanho(ganho: ganhoMedio, avaliacoes: lista.length),
+            ],
             const SizedBox(height: 14),
             _DadosDoTeste(drawingId: feature.id),
             const SizedBox(height: 18),
@@ -178,21 +234,62 @@ class CampoTesteSheet extends ConsumerWidget {
               },
             ),
             const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: onEditContour,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: v.ghostText,
-                side: BorderSide(color: v.ghostBorder.withValues(alpha: 0.6)),
-                minimumSize: const Size.fromHeight(44),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(v.ghostRadius),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onEditContour,
+                style: TextButton.styleFrom(
+                  foregroundColor: v.ghostText,
+                  minimumSize: const Size(0, 44),
                 ),
+                child: const Text('Editar contorno'),
               ),
-              child: const Text('Editar contorno'),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Resultado do teste em um número: ganho médio e quantas avaliações o formam.
+class _ResumoGanho extends StatelessWidget {
+  const _ResumoGanho({required this.ganho, required this.avaliacoes});
+
+  final double ganho;
+  final int avaliacoes;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = SoloForteSheetVisuals.of(context);
+    final positivo = ganho >= 0;
+    final cor = positivo
+        ? (v.isDark
+              ? PremiumTokens.brandGreenDark
+              : PremiumTokens.brandGreenAccessible)
+        : PremiumTokens.alertError;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          formatGanho(ganho),
+          style: TextStyle(
+            color: cor,
+            fontSize: 34,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            avaliacoes == 1
+                ? 'ganho médio · 1 avaliação'
+                : 'ganho médio · $avaliacoes avaliações',
+            style: TextStyle(color: v.subtitleColor, fontSize: 14),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -298,26 +395,11 @@ class _AvaliacaoLinha extends StatelessWidget {
     return null;
   }
 
-  static double? _ganho(MarketingCase c) {
-    final comParametros = [
-      for (final item in c.avaliacoesLivres)
-        if (item.parametros.isNotEmpty) item,
-    ];
-    if (comParametros.isNotEmpty) {
-      final soma = comParametros.fold<double>(
-        0,
-        (s, item) => s + item.mediaGanhoPercent,
-      );
-      return soma / comParametros.length;
-    }
-    return c.parametros.isEmpty ? null : c.mediaGanhoPercent;
-  }
-
   @override
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final foto = _foto(caso);
-    final ganho = _ganho(caso);
+    final ganho = ganhoDoCaso(caso);
     final data = DateFormat(
       'dd/MM/yyyy',
     ).format(caso.dataCase ?? caso.criadoEm);
@@ -407,17 +489,29 @@ class _AvaliacaoLinha extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (ganho != null) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    '${positivo ? '+' : ''}${ganho.toStringAsFixed(1).replaceAll('.', ',')}%',
-                    style: TextStyle(
-                      color: corGanho,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (ganho != null)
+                      Text(
+                        formatGanho(ganho),
+                        style: TextStyle(
+                          color: corGanho,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    Text(
+                      'Ver relatório',
+                      style: TextStyle(
+                        color: v.iconStroke,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ],
             ),
           ),

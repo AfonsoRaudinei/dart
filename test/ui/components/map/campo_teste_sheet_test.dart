@@ -81,4 +81,41 @@ void main() {
 
     expect(lista.map((c) => c.id), ['antigo', 'novo']);
   });
+
+  group('título e resumo', () {
+    MarketingCase comProduto(String produto) => MarketingCase(
+      id: produto,
+      tipo: CaseTipo.avaliacao,
+      visibilidade: PlanoMarketing.bronze,
+      lat: 0,
+      lng: 0,
+      localizacaoTexto: 'x',
+      produtorFazenda: 'f',
+      produtoUtilizado: produto,
+      criadoEm: now,
+      atualizadoEm: now,
+    );
+
+    test('título usa o produto; vários produtos viram "A +N"', () {
+      expect(tituloDoTeste([comProduto('Spheric')], 'Teste'), 'Spheric');
+      expect(
+        tituloDoTeste([comProduto('A'), comProduto('B'), comProduto('A')], 'x'),
+        'A +1',
+      );
+    });
+
+    test('sem avaliações cai no nome do desenho ou "Campo de teste"', () {
+      expect(tituloDoTeste(const [], 'Teste'), 'Campo de teste');
+      expect(tituloDoTeste(const [], 'Gleba Norte'), 'Gleba Norte');
+    });
+
+    test('sem parâmetros não há ganho médio', () {
+      expect(ganhoMedioDoTeste([comProduto('A')]), isNull);
+    });
+
+    test('formatGanho usa vírgula e sinal', () {
+      expect(formatGanho(39), '+39,0%');
+      expect(formatGanho(-2.55), '-2,5%');
+    });
+  });
 }
