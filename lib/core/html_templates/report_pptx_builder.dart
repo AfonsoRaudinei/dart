@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import '../utils/app_logger.dart';
 import 'report_photo_links.dart';
+import 'report_pptx_cover_band.dart';
 import 'report_pptx_pack_types.dart';
 import 'report_pptx_programmatic_packer.dart';
 import 'report_pptx_shell_packer.dart';
@@ -130,6 +131,8 @@ class ReportPptxBuilder {
     final sections = _parseSections(html);
     final photos = ReportPhotoLinks.extractPhotos(html);
     final logo = await _loadLogo();
+    // Faixa do topo e selo do logo saem do HTML: a capa fica igual ao PDF.
+    final band = ReportPptxCoverBand.fromHtml(html);
     final textSlides = <_SlideBody>[];
     if (coverLines.isEmpty) {
       textSlides.add(
@@ -137,6 +140,7 @@ class ReportPptxBuilder {
           title: coverTitle,
           kicker: coverDocType,
           kind: ReportPptxSlideKind.cover,
+          band: band,
         ),
       );
     } else {
@@ -154,6 +158,7 @@ class ReportPptxBuilder {
             kind: i == 0
                 ? ReportPptxSlideKind.cover
                 : ReportPptxSlideKind.content,
+            band: i == 0 ? band : null,
           ),
         );
       }
@@ -600,6 +605,8 @@ class ReportPptxBuilder {
                   caption: slide.imageCaption2,
                 ),
             ],
+            band: slide.band?.band,
+            bandLogo: slide.band?.logo,
           ),
       ];
       return ReportPptxShellPacker(xmlEscape: _xmlEscape).packShell(
@@ -836,6 +843,7 @@ class _SlideBody {
     this.imageCaption2 = '',
     this.imageExt,
     this.kind = ReportPptxSlideKind.content,
+    this.band,
   });
   final String title;
   final String kicker;
@@ -846,6 +854,9 @@ class _SlideBody {
   final String imageCaption2;
   final String? imageExt;
   final ReportPptxSlideKind kind;
+
+  /// Só na capa: faixa do topo e selo do logo, iguais aos do PDF.
+  final ReportPptxCoverBand? band;
 }
 
 class _Paragraph {
