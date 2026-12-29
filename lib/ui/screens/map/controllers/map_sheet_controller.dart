@@ -80,25 +80,18 @@ class MapSheetController {
             scrollController,
             onArmOccurrenceMode,
           );
-          final isBlue = Theme.of(context)
-                  .extension<SoloForteThemeExtension>()
-                  ?.themeId ==
+          final isBlue =
+              Theme.of(context).extension<SoloForteThemeExtension>()?.themeId ==
               'blue';
-          final hostBg = isBlue
-              ? v.sheetBackground
-              : v.sheetBackground;
-          final hostRadius =
-              isBlue ? v.sheetRadius : 24.0;
+          final hostBg = isBlue ? v.sheetBackground : v.sheetBackground;
+          final hostRadius = isBlue ? v.sheetRadius : 24.0;
 
           if (isCheckIn) {
             return ClipRRect(
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(hostRadius),
               ),
-              child: ColoredBox(
-                color: hostBg,
-                child: content,
-              ),
+              child: ColoredBox(color: hostBg, child: content),
             );
           }
 
@@ -111,9 +104,7 @@ class MapSheetController {
                 top: Radius.circular(hostRadius),
               ),
               border: isBlue
-                  ? Border(
-                      top: BorderSide(color: v.sheetBorder),
-                    )
+                  ? Border(top: BorderSide(color: v.sheetBorder))
                   : null,
             ),
             child: Column(
@@ -121,18 +112,14 @@ class MapSheetController {
                 Center(
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 8),
-                    width: isBlue
-                        ? v.handleSize.width
-                        : 36,
-                    height: isBlue
-                        ? v.handleSize.height
-                        : 4,
+                    width: isBlue ? v.handleSize.width : 36,
+                    height: isBlue ? v.handleSize.height : 4,
                     decoration: BoxDecoration(
                       color: isBlue
                           ? v.handleColor
-                          : Theme.of(context)
-                              .dividerColor
-                              .withValues(alpha: 0.3),
+                          : Theme.of(
+                              context,
+                            ).dividerColor.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),

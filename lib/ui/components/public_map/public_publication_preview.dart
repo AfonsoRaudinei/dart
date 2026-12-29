@@ -32,18 +32,11 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
-    final bg = isIos
-        ? v.sheetBackground
-        : v.sheetBackground;
+    final bg = isIos ? v.sheetBackground : v.sheetBackground;
     final radius = v.sheetRadius;
-    final handleColor = isIos
-        ? v.handleColor
-        : context.premiumHairline;
-    final titleColor =
-        v.isIos ? v.titleColor : null;
-    final subtitle = isIos
-        ? v.subtitleColor
-        : context.premiumTextSecondary;
+    final handleColor = isIos ? v.handleColor : context.premiumHairline;
+    final titleColor = v.isIos ? v.titleColor : null;
+    final subtitle = isIos ? v.subtitleColor : context.premiumTextSecondary;
 
     return Container(
       constraints: BoxConstraints(
@@ -52,11 +45,7 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
-        border: isIos
-            ? Border(
-                top: BorderSide(color: v.sheetBorder),
-              )
-            : null,
+        border: isIos ? Border(top: BorderSide(color: v.sheetBorder)) : null,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -139,23 +128,13 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildCoverImage(
-    BuildContext context,
-    bool isIos,
-    Color subtitle,
-  ) {
+  Widget _buildCoverImage(BuildContext context, bool isIos, Color subtitle) {
     final v = SoloForteSheetVisuals.of(context);
-    final surface = isIos
-        ? v.cardBackground
-        : context.premiumSurface;
-    final progress = isIos
-        ? v.ctaBackground
-        : PremiumTokens.brandGreen;
+    final surface = isIos ? v.cardBackground : context.premiumSurface;
+    final progress = isIos ? v.ctaBackground : PremiumTokens.brandGreen;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(
-        v.cardRadius,
-      ),
+      borderRadius: BorderRadius.circular(v.cardRadius),
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: CachedNetworkImage(
@@ -164,11 +143,7 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
           errorWidget: (context, url, error) {
             return Container(
               color: surface,
-              child: Icon(
-                Icons.image,
-                size: 64,
-                color: subtitle,
-              ),
+              child: Icon(Icons.image, size: 64, color: subtitle),
             );
           },
           placeholder: (context, url) {
@@ -196,17 +171,13 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
             ? v.badgeBackground
             : _getTypeColor(publication.type).withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: isIos
-            ? Border.all(color: v.badgeBorder)
-            : null,
+        border: isIos ? Border.all(color: v.badgeBorder) : null,
       ),
       child: Text(
         _getTypeLabel(publication.type),
         style: TextStyle(
           fontSize: 12,
-          color: isIos
-              ? v.badgeText
-              : _getTypeColor(publication.type),
+          color: isIos ? v.badgeText : _getTypeColor(publication.type),
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -239,10 +210,7 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           'Publicado em ${formatter.format(publication.createdAt)}',
-          style: TextStyle(
-            fontSize: 12,
-            color: subtitle,
-          ),
+          style: TextStyle(fontSize: 12, color: subtitle),
         ),
       ],
     );
@@ -255,9 +223,7 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
     Color subtitle,
   ) {
     final v = SoloForteSheetVisuals.of(context);
-    final surface = isIos
-        ? v.cardBackground
-        : context.premiumSurface;
+    final surface = isIos ? v.cardBackground : context.premiumSurface;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,9 +246,7 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
             itemBuilder: (context, index) {
               final media = publication.media[index];
               return ClipRRect(
-                borderRadius: BorderRadius.circular(
-                  v.cardRadius,
-                ),
+                borderRadius: BorderRadius.circular(v.cardRadius),
                 child: AspectRatio(
                   aspectRatio: 1,
                   child: CachedNetworkImage(
@@ -291,10 +255,7 @@ class _PublicPublicationPreviewSheet extends StatelessWidget {
                     errorWidget: (context, url, error) {
                       return Container(
                         color: surface,
-                        child: Icon(
-                          Icons.image,
-                          color: subtitle,
-                        ),
+                        child: Icon(Icons.image, color: subtitle),
                       );
                     },
                   ),

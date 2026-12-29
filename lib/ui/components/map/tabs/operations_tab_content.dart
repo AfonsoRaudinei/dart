@@ -37,9 +37,7 @@ class OperationsTabContent extends StatelessWidget {
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text(
-                    'Ordens de Serviço em breve. Abrindo Agenda.',
-                  ),
+                  content: Text('Ordens de Serviço em breve. Abrindo Agenda.'),
                 ),
               );
               context.go(AppRoutes.agenda);

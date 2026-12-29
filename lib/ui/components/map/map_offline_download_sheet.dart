@@ -79,7 +79,7 @@ class _MapOfflineDownloadSheetState extends State<MapOfflineDownloadSheet> {
 
   @override
   Widget build(BuildContext context) {
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     final bottom = sheetFormKeyboardBottomPadding(
       safeBottom: MediaQuery.paddingOf(context).bottom,
@@ -136,9 +136,7 @@ class _MapOfflineDownloadSheetState extends State<MapOfflineDownloadSheet> {
                       side: BorderSide(color: ghostBorder),
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          v.ghostRadius,
-                        ),
+                        borderRadius: BorderRadius.circular(v.ghostRadius),
                       ),
                     ),
                     onPressed: () => Navigator.of(context).pop(),
@@ -154,9 +152,7 @@ class _MapOfflineDownloadSheetState extends State<MapOfflineDownloadSheet> {
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
-                          isIos
-                              ? v.ctaRadius
-                              : v.chipRadius,
+                          isIos ? v.ctaRadius : v.chipRadius,
                         ),
                       ),
                     ),

@@ -28,28 +28,29 @@ VisitSessionSummary? visitSessionToSummary(VisitSession? session) {
   );
 }
 
-typedef MapDrawingVisitAreaUpdate = Future<void> Function(
-  String featureId, {
-  String? farmId,
-});
+typedef MapDrawingVisitAreaUpdate =
+    Future<void> Function(String featureId, {String? farmId});
 
-typedef PersistCampoTestPhotoFn = Future<void> Function({
-  required CampoTestPhotoDraft draft,
-  required IVisitSessionLookup sessionLookup,
-});
+typedef PersistCampoTestPhotoFn =
+    Future<void> Function({
+      required CampoTestPhotoDraft draft,
+      required IVisitSessionLookup sessionLookup,
+    });
 
 typedef CampoTestPersistLocalCopy = Future<String?> Function(String localPath);
 
 typedef CampoTestResolveLocalPath = Future<String?> Function(String storedPath);
 
-typedef CampoTestReadFileBytes = Future<Uint8List> Function(String absolutePath);
+typedef CampoTestReadFileBytes =
+    Future<Uint8List> Function(String absolutePath);
 
-typedef CampoTestSaveQuickPhoto = Future<void> Function({
-  required Uint8List bytes,
-  required String localPath,
-  double? lat,
-  double? lng,
-});
+typedef CampoTestSaveQuickPhoto =
+    Future<void> Function({
+      required Uint8List bytes,
+      required String localPath,
+      double? lat,
+      double? lng,
+    });
 
 Future<String?> _defaultCampoTestPersistLocalCopy(String localPath) =>
     ImageStorageService().persistLocalCopy(localPath);
@@ -66,16 +67,10 @@ Future<void> _defaultCampoTestSaveQuickPhoto({
   double? lat,
   double? lng,
   required IVisitSessionLookup sessionLookup,
-}) =>
-    SaveQuickPhoto(
-      QuickPhotoRepository(),
-      sessionLookup,
-    ).execute(
-      bytes: bytes,
-      localPath: localPath,
-      lat: lat,
-      lng: lng,
-    );
+}) => SaveQuickPhoto(
+  QuickPhotoRepository(),
+  sessionLookup,
+).execute(bytes: bytes, localPath: localPath, lat: lat, lng: lng);
 
 /// Pós-save do [DrawingSheet]: área da visita (talhão) e foto opcional do teste.
 void handleMapDrawingSaved({
@@ -95,9 +90,7 @@ void handleMapDrawingSaved({
     unawaited(
       onUpdateVisitArea(
         feature.id,
-        farmId: (farmId == null || farmId.isEmpty)
-            ? session.farmId
-            : farmId,
+        farmId: (farmId == null || farmId.isEmpty) ? session.farmId : farmId,
       ),
     );
   }
@@ -114,20 +107,20 @@ Future<void> persistCampoTestPhotoFromDraft({
   final copyLocal = persistLocalCopy ?? _defaultCampoTestPersistLocalCopy;
   final resolvePath = resolveLocalPath ?? _defaultCampoTestResolveLocalPath;
   final readBytes = readFileBytes ?? _defaultCampoTestReadFileBytes;
-  final savePhoto = saveQuickPhoto ??
+  final savePhoto =
+      saveQuickPhoto ??
       ({
         required Uint8List bytes,
         required String localPath,
         double? lat,
         double? lng,
-      }) =>
-          _defaultCampoTestSaveQuickPhoto(
-            bytes: bytes,
-            localPath: localPath,
-            lat: lat,
-            lng: lng,
-            sessionLookup: sessionLookup,
-          );
+      }) => _defaultCampoTestSaveQuickPhoto(
+        bytes: bytes,
+        localPath: localPath,
+        lat: lat,
+        lng: lng,
+        sessionLookup: sessionLookup,
+      );
 
   try {
     final storedPath = await copyLocal(draft.localPath);

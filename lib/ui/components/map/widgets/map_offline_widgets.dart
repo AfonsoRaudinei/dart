@@ -497,9 +497,7 @@ Future<void> _confirmDeleteSavedMaps(
 
 @visibleForTesting
 Color offlineMapCoveragePolygonBorderColor({required bool viewportCovered}) {
-  return viewportCovered
-      ? PremiumTokens.brandGreen
-      : const Color(0xFF0A84FF);
+  return viewportCovered ? PremiumTokens.brandGreen : const Color(0xFF0A84FF);
 }
 
 @visibleForTesting

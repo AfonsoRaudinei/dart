@@ -11,10 +11,7 @@ import '../../core/utils/app_logger.dart';
 import 'package:soloforte_app/ui/theme/premium/design_tokens.dart';
 import 'private_map_screen.dart';
 
-typedef PrivateMapBootstrapResult = ({
-  int clientsCount,
-  int agendaEventsCount,
-});
+typedef PrivateMapBootstrapResult = ({int clientsCount, int agendaEventsCount});
 
 class PrivateMapRestoreException implements Exception {
   const PrivateMapRestoreException();
@@ -231,7 +228,9 @@ class _BootstrapScaffold extends StatelessWidget {
                     const SizedBox(height: 22),
                     LinearProgressIndicator(
                       value: progress <= 0 || progress >= 1 ? null : progress,
-                      backgroundColor: context.isPremiumDark ? context.premiumHairline : Colors.grey[200],
+                      backgroundColor: context.isPremiumDark
+                          ? context.premiumHairline
+                          : Colors.grey[200],
                       color: theme.colorScheme.primary,
                       minHeight: 6,
                     ),

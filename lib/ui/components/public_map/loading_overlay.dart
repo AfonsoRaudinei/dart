@@ -39,10 +39,9 @@ class PublicationsLoadingOverlay extends StatelessWidget {
               const SizedBox(width: 16.0),
               Text(
                 'Carregando publicações...',
-                style: const TextStyle(fontSize: 14).copyWith(
-                  color: context.premiumTextSecondary,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(
+                  fontSize: 14,
+                ).copyWith(color: context.premiumTextSecondary, fontSize: 13),
               ),
             ],
           ),

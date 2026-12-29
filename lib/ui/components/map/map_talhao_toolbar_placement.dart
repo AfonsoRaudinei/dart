@@ -79,7 +79,7 @@ Rect? drawingFeatureScreenBounds(
 /// Limites de posição da toolbar na viewport (mesma política de [clampMapToolbarOffset]).
 @visibleForTesting
 ({double minLeft, double maxLeft, double minTop, double maxTop})
-    mapToolbarClampBounds({
+mapToolbarClampBounds({
   required Size viewportSize,
   required double toolbarWidth,
   required double toolbarHeight,
@@ -110,7 +110,7 @@ Offset _clampToolbarPosition({
   required double left,
   required double top,
   required ({double minLeft, double maxLeft, double minTop, double maxTop})
-      bounds,
+  bounds,
 }) {
   return Offset(
     left.clamp(bounds.minLeft, bounds.maxLeft),
@@ -240,7 +240,8 @@ Offset resolveMapTalhaoToolbarOffset({
       bottomInset,
     );
 
-    final better = separation > bestSeparation ||
+    final better =
+        separation > bestSeparation ||
         (separation == bestSeparation && freeSpace > bestFreeSpace);
     if (better) {
       best = offset;

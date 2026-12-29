@@ -2635,6 +2635,33 @@ class DrawingController extends ChangeNotifier {
     return null;
   }
 
+  /// Talhão (não teste, zona nem buffer) sob o ponto, para pré-preencher
+  /// produtor, fazenda e área de quem marca algo dentro dele.
+  DrawingFeature? findTalhaoAt(LatLng point) {
+    for (var i = _features.length - 1; i >= 0; i--) {
+      final f = _features[i];
+      if (!f.properties.ativo || f.properties.tipo != DrawingType.talhao) {
+        continue;
+      }
+      final geometry = f.geometry;
+      final parts = geometry is DrawingPolygon
+          ? [geometry.coordinates]
+          : geometry is DrawingMultiPolygon
+          ? geometry.coordinates
+          : const <List<List<List<double>>>>[];
+      for (final rings in parts) {
+        if (rings.isEmpty) continue;
+        if (_isPointInFeaturePolygon(
+          point,
+          DrawingPolygon(coordinates: rings),
+        )) {
+          return f;
+        }
+      }
+    }
+    return null;
+  }
+
   /// Teste sob o ponto. Tem prioridade sobre o talhão que ele cobre, porque o
   /// mapa desenha o teste por cima (o interior é transparente).
   DrawingFeature? findTesteAt(LatLng point) {

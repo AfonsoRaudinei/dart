@@ -70,9 +70,7 @@ class _MapMunicipalitySearchSheetState
   InputDecoration _fieldDecoration(SoloForteSheetVisuals v) {
     final isIos = v.isIos;
     final fill = v.inputFill;
-    final radius = isIos
-        ? v.cardRadius
-        : v.inputRadius;
+    final radius = isIos ? v.cardRadius : v.inputRadius;
     final hint = v.inputHint;
     final focus = v.focusBorder;
     final side = v.isDark ? BorderSide.none : BorderSide(color: v.inputBorder);
@@ -214,7 +212,7 @@ class _MapMunicipalitySearchSheetState
       safeBottom: MediaQuery.paddingOf(context).bottom,
       keyboard: MediaQuery.viewInsetsOf(context).bottom,
     );
-        final v = SoloForteSheetVisuals.of(context);
+    final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     final titleColor = v.titleColor;
     final inputText = v.inputText;
@@ -222,9 +220,7 @@ class _MapMunicipalitySearchSheetState
     final accent = v.chipTextActive;
     final muted = v.subtitleColor;
     final listBg = v.inputFill;
-    final listRadius = isIos
-        ? v.cardRadius
-        : v.inputRadius;
+    final listRadius = isIos ? v.cardRadius : v.inputRadius;
     final divider = v.dividerColor;
     final dropdownBg = v.inputFill;
     final iconColor = v.subtitleColor;
@@ -377,9 +373,7 @@ class _MapMunicipalitySearchSheetState
                       side: BorderSide(color: ghostBorder),
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          v.ghostRadius,
-                        ),
+                        borderRadius: BorderRadius.circular(v.ghostRadius),
                       ),
                     ),
                     onPressed: _geocoding
@@ -397,9 +391,7 @@ class _MapMunicipalitySearchSheetState
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
-                          isIos
-                              ? v.ctaRadius
-                              : v.chipRadius,
+                          isIos ? v.ctaRadius : v.chipRadius,
                         ),
                       ),
                     ),

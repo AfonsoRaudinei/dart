@@ -70,7 +70,10 @@ class MapMarkSheet extends ConsumerStatefulWidget {
     MapMarkKind? initialKind,
     CampoTesteCaseSeed? campoTeste,
   }) async {
-    final visit = await NovoCaseModalLauncher.loadActiveVisitContext(ref);
+    final visit = await NovoCaseModalLauncher.loadActiveVisitContext(
+      ref,
+      position: position,
+    );
     if (!context.mounted) return;
     await showSoloForteSheet<void>(
       context: context,

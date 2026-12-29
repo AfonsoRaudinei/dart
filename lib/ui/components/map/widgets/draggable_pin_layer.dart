@@ -64,33 +64,33 @@ class _DraggablePinLayerState extends ConsumerState<DraggablePinLayer> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanStart: (_) {
-            setState(() => _isDragging = true);
-            HapticFeedback.selectionClick();
-          },
-          onPanUpdate: (details) {
-            final base = ref.read(pinPositionCorrectionProvider)!.current;
-            _handlePanUpdate(details, base);
-          },
-          onPanEnd: (_) => setState(() => _isDragging = false),
-          onPanCancel: () => setState(() => _isDragging = false),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Icon(
-              SFIcons.pinFill,
-              size: pinIconSize,
-              color: _isDragging
-                  ? PremiumTokens.brandGreen.withValues(alpha: 0.85)
-                  : PremiumTokens.brandGreen,
-              shadows: const [
-                Shadow(
-                  color: Color(0x66000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
+          setState(() => _isDragging = true);
+          HapticFeedback.selectionClick();
+        },
+        onPanUpdate: (details) {
+          final base = ref.read(pinPositionCorrectionProvider)!.current;
+          _handlePanUpdate(details, base);
+        },
+        onPanEnd: (_) => setState(() => _isDragging = false),
+        onPanCancel: () => setState(() => _isDragging = false),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Icon(
+            SFIcons.pinFill,
+            size: pinIconSize,
+            color: _isDragging
+                ? PremiumTokens.brandGreen.withValues(alpha: 0.85)
+                : PremiumTokens.brandGreen,
+            shadows: const [
+              Shadow(
+                color: Color(0x66000000),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
           ),
         ),
+      ),
     );
   }
 }
