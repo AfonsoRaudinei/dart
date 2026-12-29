@@ -135,9 +135,8 @@ class _MapTalhaoSelectionToolbarState
     final showStatusPanel = showStatus && statusPanelFieldId == feature.id;
     final ndviOverlayHere =
         overlayFieldId != null && overlayFieldId == feature.id;
-    final indexExpandedFieldId = ref.watch(
-      mapNdviToolbarExpandedFieldIdProvider,
-    );
+    final indexExpandedFieldId =
+        ref.watch(mapNdviToolbarExpandedFieldIdProvider);
     final showIndexRow =
         !showStatusPanel &&
         ndviOverlayHere &&
@@ -168,10 +167,13 @@ class _MapTalhaoSelectionToolbarState
     });
 
     final featureBounds = drawingFeatureScreenBounds(
-      drawingFeatureScreenOffsets(feature, (latLng) {
-        final p = widget.mapController.camera.latLngToScreenPoint(latLng);
-        return Offset(p.x, p.y);
-      }),
+      drawingFeatureScreenOffsets(
+        feature,
+        (latLng) {
+          final p = widget.mapController.camera.latLngToScreenPoint(latLng);
+          return Offset(p.x, p.y);
+        },
+      ),
     );
 
     final offset = resolveMapTalhaoToolbarOffset(

@@ -51,8 +51,12 @@ class PlanoBlockSheet extends StatelessWidget {
     final v = SoloForteSheetVisuals.of(context);
     final isIos = v.isIos;
     final titleColor = v.onSheetPrimary;
-    final bodyColor = isIos ? v.subtitleColor : const Color(0xFF8E8E93);
-    final handleColor = isIos ? v.handleColor : const Color(0xFF3A3A3C);
+    final bodyColor = isIos
+        ? v.subtitleColor
+        : const Color(0xFF8E8E93);
+    final handleColor = isIos
+        ? v.handleColor
+        : const Color(0xFF3A3A3C);
 
     return SafeArea(
       child: Padding(
@@ -92,7 +96,10 @@ class PlanoBlockSheet extends StatelessWidget {
                   ? 'Seu plano atual não permite publicar novos cases no mapa.'
                   : 'Seu plano ${planoLabel ?? 'atual'} permite ${limite != null ? 'até $limite case(s) ativo(s)' : _limiteTextoDoPlano(planoLabel)} por metal. Exclua um case publicado ou mantenha como Não gerado.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: bodyColor),
+              style: TextStyle(
+                fontSize: 14,
+                color: bodyColor,
+              ),
             ),
             const SizedBox(height: 24),
             SizedBox(

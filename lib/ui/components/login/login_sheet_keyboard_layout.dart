@@ -18,7 +18,8 @@ class LoginSheetKeyboardLayout {
     if (keyboardInset <= 0) {
       return viewportHeight * fractionWithoutKeyboard;
     }
-    final available = viewportHeight - keyboardInset - topSafePadding;
+    final available =
+        viewportHeight - keyboardInset - topSafePadding;
     return available.clamp(minHeight, viewportHeight * 0.95);
   }
 }

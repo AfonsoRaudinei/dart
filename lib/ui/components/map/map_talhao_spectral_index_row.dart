@@ -83,9 +83,9 @@ class MapTalhaoSpectralIndexRow extends ConsumerWidget {
                 alignment: Alignment.center,
                 child: MediaQuery(
                   data: MediaQuery.of(context).copyWith(
-                    textScaler: MediaQuery.textScalerOf(
-                      context,
-                    ).clamp(maxScaleFactor: 1.15),
+                    textScaler: MediaQuery.textScalerOf(context).clamp(
+                      maxScaleFactor: 1.15,
+                    ),
                   ),
                   child: ExcludeSemantics(
                     child: Text(

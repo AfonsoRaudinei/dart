@@ -37,9 +37,7 @@ class PremiumTokens {
   static const Color surfaceDark = Color(
     0xFF1C1C1E,
   ); // Cinza chumbo claro (cards)
-  static const Color blackAccentPrimary = Color(
-    0xFF4963F8,
-  ); // Azul Samsung claro (contraste AA no preto)
+  static const Color blackAccentPrimary = Color(0xFF4963F8); // Azul Samsung claro (contraste AA no preto)
   static const Color blackAccentVariant = Color(0xFF3A55E0); // pressed/hover
 
   // === VIDROS (GLASSMORPHISM) ===
@@ -109,16 +107,14 @@ class PremiumTokens {
 extension PremiumThemeAware on BuildContext {
   bool get isPremiumDark => Theme.of(this).brightness == Brightness.dark;
 
-  Color get premiumBackground => isPremiumDark
-      ? PremiumTokens.backgroundDark
-      : PremiumTokens.backgroundLight;
+  Color get premiumBackground =>
+      isPremiumDark ? PremiumTokens.backgroundDark : PremiumTokens.backgroundLight;
 
   Color get premiumSurface =>
       isPremiumDark ? PremiumTokens.surfaceDark : PremiumTokens.surfaceLight;
 
-  Color get premiumTextPrimary => isPremiumDark
-      ? PremiumTokens.textPrimaryDark
-      : PremiumTokens.textPrimaryLight;
+  Color get premiumTextPrimary =>
+      isPremiumDark ? PremiumTokens.textPrimaryDark : PremiumTokens.textPrimaryLight;
 
   Color get premiumTextSecondary => isPremiumDark
       ? PremiumTokens.textSecondaryDark

@@ -82,14 +82,14 @@ Widget buildSheetContent(
             ),
             onConfirm: (clientId, farmId, areaId, activityType) =>
                 confirmVisitCheckIn(
-                  context: context,
-                  ref: widgetRef,
-                  onCloseModal: () => Navigator.of(context).pop(),
-                  clientId: clientId,
-                  farmId: farmId,
-                  areaId: areaId,
-                  activityType: activityType,
-                ),
+              context: context,
+              ref: widgetRef,
+              onCloseModal: () => Navigator.of(context).pop(),
+              clientId: clientId,
+              farmId: farmId,
+              areaId: areaId,
+              activityType: activityType,
+            ),
           );
         },
       );

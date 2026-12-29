@@ -57,10 +57,10 @@ class PublicMapErrorOverlay extends StatelessWidget {
                   children: [
                     Text(
                       'Ops!',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ).copyWith(fontSize: 14, fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600).copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -145,10 +145,7 @@ class LocationPermissionDialog extends StatelessWidget {
           Expanded(
             child: Text(
               'Localização',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ).copyWith(fontSize: 18),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600).copyWith(fontSize: 18),
             ),
           ),
         ],
@@ -159,9 +156,10 @@ class LocationPermissionDialog extends StatelessWidget {
         children: [
           Text(
             'Para centralizar o mapa na sua localização, precisamos de permissão para acessar o GPS.',
-            style: const TextStyle(
-              fontSize: 14,
-            ).copyWith(color: context.premiumTextSecondary, height: 1.5),
+            style: const TextStyle(fontSize: 14).copyWith(
+              color: context.premiumTextSecondary,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 16.0),
           Container(
@@ -197,9 +195,9 @@ class LocationPermissionDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(
             'Não agora',
-            style: const TextStyle(
-              fontSize: 14,
-            ).copyWith(color: context.premiumTextSecondary),
+            style: const TextStyle(fontSize: 14).copyWith(
+              color: context.premiumTextSecondary,
+            ),
           ),
         ),
         ElevatedButton(

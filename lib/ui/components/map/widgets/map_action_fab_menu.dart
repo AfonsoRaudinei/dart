@@ -275,8 +275,8 @@ class _MasterFab extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: map3dButtonDecoration(
-            borderRadius: BorderRadius.circular(12),
-          ),
+                borderRadius: BorderRadius.circular(12),
+              ),
           child: AnimatedRotation(
             turns: isOpen ? 0.125 : 0,
             duration: const Duration(milliseconds: 180),
