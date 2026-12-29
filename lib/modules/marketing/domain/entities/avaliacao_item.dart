@@ -29,6 +29,10 @@ class AvaliacaoItem {
   final double? latitude;
   final double? longitude;
 
+  /// Gráfico dos parâmetros: um por parâmetro (escala própria) em vez de um
+  /// só com todos. Ausente no JSON = completo.
+  final bool graficoIndividual;
+
   const AvaliacaoItem({
     required this.id,
     required this.titulo,
@@ -46,6 +50,7 @@ class AvaliacaoItem {
     this.dataComparacao,
     this.latitude,
     this.longitude,
+    this.graficoIndividual = false,
   });
 
   /// Todas as fotos preenchidas, na ordem do formulário.
@@ -94,6 +99,7 @@ class AvaliacaoItem {
       if (data != null) 'data_comparacao': data.toIso8601String(),
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
+      if (graficoIndividual) 'grafico_modo': 'individual',
     };
   }
 
@@ -125,6 +131,7 @@ class AvaliacaoItem {
       dataComparacao: _dataOpcional(json['data_comparacao']),
       latitude: _coordOpcional(json['latitude']),
       longitude: _coordOpcional(json['longitude']),
+      graficoIndividual: json['grafico_modo'] == 'individual',
     );
   }
 
@@ -145,6 +152,7 @@ class AvaliacaoItem {
     DateTime? dataComparacao,
     double? latitude,
     double? longitude,
+    bool? graficoIndividual,
     bool clearNomeLadoC = false,
     bool clearFotoLadoA = false,
     bool clearFotoLadoB = false,
@@ -176,6 +184,7 @@ class AvaliacaoItem {
       dataComparacao: dataComparacao ?? this.dataComparacao,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      graficoIndividual: graficoIndividual ?? this.graficoIndividual,
     );
   }
 

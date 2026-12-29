@@ -72,6 +72,7 @@ class _MarketingAvaliacaoData {
   final DateTime? dataComparacao;
   final double? latitude;
   final double? longitude;
+  final bool graficoIndividual;
 
   const _MarketingAvaliacaoData({
     required this.titulo,
@@ -88,6 +89,7 @@ class _MarketingAvaliacaoData {
     this.dataComparacao,
     this.latitude,
     this.longitude,
+    this.graficoIndividual = false,
   });
 
   bool get temTexto => observacoes?.trim().isNotEmpty == true;
@@ -134,6 +136,7 @@ class _MarketingAvaliacaoData {
           ),
           latitude: RelatorioHtmlRenderer.readCoordinate(map['latitude']),
           longitude: RelatorioHtmlRenderer.readCoordinate(map['longitude']),
+          graficoIndividual: map['grafico_modo'] == 'individual',
         );
       }).toList();
     } catch (_) {

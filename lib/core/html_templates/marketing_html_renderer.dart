@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../services/geocoding/reverse_geocoder.dart';
 import '../utils/municipio_uf.dart';
+import 'marketing_html_grafico.dart';
 import 'marketing_resultado_fotos_html.dart';
 import 'relatorio_html_renderer.dart';
 
@@ -523,6 +524,7 @@ class MarketingHtmlRenderer {
       $localComparacaoHtml
       $fotosHtml
       ${parametrosHtml.isEmpty ? '' : '<div class="sf-sheet">$parametrosHtml</div>'}
+      ${MarketingHtmlGrafico.render([for (final p in data.parametros) (titulo: p.titulo, testemunha: p.testemunha, teste: p.teste)], individual: data.graficoIndividual, nomeTestemunha: data.nomeLadoA.trim().isEmpty ? 'Testemunha' : data.nomeLadoA, nomeProduto: data.nomeLadoB.trim().isEmpty ? 'Produto' : data.nomeLadoB)}
       ${observacoes.isEmpty ? '' : '<div class="sf-note"><p class="sf-note-label">Observações</p><p class="sf-prose">${RelatorioHtmlRenderer.escapeHtml(observacoes)}</p></div>'}
     </article>
     ''';
