@@ -52,9 +52,10 @@ void _expectEditorialShell(String html, String reason) {
   final footer = html.substring(html.indexOf('<footer class="sf-footer">'));
   expect(
     footer,
-    contains(RegExp(r'class="sf-footer-art" src="data:image/jpeg;base64,')),
+    contains(RegExp(r'class="sf-footer-brand-logo" src="data:image/png;base64,')),
     reason: reason,
   );
+  expect(footer, contains('Baixe o SoloForte'), reason: reason);
   expect(footer, isNot(contains('Responsável')), reason: reason);
   expect(footer, isNot(contains('Carlos Souza')), reason: reason);
   expect(html, contains('class="sf-section-num"'), reason: reason);

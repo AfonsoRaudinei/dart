@@ -22,20 +22,31 @@ class ReportBannerCrop {
 }
 
 /// Parâmetros do corte, num só objeto para rodar em isolate via `compute`.
+///
+/// [aspectRatio]/[recommendedWidth] default para a faixa do topo; o rodapé
+/// (proporção diferente) passa os seus.
 class ReportBannerCropRequest {
-  const ReportBannerCropRequest(this.bytes, {this.focusY = 0.5});
+  const ReportBannerCropRequest(
+    this.bytes, {
+    this.focusY = 0.5,
+    this.aspectRatio = ReportHeaderBand.aspectRatio,
+    this.recommendedWidth = ReportHeaderBand.recommendedWidth,
+  });
 
   final Uint8List bytes;
   final double focusY;
+  final double aspectRatio;
+  final int recommendedWidth;
 }
 
-/// Corta a imagem na proporção da faixa ([ReportHeaderBand.aspectRatio]).
+/// Corta a imagem na proporção pedida ([ReportBannerCropRequest.aspectRatio]).
 ///
 /// Imagem mais larga que a faixa: corte centrado na horizontal. Mais alta:
 /// [ReportBannerCropRequest.focusY] escolhe a altura do corte (0 = topo,
 /// 1 = base), como `BoxFit.cover` com `Alignment(0, 2 * focusY - 1)`.
-/// Reduz para no máximo [ReportHeaderBand.recommendedWidth] de largura
-/// (nunca amplia) e grava JPEG. Devolve `null` se os bytes não são imagem.
+/// Reduz para no máximo [ReportBannerCropRequest.recommendedWidth] de
+/// largura (nunca amplia) e grava JPEG. Devolve `null` se os bytes não são
+/// imagem.
 ReportBannerCrop? cropReportBanner(ReportBannerCropRequest request) {
   final img.Image? decoded;
   try {
@@ -48,7 +59,7 @@ ReportBannerCrop? cropReportBanner(ReportBannerCropRequest request) {
   final source = img.bakeOrientation(decoded);
   if (source.width <= 0 || source.height <= 0) return null;
 
-  const ratio = ReportHeaderBand.aspectRatio;
+  final ratio = request.aspectRatio;
   final focus = request.focusY.clamp(0.0, 1.0);
   int cropW;
   int cropH;
@@ -67,11 +78,11 @@ ReportBannerCrop? cropReportBanner(ReportBannerCropRequest request) {
   }
 
   var band = img.copyCrop(source, x: x, y: y, width: cropW, height: cropH);
-  if (band.width > ReportHeaderBand.recommendedWidth) {
+  if (band.width > request.recommendedWidth) {
     band = img.copyResize(
       band,
-      width: ReportHeaderBand.recommendedWidth,
-      height: (ReportHeaderBand.recommendedWidth / ratio).round(),
+      width: request.recommendedWidth,
+      height: (request.recommendedWidth / ratio).round(),
       interpolation: img.Interpolation.average,
     );
   }

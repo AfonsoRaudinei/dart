@@ -65,6 +65,16 @@ class ReportBrandingState {
   /// Tamanho do logo sobre a faixa. 1.0 = tamanho original.
   final double logoScale;
 
+  /// Arte do rodapé, já cortada (JPEG local). Nulo = rodapé branco padrão
+  /// (logo dourado + "Baixe o SoloForte").
+  final String? footerBannerPath;
+
+  /// Imagem original do rodapé, para reajustar o corte sem perder qualidade.
+  final String? footerBannerSourcePath;
+
+  /// Posição vertical do corte na imagem original (0 = topo, 1 = base).
+  final double footerBannerFocusY;
+
   const ReportBrandingState({
     this.brandName,
     this.logoPath,
@@ -78,17 +88,22 @@ class ReportBrandingState {
     this.bannerFocusY = 0.5,
     this.logoOnBanner = true,
     this.logoScale = 1.0,
+    this.footerBannerPath,
+    this.footerBannerSourcePath,
+    this.footerBannerFocusY = 0.5,
   });
 
   bool get hasCustomBrandName => (brandName ?? '').trim().isNotEmpty;
   bool get hasCustomLogo => (logoPath ?? '').trim().isNotEmpty;
   bool get hasCustomBanner => (bannerPath ?? '').trim().isNotEmpty;
+  bool get hasCustomFooterBanner => (footerBannerPath ?? '').trim().isNotEmpty;
   bool get isCustomized =>
       hasCustomBrandName ||
       hasCustomLogo ||
       hasCustomBanner ||
       !logoOnBanner ||
-      logoScale != 1.0;
+      logoScale != 1.0 ||
+      hasCustomFooterBanner;
 
   ReportBrandingState copyWith({
     String? brandName,
@@ -103,8 +118,12 @@ class ReportBrandingState {
     double? bannerFocusY,
     bool? logoOnBanner,
     double? logoScale,
+    String? footerBannerPath,
+    String? footerBannerSourcePath,
+    double? footerBannerFocusY,
     bool clearLogo = false,
     bool clearBanner = false,
+    bool clearFooterBanner = false,
   }) {
     final nextBannerPath = clearBanner ? null : (bannerPath ?? this.bannerPath);
     final nextBannerSource = clearBanner
@@ -113,6 +132,15 @@ class ReportBrandingState {
     final nextFocus = clearBanner ? 0.5 : (bannerFocusY ?? this.bannerFocusY);
     final nextLogoOnBanner = logoOnBanner ?? this.logoOnBanner;
     final nextLogoScale = logoScale ?? this.logoScale;
+    final nextFooterBannerPath = clearFooterBanner
+        ? null
+        : (footerBannerPath ?? this.footerBannerPath);
+    final nextFooterBannerSource = clearFooterBanner
+        ? null
+        : (footerBannerSourcePath ?? this.footerBannerSourcePath);
+    final nextFooterFocus = clearFooterBanner
+        ? 0.5
+        : (footerBannerFocusY ?? this.footerBannerFocusY);
     if (clearLogo) {
       return ReportBrandingState(
         brandName: brandName ?? this.brandName,
@@ -123,6 +151,9 @@ class ReportBrandingState {
         bannerFocusY: nextFocus,
         logoOnBanner: nextLogoOnBanner,
         logoScale: nextLogoScale,
+        footerBannerPath: nextFooterBannerPath,
+        footerBannerSourcePath: nextFooterBannerSource,
+        footerBannerFocusY: nextFooterFocus,
       );
     }
     return ReportBrandingState(
@@ -138,6 +169,9 @@ class ReportBrandingState {
       bannerFocusY: nextFocus,
       logoOnBanner: nextLogoOnBanner,
       logoScale: nextLogoScale,
+      footerBannerPath: nextFooterBannerPath,
+      footerBannerSourcePath: nextFooterBannerSource,
+      footerBannerFocusY: nextFooterFocus,
     );
   }
 }

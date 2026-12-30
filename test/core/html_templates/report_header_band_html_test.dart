@@ -160,7 +160,7 @@ void main() {
       expect(band, contains(await defaultBannerSrc()));
       expect(band, isNot(contains('sf-banner-badge')));
       expect(letterheadOf(html), isNot(contains('sf-issuer-logo')));
-      expect(html, contains('class="sf-footer-art"'));
+      expect(html, contains('class="sf-footer-brand-logo"'));
     },
   );
 

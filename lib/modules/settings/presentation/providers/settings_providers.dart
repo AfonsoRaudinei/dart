@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soloforte_app/core/html_templates/report_footer_band.dart';
 import 'package:soloforte_app/core/html_templates/report_header_band.dart';
+import '../../data/report_footer_banner_repository.dart';
 import '../../data/settings_repository.dart';
 import '../../domain/settings_models.dart';
 import 'user_profile_provider.dart';
@@ -63,8 +65,9 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
 
   ReportBrandingNotifier(this._repository)
     : super(const ReportBrandingState()) {
-    // Os renderers (core) leem a faixa e o selo do logo por aqui.
+    // Os renderers (core) leem as faixas (topo e rodapé) por aqui.
     addListener(_publishHeaderBand);
+    addListener(_publishFooterBand);
     _load();
     refreshRemote();
   }
@@ -77,6 +80,13 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
         logoOnBand: branding.logoOnBanner,
         logoScale: branding.logoScale,
       ),
+    );
+  }
+
+  static void _publishFooterBand(ReportBrandingState branding) {
+    final path = branding.footerBannerPath?.trim();
+    ReportFooterBand.configure(
+      ReportFooterBand(artPath: (path != null && path.isNotEmpty) ? path : null),
     );
   }
 
@@ -199,13 +209,95 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
     }
   }
 
+  /// Envia a arte do rodapé. Devolve erro/aviso para a tela.
+  Future<ReportBannerPickResult> updateFooterBanner(ImageSource source) async {
+    final picked = await _repository.footerBanner.pickAndSave(source);
+    if (picked.path == null) return picked;
+    final previous = state;
+    state = await _repository.saveReportBranding(
+      state.copyWith(
+        footerBannerPath: picked.path,
+        footerBannerSourcePath: picked.sourcePath,
+        footerBannerFocusY: 0.5,
+      ),
+    );
+    await _discardReplacedFooter(previous, keepSource: false);
+    unawaited(_syncFooterBannerInBackground());
+    return picked;
+  }
+
+  /// Refaz o corte do rodapé a partir do original, na altura [focusY].
+  Future<ReportBannerPickResult> adjustFooterBannerFocus(
+    double focusY,
+  ) async {
+    final source = state.footerBannerSourcePath;
+    if (!state.hasCustomFooterBanner || source == null) {
+      return const ReportBannerPickResult();
+    }
+    final result = await _repository.footerBanner.createFromSource(
+      source,
+      focusY: focusY,
+    );
+    if (result.path == null) return result;
+    final previous = state;
+    state = await _repository.saveReportBranding(
+      state.copyWith(
+        footerBannerPath: result.path,
+        footerBannerFocusY: focusY,
+      ),
+    );
+    await _discardReplacedFooter(previous, keepSource: true);
+    unawaited(_syncFooterBannerInBackground());
+    return result;
+  }
+
+  /// Volta ao rodapé branco padrão (logo dourado + "Baixe o SoloForte").
+  Future<void> clearFooterBanner() async {
+    final previous = state;
+    state = await _repository.saveReportBranding(
+      state.copyWith(clearFooterBanner: true),
+    );
+    await _discardReplacedFooter(previous, keepSource: false);
+    unawaited(_syncFooterBannerInBackground());
+  }
+
+  Future<void> _discardReplacedFooter(
+    ReportBrandingState previous, {
+    required bool keepSource,
+  }) async {
+    if (previous.footerBannerPath != state.footerBannerPath) {
+      await _repository.discardLocalFile(previous.footerBannerPath);
+    }
+    final oldSource = previous.footerBannerSourcePath;
+    if (!keepSource &&
+        oldSource != state.footerBannerSourcePath &&
+        oldSource != previous.footerBannerPath) {
+      await _repository.discardLocalFile(oldSource);
+    }
+  }
+
+  Future<void> _syncFooterBannerInBackground() async {
+    await _repository.footerBanner.markPendingSync();
+    await _repository.footerBanner.syncRemote(
+      ReportFooterBannerData(
+        path: state.footerBannerPath,
+        sourcePath: state.footerBannerSourcePath,
+        focusY: state.footerBannerFocusY,
+      ),
+    );
+  }
+
   Future<void> reset() async {
     final previous = state;
     state = const ReportBrandingState(syncStatus: 'pending_sync');
     state = await _repository.saveReportBranding(state);
     await _discardReplaced(previous, keepSource: false);
+    await _discardReplacedFooter(previous, keepSource: false);
     unawaited(_syncInBackground());
     if (previous.hasCustomBanner) unawaited(_syncBannerInBackground());
+    if (previous.hasCustomFooterBanner) {
+      unawaited(_syncFooterBannerInBackground());
+    }
   }
 
   Future<void> refreshRemote() async {
@@ -219,6 +311,18 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
       await _repository.syncReportBannerRemote(state);
     } else {
       state = await _repository.restoreReportBannerIfNeeded();
+    }
+    state = await _repository.relocateReportFooterBannerFiles();
+    if (_repository.footerBanner.syncStatus() == 'pending_sync') {
+      await _repository.footerBanner.syncRemote(
+        ReportFooterBannerData(
+          path: state.footerBannerPath,
+          sourcePath: state.footerBannerSourcePath,
+          focusY: state.footerBannerFocusY,
+        ),
+      );
+    } else {
+      state = await _repository.restoreReportFooterBannerIfNeeded();
     }
   }
 
