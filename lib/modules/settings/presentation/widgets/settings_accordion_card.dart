@@ -23,7 +23,6 @@ class SettingsAccordionCard extends ConsumerWidget {
     required this.title,
     required this.summary,
     required this.icon,
-    required this.accent,
     required this.children,
     this.index = 0,
   });
@@ -32,7 +31,6 @@ class SettingsAccordionCard extends ConsumerWidget {
   final String title;
   final String summary;
   final IconData icon;
-  final Color accent;
 
   /// Posição na lista: escalona a entrada animada dos cartões.
   final int index;
@@ -48,8 +46,7 @@ class SettingsAccordionCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final labelStyle = theme.textTheme.labelMedium ?? const TextStyle();
     final dark = theme.brightness == Brightness.dark;
-    final light = Color.lerp(accent, Colors.white, 0.45)!;
-    final deep = Color.lerp(accent, Colors.black, 0.25)!;
+    final tone = dark ? Colors.white : Colors.black;
 
     final card = Padding(
       padding: const EdgeInsets.fromLTRB(16, _badgeOverflow + 6, 16, 6),
@@ -63,12 +60,12 @@ class SettingsAccordionCard extends ConsumerWidget {
               color: context.premiumSurface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: accent.withValues(alpha: isOpen ? 0.40 : 0.0),
+                color: tone.withValues(alpha: isOpen ? 0.16 : 0.0),
                 width: 1.4,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: accent.withValues(alpha: isOpen ? 0.26 : 0.12),
+                  color: Colors.black.withValues(alpha: isOpen ? 0.16 : 0.07),
                   blurRadius: isOpen ? 30 : 16,
                   offset: Offset(0, isOpen ? 14 : 7),
                 ),
@@ -92,8 +89,8 @@ class SettingsAccordionCard extends ConsumerWidget {
                       excludeSemantics: true,
                       child: InkWell(
                         key: Key('settings_accordion_header_$id'),
-                        splashColor: accent.withValues(alpha: 0.10),
-                        highlightColor: accent.withValues(alpha: 0.05),
+                        splashColor: tone.withValues(alpha: 0.06),
+                        highlightColor: tone.withValues(alpha: 0.03),
                         onTap: () {
                           HapticFeedback.lightImpact();
                           ref.read(settingsOpenSectionProvider.notifier).state =
@@ -156,8 +153,8 @@ class SettingsAccordionCard extends ConsumerWidget {
                                 height: 32,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: accent.withValues(
-                                    alpha: isOpen ? 0.20 : 0.10,
+                                  color: tone.withValues(
+                                    alpha: isOpen ? 0.10 : 0.05,
                                   ),
                                 ),
                                 child: AnimatedRotation(
@@ -168,7 +165,7 @@ class SettingsAccordionCard extends ConsumerWidget {
                                     // icone-acao: indica abrir/fechar a seção
                                     SFIcons.chevronRight,
                                     size: 18,
-                                    color: accent,
+                                    color: context.premiumTextSecondary,
                                   ),
                                 ),
                               ),
@@ -193,7 +190,7 @@ class SettingsAccordionCard extends ConsumerWidget {
                                 children: [
                                   Divider(
                                     height: 1,
-                                    color: accent.withValues(alpha: 0.18),
+                                    color: tone.withValues(alpha: 0.08),
                                   ),
                                   ...children,
                                 ],
@@ -206,123 +203,68 @@ class SettingsAccordionCard extends ConsumerWidget {
               ),
             ),
           ),
-          // Emblema que sai do cartão: placa em relevo dentro de um anel.
-          // Fechado = em relevo; aberto = "apertado", com o ícone aceso.
+          // Emblema que sai do cartão: botão redondo cinza em relevo, contorno
+          // fino e glifo grafite (sem cor). Fechado = em relevo; aberto =
+          // "apertado" (gradiente invertido, sem sombra).
           Positioned(
             left: 12,
             top: -_badgeOverflow,
             child: IgnorePointer(
               child: AnimatedScale(
-                scale: isOpen ? 1.06 : 1.0,
-                duration: const Duration(milliseconds: 420),
+                scale: isOpen ? 0.97 : 1.0,
+                duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutBack,
-                child: AnimatedRotation(
-                  turns: isOpen ? 0 : -0.02,
-                  duration: const Duration(milliseconds: 420),
-                  curve: Curves.easeOutBack,
-                  child: Container(
-                    key: Key('settings_accordion_badge_$id'),
-                    width: _badgeSize,
-                    height: _badgeSize,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: dark
-                            ? [
-                                Color.lerp(
-                                  const Color(0xFF3A3F47),
-                                  accent,
-                                  0.18,
-                                )!,
-                                const Color(0xFF23262C),
-                              ]
-                            : [
-                                Color.lerp(
-                                  const Color(0xFFF3F6FB),
-                                  accent,
-                                  0.14,
-                                )!,
-                                Color.lerp(
-                                  const Color(0xFFE1E8F3),
-                                  accent,
-                                  0.12,
-                                )!,
-                              ],
-                      ),
-                      border: Border.all(
-                        color: Colors.white.withValues(
-                          alpha: dark ? 0.08 : 0.85,
-                        ),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.35),
-                          blurRadius: isOpen ? 22 : 16,
-                          offset: const Offset(0, 9),
-                        ),
-                      ],
+                child: AnimatedContainer(
+                  key: Key('settings_accordion_badge_$id'),
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOut,
+                  width: _badgeSize,
+                  height: _badgeSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: dark
+                          ? (isOpen
+                                ? const [Color(0xFF26282C), Color(0xFF34373C)]
+                                : const [Color(0xFF3A3D42), Color(0xFF26282C)])
+                          : (isOpen
+                                ? const [Color(0xFFDADADA), Color(0xFFF4F4F4)]
+                                : const [Color(0xFFF8F8F8), Color(0xFFDCDCDC)]),
                     ),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 260),
-                      curve: Curves.easeOut,
-                      width: _badgeSize - 18,
-                      height: _badgeSize - 18,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: dark
-                              ? (isOpen
-                                    ? [
-                                        const Color(0xFF1E2126),
-                                        const Color(0xFF2E333A),
-                                      ]
-                                    : [
-                                        const Color(0xFF3F454E),
-                                        const Color(0xFF2A2E35),
-                                      ])
-                              : (isOpen
-                                    ? [
-                                        const Color(0xFFDCE3EF),
-                                        const Color(0xFFF7F9FD),
-                                      ]
-                                    : [Colors.white, const Color(0xFFE4EAF4)]),
-                        ),
-                        boxShadow: isOpen
-                            ? const []
-                            : [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: dark ? 0.45 : 0.18,
-                                  ),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 5),
-                                ),
-                                BoxShadow(
-                                  color: Colors.white.withValues(
-                                    alpha: dark ? 0.05 : 0.9,
-                                  ),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, -1),
-                                ),
-                              ],
-                      ),
-                      child: ShaderMask(
-                        blendMode: BlendMode.srcIn,
-                        shaderCallback: (rect) => LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: isOpen ? [light, accent] : [accent, deep],
-                        ).createShader(rect),
-                        child: Icon(icon, size: 26, color: Colors.white),
-                      ),
+                    border: Border.all(
+                      color: dark
+                          ? Colors.white.withValues(alpha: 0.55)
+                          : const Color(0xFF1C1C1E),
+                      width: 1.2,
                     ),
+                    boxShadow: isOpen
+                        ? const []
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: dark ? 0.5 : 0.22,
+                              ),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                            BoxShadow(
+                              color: Colors.white.withValues(
+                                alpha: dark ? 0.04 : 0.9,
+                              ),
+                              blurRadius: 3,
+                              offset: const Offset(0, -1),
+                            ),
+                          ],
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 28,
+                    color: dark
+                        ? const Color(0xFFE6E6E8)
+                        : const Color(0xFF3A3A3C),
                   ),
                 ),
               ),
