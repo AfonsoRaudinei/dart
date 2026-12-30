@@ -92,9 +92,8 @@ body {
   height: auto;
 }
 
-/* Selo branco do logo do emissor sobre a faixa (padrão ou arte própria):
-   o fundo branco garante leitura em qualquer arte. Medidas em % da faixa
-   para ficar igual no celular, no PDF e na capa do PPT. */
+/* Selo do logo do emissor sobre a faixa (padrão ou arte própria). Medidas em
+   % da faixa para ficar igual no celular, no PDF e na capa do PPT. */
 .sf-banner-badge {
   position: absolute;
   left: 4%;
@@ -105,8 +104,6 @@ body {
   display: flex;
   align-items: center;
   padding: 0.8% 1.5%;
-  background: #FFFFFF;
-  border-radius: 10px;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }

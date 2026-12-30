@@ -549,8 +549,8 @@ class _ReportBannerSectionState extends ConsumerState<ReportBannerSection> {
           title: const Text('Mostrar logo sobre a faixa'),
           subtitle: Text(
             widget.logoSource != null
-                ? 'O logo fica num selo branco à esquerda. Desligue se a sua '
-                      'arte já traz o logo.'
+                ? 'O logo aparece no canto esquerdo da faixa. Desligue se a '
+                      'sua arte já traz o logo.'
                 : 'Envie um logo acima para ele aparecer na faixa.',
           ),
           value: branding.logoOnBanner,
@@ -654,10 +654,6 @@ class ReportBannerPreview extends StatelessWidget {
                       padding: EdgeInsets.symmetric(
                         horizontal: w * 0.015,
                         vertical: h * 0.08,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(h * 0.12),
                       ),
                       child: Image(
                         image: logo.startsWith('http')

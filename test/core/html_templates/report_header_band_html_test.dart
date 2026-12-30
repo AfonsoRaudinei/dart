@@ -190,7 +190,7 @@ void main() {
       ).firstMatch(css)!.group(0)!;
       expect(badge, contains('position: absolute'));
       expect(badge, contains('height: 62%'));
-      expect(badge, contains('background: #FFFFFF'));
+      expect(badge, isNot(contains('background: #FFFFFF')));
       expect(badge, contains('print-color-adjust: exact'));
     },
   );
