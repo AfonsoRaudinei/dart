@@ -69,7 +69,6 @@ class SettingsScreen extends ConsumerWidget {
               SettingsAccordionCard(
                 id: 'conta',
                 icon: SFIcons.person,
-                accent: const Color(0xFF3B7CF2),
                 index: 0,
                 title: 'Conta',
                 summary: _accountSummary(userProfileAsync),
@@ -108,7 +107,6 @@ class SettingsScreen extends ConsumerWidget {
               SettingsAccordionCard(
                 id: 'aparencia',
                 icon: SFIcons.waterDrop,
-                accent: const Color(0xFF9B5DE5),
                 index: 1,
                 title: 'Aparência',
                 summary: _themeLabel(currentThemeMode),
@@ -120,7 +118,6 @@ class SettingsScreen extends ConsumerWidget {
               const SettingsAccordionCard(
                 id: 'mapa',
                 icon: SFIcons.mapPin,
-                accent: Color(0xFF1FA463),
                 index: 2,
                 title: 'Mapa e ocorrências',
                 summary: 'Pinos, categorias, camadas e cases',
@@ -129,7 +126,6 @@ class SettingsScreen extends ConsumerWidget {
               SettingsAccordionCard(
                 id: 'relatorios',
                 icon: SFIcons.article,
-                accent: const Color(0xFFF28C28),
                 index: 3,
                 title: 'Relatórios e marca',
                 summary: 'Seu logo nos relatórios',
@@ -146,7 +142,6 @@ class SettingsScreen extends ConsumerWidget {
               SettingsAccordionCard(
                 id: 'offline',
                 icon: SFIcons.syncAlt,
-                accent: const Color(0xFF14A3B8),
                 index: 4,
                 title: 'Dados offline',
                 summary: 'Armazenamento e dados locais',
@@ -164,7 +159,6 @@ class SettingsScreen extends ConsumerWidget {
               SettingsAccordionCard(
                 id: 'plano',
                 icon: SFIcons.plan,
-                accent: const Color(0xFFE5A100),
                 index: 5,
                 title: 'Plano e sobre',
                 summary: 'Meu plano, termos e privacidade',
