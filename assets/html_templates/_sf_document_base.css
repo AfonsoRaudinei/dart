@@ -92,18 +92,14 @@ body {
   height: auto;
 }
 
-/* Selo do logo do emissor sobre a faixa (padrão ou arte própria). Medidas em
-   % da faixa para ficar igual no celular, no PDF e na capa do PPT. */
+/* Selo do logo do emissor sobre a faixa (padrão ou arte própria). Posição,
+   tamanho e preenchimento vêm do estilo inline (logoScale do usuário, em %
+   da faixa) para ficar igual no celular, no PDF e na capa do PPT. */
 .sf-banner-badge {
   position: absolute;
-  left: 4%;
-  top: 19%;
-  height: 62%;
-  max-width: 30%;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  padding: 0.8% 1.5%;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
