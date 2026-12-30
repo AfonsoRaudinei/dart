@@ -15,10 +15,13 @@ import '../../../core/utils/app_logger.dart';
 import '../domain/settings_models.dart';
 import 'app_storage_usage.dart';
 import 'report_banner_crop.dart';
+import 'report_footer_banner_repository.dart';
 
 class SettingsRepository {
   final SharedPreferences _prefs;
   final Future<Uint8List?> Function(String url)? downloadBytes;
+  late final ReportFooterBannerRepository _footerBanner =
+      ReportFooterBannerRepository(_prefs, downloadBytes: downloadBytes);
 
   SettingsRepository(this._prefs, {this.downloadBytes});
 
@@ -80,6 +83,7 @@ class SettingsRepository {
     final remoteUrl = (storedRemote != null && storedRemote.isNotEmpty)
         ? storedRemote
         : (isRemotePath ? storedPath : null);
+    final footerBanner = _footerBanner.load();
 
     return ReportBrandingState(
       brandName: _prefs.getString(_keyReportBrandName),
@@ -98,6 +102,9 @@ class SettingsRepository {
       bannerFocusY: _prefs.getDouble(_keyReportBannerFocusY) ?? 0.5,
       logoOnBanner: _prefs.getBool(_keyReportLogoOnBanner) ?? true,
       logoScale: _prefs.getDouble(_keyReportLogoScale) ?? 1.0,
+      footerBannerPath: footerBanner.path,
+      footerBannerSourcePath: footerBanner.sourcePath,
+      footerBannerFocusY: footerBanner.focusY,
     );
   }
 
@@ -200,6 +207,33 @@ class SettingsRepository {
       );
     }
 
+    await _footerBanner.save(
+      ReportFooterBannerData(
+        path: branding.footerBannerPath,
+        sourcePath: branding.hasCustomFooterBanner
+            ? branding.footerBannerSourcePath
+            : null,
+        focusY: branding.footerBannerFocusY,
+      ),
+    );
+
+    return loadReportBranding();
+  }
+
+  // ── Faixa do rodapé ───────────────────────────────────────────────────
+  // Pick/corte/sync síncronos ficam direto em [footerBanner] — só a
+  // orquestração que depende de [loadReportBranding] mora aqui.
+
+  ReportFooterBannerRepository get footerBanner => _footerBanner;
+
+  Future<ReportBrandingState> relocateReportFooterBannerFiles() async {
+    await _footerBanner.relocateIfNeeded();
+    return loadReportBranding();
+  }
+
+  Future<ReportBrandingState> restoreReportFooterBannerIfNeeded() async {
+    final current = loadReportBranding();
+    await _footerBanner.restoreIfNeeded(storedUserId: current.userId);
     return loadReportBranding();
   }
 

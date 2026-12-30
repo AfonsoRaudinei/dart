@@ -31,7 +31,7 @@ void main() {
     expect(html, isNot(contains('fonts.googleapis.com')), reason: type);
   }
 
-  test('rodape de marca e a arte azul com o link da App Store', () async {
+  test('rodape de marca padrão: branco, logo dourado e link da App Store', () async {
     final branding = await RelatorioHtmlRenderer.brandingPlaceholders();
     final footer = branding['report_footer_signature']!;
 
@@ -39,19 +39,21 @@ void main() {
       footer,
       contains('href="https://apps.apple.com/br/app/soloforte/id6759268985"'),
     );
-    expect(footer, contains('class="sf-footer-qr"'));
+    expect(footer, contains('class="sf-footer-qr sf-footer-qr--brand"'));
     // Sem QR Code e sem marca repetida à esquerda: só o link com o selo.
     expect(footer, isNot(contains('sf-footer-qr-img')));
     expect(footer, isNot(contains('<strong>SoloForte</strong>')));
     expect(footer, isNot(contains('class="sf-brand"')));
-    // A arte já traz o logo e "Baixe o SoloForte": o texto fica no `alt`.
+    // Sem arte própria do emissor: logo dourado + texto, não a arte JPEG.
     expect(
       RegExp(
-        r'<a class="sf-footer-qr" href="[^"]+"><img class="sf-footer-art" src="data:image/jpeg;base64,[^"]+" alt="Baixe o SoloForte na App Store e Google Play"',
+        r'<a class="sf-footer-qr sf-footer-qr--brand" href="[^"]+">'
+        r'<span class="sf-footer-brand">'
+        r'<img class="sf-footer-brand-logo" src="data:image/png;base64,[^"]+" alt="">'
+        r'<span class="sf-footer-brand-text">Baixe o SoloForte</span>',
       ).hasMatch(footer),
       isTrue,
     );
-    expect(footer, isNot(contains('sf-brand-logo')));
   });
 
   test('faixa laranja fica antes do timbre, uma vez, sem entrar nele', () async {
@@ -302,7 +304,7 @@ void main() {
       expect(html, isNot(contains('Agro Forte Consultoria')));
       expect(html, contains('SoloForte'));
       expect(html, isNot(contains('logo-img')));
-      expect(html, contains('sf-footer-art'));
+      expect(html, contains('sf-footer-brand-logo'));
       expect(html, isNot(contains('Responsável:')));
       expect(html, isNot(contains('sf-brand-tagline')));
       expect(
@@ -371,7 +373,7 @@ void main() {
       expect(header, contains('data:image/png;base64,'));
       expect(header, isNot(contains('SoloForte')));
       final footer = _between(html, '<footer class="sf-footer">', '</footer>');
-      expect(footer, contains('sf-footer-art'));
+      expect(footer, contains('sf-footer-brand-logo'));
       expect(footer, contains('Baixe o SoloForte'));
     },
   );
@@ -550,7 +552,7 @@ void main() {
     final footer = _between(html, '<footer class="sf-footer">', '</footer>');
     expect(
       footer,
-      contains(RegExp(r'class="sf-footer-art" src="data:image/jpeg;base64,')),
+      contains(RegExp(r'class="sf-footer-brand-logo" src="data:image/png;base64,')),
       reason: reason,
     );
     expect(footer, contains('Baixe o SoloForte'), reason: reason);
@@ -583,7 +585,7 @@ void main() {
     expect(html, contains('class="sf-sheet'), reason: reason);
     expect(html, contains('class="sf-section-num"'), reason: reason);
     expect(html, contains('class="sf-footer"'), reason: reason);
-    expect(html, contains('sf-footer-art'), reason: reason);
+    expect(html, contains('sf-footer-brand-logo'), reason: reason);
   }
 
   group('documento editorial (pilotos)', () {

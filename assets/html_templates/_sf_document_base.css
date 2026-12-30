@@ -1091,7 +1091,8 @@ body.sf-export-gallery-open { overflow: hidden; }
 }
 
 /* ═══ Rodapé ═══ */
-/* A arte azul já traz o logo e "Baixe o SoloForte"; o link leva à App Store. */
+/* Padrão: branco, com o logo dourado e "Baixe o SoloForte". Com arte
+   própria enviada pelo emissor, ela entra no lugar. O link leva à loja. */
 .sf-footer {
   /* Borda a borda: anula o respiro de baixo e dos lados do documento. */
   margin: var(--sf-space-6) calc(-1 * var(--sf-doc-pad-x))
@@ -1116,6 +1117,31 @@ body.sf-export-gallery-open { overflow: hidden; }
   height: auto;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+/* Rodapé branco padrão (sem arte própria do emissor). */
+.sf-footer-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: var(--sf-space-4) 0;
+  background: #FFFFFF;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sf-footer-brand-logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.sf-footer-brand-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sf-navy);
 }
 
 /* ═══ Impressão ═══ */

@@ -15,6 +15,7 @@ import '../../domain/settings_models.dart';
 import 'package:soloforte_app/core/utils/user_facing_error.dart';
 import '../providers/settings_providers.dart';
 import '../widgets/report_branding_paid_gate.dart';
+import '../widgets/report_footer_banner_section.dart';
 
 class ReportBrandingScreen extends ConsumerStatefulWidget {
   const ReportBrandingScreen({super.key});
@@ -182,6 +183,8 @@ class _ReportBrandingScreenState extends ConsumerState<ReportBrandingScreen> {
                 branding: branding,
                 logoSource: hasCustomLogo ? customLogoPath : null,
               ),
+              const SizedBox(height: 24),
+              ReportFooterBannerSection(branding: branding),
             ],
           ],
         ),
