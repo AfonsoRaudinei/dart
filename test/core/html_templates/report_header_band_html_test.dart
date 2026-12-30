@@ -99,7 +99,8 @@ void main() {
       band,
       contains(
         RegExp(
-          r'<span class="sf-banner-badge"><img class="sf-banner-logo" '
+          r'<span class="sf-banner-badge" style="[^"]*height:62\.00%[^"]*">'
+          r'<img class="sf-banner-logo" '
           r'src="data:image/png;base64,[^"]+" alt=""></span></div>',
         ),
       ),
@@ -176,7 +177,8 @@ void main() {
   });
 
   test(
-    'CSS posiciona o selo em % da faixa e preserva cor na impressão',
+    'CSS só posiciona o selo (medidas vêm do estilo inline) e preserva cor '
+    'na impressão',
     () async {
       final css = await rootBundle.loadString(
         RelatorioHtmlRenderer.baseCssAsset,
@@ -189,9 +191,32 @@ void main() {
         r'\.sf-banner-badge\s*\{[^}]*\}',
       ).firstMatch(css)!.group(0)!;
       expect(badge, contains('position: absolute'));
-      expect(badge, contains('height: 62%'));
+      // Tamanho e posição são por usuário (logoScale): vêm do estilo inline,
+      // não da CSS estática.
+      expect(badge, isNot(contains('height:')));
       expect(badge, isNot(contains('background: #FFFFFF')));
       expect(badge, contains('print-color-adjust: exact'));
     },
   );
+
+  test('estilo inline do selo reflete o tamanho escolhido do logo', () async {
+    ReportHeaderBand.configure(
+      const ReportHeaderBand(logoScale: 1.5),
+    );
+
+    final html = await renderVisit(logoPath: logo.path);
+
+    final band = bandOf(html);
+    final geometry = ReportHeaderBand.logoGeometry(1.5);
+    expect(
+      band,
+      contains('height:${(geometry.heightFrac * 100).toStringAsFixed(2)}%'),
+    );
+    expect(
+      band,
+      contains(
+        'max-width:${(geometry.maxWidthFrac * 100).toStringAsFixed(2)}%',
+      ),
+    );
+  });
 }

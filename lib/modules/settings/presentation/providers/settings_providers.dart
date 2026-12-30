@@ -75,6 +75,7 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
       ReportHeaderBand(
         artPath: (path != null && path.isNotEmpty) ? path : null,
         logoOnBand: branding.logoOnBanner,
+        logoScale: branding.logoScale,
       ),
     );
   }
@@ -170,6 +171,16 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
   Future<void> setLogoOnBanner(bool value) async {
     state = await _repository.saveReportBranding(
       state.copyWith(logoOnBanner: value),
+    );
+  }
+
+  Future<void> setLogoScale(double value) async {
+    final clamped = value.clamp(
+      ReportHeaderBand.minLogoScale,
+      ReportHeaderBand.maxLogoScale,
+    );
+    state = await _repository.saveReportBranding(
+      state.copyWith(logoScale: clamped),
     );
   }
 

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 
+import 'report_header_band.dart';
+
 /// Layouts do shell Humanizado (`soloforte_report_shell.pptx`).
 enum ReportPptxSlideKind {
   /// Capa: título central + subtítulo.
@@ -467,14 +469,18 @@ $shapes
   }
 
   /// Selo branco arredondado com o logo do emissor, à esquerda da faixa —
-  /// mesmas medidas (% da faixa) do `.sf-banner-badge` do HTML.
+  /// mesmas medidas (% da faixa, para o [logoScale] do usuário) do
+  /// `.sf-banner-badge` do HTML.
   String _coverBandLogo(String rId, ReportPptxShellImage logo) {
-    final badgeX = (_slideCx * 0.04).round();
-    final badgeY = (_bandCy * 0.19).round();
-    final badgeH = (_bandCy * 0.62).round();
-    final padX = (_slideCx * 0.015).round();
-    final padY = (_bandCy * 0.08).round();
-    final maxLogoW = (_slideCx * 0.30).round() - 2 * padX;
+    final geometry = ReportHeaderBand.logoGeometry(
+      ReportHeaderBand.current.logoScale,
+    );
+    final badgeX = (_slideCx * geometry.leftFrac).round();
+    final badgeY = (_bandCy * geometry.topFrac).round();
+    final badgeH = (_bandCy * geometry.heightFrac).round();
+    final padX = (_slideCx * geometry.padXFrac).round();
+    final padY = (_bandCy * geometry.padYFrac).round();
+    final maxLogoW = (_slideCx * geometry.maxWidthFrac).round() - 2 * padX;
     var logoH = badgeH - 2 * padY;
     var logoW = logo.width > 0 && logo.height > 0
         ? (logoH * logo.width / logo.height).round()

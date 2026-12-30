@@ -59,8 +59,11 @@ class ReportBrandingState {
   /// Posição vertical do corte na imagem original (0 = topo, 1 = base).
   final double bannerFocusY;
 
-  /// Mostra o logo do emissor num selo branco sobre a faixa.
+  /// Mostra o logo do emissor sobre a faixa.
   final bool logoOnBanner;
+
+  /// Tamanho do logo sobre a faixa. 1.0 = tamanho original.
+  final double logoScale;
 
   const ReportBrandingState({
     this.brandName,
@@ -74,13 +77,18 @@ class ReportBrandingState {
     this.bannerSourcePath,
     this.bannerFocusY = 0.5,
     this.logoOnBanner = true,
+    this.logoScale = 1.0,
   });
 
   bool get hasCustomBrandName => (brandName ?? '').trim().isNotEmpty;
   bool get hasCustomLogo => (logoPath ?? '').trim().isNotEmpty;
   bool get hasCustomBanner => (bannerPath ?? '').trim().isNotEmpty;
   bool get isCustomized =>
-      hasCustomBrandName || hasCustomLogo || hasCustomBanner || !logoOnBanner;
+      hasCustomBrandName ||
+      hasCustomLogo ||
+      hasCustomBanner ||
+      !logoOnBanner ||
+      logoScale != 1.0;
 
   ReportBrandingState copyWith({
     String? brandName,
@@ -94,6 +102,7 @@ class ReportBrandingState {
     String? bannerSourcePath,
     double? bannerFocusY,
     bool? logoOnBanner,
+    double? logoScale,
     bool clearLogo = false,
     bool clearBanner = false,
   }) {
@@ -103,6 +112,7 @@ class ReportBrandingState {
         : (bannerSourcePath ?? this.bannerSourcePath);
     final nextFocus = clearBanner ? 0.5 : (bannerFocusY ?? this.bannerFocusY);
     final nextLogoOnBanner = logoOnBanner ?? this.logoOnBanner;
+    final nextLogoScale = logoScale ?? this.logoScale;
     if (clearLogo) {
       return ReportBrandingState(
         brandName: brandName ?? this.brandName,
@@ -112,6 +122,7 @@ class ReportBrandingState {
         bannerSourcePath: nextBannerSource,
         bannerFocusY: nextFocus,
         logoOnBanner: nextLogoOnBanner,
+        logoScale: nextLogoScale,
       );
     }
     return ReportBrandingState(
@@ -126,6 +137,7 @@ class ReportBrandingState {
       bannerSourcePath: nextBannerSource,
       bannerFocusY: nextFocus,
       logoOnBanner: nextLogoOnBanner,
+      logoScale: nextLogoScale,
     );
   }
 }

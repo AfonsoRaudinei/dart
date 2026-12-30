@@ -13,6 +13,7 @@ import '../../../core/html_templates/report_header_band.dart';
 import '../../../core/session/local_session_identity.dart';
 import '../../../core/utils/app_logger.dart';
 import '../domain/settings_models.dart';
+import 'app_storage_usage.dart';
 import 'report_banner_crop.dart';
 
 class SettingsRepository {
@@ -33,6 +34,7 @@ class SettingsRepository {
   static const _keyReportBannerSourcePath = 'report_banner_source_path';
   static const _keyReportBannerFocusY = 'report_banner_focus_y';
   static const _keyReportLogoOnBanner = 'report_logo_on_banner';
+  static const _keyReportLogoScale = 'report_logo_scale';
   static const _keyReportBannerSyncStatus = 'report_banner_sync_status';
   static const _reportBrandingBucket = 'report-branding';
 
@@ -95,6 +97,7 @@ class SettingsRepository {
       ),
       bannerFocusY: _prefs.getDouble(_keyReportBannerFocusY) ?? 0.5,
       logoOnBanner: _prefs.getBool(_keyReportLogoOnBanner) ?? true,
+      logoScale: _prefs.getDouble(_keyReportLogoScale) ?? 1.0,
     );
   }
 
@@ -183,6 +186,18 @@ class SettingsRepository {
       await _prefs.remove(_keyReportLogoOnBanner);
     } else {
       await _prefs.setBool(_keyReportLogoOnBanner, false);
+    }
+
+    if (branding.logoScale == 1.0) {
+      await _prefs.remove(_keyReportLogoScale);
+    } else {
+      await _prefs.setDouble(
+        _keyReportLogoScale,
+        branding.logoScale.clamp(
+          ReportHeaderBand.minLogoScale,
+          ReportHeaderBand.maxLogoScale,
+        ),
+      );
     }
 
     return loadReportBranding();
@@ -498,6 +513,7 @@ class SettingsRepository {
             bannerSourcePath: current.bannerSourcePath,
             bannerFocusY: current.bannerFocusY,
             logoOnBanner: current.logoOnBanner,
+            logoScale: current.logoScale,
           );
           await saveReportBranding(restored);
           return loadReportBranding();
@@ -835,57 +851,9 @@ class SettingsRepository {
     return 'jpg';
   }
 
-  // Future methods for storage usage
-  Future<Map<String, String>> getStorageUsage() async {
-    // Placeholder - real implementation would measure directories
-    final appDir = await getApplicationDocumentsDirectory();
-    final tempDir = await getTemporaryDirectory();
+  static const _storageUsage = AppStorageUsage();
 
-    // Simple recursive size calc
-    int dataSize = await _getDirSize(appDir);
-    int cacheSize = await _getDirSize(tempDir);
+  Future<Map<String, String>> getStorageUsage() => _storageUsage.getStorageUsage();
 
-    return {
-      'mapas': '0 MB', // Placeholder for now or check flutter_map cache
-      'dados': _formatSize(dataSize),
-      'cache': _formatSize(cacheSize),
-    };
-  }
-
-  /// Só o diretório temporário. Mapas em Documents/offline_tiles ficam até exclusão manual.
-  Future<void> clearCache() async {
-    final tempDir = await getTemporaryDirectory();
-    if (tempDir.existsSync()) {
-      tempDir.deleteSync(recursive: true);
-    }
-  }
-
-  Future<int> _getDirSize(Directory dir) async {
-    int total = 0;
-    try {
-      if (await dir.exists()) {
-        await for (var entity in dir.list(
-          recursive: true,
-          followLinks: false,
-        )) {
-          if (entity is File) {
-            total += await entity.length();
-          }
-        }
-      }
-    } catch (e) {
-      AppLogger.warning(
-        'Erro ao calcular espaço usado em disco',
-        tag: 'Settings',
-        error: e,
-      );
-    }
-    return total;
-  }
-
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
+  Future<void> clearCache() => _storageUsage.clearCache();
 }

@@ -412,6 +412,7 @@ class ReportBannerSection extends ConsumerStatefulWidget {
 class _ReportBannerSectionState extends ConsumerState<ReportBannerSection> {
   bool _busy = false;
   double? _dragFocus;
+  double? _dragLogoScale;
   double? _sourceAspect;
   String? _measuredSource;
   ImageStream? _sourceStream;
@@ -494,6 +495,7 @@ class _ReportBannerSectionState extends ConsumerState<ReportBannerSection> {
           sourcePath: _dragFocus != null && hasSource ? sourcePath : null,
           focusY: _dragFocus ?? branding.bannerFocusY,
           logoSource: branding.logoOnBanner ? widget.logoSource : null,
+          logoScale: _dragLogoScale ?? branding.logoScale,
         ),
         if (canAdjust) ...[
           const SizedBox(height: 8),
@@ -557,6 +559,30 @@ class _ReportBannerSectionState extends ConsumerState<ReportBannerSection> {
           onChanged: (value) =>
               ref.read(reportBrandingProvider.notifier).setLogoOnBanner(value),
         ),
+        if (widget.logoSource != null && branding.logoOnBanner) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(Icons.photo_size_select_large_outlined, size: 18),
+              const SizedBox(width: 8),
+              Text('Tamanho do logo', style: textTheme.bodyMedium),
+              Expanded(
+                child: Slider(
+                  value: (_dragLogoScale ?? branding.logoScale).clamp(
+                    ReportHeaderBand.minLogoScale,
+                    ReportHeaderBand.maxLogoScale,
+                  ),
+                  min: ReportHeaderBand.minLogoScale,
+                  max: ReportHeaderBand.maxLogoScale,
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _dragLogoScale = value),
+                  onChangeEnd: _busy ? null : _applyLogoScale,
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -580,6 +606,11 @@ class _ReportBannerSectionState extends ConsumerState<ReportBannerSection> {
     if (mounted) setState(() => _dragFocus = null);
   }
 
+  Future<void> _applyLogoScale(double value) async {
+    await ref.read(reportBrandingProvider.notifier).setLogoScale(value);
+    if (mounted) setState(() => _dragLogoScale = null);
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     setState(() => _busy = true);
     try {
@@ -600,13 +631,14 @@ class _ReportBannerSectionState extends ConsumerState<ReportBannerSection> {
 }
 
 /// Prévia da faixa como sai no relatório: arte (ou laranja padrão) com o
-/// selo branco do logo à esquerda. Com [sourcePath], mostra o original no
-/// corte [focusY] enquanto o usuário arrasta o ajuste.
+/// logo à esquerda, no tamanho [logoScale]. Com [sourcePath], mostra o
+/// original no corte [focusY] enquanto o usuário arrasta o ajuste.
 class ReportBannerPreview extends StatelessWidget {
   final String? bannerPath;
   final String? sourcePath;
   final double focusY;
   final String? logoSource;
+  final double logoScale;
 
   const ReportBannerPreview({
     super.key,
@@ -614,6 +646,7 @@ class ReportBannerPreview extends StatelessWidget {
     required this.logoSource,
     this.sourcePath,
     this.focusY = 0.5,
+    this.logoScale = 1.0,
   });
 
   @override
@@ -624,6 +657,7 @@ class ReportBannerPreview extends StatelessWidget {
         ? FileImage(File(bannerPath!))
         : const AssetImage(RelatorioHtmlRenderer.reportHeaderBannerAsset);
     final logo = logoSource;
+    final geometry = ReportHeaderBand.logoGeometry(logoScale);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
@@ -645,15 +679,17 @@ class ReportBannerPreview extends StatelessWidget {
                 ),
                 if (logo != null)
                   Positioned(
-                    left: w * 0.04,
-                    top: h * 0.19,
-                    height: h * 0.62,
+                    left: w * geometry.leftFrac,
+                    top: h * geometry.topFrac,
+                    height: h * geometry.heightFrac,
                     child: Container(
                       key: const ValueKey('report-banner-logo-badge'),
-                      constraints: BoxConstraints(maxWidth: w * 0.3),
+                      constraints: BoxConstraints(
+                        maxWidth: w * geometry.maxWidthFrac,
+                      ),
                       padding: EdgeInsets.symmetric(
-                        horizontal: w * 0.015,
-                        vertical: h * 0.08,
+                        horizontal: w * geometry.padXFrac,
+                        vertical: h * geometry.padYFrac,
                       ),
                       child: Image(
                         image: logo.startsWith('http')

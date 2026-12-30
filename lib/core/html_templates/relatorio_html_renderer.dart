@@ -407,14 +407,22 @@ abstract class RelatorioHtmlRenderer {
         ? await _issuerLogoSrc(customLogoPath)
         : '';
     final onBand = logoSrc.isNotEmpty && ReportHeaderBand.current.logoOnBand;
+    final geometry = ReportHeaderBand.logoGeometry(
+      ReportHeaderBand.current.logoScale,
+    );
 
     return {
       'report_header_signature': logoSrc.isEmpty || onBand
           ? ''
           : '<img class="sf-issuer-logo" src="$logoSrc" alt="">',
       bannerLogoToken: onBand
-          ? '<span class="sf-banner-badge"><img class="sf-banner-logo" '
-                'src="$logoSrc" alt=""></span>'
+          ? '<span class="sf-banner-badge" style="'
+                'left:${_pct(geometry.leftFrac)};'
+                'top:${_pct(geometry.topFrac)};'
+                'height:${_pct(geometry.heightFrac)};'
+                'max-width:${_pct(geometry.maxWidthFrac)};'
+                'padding:${_pct(geometry.padYFrac)} ${_pct(geometry.padXFrac)};'
+                '"><img class="sf-banner-logo" src="$logoSrc" alt=""></span>'
           : '',
       'report_footer_signature':
           '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
@@ -428,6 +436,9 @@ abstract class RelatorioHtmlRenderer {
     if (path.isEmpty) return '';
     return sanitizePhotoSrc(await photoPathToBase64(path));
   }
+
+  /// Fração (0–1) formatada como porcentagem para CSS inline.
+  static String _pct(double frac) => '${(frac * 100).toStringAsFixed(2)}%';
 
   /// Toda foto do relatório começa com `<img data-sf-photo ` (atributo sem
   /// valor). [finalizeDocument] troca cada ocorrência por `data-sf-photo="N"`
