@@ -13,6 +13,15 @@ Antes de qualquer bump ou archive:
 
 Quando o usuário colar um erro do App Store Connect, gravar na mesma leitura — no topo desta seção e na linha do IPA — o texto integral, o código e o ID de entrega. A linha deixa de dizer **enviar este**.
 
+### Erros que fecharam a train 1.43.0
+
+IPA 427 · versão `1.43.0` · ID `ZZRY5NSU4U4UQ2IKGNEDHFGXQA` · 30/dez/2026 · colado pelo usuário (sem número de build na mensagem; o IPA no disco é o **427**, `1.43.0+427`):
+
+- This bundle is invalid. The value for key CFBundleShortVersionString [1.43.0] in the Info.plist file must contain a higher version than that of the previously approved version [1.43.0]. Please find more information about CFBundleShortVersionString at https://developer.apple.com/documentation/bundleresources/information_property_list/cfbundleshortversionstring (90062) n/d (ID: ZZRY5NSU4U4UQ2IKGNEDHFGXQA)
+- Invalid Pre-Release Train. The train version '1.43.0' is closed for new build submissions (90186) n/d (ID: ZZRY5NSU4U4UQ2IKGNEDHFGXQA)
+
+O IPA **427** (`1.43.0+427`) e qualquer outro build na train **1.43.0** não sobem. Próximo archive: train **1.44.0** com `CFBundleVersion` **> 427**.
+
 ### Erros que fecharam a train 1.42.0
 
 IPA 425 · versão `1.42.0` · ID `R2VPWMC4IPDJYVHWKR63TLHCGI` · 30/dez/2026 · colado pelo usuário:
@@ -79,6 +88,8 @@ IPA 355 · versão `1.36.0` · ID `2BXTVYS4SIQXX2AH3XWJPNIHT4` · 26/nov/2026 13
 | 1.38.0 | train fechada + versão já aprovada | IPA 370, 1/dez/2026 | ASC **90186** + **90062**, ID `VL67FHNEY4EB34L4OIJFVOC33A` |
 | 1.39.0 | train fechada + versão já aprovada | IPA 375, 4/dez/2026 | ASC **90186** + **90062**, ID `NUGPS6AX3XT5YAOT4G743R7KBA` |
 | 1.41.0 | train fechada + versão já aprovada | IPA 406, 23/dez/2026 | ASC **90186** + **90062**, ID `N7F5FIU5YH4DMRR5JWBRLCWBN4` |
+| 1.42.0 | train fechada + versão já aprovada | IPA 425, 30/dez/2026 | ASC **90186** + **90062**, ID `R2VPWMC4IPDJYVHWKR63TLHCGI` |
+| 1.43.0 | train fechada + versão já aprovada | IPA 427, 30/dez/2026 | ASC **90186** + **90062**, ID `ZZRY5NSU4U4UQ2IKGNEDHFGXQA` |
 
 **Candidato ASC mais novo:** train **1.42.0** · build **407** (`1.42.0+407`, **arquivado**, `~/Desktop/soloforte_app_407.ipa`, `MinimumOSVersion=15.0`, `ITSAppUsesNonExemptEncryption=false`, `SUPABASE_URL` confirmada no binário, `release_store_check` aprovado, **não enviado ao ASC**) · produto **`cursor/map-ndvi-index-cdse`**. Mesmo conteúdo do **406** (NDVI NDRE/NDMI · SQLite **v65** ADR-082 · overlay por índice); **train nova 1.42.0** após recusa do **406** (train **1.41.0** fechada). Deploy Edge `ndvi-fetch` (SCL NDRE/NDMI) **pendente** no Supabase live. O **406** (`1.41.0`) **não reenviar**.
 
@@ -92,7 +103,7 @@ IPA 355 · versão `1.36.0` · ID `2BXTVYS4SIQXX2AH3XWJPNIHT4` · 26/nov/2026 13
 
 **Candidato ASC:** train **1.42.0** · build **413** (`1.42.0+413`, **arquivado**, `~/Desktop/soloforte_app_413.ipa`, `MinimumOSVersion=15.0`, `ITSAppUsesNonExemptEncryption=false`, `SUPABASE_URL` confirmada no binário, `release_store_check` aprovado 24/dez/2026, **não enviado ao ASC**) · produto **`main`** local @ `778d4375` + merge legenda NDVI/NDRE/NDMI · desde **412:** legendas na subfileira espectral (NDVI vigor/verde · NDRE clorofila/estresse · NDMI água na copa).
 
-**Último IPA válido (build number):** **427** (`1.43.0+427`, binário `~/Desktop/soloforte_app_427.ipa`, `MinimumOSVersion=15.0` Runner + App.framework, `ITSAppUsesNonExemptEncryption=false`, `SUPABASE_URL` confirmada no binário, `release_store_check.sh` aprovado, **não enviado ao ASC**) · produto **`main`** @ `141baa1d1` — inclui PR **#992** (selo do logo sem fundo branco + tamanho do logo ajustável) e PR **#993** (faixa do rodapé customizável nos relatórios, upload de arte própria; padrão sem arte: rodapé branco + logo dourado + "Baixe o SoloForte", mantendo o link da loja). Próximo archive: build **428**. Anterior: **426** (`1.43.0+426`, binário `~/Desktop/soloforte_app_426.ipa`, **não enviado ao ASC**). Anterior: **425** (`1.42.0+425`, **recusado** pelo ASC: train 1.42.0 fechada, não enviar). Anterior: **424** (`1.42.0+424`, substituído pelo 425). Anterior: **423** (`1.42.0+423`, substituído pelo 424). Anterior: **422** (`1.42.0+422`, substituído pelo 423). Anterior: **421** (`1.42.0+421`, substituído pelo 422). Anterior: **414** (`1.42.0+414`, binário `~/Desktop/soloforte_app_414.ipa`, **não enviado ao ASC**). Os números 415 a 420 não foram usados. Anterior: **412** (`1.42.0+412`, binário `~/Desktop/soloforte_app_412.ipa`, **não enviado ao ASC**). O **411** foi substituído. O **406** (`1.41.0+406`) é **não enviar** (train 1.41.0 fechada). Próximo archive: train **1.42.0** · build **413** (`./build_testflight.sh` na `main` local).
+**Último IPA válido (build number):** **428** (`1.44.0+428`, binário `~/Desktop/soloforte_app_428.ipa`, `MinimumOSVersion=15.0` Runner + App.framework, `ITSAppUsesNonExemptEncryption=false`, `SUPABASE_URL` confirmada no binário, `release_store_check.sh` aprovado, **não enviado ao ASC**) · produto **`main`** @ `87f221bc5`. **Train nova 1.44.0** aberta após recusa do **427** (train 1.43.0 fechada). Próximo archive: build **429**. Anterior: **427** (`1.43.0+427`, binário `~/Desktop/soloforte_app_427.ipa`, **recusado pelo ASC: train 1.43.0 fechada + versão já aprovada (90186+90062, ID `ZZRY5NSU4U4UQ2IKGNEDHFGXQA`), não enviar**) · inclui PR **#992** (selo do logo sem fundo branco + tamanho do logo ajustável) e PR **#993** (faixa do rodapé customizável nos relatórios, upload de arte própria; padrão sem arte: rodapé branco + logo dourado + "Baixe o SoloForte", mantendo o link da loja). Anterior: **426** (`1.43.0+426`, binário `~/Desktop/soloforte_app_426.ipa`, **não enviado ao ASC**; train 1.43.0 agora fechada, não enviar). Anterior: **425** (`1.42.0+425`, **recusado** pelo ASC: train 1.42.0 fechada, não enviar). Anterior: **424** (`1.42.0+424`, substituído pelo 425). Anterior: **423** (`1.42.0+423`, substituído pelo 424). Anterior: **422** (`1.42.0+422`, substituído pelo 423). Anterior: **421** (`1.42.0+421`, substituído pelo 422). Anterior: **414** (`1.42.0+414`, binário `~/Desktop/soloforte_app_414.ipa`, **não enviado ao ASC**). Os números 415 a 420 não foram usados. Anterior: **412** (`1.42.0+412`, binário `~/Desktop/soloforte_app_412.ipa`, **não enviado ao ASC**). O **411** foi substituído. O **406** (`1.41.0+406`) é **não enviar** (train 1.41.0 fechada). Próximo archive: train **1.42.0** · build **413** (`./build_testflight.sh` na `main` local).
 
 ### Bloqueio de conta Apple (não é o binário)
 
