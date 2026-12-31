@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:soloforte_app/core/html_templates/report_footer_band.dart';
 import 'package:soloforte_app/core/html_templates/report_header_band.dart';
 import '../../data/report_footer_banner_repository.dart';
+import '../../data/report_logo_relocate.dart';
 import '../../data/settings_repository.dart';
 import '../../domain/settings_models.dart';
 import 'user_profile_provider.dart';
@@ -302,6 +303,7 @@ class ReportBrandingNotifier extends StateNotifier<ReportBrandingState> {
 
   Future<void> refreshRemote() async {
     _load();
+    state = await relocateReportLogoFiles(_repository);
     final restored = await _repository.restoreLocalLogoIfNeeded();
     state = restored;
     final remote = await _repository.loadRemoteReportBranding();

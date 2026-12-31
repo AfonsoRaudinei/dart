@@ -121,9 +121,10 @@ class AgendaHtmlExportService {
   .ftr{margin:16px 0 -56px;display:flex;justify-content:center;break-inside:avoid;page-break-inside:avoid;}
   .sf-footer-qr{display:block;width:100%;text-decoration:none;break-inside:avoid;page-break-inside:avoid;}
   .sf-footer-art{display:block;width:100%;height:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-  .sf-footer-brand{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px 0;background:#FFFFFF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-  .sf-footer-brand-logo{display:block;width:28px;height:28px;}
-  .sf-footer-brand-text{font-size:14px;font-weight:700;color:var(--sf-navy)!important;}
+  .sf-footer-stack{display:flex;flex-direction:column;width:100%;}
+  .sf-footer-brand{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:8px 0;background:#FFFFFF!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .sf-footer-brand-logo{display:block;width:20px;height:20px;}
+  .sf-footer-brand-text{font-size:12px;font-weight:700;color:var(--sf-navy)!important;}
 </style>
 </head>
 <body>

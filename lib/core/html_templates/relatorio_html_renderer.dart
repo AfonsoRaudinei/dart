@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:intl/intl.dart';
 
+import '../utils/app_logger.dart';
 import '../utils/local_media_path_resolver.dart';
 import 'report_export_gallery.dart';
 import 'report_branding_access.dart';
@@ -385,10 +386,11 @@ abstract class RelatorioHtmlRenderer {
 
   /// Placeholders de marca SoloForte para todos os HTML de relatório.
   ///
-  /// O rodapé ([ReportFooterBand.current]) é branco, com o logo dourado do
-  /// SoloForte e o texto "Baixe o SoloForte", linkando para a loja; com arte
-  /// própria enviada pelo emissor, essa arte entra no lugar (o link
-  /// continua). O logo do usuário (arquivo local) vai sobre a faixa do topo
+  /// O rodapé ([ReportFooterBand.current]) sempre traz a faixa fina com o
+  /// logo dourado do SoloForte e o texto "Baixe o SoloForte", linkando para
+  /// a loja; com arte própria enviada pelo emissor, essa arte entra acima
+  /// dessa faixa (não no lugar dela). O logo do usuário (arquivo local) vai
+  /// sobre a faixa do topo
   /// (`report_banner_logo`) quando [ReportHeaderBand.logoOnBand] está ligado;
   /// desligado, vai no timbre (`report_header_signature`). Sem logo, ambos
   /// ficam vazios.
@@ -405,6 +407,13 @@ abstract class RelatorioHtmlRenderer {
     final logoSrc = ReportBrandingAccess.allowed
         ? await _issuerLogoSrc(customLogoPath)
         : '';
+    if ((customLogoPath ?? '').trim().isNotEmpty && logoSrc.isEmpty) {
+      AppLogger.warning(
+        'Logo do emissor configurado (${customLogoPath!.trim()}) mas não '
+        'entrou no relatório — allowed=${ReportBrandingAccess.allowed}',
+        tag: 'RelatorioHtmlRenderer',
+      );
+    }
     final onBand = logoSrc.isNotEmpty && ReportHeaderBand.current.logoOnBand;
     final geometry = ReportHeaderBand.logoGeometry(
       ReportHeaderBand.current.logoScale,
@@ -428,13 +437,20 @@ abstract class RelatorioHtmlRenderer {
   }
 
   static Future<String> _footerSignature() async {
+    final brandStrip = await _footerBrandStrip();
     final footerArtSrc = await _footerArtSrc();
-    if (footerArtSrc.isNotEmpty) {
-      return '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
-          '<img class="sf-footer-art" src="$footerArtSrc" '
-          'alt="$reportFooterArtAlt" width="${ReportFooterBand.recommendedWidth}" '
-          'height="${ReportFooterBand.recommendedHeight}"></a>';
-    }
+    if (footerArtSrc.isEmpty) return brandStrip;
+    final artLink =
+        '<a class="sf-footer-qr" href="$soloForteAppStoreUrl">'
+        '<img class="sf-footer-art" src="$footerArtSrc" '
+        'alt="$reportFooterArtAlt" width="${ReportFooterBand.recommendedWidth}" '
+        'height="${ReportFooterBand.recommendedHeight}"></a>';
+    return '<div class="sf-footer-stack">$artLink$brandStrip</div>';
+  }
+
+  /// Faixa fina "Baixe o SoloForte" — sempre presente no rodapé, acima ou
+  /// abaixo da arte própria do emissor quando ela existe.
+  static Future<String> _footerBrandStrip() async {
     final goldLogoSrc = await assetImageToBase64(soloForteLogoAsset);
     return '<a class="sf-footer-qr sf-footer-qr--brand" '
         'href="$soloForteAppStoreUrl">'

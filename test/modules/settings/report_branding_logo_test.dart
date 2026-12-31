@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soloforte_app/core/session/local_session_identity.dart';
+import 'package:soloforte_app/modules/settings/data/report_logo_relocate.dart';
 import 'package:soloforte_app/modules/settings/data/settings_repository.dart';
 import 'package:soloforte_app/modules/settings/domain/settings_models.dart';
 
@@ -182,4 +183,40 @@ void main() {
       expect(prefs.getString('report_logo_path'), local.path);
     },
   );
+
+  test(
+    'pasta do app mudou (atualização no iOS): reencontra o logo pelo nome',
+    () async {
+      // getApplicationDocumentsDirectory() é mockado para Directory.systemTemp
+      // (installPathProviderTestBindings) — o arquivo precisa estar lá, não
+      // em tempDir (subpasta própria deste teste).
+      final stamp = DateTime.now().microsecondsSinceEpoch;
+      final docs = Directory.systemTemp.path;
+      final logo = File('$docs/report_logo_$stamp.png');
+      await logo.writeAsBytes(_pngBytes(size: 128));
+      addTearDown(() {
+        if (logo.existsSync()) logo.deleteSync();
+      });
+      const oldDir = '/var/mobile/Containers/Data/Application/OLD/Documents';
+      SharedPreferences.setMockInitialValues({
+        'report_logo_path': '$oldDir/report_logo_$stamp.png',
+      });
+      final repo = SettingsRepository(await SharedPreferences.getInstance());
+
+      final relocated = await relocateReportLogoFiles(repo);
+      expect(relocated.logoPath, logo.path);
+      expect(relocated.localPath, logo.path);
+      expect(repo.loadReportBranding().logoPath, logo.path);
+    },
+  );
+
+  test('logo sumido de vez fica como está (a nuvem restaura)', () async {
+    SharedPreferences.setMockInitialValues({
+      'report_logo_path': '/OLD/Documents/report_logo_nao_existe.png',
+    });
+    final repo = SettingsRepository(await SharedPreferences.getInstance());
+
+    final relocated = await relocateReportLogoFiles(repo);
+    expect(relocated.logoPath, '/OLD/Documents/report_logo_nao_existe.png');
+  });
 }
