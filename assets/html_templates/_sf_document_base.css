@@ -82,6 +82,10 @@ body {
     var(--sf-space-5);
   /* Referência do selo do logo (.sf-banner-badge). */
   position: relative;
+  /* Sem isto, a altura do contêiner fica "auto" (definida só pelo
+     <img> filho) e left/top/height em % do selo não resolvem — o
+     selo fica com altura zero e some, mesmo com o HTML correto. */
+  aspect-ratio: 1400 / 183;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -97,18 +101,15 @@ body {
    da faixa) para ficar igual no celular, no PDF e na capa do PPT. */
 .sf-banner-badge {
   position: absolute;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
+  display: block;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .sf-banner-logo {
   display: block;
+  width: 100%;
   height: 100%;
-  width: auto;
-  max-width: 100%;
   object-fit: contain;
 }
 

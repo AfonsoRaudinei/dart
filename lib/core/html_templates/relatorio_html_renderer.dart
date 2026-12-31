@@ -404,9 +404,10 @@ abstract class RelatorioHtmlRenderer {
     String? consultantRole,
   }) async {
     // Marca própria só em plano pago (ADR-012, Adendo 3).
-    final logoSrc = ReportBrandingAccess.allowed
-        ? await _issuerLogoSrc(customLogoPath)
-        : '';
+    final logo = ReportBrandingAccess.allowed
+        ? await _issuerLogo(customLogoPath)
+        : null;
+    final logoSrc = logo?.src ?? '';
     if ((customLogoPath ?? '').trim().isNotEmpty && logoSrc.isEmpty) {
       AppLogger.warning(
         'Logo do emissor configurado (${customLogoPath!.trim()}) mas não '
@@ -414,7 +415,7 @@ abstract class RelatorioHtmlRenderer {
         tag: 'RelatorioHtmlRenderer',
       );
     }
-    final onBand = logoSrc.isNotEmpty && ReportHeaderBand.current.logoOnBand;
+    final onBand = logo != null && ReportHeaderBand.current.logoOnBand;
     final geometry = ReportHeaderBand.logoGeometry(
       ReportHeaderBand.current.logoScale,
     );
@@ -424,16 +425,58 @@ abstract class RelatorioHtmlRenderer {
           ? ''
           : '<img class="sf-issuer-logo" src="$logoSrc" alt="">',
       bannerLogoToken: onBand
-          ? '<span class="sf-banner-badge" style="'
-                'left:${_pct(geometry.leftFrac)};'
-                'top:${_pct(geometry.topFrac)};'
-                'height:${_pct(geometry.heightFrac)};'
-                'max-width:${_pct(geometry.maxWidthFrac)};'
-                'padding:${_pct(geometry.padYFrac)} ${_pct(geometry.padXFrac)};'
-                '"><img class="sf-banner-logo" src="$logoSrc" alt=""></span>'
+          ? _bannerBadgeHtml(geometry, logo, logoSrc)
           : '',
       'report_footer_signature': await _footerSignature(),
     };
+  }
+
+  /// Monta o selo do logo sobre a faixa com posição/tamanho 100% explícitos
+  /// (sem `padding` em CSS — ver nota abaixo) para que o WebView não precise
+  /// resolver nada por conteúdo.
+  ///
+  /// Duas armadilhas de CSS que pareciam "HTML correto, mas invisível":
+  /// 1. Largura do selo só com `max-width` força o navegador a calcular a
+  ///    largura por "shrink-to-fit" a partir do `<img>` filho — que por sua
+  ///    vez depende da altura do selo (uma porcentagem de `.sf-banner`) —
+  ///    um ciclo que alguns WebViews não resolvem: a largura colapsa a zero
+  ///    e o logo nunca aparece, mesmo com o HTML/CSS corretos. Por isso a
+  ///    largura do selo é calculada aqui (altura do selo × proporção real
+  ///    do logo) e aplicada como `width` explícito.
+  /// 2. `padding` (e `margin`) em porcentagem SEMPRE resolve contra a
+  ///    LARGURA do elemento, nunca a altura — mesmo `padding-top`/
+  ///    `padding-bottom` (regra do CSS, não bug de navegador). Um
+  ///    `padding: 8% ...` pensado como "8% da altura do selo" virava 8% da
+  ///    largura da FAIXA (bem maior), estourando a caixa do selo para fora
+  ///    da faixa. Por isso o respiro interno (`padYFrac`/`padXFrac`) é
+  ///    aplicado aqui, encolhendo a caixa do selo diretamente, em vez de via
+  ///    `padding` no CSS.
+  static String _bannerBadgeHtml(
+    ReportBannerLogoGeometry geometry,
+    _IssuerLogo logo,
+    String logoSrc,
+  ) {
+    final slotWidthFrac = (geometry.heightFrac * logo.aspect / ReportHeaderBand.aspectRatio)
+        .clamp(0.0, geometry.maxWidthFrac);
+    final padYInsetFrac = geometry.padYFrac * geometry.heightFrac;
+    final padXInsetFrac = geometry.padXFrac * slotWidthFrac;
+    final innerHeightFrac = (geometry.heightFrac - 2 * padYInsetFrac).clamp(
+      0.0,
+      geometry.heightFrac,
+    );
+    final innerWidthFrac = (slotWidthFrac - 2 * padXInsetFrac).clamp(
+      0.0,
+      slotWidthFrac,
+    );
+    final innerTopFrac = geometry.topFrac + padYInsetFrac;
+    final innerLeftFrac = geometry.leftFrac + padXInsetFrac;
+
+    return '<span class="sf-banner-badge" style="'
+        'left:${_pct(innerLeftFrac)};'
+        'top:${_pct(innerTopFrac)};'
+        'height:${_pct(innerHeightFrac)};'
+        'width:${_pct(innerWidthFrac)};'
+        '"><img class="sf-banner-logo" src="$logoSrc" alt=""></span>';
   }
 
   static Future<String> _footerSignature() async {
@@ -466,10 +509,57 @@ abstract class RelatorioHtmlRenderer {
     return sanitizePhotoSrc(await photoPathToBase64(path));
   }
 
-  static Future<String> _issuerLogoSrc(String? customLogoPath) async {
+  /// Lado maior do logo do emissor embutido no HTML. O logo só aparece
+  /// pequeno (selo sobre a faixa ou timbre) — um upload na resolução
+  /// original (até ~1700 px) fica abaixo do limite de bytes que dispara
+  /// compressão em [photoPathToBase64] e entra cru no `<img>`; o WebView
+  /// trava nesse `<img>` e o logo some. Sempre redimensiona para este
+  /// tamanho e mantém PNG (JPEG perderia a transparência).
+  static const int _issuerLogoMaxDimension = 400;
+
+  static Future<_IssuerLogo?> _issuerLogo(String? customLogoPath) async {
     final path = customLogoPath?.trim() ?? '';
-    if (path.isEmpty) return '';
-    return sanitizePhotoSrc(await photoPathToBase64(path));
+    if (path.isEmpty) return null;
+    final logo = await _issuerLogoPathToBase64(path);
+    if (logo == null) return null;
+    final src = sanitizePhotoSrc(logo.src);
+    if (src.isEmpty) return null;
+    return _IssuerLogo(src: src, aspect: logo.aspect);
+  }
+
+  static Future<_IssuerLogo?> _issuerLogoPathToBase64(String path) async {
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      // Proporção desconhecida sem baixar a imagem: usa 1:1 (quadrado) como
+      // estimativa razoável para o cálculo da largura do selo.
+      return _IssuerLogo(src: path, aspect: 1);
+    }
+    final resolved = await LocalMediaPathResolver.resolveLocalPath(path);
+    if (resolved == null) return null;
+    final file = File(resolved);
+    if (!await file.exists()) return null;
+    final bytes = await file.readAsBytes();
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return null;
+    final shouldResize =
+        decoded.width > _issuerLogoMaxDimension ||
+        decoded.height > _issuerLogoMaxDimension;
+    final output = shouldResize
+        ? img.copyResize(
+            decoded,
+            width: decoded.width >= decoded.height
+                ? _issuerLogoMaxDimension
+                : null,
+            height: decoded.height > decoded.width
+                ? _issuerLogoMaxDimension
+                : null,
+            interpolation: img.Interpolation.average,
+          )
+        : decoded;
+    final pngBytes = img.encodePng(output);
+    return _IssuerLogo(
+      src: 'data:image/png;base64,${base64Encode(pngBytes)}',
+      aspect: output.width / output.height,
+    );
   }
 
   /// Fração (0–1) formatada como porcentagem para CSS inline.
@@ -672,6 +762,13 @@ abstract class RelatorioHtmlRenderer {
   static String geradoEm() {
     return DateFormat("dd/MM/yyyy 'às' HH:mm", 'pt_BR').format(DateTime.now());
   }
+}
+
+class _IssuerLogo {
+  const _IssuerLogo({required this.src, required this.aspect});
+
+  final String src;
+  final double aspect;
 }
 
 class _HandlebarsBlock {
