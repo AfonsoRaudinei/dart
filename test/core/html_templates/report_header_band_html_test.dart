@@ -95,16 +95,24 @@ void main() {
     final band = bandOf(html);
     expect(band, startsWith('<div class="sf-banner">'));
     expect(band, contains(await defaultBannerSrc()));
+    // left/top/height/width 100% explícitos: nada de max-width/padding em %
+    // (padding em % sempre resolve contra a LARGURA do elemento, nunca a
+    // altura — um `padding-top/bottom` pensado como "% da altura do selo"
+    // vira "% da largura da faixa" e estoura a caixa para fora da faixa).
     expect(
       band,
       contains(
         RegExp(
-          r'<span class="sf-banner-badge" style="[^"]*height:62\.00%[^"]*">'
-          r'<img class="sf-banner-logo" '
+          r'<span class="sf-banner-badge" style="'
+          r'left:\d+\.\d\d%;top:\d+\.\d\d%;'
+          r'height:\d+\.\d\d%;width:\d+\.\d\d%;"'
+          r'><img class="sf-banner-logo" '
           r'src="data:image/png;base64,[^"]+" alt=""></span></div>',
         ),
       ),
     );
+    expect(band, isNot(contains('max-width:')));
+    expect(band, isNot(contains('padding:')));
     expect(letterheadOf(html), isNot(contains('<img')));
     expect(html, isNot(contains('{{')));
   });
@@ -208,15 +216,16 @@ void main() {
 
     final band = bandOf(html);
     final geometry = ReportHeaderBand.logoGeometry(1.5);
-    expect(
-      band,
-      contains('height:${(geometry.heightFrac * 100).toStringAsFixed(2)}%'),
-    );
-    expect(
-      band,
-      contains(
-        'max-width:${(geometry.maxWidthFrac * 100).toStringAsFixed(2)}%',
-      ),
-    );
+    // A altura final do selo é menor que `heightFrac`: o respiro interno
+    // (padYFrac) é descontado aqui, em Dart, em vez de usar `padding` em CSS
+    // (que resolveria % contra a largura da faixa, não a altura do selo).
+    final match = RegExp(
+      r'height:(\d+\.\d\d)%',
+    ).firstMatch(band);
+    expect(match, isNotNull);
+    final heightPct = double.parse(match!.group(1)!);
+    expect(heightPct, lessThan(geometry.heightFrac * 100));
+    expect(heightPct, greaterThan(0));
+    expect(band, isNot(contains('max-width:')));
   });
 }
