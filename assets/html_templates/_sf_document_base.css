@@ -1091,8 +1091,9 @@ body.sf-export-gallery-open { overflow: hidden; }
 }
 
 /* ═══ Rodapé ═══ */
-/* Padrão: branco, com o logo dourado e "Baixe o SoloForte". Com arte
-   própria enviada pelo emissor, ela entra no lugar. O link leva à loja. */
+/* Sempre traz a faixa fina branca com o logo dourado e "Baixe o SoloForte".
+   Com arte própria enviada pelo emissor, a arte entra acima dessa faixa
+   (`.sf-footer-stack`), nunca no lugar dela. O link leva à loja. */
 .sf-footer {
   /* Borda a borda: anula o respiro de baixo e dos lados do documento. */
   margin: var(--sf-space-6) calc(-1 * var(--sf-doc-pad-x))
@@ -1119,14 +1120,21 @@ body.sf-export-gallery-open { overflow: hidden; }
   print-color-adjust: exact;
 }
 
-/* Rodapé branco padrão (sem arte própria do emissor). */
+/* Empilha a arte própria (em cima) com a faixa fina de marca (embaixo). */
+.sf-footer-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Faixa fina de marca — sempre presente, sozinha ou sob a arte própria. */
 .sf-footer-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--sf-space-2);
   width: 100%;
-  padding: var(--sf-space-4) 0;
+  padding: var(--sf-space-2) 0;
   background: #FFFFFF;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -1134,12 +1142,12 @@ body.sf-export-gallery-open { overflow: hidden; }
 
 .sf-footer-brand-logo {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 .sf-footer-brand-text {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--sf-navy);
 }

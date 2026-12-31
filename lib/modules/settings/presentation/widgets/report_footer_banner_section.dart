@@ -94,11 +94,11 @@ class _ReportFooterBannerSectionState
         ),
         const SizedBox(height: 8),
         Text(
-          'Padrão: rodapé branco com o logo dourado e "Baixe o SoloForte", '
-          'linkando para a loja. Envie sua arte (use '
+          'Padrão: faixa fina branca com o logo dourado e "Baixe o '
+          'SoloForte", linkando para a loja. Envie sua arte (use '
           '${ReportFooterBand.recommendedWidth} × '
-          '${ReportFooterBand.recommendedHeight} px) para substituir — o '
-          'link para a loja continua.',
+          '${ReportFooterBand.recommendedHeight} px) para mostrá-la acima '
+          'dessa faixa — ela continua aparecendo embaixo.',
           style: textTheme.bodySmall?.copyWith(
             color: context.premiumTextSecondary,
           ),
@@ -202,10 +202,10 @@ class _ReportFooterBannerSectionState
   }
 }
 
-/// Prévia do rodapé como sai no relatório: a arte do emissor, ou — sem
-/// arte — o padrão branco com o logo dourado e "Baixe o SoloForte". Com
-/// [sourcePath], mostra o original no corte [focusY] enquanto o usuário
-/// arrasta o ajuste.
+/// Prévia do rodapé como sai no relatório: a faixa fina "Baixe o SoloForte"
+/// sempre presente e, quando há arte do emissor, ela entra acima dessa
+/// faixa (não no lugar). Com [sourcePath], mostra o original no corte
+/// [focusY] enquanto o usuário arrasta o ajuste.
 class ReportFooterBannerPreview extends StatelessWidget {
   final String? bannerPath;
   final String? sourcePath;
@@ -218,6 +218,32 @@ class ReportFooterBannerPreview extends StatelessWidget {
     this.focusY = 0.5,
   });
 
+  static Widget get _brandStrip => Container(
+    key: const ValueKey('report-footer-banner-brand-strip'),
+    color: Colors.white,
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Image.asset(
+          'assets/images/soloforte_logo.png',
+          height: 18,
+          width: 18,
+          fit: BoxFit.contain,
+        ),
+        const SizedBox(width: 6),
+        const Text(
+          'Baixe o SoloForte',
+          style: TextStyle(
+            color: Color(0xFF2C5564),
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final ImageProvider? art = sourcePath != null
@@ -226,41 +252,30 @@ class ReportFooterBannerPreview extends StatelessWidget {
         ? FileImage(File(bannerPath!))
         : null;
 
+    if (art == null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: _brandStrip,
+      );
+    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
-      child: AspectRatio(
-        aspectRatio: ReportFooterBand.aspectRatio,
-        child: art != null
-            ? Image(
-                key: const ValueKey('report-footer-banner-art'),
-                image: art,
-                fit: BoxFit.cover,
-                alignment: Alignment(0, focusY.clamp(0.0, 1.0) * 2 - 1),
-                gaplessPlayback: true,
-              )
-            : Container(
-                key: const ValueKey('report-footer-banner-default'),
-                color: Colors.white,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Image.asset(
-                      'assets/images/soloforte_logo.png',
-                      height: 28,
-                      width: 28,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 10),
-                    const Text(
-                      'Baixe o SoloForte',
-                      style: TextStyle(
-                        color: Color(0xFF2C5564),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AspectRatio(
+            aspectRatio: ReportFooterBand.aspectRatio,
+            child: Image(
+              key: const ValueKey('report-footer-banner-art'),
+              image: art,
+              fit: BoxFit.cover,
+              alignment: Alignment(0, focusY.clamp(0.0, 1.0) * 2 - 1),
+              gaplessPlayback: true,
+            ),
+          ),
+          _brandStrip,
+        ],
       ),
     );
   }

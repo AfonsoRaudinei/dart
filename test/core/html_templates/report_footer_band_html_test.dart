@@ -75,21 +75,37 @@ void main() {
     expect(footer, isNot(contains('sf-footer-art')));
   });
 
-  test('com arte própria: a arte substitui o padrão, link continua', () async {
-    ReportFooterBand.configure(ReportFooterBand(artPath: art.path));
-    final html = await renderVisit();
-    final footer = footerOf(html);
+  test(
+    'com arte própria: a arte entra acima da faixa fina de marca, que continua',
+    () async {
+      ReportFooterBand.configure(ReportFooterBand(artPath: art.path));
+      final html = await renderVisit();
+      final footer = footerOf(html);
 
-    expect(
-      footer,
-      contains(RegExp(r'class="sf-footer-art" src="data:image/jpeg;base64,')),
-    );
-    expect(footer, isNot(contains('sf-footer-brand')));
-    expect(
-      footer,
-      contains('href="https://apps.apple.com/br/app/soloforte/id6759268985"'),
-    );
-  });
+      expect(footer, contains('class="sf-footer-stack"'));
+      expect(
+        footer,
+        contains(RegExp(r'class="sf-footer-art" src="data:image/jpeg;base64,')),
+      );
+      expect(footer, contains('class="sf-footer-brand"'));
+      expect(
+        footer,
+        contains(
+          RegExp(r'class="sf-footer-brand-logo" src="data:image/png;base64,'),
+        ),
+      );
+      expect(footer, contains('class="sf-footer-brand-text">Baixe o SoloForte'));
+      // Art antes da faixa fina (empilhado).
+      expect(
+        footer.indexOf('sf-footer-art'),
+        lessThan(footer.indexOf('sf-footer-brand')),
+      );
+      expect(
+        footer,
+        contains('href="https://apps.apple.com/br/app/soloforte/id6759268985"'),
+      );
+    },
+  );
 
   test('ReportFooterBand.current reflete a última configuração', () {
     expect(const ReportFooterBand().hasCustomArt, isFalse);
