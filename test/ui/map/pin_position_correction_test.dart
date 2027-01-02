@@ -365,17 +365,12 @@ void main() {
         await tester.tap(find.text('open-sheet'));
         await tester.pumpAndSettle();
 
-        final scrollable = find.byType(Scrollable);
-        await tester.scrollUntilVisible(
-          find.text('Corrigir posição'),
-          120,
-          scrollable: scrollable,
-        );
+        // "Corrigir posição" fica no menu "Mais" das ações do pin.
+        await tester.tap(find.byKey(const ValueKey('pin_more_actions')));
+        await tester.pumpAndSettle();
 
         expect(find.text('Corrigir posição'), findsOneWidget);
 
-        await tester.ensureVisible(find.text('Corrigir posição'));
-        await tester.pumpAndSettle();
         await tester.tap(find.text('Corrigir posição'));
         await tester.pumpAndSettle();
 
