@@ -1,6 +1,6 @@
 # Política de Privacidade — SoloForte App
 
-**Última atualização:** 20 de dezembro de 2026  
+**Última atualização:** 29 de dezembro de 2026  
 **Controlador:** SoloForte  
 **Contato LGPD:** raudyneyb@icloud.com  
 **Página publicada:** `docs/legal/github-pages/index.html`
@@ -17,6 +17,7 @@
 - **Compra na loja:** identificador do produto, identificador da transação, loja (Apple ou Google), plano e vigência. O SoloForte não recebe número de cartão.
 - **Dados técnicos:** preferências do app e cache offline no aparelho.
 - **Feedback:** mensagens enviadas pelo app.
+- **Visualizações de cases:** registramos quem abre um case publicado. Quem publicou o case vê o seu nome e a data, sem e-mail nem telefone. Sem login, usamos um identificador aleatório do aparelho, que o autor vê apenas como "não identificado".
 
 ## 2. Finalidade
 
@@ -46,6 +47,7 @@ Esta versão não consulta um serviço de previsão do tempo e não envia a loca
 - Dados de conta: enquanto a conta estiver ativa.
 - Dados locais no dispositivo: a exclusão feita em Configurações apaga os dados locais da conta. No pedido só por e-mail, o que restar no aparelho sai ao apagar os dados do app ou desinstalar.
 - Após exclusão de conta: a conta de acesso e os registros ligados a ela são apagados no servidor. Um registro só permanece se uma obrigação legal exigir a guarda.
+- Visualizações de cases: os registros identificados são excluídos junto com a conta. Os não identificados não guardam nenhum dado da conta e permanecem enquanto o case existir.
 - Histórico da compra: a Apple ou o Google guardam o comprovante da loja. Na conta SoloForte, o plano e a vigência saem junto com a exclusão da conta.
 
 ## 6. Seus direitos
