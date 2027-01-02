@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 import 'package:soloforte_app/core/ui/sheets/solo_forte_sheet_visuals.dart';
 import 'package:flutter/services.dart';
@@ -608,15 +607,6 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                             size: 22,
                           ),
                           onPressed: () => _goToMapPin(context, ref),
-                        ),
-                      if (!isReadOnly)
-                        CupertinoButton(
-                          padding: const EdgeInsets.only(left: 8),
-                          onPressed: () => _openEditSheet(context, ref, live),
-                          child: Text(
-                            'Editar',
-                            style: TextStyle(fontSize: 17, color: v.iconStroke),
-                          ),
                         ),
                     ],
                   ),
