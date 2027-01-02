@@ -136,21 +136,24 @@ class OccurrenceGroupHistoryBlock extends ConsumerWidget {
                         occurrence: item,
                         isCurrent: item.id == currentOccurrenceId,
                         showCategoryIcon: false,
+                        dateAsTitle: true,
                         onTap: () {
                           if (item.id == currentOccurrenceId) return;
                           Navigator.of(context).pop();
                           OccurrenceDetailSheet.show(context, item);
                         },
                       ),
-                      _HistoryItemActions(
-                        isCurrent: item.id == currentOccurrenceId,
-                        onEdit: readOnly || onEdit == null
-                            ? null
-                            : () => onEdit!(item),
-                        onDelete: readOnly || onDelete == null
-                            ? null
-                            : () => onDelete!(item, items.length - 1),
-                      ),
+                      // Só o registro selecionado mostra as ações; para agir
+                      // em outro, toque nele primeiro.
+                      if (item.id == currentOccurrenceId)
+                        _HistoryItemActions(
+                          onEdit: readOnly || onEdit == null
+                              ? null
+                              : () => onEdit!(item),
+                          onDelete: readOnly || onDelete == null
+                              ? null
+                              : () => onDelete!(item, items.length - 1),
+                        ),
                     ],
                   ),
                 ),
@@ -168,15 +171,10 @@ class OccurrenceGroupHistoryBlock extends ConsumerWidget {
   }
 }
 
-/// Rótulo "aberta agora" + Editar e Excluir logo abaixo do registro do pin.
+/// Editar e Excluir logo abaixo do registro selecionado do pin.
 class _HistoryItemActions extends StatelessWidget {
-  const _HistoryItemActions({
-    required this.isCurrent,
-    required this.onEdit,
-    required this.onDelete,
-  });
+  const _HistoryItemActions({required this.onEdit, required this.onDelete});
 
-  final bool isCurrent;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -188,16 +186,6 @@ class _HistoryItemActions extends StatelessWidget {
       padding: const EdgeInsets.only(top: 2),
       child: Row(
         children: [
-          const SizedBox(width: 8),
-          if (isCurrent)
-            Text(
-              'Aberta agora',
-              style: TextStyle(
-                color: v.subtitleColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           const Spacer(),
           if (onEdit != null)
             TextButton(
@@ -215,6 +203,114 @@ class _HistoryItemActions extends StatelessWidget {
                 'Excluir',
                 style: TextStyle(color: Color(0xFFFF3B30)),
               ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ações do pin (valem para todos os registros): nova ocorrência em destaque;
+/// corrigir posição e ocultar do mapa, de uso raro, ficam no menu "Mais".
+class _PinActionsRow extends ConsumerWidget {
+  const _PinActionsRow({
+    required this.occurrence,
+    required this.isReadOnly,
+    required this.hasMapPin,
+    required this.allowPinCorrection,
+    required this.cardBg,
+    required this.cardRadius,
+  });
+
+  final Occurrence occurrence;
+  final bool isReadOnly;
+  final bool hasMapPin;
+  final bool allowPinCorrection;
+  final Color cardBg;
+  final double cardRadius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = SoloForteSheetVisuals.of(context);
+    final canCorrect =
+        hasMapPin &&
+        allowPinCorrection &&
+        OccurrenceDetailSheet.occurrencePinCorrectionEligible(occurrence);
+    final hidden = ref
+        .watch(hiddenOccurrencesProvider)
+        .contains(occurrenceSourceId(occurrence.id));
+    final hasMenu = canCorrect || hasMapPin;
+    if (isReadOnly && !hasMenu) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          if (!isReadOnly)
+            Expanded(
+              child: FilledButton(
+                key: const ValueKey('pin_new_occurrence'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: cardBg,
+                  foregroundColor: v.iconStroke,
+                  elevation: 0,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(cardRadius),
+                    side: v.isIos
+                        ? BorderSide(color: v.cardBorder)
+                        : BorderSide.none,
+                  ),
+                ),
+                onPressed: () =>
+                    openOccurrenceContinuationSheet(context, ref, occurrence),
+                child: const Text('Nova ocorrência neste pin'),
+              ),
+            )
+          else
+            const Spacer(),
+          if (hasMenu)
+            PopupMenuButton<String>(
+              key: const ValueKey('pin_more_actions'),
+              tooltip: 'Mais ações do pin',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                child: Text(
+                  'Mais',
+                  style: TextStyle(color: v.iconStroke, fontSize: 15),
+                ),
+              ),
+              onSelected: (value) {
+                if (value == 'correct') {
+                  launchOccurrencePinCorrectionSession(
+                    context,
+                    ref,
+                    occurrence,
+                  );
+                } else if (value == 'hide') {
+                  toggleOccurrenceHiddenFromMap(
+                    context,
+                    ref,
+                    occurrence.id,
+                    hidden: hidden,
+                  );
+                }
+              },
+              itemBuilder: (_) => [
+                if (canCorrect)
+                  const PopupMenuItem(
+                    value: 'correct',
+                    child: Text('Corrigir posição'),
+                  ),
+                if (hasMapPin)
+                  PopupMenuItem(
+                    value: 'hide',
+                    child: Text(hidden ? 'Mostrar no mapa' : 'Ocultar do mapa'),
+                  ),
+              ],
             ),
         ],
       ),

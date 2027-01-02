@@ -113,43 +113,54 @@ void main() {
     expect(find.byKey(const ValueKey('data_card_edit')), findsOneWidget);
   });
 
-  testWidgets('cada registro do histórico tem Editar e Excluir ao lado', (
+  testWidgets('só o registro selecionado do histórico tem Editar e Excluir', (
     tester,
   ) async {
     await open(tester, cont);
-    expect(find.byKey(const ValueKey('history_item_edit')), findsNWidgets(2));
-    expect(find.byKey(const ValueKey('history_item_delete')), findsNWidgets(2));
-    expect(find.text('Aberta agora'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history_item_edit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('history_item_delete')), findsOneWidget);
+    expect(find.text('Aberta agora'), findsNothing);
+    // Excluir da ficha não duplica quando o histórico já oferece.
+    expect(find.text('Excluir ocorrência'), findsNothing);
   });
 
-  testWidgets('excluir outro registro pede confirmação e mantém a ficha', (
+  testWidgets('ações do pin: nova ocorrência em destaque e demais no menu', (
     tester,
   ) async {
     await open(tester, cont);
-    // Itens vêm do mais novo ao mais antigo: o último é o registro raiz.
-    await tester.tap(find.byKey(const ValueKey('history_item_delete')).last);
+    expect(find.byKey(const ValueKey('pin_new_occurrence')), findsOneWidget);
+    expect(find.text('Ocultar do mapa'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('pin_more_actions')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ocultar do mapa'), findsOneWidget);
+  });
+
+  testWidgets('excluir o selecionado pede confirmação e preserva o outro', (
+    tester,
+  ) async {
+    await open(tester, cont);
+    await tester.tap(find.byKey(const ValueKey('history_item_delete')));
     await tester.pumpAndSettle();
 
     expect(find.text('Excluir Nutrientes?'), findsOneWidget);
-    expect(find.textContaining('Registro de 22/12/2026 13:41'), findsOneWidget);
+    expect(find.textContaining('Registro de 22/12/2026 13:50'), findsOneWidget);
     expect(
       find.textContaining('O outro registro do pin continua'),
       findsOneWidget,
     );
-    expect(repo.get('root')!.syncStatus, isNot('deleted'));
+    expect(repo.get('cont')!.syncStatus, isNot('deleted'));
 
     await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
     await tester.pumpAndSettle();
 
-    expect(repo.get('root')!.syncStatus, 'deleted');
-    expect(repo.get('cont')!.syncStatus, isNot('deleted'));
-    // A ficha aberta (continuação) segue na tela.
-    expect(find.text('Dados'), findsOneWidget);
+    expect(repo.get('cont')!.syncStatus, 'deleted');
+    expect(repo.get('root')!.syncStatus, isNot('deleted'));
   });
 
   testWidgets('cancelar a confirmação não exclui nada', (tester) async {
     await open(tester, cont);
-    await tester.tap(find.byKey(const ValueKey('history_item_delete')).first);
+    await tester.tap(find.byKey(const ValueKey('history_item_delete')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();

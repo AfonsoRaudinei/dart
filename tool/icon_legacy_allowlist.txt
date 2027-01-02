@@ -39,7 +39,7 @@ lib/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_she
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_creation_sheet_ui_helpers.dart 2
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_date_field.dart 2
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_detail_audio_section.dart 2
-lib/modules/consultoria/occurrences/presentation/widgets/occurrence_detail_sheet.dart 4
+lib/modules/consultoria/occurrences/presentation/widgets/occurrence_detail_sheet.dart 2
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_form_widgets.dart 6
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_hide_from_map_button.dart 2
 lib/modules/consultoria/occurrences/presentation/widgets/occurrence_list_sheet.dart 3
