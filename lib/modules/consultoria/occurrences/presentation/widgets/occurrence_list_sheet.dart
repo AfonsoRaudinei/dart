@@ -82,11 +82,7 @@ class _OccurrenceListSheetState extends ConsumerState<OccurrenceListSheet> {
                     topRight: Radius.circular(sheetRadius),
                   ),
                   border: isIos
-                      ? Border(
-                          top: BorderSide(
-                            color: v.sheetBorder,
-                          ),
-                        )
+                      ? Border(top: BorderSide(color: v.sheetBorder))
                       : null,
                   boxShadow: [
                     BoxShadow(
@@ -131,10 +127,7 @@ class _OccurrenceListSheetState extends ConsumerState<OccurrenceListSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(
-                        Icons.close,
-                        color: closeColor,
-                      ),
+                      icon: Icon(Icons.close, color: closeColor),
                       onPressed: widget.onClose ?? () => Navigator.pop(context),
                     ),
                   ],
@@ -291,11 +284,17 @@ class OccurrenceHistoryListTile extends StatelessWidget {
     required this.occurrence,
     required this.onTap,
     this.isCurrent = false,
+    this.showCategoryIcon = true,
   });
 
   final Occurrence occurrence;
   final VoidCallback onTap;
   final bool isCurrent;
+
+  /// `false` tira os emojis de categoria (bloco sem foto e primeira linha);
+  /// o nome da categoria segue em texto. Usado onde vários itens dividem um
+  /// ponto.
+  final bool showCategoryIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -303,6 +302,7 @@ class OccurrenceHistoryListTile extends StatelessWidget {
       occurrence: occurrence,
       isSelected: isCurrent,
       onTap: onTap,
+      showCategoryIcon: showCategoryIcon,
     );
   }
 }
@@ -312,12 +312,14 @@ class _OccurrenceListItem extends StatelessWidget {
   final bool isSelected;
   final String? activeVisitId;
   final VoidCallback onTap;
+  final bool showCategoryIcon;
 
   const _OccurrenceListItem({
     required this.occurrence,
     required this.isSelected,
     required this.onTap,
     this.activeVisitId,
+    this.showCategoryIcon = true,
   });
 
   // ── Helpers ──────────────────────────────────────────────────
@@ -464,12 +466,8 @@ class _OccurrenceListItem extends StatelessWidget {
     final syncColor = _syncColor();
     final hasPhoto = allPhotoPaths(occurrence).isNotEmpty;
     final isIos = v.isIos;
-    final cardBg = isSelected
-        ? color.withValues(alpha: .08)
-        : v.cardBackground;
-    final cardBorder = isSelected
-        ? color
-        : (v.cardBorder);
+    final cardBg = isSelected ? color.withValues(alpha: .08) : v.cardBackground;
+    final cardBorder = isSelected ? color : (v.cardBorder);
     final secondaryText = v.subtitleColor;
     final mutedText = v.subtitleColor;
     final cardRadius = v.cardRadius;
@@ -479,31 +477,31 @@ class _OccurrenceListItem extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: cardBg,
-          border: Border.all(
-            color: cardBorder,
-            width: isSelected ? 1.5 : 1,
-          ),
+          border: Border.all(color: cardBorder, width: isSelected ? 1.5 : 1),
           borderRadius: BorderRadius.circular(cardRadius),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Thumbnail ou ícone ──────────────────────────────────
-            ClipRRect(
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(cardRadius),
-                bottomLeft: Radius.circular(cardRadius),
+            if (hasPhoto || showCategoryIcon)
+              ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(cardRadius),
+                  bottomLeft: Radius.circular(cardRadius),
+                ),
+                child: hasPhoto
+                    ? OccurrenceCoverThumbnail(
+                        occurrence: occurrence,
+                        width: 60,
+                        height: 80,
+                        fallback: showCategoryIcon
+                            ? _CategoryIcon(cat: primaryCat, color: color)
+                            : const SizedBox(width: 60, height: 80),
+                      )
+                    : _CategoryIcon(cat: primaryCat, color: color),
               ),
-              child: hasPhoto
-                  ? OccurrenceCoverThumbnail(
-                      occurrence: occurrence,
-                      width: 60,
-                      height: 80,
-                      fallback: _CategoryIcon(cat: primaryCat, color: color),
-                    )
-                  : _CategoryIcon(cat: primaryCat, color: color),
-            ),
-            const SizedBox(width: 10),
+            SizedBox(width: hasPhoto || showCategoryIcon ? 10 : 12),
 
             // ── Conteúdo ─────────────────────────────────────────
             Expanded(
@@ -516,18 +514,20 @@ class _OccurrenceListItem extends StatelessWidget {
                     Row(
                       children: [
                         // Emojis das categorias ativas
-                        ...cats
-                            .take(3)
-                            .map(
-                              (c) => Padding(
-                                padding: const EdgeInsets.only(right: 2),
-                                child: Text(
-                                  c.emoji,
-                                  style: const TextStyle(fontSize: 14),
+                        if (showCategoryIcon) ...[
+                          ...cats
+                              .take(3)
+                              .map(
+                                (c) => Padding(
+                                  padding: const EdgeInsets.only(right: 2),
+                                  child: Text(
+                                    c.emoji,
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
                                 ),
                               ),
-                            ),
-                        const SizedBox(width: 4),
+                          const SizedBox(width: 4),
+                        ],
                         Expanded(
                           child: Text(
                             cats.map((c) => c.label).join(' + '),
@@ -572,9 +572,7 @@ class _OccurrenceListItem extends StatelessWidget {
                           if (estadioLinha.isNotEmpty)
                             _MiniChip(
                               label: '📊 $estadioLinha',
-                              color: isIos
-                                  ? v.iconStroke
-                                  : context.themeAccent,
+                              color: isIos ? v.iconStroke : context.themeAccent,
                             ),
                           if (occurrence.cultivar != null)
                             Text(
@@ -604,10 +602,7 @@ class _OccurrenceListItem extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         occurrence.description,
-                        style: TextStyle(
-                          color: secondaryText,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: secondaryText, fontSize: 12),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -620,10 +615,7 @@ class _OccurrenceListItem extends StatelessWidget {
                         'Resp.: ${occurrence.responsavelNome!.trim()}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: mutedText,
-                          fontSize: 11,
-                        ),
+                        style: TextStyle(color: mutedText, fontSize: 11),
                       ),
                     ],
 
@@ -634,7 +626,8 @@ class _OccurrenceListItem extends StatelessWidget {
                         children: [
                           _MiniChip(
                             label: campoNivel.displayLabel,
-                            color: campoSliderMax != null &&
+                            color:
+                                campoSliderMax != null &&
                                     campoSliderMax >= 1 &&
                                     campoSliderMax <= 3
                                 ? kSliderColors[campoSliderMax]
@@ -678,9 +671,7 @@ class _OccurrenceListItem extends StatelessWidget {
                         if (isFromVisit)
                           _MiniChip(
                             label: '✓ Em Visita',
-                            color: isIos
-                                ? v.iconStroke
-                                : context.themeAccent,
+                            color: isIos ? v.iconStroke : context.themeAccent,
                           ),
                         const Spacer(),
                         // Sync badge
@@ -705,10 +696,7 @@ class _OccurrenceListItem extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           _formatDate(occurrence.createdAt),
-                          style: TextStyle(
-                            color: mutedText,
-                            fontSize: 10,
-                          ),
+                          style: TextStyle(color: mutedText, fontSize: 10),
                         ),
                       ],
                     ),

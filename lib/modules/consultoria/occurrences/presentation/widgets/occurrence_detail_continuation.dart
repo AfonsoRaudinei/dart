@@ -135,6 +135,7 @@ class OccurrenceGroupHistoryBlock extends ConsumerWidget {
                       OccurrenceHistoryListTile(
                         occurrence: item,
                         isCurrent: item.id == currentOccurrenceId,
+                        showCategoryIcon: false,
                         onTap: () {
                           if (item.id == currentOccurrenceId) return;
                           Navigator.of(context).pop();

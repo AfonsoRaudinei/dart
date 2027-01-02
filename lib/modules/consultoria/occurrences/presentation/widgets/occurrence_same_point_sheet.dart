@@ -65,6 +65,7 @@ class OccurrenceSamePointSheet extends StatelessWidget {
             child: OccurrenceHistoryListTile(
               key: ValueKey('same_point_${occurrence.id}'),
               occurrence: occurrence,
+              showCategoryIcon: false,
               onTap: () {
                 Navigator.of(context).pop();
                 onSelected(occurrence);
