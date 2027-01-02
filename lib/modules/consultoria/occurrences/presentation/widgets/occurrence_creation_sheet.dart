@@ -159,6 +159,13 @@ class _OccurrenceCreationSheetState
   final _ordem = OccurrenceOrdemAplicacaoControllers();
   bool _isSaving = false;
   String? _submitError;
+
+  /// O aviso de erro fica no topo e o Salvar no fim da lista: sem controller
+  /// do host, a folha precisa de um próprio para voltar até o aviso.
+  ScrollController? _ownScrollController;
+  ScrollController get _scrollController =>
+      widget.scrollController ?? (_ownScrollController ??= ScrollController());
+
   String? _audioPath;
   int? _audioDurationSec;
 
@@ -368,6 +375,7 @@ class _OccurrenceCreationSheetState
     _amostraColetorCtrl.dispose();
     _amostraLaudoCtrl.dispose();
     _cicloDiasCtrl.dispose();
+    _ownScrollController?.dispose();
     for (final c in _notasCtrls.values) {
       c.dispose();
     }
@@ -546,7 +554,7 @@ class _OccurrenceCreationSheetState
     return Material(
       color: sheetBg,
       child: ListView(
-        controller: widget.scrollController,
+        controller: _scrollController,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         children: [
