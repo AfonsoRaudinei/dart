@@ -285,11 +285,17 @@ class OccurrenceHistoryListTile extends StatelessWidget {
     required this.onTap,
     this.isCurrent = false,
     this.showCategoryIcon = true,
+    this.dateAsTitle = false,
   });
 
   final Occurrence occurrence;
   final VoidCallback onTap;
   final bool isCurrent;
+
+  /// `true` usa data e hora como título (a categoria desce para a linha de
+  /// baixo) e só mostra o selo de sincronização quando há pendência. Para
+  /// listas de registros da mesma categoria, que só se distinguem pela data.
+  final bool dateAsTitle;
 
   /// `false` tira os emojis de categoria (bloco sem foto e primeira linha);
   /// o nome da categoria segue em texto. Usado onde vários itens dividem um
@@ -303,6 +309,7 @@ class OccurrenceHistoryListTile extends StatelessWidget {
       isSelected: isCurrent,
       onTap: onTap,
       showCategoryIcon: showCategoryIcon,
+      dateAsTitle: dateAsTitle,
     );
   }
 }
@@ -313,6 +320,7 @@ class _OccurrenceListItem extends StatelessWidget {
   final String? activeVisitId;
   final VoidCallback onTap;
   final bool showCategoryIcon;
+  final bool dateAsTitle;
 
   const _OccurrenceListItem({
     required this.occurrence,
@@ -320,6 +328,7 @@ class _OccurrenceListItem extends StatelessWidget {
     required this.onTap,
     this.activeVisitId,
     this.showCategoryIcon = true,
+    this.dateAsTitle = false,
   });
 
   // ── Helpers ──────────────────────────────────────────────────
@@ -530,12 +539,20 @@ class _OccurrenceListItem extends StatelessWidget {
                         ],
                         Expanded(
                           child: Text(
-                            cats.map((c) => c.label).join(' + '),
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
+                            dateAsTitle
+                                ? _formatDate(occurrence.createdAt)
+                                : cats.map((c) => c.label).join(' + '),
+                            style: dateAsTitle
+                                ? TextStyle(
+                                    color: v.titleColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  )
+                                : TextStyle(
+                                    color: color,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -558,6 +575,19 @@ class _OccurrenceListItem extends StatelessWidget {
                           ),
                       ],
                     ),
+
+                    if (dateAsTitle) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        cats.map((c) => c.label).join(' + '),
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
 
                     // Linha 2: estádio + cultivar
                     if (estadioLinha.isNotEmpty ||
@@ -665,41 +695,48 @@ class _OccurrenceListItem extends StatelessWidget {
                     ],
 
                     // Linha 5: data + badges
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        if (isFromVisit)
-                          _MiniChip(
-                            label: '✓ Em Visita',
-                            color: isIos ? v.iconStroke : context.themeAccent,
-                          ),
-                        const Spacer(),
-                        // Sync badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: syncColor.withValues(alpha: .15),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            _syncLabel(),
-                            style: TextStyle(
-                              color: syncColor,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
+                    if (!dateAsTitle ||
+                        isFromVisit ||
+                        occurrence.syncStatus != 'synced') ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          if (isFromVisit)
+                            _MiniChip(
+                              label: '✓ Em Visita',
+                              color: isIos ? v.iconStroke : context.themeAccent,
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _formatDate(occurrence.createdAt),
-                          style: TextStyle(color: mutedText, fontSize: 10),
-                        ),
-                      ],
-                    ),
+                          const Spacer(),
+                          // Sync badge
+                          if (!dateAsTitle || occurrence.syncStatus != 'synced')
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: syncColor.withValues(alpha: .15),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                _syncLabel(),
+                                style: TextStyle(
+                                  color: syncColor,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          if (!dateAsTitle) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              _formatDate(occurrence.createdAt),
+                              style: TextStyle(color: mutedText, fontSize: 10),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -369,6 +369,15 @@ class OccurrenceDetailSheet extends ConsumerWidget {
     final metricLabel = _firstMetricLabel(live);
     final coords = live.getCoordinates();
     final hasMapPin = coords != null;
+    final groupId = live.groupId?.trim() ?? '';
+    final showHistory =
+        groupId.isNotEmpty &&
+        (ref
+                    .watch(occurrenceGroupHistoryProvider(groupId))
+                    .valueOrNull
+                    ?.length ??
+                0) >
+            1;
     final location = coords == null && (live.fieldId?.isEmpty ?? true)
         ? null
         : ref
@@ -622,6 +631,36 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _PinActionsRow(
+                        occurrence: live,
+                        isReadOnly: isReadOnly,
+                        hasMapPin: hasMapPin,
+                        allowPinCorrection: allowPinCorrection,
+                        cardBg: cardBg,
+                        cardRadius: cardRadius,
+                      ),
+                      if (groupId.isNotEmpty)
+                        OccurrenceGroupHistoryBlock(
+                          groupId: groupId,
+                          currentOccurrenceId: live.id,
+                          readOnly: isReadOnly,
+                          onEdit: (item) => _openEditSheet(context, ref, item),
+                          onDelete: (item, othersInPin) => _confirmDelete(
+                            context,
+                            ref,
+                            item,
+                            closeDetail: item.id == live.id,
+                            othersInPin: othersInPin,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 OccurrenceDetailPhotoSection(
                   downloadMissing: downloadPhotosOfOccurrence,
                   occurrence: live,
@@ -689,56 +728,7 @@ class OccurrenceDetailSheet extends ConsumerWidget {
                         cardRadius: cardRadius,
                         onExportLocation: onExportLocation,
                       ),
-                      if (hasMapPin || !isReadOnly)
-                        SheetActionGroup(
-                          padding: const EdgeInsets.only(top: 12),
-                          color: cardBg,
-                          radius: cardRadius,
-                          children: [
-                            if (hasMapPin &&
-                                allowPinCorrection &&
-                                occurrencePinCorrectionEligible(live))
-                              SheetActionRow(
-                                icon: Icons.open_with_rounded,
-                                label: 'Corrigir posição',
-                                onTap: () =>
-                                    launchOccurrencePinCorrectionSession(
-                                      context,
-                                      ref,
-                                      live,
-                                    ),
-                              ),
-                            if (hasMapPin)
-                              OccurrenceHideFromMapButton(
-                                occurrenceId: live.id,
-                              ),
-                            if (!isReadOnly)
-                              SheetActionRow(
-                                icon: Icons.add_circle_outline,
-                                label: 'Nova ocorrência',
-                                onTap: () => openOccurrenceContinuationSheet(
-                                  context,
-                                  ref,
-                                  live,
-                                ),
-                              ),
-                          ],
-                        ),
-                      if (live.groupId?.trim().isNotEmpty == true)
-                        OccurrenceGroupHistoryBlock(
-                          groupId: live.groupId!.trim(),
-                          currentOccurrenceId: live.id,
-                          readOnly: isReadOnly,
-                          onEdit: (item) => _openEditSheet(context, ref, item),
-                          onDelete: (item, othersInPin) => _confirmDelete(
-                            context,
-                            ref,
-                            item,
-                            closeDetail: item.id == live.id,
-                            othersInPin: othersInPin,
-                          ),
-                        ),
-                      if (!isReadOnly)
+                      if (!isReadOnly && !showHistory)
                         SheetActionGroup(
                           padding: const EdgeInsets.only(top: 12),
                           color: cardBg,
