@@ -46,4 +46,46 @@ void main() {
       expect(find.text('Domínio'), findsOneWidget);
     },
   );
+
+  testWidgets('showCategoryIcon false tira os emojis e mantém o nome', (
+    tester,
+  ) async {
+    final occurrence = Occurrence(
+      id: 'occ-sem-icone',
+      type: 'Média',
+      description: '',
+      status: 'draft',
+      category: 'nutricional',
+      createdAt: DateTime.utc(2026, 12, 22, 16, 50),
+    );
+    final emoji = OccurrenceCategory.nutricional.emoji;
+
+    Future<void> pump(bool showCategoryIcon) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 330,
+                child: OccurrenceHistoryListTile(
+                  occurrence: occurrence,
+                  showCategoryIcon: showCategoryIcon,
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await pump(true);
+    expect(find.text(emoji), findsWidgets);
+
+    await pump(false);
+    expect(find.text(emoji), findsNothing);
+    expect(find.text(OccurrenceCategory.nutricional.label), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
