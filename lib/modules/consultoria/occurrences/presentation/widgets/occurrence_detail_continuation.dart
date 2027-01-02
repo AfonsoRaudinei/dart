@@ -111,7 +111,7 @@ class OccurrenceGroupHistoryBlock extends ConsumerWidget {
         if (items.length <= 1) return const SizedBox.shrink();
         final v = SoloForteSheetVisuals.of(context);
         return Padding(
-          padding: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.only(top: 12, bottom: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -218,8 +218,8 @@ void main() {
 
       expect(find.text('Abrir relatório'), findsOneWidget);
       expect(find.text('Exportar HTML'), findsOneWidget);
-      // Editar no cabeçalho e no card de dados.
-      expect(find.text('Editar'), findsNWidgets(2));
+      // Editar só no card de dados.
+      expect(find.text('Editar'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Excluir ocorrência'), 200);
       expect(find.text('Excluir ocorrência'), findsOneWidget);
       expect(OccurrenceDetailSheet.occurrencePinCorrectionEligible(mine), isTrue);

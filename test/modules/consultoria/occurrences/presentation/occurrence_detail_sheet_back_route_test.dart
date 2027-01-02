@@ -109,8 +109,8 @@ void main() {
       await tester.tap(find.text('abrir-mapa'));
       await tester.pumpAndSettle();
 
-      // Editar no cabeçalho e junto dos dados; Excluir no fim da lista.
-      expect(find.text('Editar'), findsNWidgets(2));
+      // Editar só junto dos dados; Excluir no fim da lista.
+      expect(find.text('Editar'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text('Ferrugem no talhão 3'),
